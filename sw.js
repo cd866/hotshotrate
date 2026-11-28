@@ -10,7 +10,7 @@
    the network request fails, so live search progress shows without a version bump.
    Open-Meteo (appbar weather chip, wxbar.js) is cross-origin: this worker never touches or
    caches it, the page keeps its own 30 min copy in localStorage. */
-var CACHE = 'blackram-v174';
+var CACHE = 'blackram-v175';
 var ASSETS = [
   './',
   './index.html',
@@ -121,6 +121,7 @@ var ASSETS = [
   './data/feed.json',
   './data/diesel_prices.json',
   './data/stops.json',
+  './data/mudflap_stops.json',
   './data/maintenance.json',
   './data/dot_ready.json',
   './vendor/leaflet/leaflet.css',
@@ -138,7 +139,7 @@ function isLoadSearches(url) {
 }
 
 function isFreshData(url) {
-  return url.pathname.endsWith('/data/feed.json') || url.pathname.endsWith('/data/diesel_prices.json') || url.pathname.endsWith('/data/stops.json') || url.pathname.endsWith('/data/maintenance.json') || url.pathname.endsWith('/data/dot_ready.json') || url.pathname.endsWith('/data/tax.json') || url.pathname.endsWith('/data/actions.json') || url.pathname.endsWith('/data/broker_vetting.json');
+  return url.pathname.endsWith('/data/feed.json') || url.pathname.endsWith('/data/diesel_prices.json') || url.pathname.endsWith('/data/stops.json') || url.pathname.endsWith('/data/mudflap_stops.json') || url.pathname.endsWith('/data/maintenance.json') || url.pathname.endsWith('/data/dot_ready.json') || url.pathname.endsWith('/data/tax.json') || url.pathname.endsWith('/data/actions.json') || url.pathname.endsWith('/data/broker_vetting.json');
 }
 
 function isStaticAsset(url) {

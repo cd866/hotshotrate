@@ -6560,3 +6560,29 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 .fold-synth h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--c-text-1); }
 .fold-synth span { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--c-text-3); }
 .fold-closed > .fold-synth { margin: 0; }
+
+/* Mudflap layer on Stops (est discounts) */
+.mf-chip[aria-pressed="true"] { background: #6FD6A0 !important; color: #0E0E10 !important; }
+.pin-mf { position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; border-radius: 50%; background: #2BB673; color: #04140C; font: 700 11px/13px var(--display); font-style: normal; text-align: center; border: 2px solid #F5F1E6; box-sizing: border-box; }
+.pin { position: relative; }
+.mf-badge { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .5px; text-transform: uppercase; border-radius: 999px; padding: 3px 9px; background: #2BB673; color: #04140C; white-space: nowrap; }
+.mf-badge.chain { background: #1E5E43; color: #CFF5E1; }
+.mf-badge i { font-style: normal; font-weight: 600; opacity: .8; }
+.mf-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.mf-bar, .mf-track { flex: 1 1 60px; min-width: 60px; height: 10px; background: rgba(255,255,255,.1); border-radius: 6px; overflow: hidden; display: block; }
+.mf-bar b, .mf-track b { display: block; height: 100%; background: #2BB673; border-radius: 6px; }
+.mf-save { font-family: var(--display); font-weight: 700; font-size: 16px; color: #6FD6A0; white-space: nowrap; }
+.mf-sum { margin: 0 0 12px; padding: 12px; background: var(--surface); border-left: 4px solid #2BB673; border-radius: 10px; }
+.mf-sum-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.mf-sum-h b { font-family: var(--display); font-size: 17px; letter-spacing: .2px; }
+.mf-sum-h span { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+.mf-sum-row, .mf-cmp-row { display: grid; grid-template-columns: 92px 1fr 64px; align-items: center; gap: 8px; min-height: 30px; }
+.mf-sum-k, .mf-cmp-row > span:first-child { font-size: 15px; }
+.mf-cmp-row > span:first-child i { font-style: normal; font-size: 12px; color: var(--muted); }
+.mf-sum-row strong, .mf-cmp-row strong { text-align: right; font-family: var(--display); font-size: 17px; }
+.mf-track b.pump { background: #8E8A9C; }
+.mf-track b.mud { background: #2BB673; }
+.mf-sheet { margin: 12px 0; padding: 12px; background: rgba(43,182,115,.1); border: 1px solid rgba(43,182,115,.45); border-radius: 12px; }
+.mf-sheet-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.mf-big { font-family: var(--display); font-weight: 700; font-size: 28px; color: #6FD6A0; line-height: 1; }
+.mf-per { font-size: 14px; color: var(--muted); }

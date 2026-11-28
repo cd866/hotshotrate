@@ -18,8 +18,8 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4" sizes="180x180" />
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=174" />
-  <link rel="stylesheet" href="desktop.css?v=174" />
+  <link rel="stylesheet" href="styles.css?v=175" />
+  <link rel="stylesheet" href="desktop.css?v=175" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <script>
     try {
@@ -433,10 +433,12 @@
         </div>
         <div class="chips" id="stops-brands" role="group" aria-label="Brand">
           <button type="button" data-brand="all" aria-pressed="true">All</button>
+          <button type="button" data-brand="mudflap" aria-pressed="false" class="mf-chip">Mudflap</button>
           <button type="button" data-brand="loves" aria-pressed="false">Love's</button>
           <button type="button" data-brand="ta" aria-pressed="false">TA</button>
           <button type="button" data-brand="ta-express" aria-pressed="false">TA Express</button>
           <button type="button" data-brand="petro" aria-pressed="false">Petro</button>
+          <button type="button" data-brand="roadranger" aria-pressed="false">Road Ranger</button>
         </div>
         <form id="stops-route-form" action="#" autocomplete="off" hidden>
           <div class="fields">
@@ -466,9 +468,10 @@
           <button type="submit" class="btn gold block" id="stops-go">Show stops along this route</button>
         </form>
         <p class="fine" id="stops-status" role="status" aria-live="polite"></p>
+        <div id="stops-mf"></div>
         <div id="stops-map" class="stops-map" role="application" aria-label="Map of Love's and TA/Petro stops"></div>
         <div id="stops-list"></div>
-        <p class="fine">Love's and TA/Petro public locators, saved in this app. Map tiles by Esri; place data from OpenStreetMap. Place search uses Photon with Nominatim as a fallback, US only, and stays on this phone. Routes use the public OSRM server.</p>
+        <p class="fine">Love's and TA/Petro public locators, saved in this app. Mudflap stops and savings are estimates: Mudflap publishes no public station list, so Road Ranger sites come from its public store finder. Map tiles by Esri; place data from OpenStreetMap. Place search uses Photon with Nominatim as a fallback, US only, and stays on this phone. Routes use the public OSRM server.</p>
       </section>
 
       <section id="panel-searches" class="panel searches-panel" role="tabpanel" aria-labelledby="tab-searches" hidden>
@@ -703,36 +706,36 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script src="relaycache.js?v=174"></script>
+  <script src="relaycache.js?v=175"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="tiles.js?v=174"></script>
-  <script src="maps.js?v=174"></script>
-  <script src="wxicons.js?v=174"></script>
-  <script src="truckloc.js?v=174"></script>
-  <script src="tripplan.js?v=174"></script>
-  <script src="vetting.js?v=174"></script>
-  <script src="app.js?v=174"></script>
-  <script src="pullbar.js?v=174"></script>
-  <script src="stops.js?v=174"></script>
-  <script src="targets.js?v=174"></script>
-  <script src="loadcosts.js?v=174"></script>
-  <script src="reports.js?v=174"></script>
-  <script src="scoreboard.js?v=174"></script>
-  <script src="accounting.js?v=174"></script>
-  <script src="insurance.js?v=174"></script>
-  <script src="maintenance.js?v=174"></script>
-  <script src="dotready.js?v=174"></script>
-  <script src="tax.js?v=174"></script>
-  <script src="actions.js?v=174"></script>
-  <script src="loans.js?v=174"></script>
-  <script src="billwf.js?v=174"></script>
-  <script src="rig360.js?v=174"></script>
-  <script src="driver360.js?v=174"></script>
-  <script src="team.js?v=174"></script>
-  <script src="today.js?v=174"></script>
-  <script src="search.js?v=174"></script>
-  <script src="wxbar.js?v=174"></script>
-  <script src="fold.js?v=174"></script>
+  <script src="tiles.js?v=175"></script>
+  <script src="maps.js?v=175"></script>
+  <script src="wxicons.js?v=175"></script>
+  <script src="truckloc.js?v=175"></script>
+  <script src="tripplan.js?v=175"></script>
+  <script src="vetting.js?v=175"></script>
+  <script src="app.js?v=175"></script>
+  <script src="pullbar.js?v=175"></script>
+  <script src="stops.js?v=175"></script>
+  <script src="targets.js?v=175"></script>
+  <script src="loadcosts.js?v=175"></script>
+  <script src="reports.js?v=175"></script>
+  <script src="scoreboard.js?v=175"></script>
+  <script src="accounting.js?v=175"></script>
+  <script src="insurance.js?v=175"></script>
+  <script src="maintenance.js?v=175"></script>
+  <script src="dotready.js?v=175"></script>
+  <script src="tax.js?v=175"></script>
+  <script src="actions.js?v=175"></script>
+  <script src="loans.js?v=175"></script>
+  <script src="billwf.js?v=175"></script>
+  <script src="rig360.js?v=175"></script>
+  <script src="driver360.js?v=175"></script>
+  <script src="team.js?v=175"></script>
+  <script src="today.js?v=175"></script>
+  <script src="search.js?v=175"></script>
+  <script src="wxbar.js?v=175"></script>
+  <script src="fold.js?v=175"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

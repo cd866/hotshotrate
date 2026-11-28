@@ -12,8 +12,10 @@
     loves: { label: "Love's", short: 'L', color: '#F2C94C', ink: '#0E0E10' },
     ta: { label: 'TA', short: 'TA', color: '#C23333', ink: '#F5F1E6' },
     'ta-express': { label: 'TA Express', short: 'TX', color: '#7EB6FF', ink: '#0E0E10' },
-    petro: { label: 'Petro', short: 'P', color: '#FF8A3D', ink: '#0E0E10' }
+    petro: { label: 'Petro', short: 'P', color: '#FF8A3D', ink: '#0E0E10' },
+    roadranger: { label: 'Road Ranger', short: 'RR', color: '#6FD6A0', ink: '#0E0E10' }
   };
+  var MF_KEY = 'blackram_mudflap_v1';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   var state = {
@@ -28,7 +30,9 @@
     map: null,
     markers: null,
     line: null,
-    you: null
+    you: null,
+    mf: null,
+    diesel: null
   };
   var loadsById = {};
   var inflight = null;
@@ -101,7 +105,134 @@
   }
 
   function safeUrl(url) {
-    return /^https:\/\/(www\.)?(loves\.com|ta-petro\.com)\//.test(url || '') ? url : '';
+    return /^https:\/\/(www\.)?(loves\.com|ta-petro\.com|roadrangerusa\.com)\//.test(url || '') ? url : '';
+  }
+
+  /* Mudflap: discount tiers are estimates (data/mudflap_stops.json). Pump price is
+     the same EIA PADD price plus our pump premium the rest of the app uses. */
+  function allStops() {
+    var base = (state.data && state.data.stops) || [];
+    var extra = (state.mf && state.mf.stops) || [];
+    if (!extra.length) return base;
+    if (state.merged !== base || state.mergedExtra !== extra) {
+      state.merged = base;
+      state.mergedExtra = extra;
+      state.mergedAll = base.concat(extra);
+    }
+    return state.mergedAll;
+  }
+
+  function mfDisc(brand) {
+    var map = (state.mf && state.mf.est_discount_usd_gal) || {};
+    var v = Number(map[brand]);
+    return isFinite(v) ? v : 0;
+  }
+
+  function mfFill() {
+    var g = state.mf && Number(state.mf.fill_gal);
+    return g > 0 ? g : 30;
+  }
+
+  function pumpPrice(stop) {
+    var d = state.diesel;
+    if (!d || !d.eia || !d.eia.regions || !d.state_to_region) return null;
+    var reg = d.state_to_region[stop.state];
+    var row = reg && d.eia.regions[reg];
+    if (!row || !isFinite(Number(row.usd_gal))) return null;
+    var prem = isFinite(Number(d.pump_premium_usd_gal)) ? Number(d.pump_premium_usd_gal) : 0;
+    return Number(row.usd_gal) + prem;
+  }
+
+  function mfInfo(stop) {
+    var disc = mfDisc(stop.brand);
+    if (!state.mf || !(disc > 0)) return { on: false };
+    var pump = pumpPrice(stop);
+    var gal = mfFill();
+    return {
+      on: true,
+      tier: stop.mudflap === 'network' ? 'network' : 'chain',
+      disc: disc,
+      pump: pump,
+      mud: pump == null ? null : pump - disc,
+      save: disc * gal,
+      gal: gal
+    };
+  }
+
+  function money2(n) { return '$' + Number(n).toFixed(2); }
+
+  function mfBadge(info) {
+    return '<span class="mf-badge' + (info.tier === 'chain' ? ' chain' : '') + '">' +
+      (info.tier === 'chain' ? 'Mudflap chain' : 'Mudflap') + ' <i>est</i></span>';
+  }
+
+  function mfRowHtml(info) {
+    var pct = Math.max(6, Math.min(100, info.save / 18 * 100));
+    return '<span class="mf-row">' + mfBadge(info) +
+      '<span class="mf-bar"><b style="width:' + pct.toFixed(0) + '%"></b></span>' +
+      '<span class="mf-save">Save ~' + money2(info.save) + '/fill</span></span>';
+  }
+
+  function mfSheetHtml(info) {
+    if (!info.on) return '';
+    var rows = '';
+    if (info.pump != null) {
+      var mudPct = Math.max(10, Math.min(100, info.mud / info.pump * 100));
+      rows = '<div class="mf-cmp">' +
+        '<div class="mf-cmp-row"><span>Pump <i>est</i></span><span class="mf-track"><b class="pump" style="width:100%"></b></span><strong>' + money2(info.pump) + '</strong></div>' +
+        '<div class="mf-cmp-row"><span>Mudflap <i>est</i></span><span class="mf-track"><b class="mud" style="width:' + mudPct.toFixed(1) + '%"></b></span><strong>' + money2(info.mud) + '</strong></div>' +
+        '</div>';
+    }
+    return '<div class="mf-sheet">' +
+      '<div class="mf-sheet-top">' + mfBadge(info) + '<span class="mf-big">Save ~' + money2(info.save) + '</span><span class="mf-per">per ' + info.gal + ' gal fill</span></div>' +
+      rows +
+      '<p class="fine">Estimate: about ' + Math.round(info.disc * 100) + ' cents/gal off ' +
+      (info.tier === 'chain' ? '(low end for TA/Petro)' : '(typical 20-40 cents)') +
+      '. Mudflap shows the real price per stop in its app, up to $1.00/gal. Pump price is the EIA regional diesel plus our pump premium.</p>' +
+      '</div>';
+  }
+
+  function drawMfSummary() {
+    var root = $('stops-mf');
+    if (!root) return;
+    if (!state.mf) { root.innerHTML = ''; return; }
+    var gal = mfFill();
+    var rows = [
+      { k: 'Road Ranger', c: '#6FD6A0', save: mfDisc('roadranger') * gal, note: 'est, 19 TX sites' },
+      { k: 'TA / Petro', c: '#C23333', save: mfDisc('ta') * gal, note: 'est, low end' },
+      { k: "Love's", c: '#F2C94C', save: Number((state.mf.out_of_network_card_usd_gal) || 0.02) * gal, note: 'card only, 2 cents' }
+    ];
+    var html = '<div class="mf-sum"><div class="mf-sum-h"><b>Mudflap savings per ' + gal + ' gal fill</b><span>est</span></div>' +
+      rows.map(function (r) {
+        var w = Math.max(3, Math.min(100, r.save / 18 * 100));
+        return '<div class="mf-sum-row"><span class="mf-sum-k">' + esc(r.k) + '</span>' +
+          '<span class="mf-track"><b style="width:' + w.toFixed(0) + '%;background:' + r.c + '"></b></span>' +
+          '<strong>' + money2(r.save) + '</strong></div>';
+      }).join('') +
+      '<p class="fine">Tap Mudflap above to see only stops that can use it. Not signed up yet.</p></div>';
+    root.innerHTML = html;
+  }
+
+  function loadMudflap() {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(MF_KEY) || 'null'); } catch (e) { cached = null; }
+    if (cached && cached.stops && !state.mf) { state.mf = cached; drawMfSummary(); updateStamp(); render(); }
+    fetch('data/mudflap_stops.json', { cache: 'no-cache' }).then(function (res) {
+      if (!res.ok) throw new Error('status');
+      return res.json();
+    }).then(function (data) {
+      if (!data || !data.stops || !data.stops.length) throw new Error('shape');
+      try { localStorage.setItem(MF_KEY, JSON.stringify(data)); } catch (e) { /* quota */ }
+      state.mf = data;
+      drawMfSummary();
+      updateStamp();
+      render();
+    }).catch(function () { /* optional layer: stops still work without it */ });
+    fetch('data/diesel_prices.json', { cache: 'no-cache' }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (data) {
+      if (data && data.eia) { state.diesel = data; render(); }
+    }).catch(function () { /* optional */ });
   }
 
   function listMode() {
@@ -111,8 +242,9 @@
   }
 
   function filteredStops() {
-    var stops = (state.data && state.data.stops) || [];
+    var stops = allStops();
     if (state.brand === 'all') return stops;
+    if (state.brand === 'mudflap') return stops.filter(function (stop) { return mfInfo(stop).on; });
     return stops.filter(function (stop) { return stop.brand === state.brand; });
   }
 
@@ -255,7 +387,8 @@
       var icon = L.divIcon({
         className: 'pin-wrap',
         html: '<div class="pin' + on + '" data-id="' + esc(stop.id) + '" style="background:' +
-          meta.color + ';color:' + meta.ink + '">' + esc(meta.short) + '</div>',
+          meta.color + ';color:' + meta.ink + '">' + esc(meta.short) +
+          (mfInfo(stop).on ? '<i class="pin-mf">$</i>' : '') + '</div>',
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       });
@@ -285,13 +418,18 @@
         '<span class="stop-top"><span class="pill" style="background:' + meta.color + ';color:' + meta.ink + '">' +
         esc(meta.label) + '</span><span class="miles">' + esc(rowLabel(row)) + '</span></span>' +
         '<span class="stop-name">' + esc(stopTitle(stop)) + '</span>' +
-        '<span class="lane">' + esc(sub) + '</span></button>';
+        '<span class="lane">' + esc(sub) + '</span>' + mfCard(stop) + '</button>';
     }).join('');
     var more = '';
     if (pack.capped) {
       more = '<p class="fine">Showing ' + pack.rows.length + ' of ' + pack.total + '. Zoom in to shorten the list.</p>';
     }
     root.innerHTML = head + html + more;
+  }
+
+  function mfCard(stop) {
+    var info = mfInfo(stop);
+    return info.on ? mfRowHtml(info) : '';
   }
 
   function render(opts) {
@@ -307,7 +445,7 @@
   }
 
   function findStop(id) {
-    var stops = (state.data && state.data.stops) || [];
+    var stops = allStops();
     for (var i = 0; i < stops.length; i++) {
       if (stops[i].id === id) return stops[i];
     }
@@ -321,7 +459,7 @@
       ? '<a class="btn gold block" href="tel:+1' + digits + '">Call ' + esc(stop.phone) + '</a>'
       : '<p class="fine">Phone not listed.</p>';
     var road = roadLine(stop);
-    var flags = '<p class="stop-flag">' + (stop.tireCare ? 'Tire care' : 'Tire care not listed') + '</p>' +
+    var flags = stop.brand === 'roadranger' ? '' : '<p class="stop-flag">' + (stop.tireCare ? 'Tire care' : 'Tire care not listed') + '</p>' +
       '<p class="stop-flag">' + (stop.truckService ? 'Truck service' : 'Truck service not listed') + '</p>';
     var parking = stop.parking ? '<p class="lane">' + esc(String(stop.parking)) + ' truck spaces</p>' : '';
     var page = safeUrl(stop.url);
@@ -337,6 +475,7 @@
       '<p class="stop-addr">' + esc(addressLine(stop)) + '</p>' +
       (road ? '<p class="lane">' + esc(road) + '</p>' : '') +
       parking +
+      mfSheetHtml(mfInfo(stop)) +
       '<div class="stop-flags">' + flags + '</div>' +
       call +
       '<div class="row-actions">' +
@@ -454,12 +593,18 @@
     }
   }
 
+  function updateStamp() {
+    var data = state.data;
+    if (!data) return;
+    var count = data.count || (data.stops && data.stops.length) || 0;
+    $('stops-stamp').textContent = count.toLocaleString() + ' stops as of ' + formatDataDate(data.fetched_at) +
+      (state.mf && state.mf.stops ? ' + ' + state.mf.stops.length + ' Mudflap partner stops' : '');
+  }
+
   function applyStops(data, offline) {
     state.data = data;
     state.offline = !!offline;
-    var count = data.count || (data.stops && data.stops.length) || 0;
-    var stamp = count.toLocaleString() + ' stops as of ' + formatDataDate(data.fetched_at);
-    $('stops-stamp').textContent = stamp;
+    updateStamp();
     syncChrome();
     render();
   }
@@ -765,6 +910,7 @@
     ensureMap();
     fillLoads();
     if (!state.data && !inflight) loadStops();
+    if (!state.mfAsked) { state.mfAsked = true; loadMudflap(); }
     setTimeout(function () {
       if (state.map) state.map.invalidateSize();
       if (state.data && listMode() === 'view') render();
