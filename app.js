@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v169';
+  var APP_VERSION = 'v170';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1390,7 +1390,7 @@
       });
       (month.expenses || []).forEach(function (row) {
         expenses.push(row);
-        var cat = row.category || 'other';
+        var cat = catKey(row.category || 'other');
         var amount = isFinite(Number(row.amount)) ? Number(row.amount) : 0;
         byCatC[cat] = (byCatC[cat] || 0) + cents(amount);
       });
@@ -1455,7 +1455,7 @@
     var byCat = {};
     expenses.forEach(function (row) {
       var amount = isFinite(Number(row.amount)) ? Number(row.amount) : 0;
-      var cat = row.category || 'other';
+      var cat = catKey(row.category || 'other');
       byCat[cat] = (byCat[cat] || 0) + amount;
       if (cat === 'fuel') fuelC += cents(amount);
       else otherC += cents(amount);
@@ -1600,22 +1600,44 @@
     return text;
   }
 
-  function catName(cat) {
-    var known = {
-      fuel: 'Fuel',
-      def: 'DEF',
-      equipment: 'Equipment',
-      scale: 'Scale',
-      insurance: 'Insurance',
-      maintenance: 'Maintenance',
-      'safety equipment': 'Safety',
-      parking: 'Parking',
-      meals: 'Meals',
-      'Business meals (50% deductible)': 'Business meals (50%)',
-      'legal/LLC admin': 'Legal'
-    };
-    return known[cat] || cat;
+  var CAT_ACRONYMS = { def: 'DEF', ai: 'AI', eld: 'ELD', ifta: 'IFTA', dot: 'DOT', llc: 'LLC' };
+  var CAT_LABELS = {
+    fuel: 'Fuel',
+    def: 'DEF',
+    equipment: 'Equipment',
+    scale: 'Scale',
+    insurance: 'Insurance',
+    maintenance: 'Maintenance',
+    'safety equipment': 'Safety',
+    parking: 'Parking',
+    meals: 'Meals',
+    'business meals (50% deductible)': 'Business Meals (50%)',
+    'business meals (50%)': 'Business Meals (50%)',
+    'legal/llc admin': 'Legal',
+    legal: 'Legal',
+    'title & registration': 'Title & Registration',
+    travel: 'Travel',
+    dispatch: 'Dispatch',
+    'load board': 'Load Board',
+    unconfirmed: 'Unconfirmed',
+    'software/ai': 'Software/AI',
+    software: 'Software',
+    other: 'Other'
+  };
+  function catKey(cat) {
+    return String(cat == null ? 'other' : cat).replace(/\s+/g, ' ').trim().toLowerCase() || 'other';
   }
+  function catName(cat) {
+    var key = catKey(cat);
+    if (CAT_LABELS[key]) return CAT_LABELS[key];
+    return key.split(/(\s+|\/|&|-)/).map(function (tok) {
+      if (!tok || /^\s+$/.test(tok) || tok === '/' || tok === '&' || tok === '-') return tok;
+      var k = tok.toLowerCase();
+      if (CAT_ACRONYMS[k]) return CAT_ACRONYMS[k];
+      return tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase();
+    }).join('').replace(/\s*&\s*/g, ' & ').replace(/\s*\/\s*/g, '/');
+  }
+  window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { catKey: catKey, catName: catName });
 
   function eldFeeAmount(load) {
     if (!load) return null;
@@ -2328,7 +2350,7 @@
       (month.expenses || []).forEach(function (exp) {
         if (!exp.date || exp.date < week.start || exp.date > week.end) return;
         var amt = isFinite(Number(exp.amount)) ? Number(exp.amount) : 0;
-        if (exp.category === 'fuel') fuelC += cents(amt);
+        if (catKey(exp.category) === 'fuel') fuelC += cents(amt);
         else otherC += cents(amt);
       });
       var gross = grossC / 100;
@@ -2377,7 +2399,7 @@
       (expenses || []).forEach(function (exp) {
         if (!exp.date || exp.date < week.start || exp.date > week.end) return;
         var amt = isFinite(Number(exp.amount)) ? Number(exp.amount) : 0;
-        if (exp.category === 'fuel') fuelC += cents(amt);
+        if (catKey(exp.category) === 'fuel') fuelC += cents(amt);
         else otherC += cents(amt);
       });
       var gross = grossC / 100;
@@ -8868,13 +8890,13 @@
       list = entries.map(function (e) { var r = base(e); var f = loadFee(e.load, e.pct); tot += f; r.v = money(f); r.vs = (e.pct != null ? plainNum(e.pct, 2).replace(/\.00$/, '') + '% of ' : 'of ') + money0(e.load.gross); return r; });
       body = T.hero(money0(tot), 'Totni fees on ' + entries.length + ' loads') + T.rows(list, 'No loads in this period.') + T.fine('Fee = gross x the month fee %. ELD fees withheld by Totni are logged as expenses.');
     } else if (mode === 'fuel' || mode === 'fuelmi') {
-      var fl = exps.filter(function (x) { return (x.category || 'other') === 'fuel'; });
+      var fl = exps.filter(function (x) { return catKey(x.category) === 'fuel'; });
       fl.forEach(function (x) { tot += Number(x.amount) || 0; });
       var mi = 0; entries.forEach(function (e) { mi += Number(e.load.loaded_mi) || 0; });
       body = T.hero(money0(tot), fl.length + ' fuel lines' + (mode === 'fuelmi' && mi ? ' | ' + rpm(tot / mi) + ' per loaded mi (' + plainNum(mi, 0) + ' mi)' : '')) + T.rows(expenseTileRows(fl), 'No fuel logged.');
     } else if (mode === 'other') {
-      var ol = exps.filter(function (x) { return (x.category || 'other') !== 'fuel'; });
-      var byc = {}; ol.forEach(function (x) { var c = x.category || 'other'; byc[c] = (byc[c] || 0) + (Number(x.amount) || 0); tot += Number(x.amount) || 0; });
+      var ol = exps.filter(function (x) { return catKey(x.category) !== 'fuel'; });
+      var byc = {}; ol.forEach(function (x) { var c = catKey(x.category || 'other'); byc[c] = (byc[c] || 0) + (Number(x.amount) || 0); tot += Number(x.amount) || 0; });
       var cats = Object.keys(byc).sort(function (a, b) { return byc[b] - byc[a]; });
       body = T.hero(money0(tot), ol.length + ' expense lines, not fuel') +
         T.sec('By category') + T.rows(cats.map(function (c) { return { t: esc(catName(c)), v: money(byc[c]) }; })) +
@@ -8882,14 +8904,14 @@
     } else if (mode === 'net' || mode === 'margin') {
       var g = 0, f = 0, fu = 0, ot = 0;
       entries.forEach(function (e) { g += Number(e.load.gross) || 0; f += loadFee(e.load, e.pct); });
-      exps.forEach(function (x) { if ((x.category || 'other') === 'fuel') fu += Number(x.amount) || 0; else ot += Number(x.amount) || 0; });
+      exps.forEach(function (x) { if (catKey(x.category) === 'fuel') fu += Number(x.amount) || 0; else ot += Number(x.amount) || 0; });
       var n = g - f - fu - ot;
       body = T.hero(money0(n), mode === 'margin' && g ? (n / g * 100).toFixed(1) + '% of ' + money0(g) + ' gross' : 'Net kept, before truck, trailer and insurance bills', n < 0 ? 'bad' : 'good') +
         T.rows([
           { t: 'Gross', s: entries.length + ' loads', v: money(g), vc: 'pos' },
           { t: 'Totni fees', v: '-' + money(f).replace('-', ''), vc: 'neg' },
-          { t: 'Fuel', s: exps.filter(function (x) { return x.category === 'fuel'; }).length + ' lines', v: '-' + money(fu).replace('-', ''), vc: 'neg' },
-          { t: 'Other expenses', s: exps.filter(function (x) { return x.category !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
+          { t: 'Fuel', s: exps.filter(function (x) { return catKey(x.category) === 'fuel'; }).length + ' lines', v: '-' + money(fu).replace('-', ''), vc: 'neg' },
+          { t: 'Other expenses', s: exps.filter(function (x) { return catKey(x.category) !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
           { t: 'Net kept', v: money(n), cls: 'tl-tot', vc: n < 0 ? 'neg' : 'pos' }
         ]) +
         T.sec('Each load (net EST after fee and fuel)') +

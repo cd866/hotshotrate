@@ -15,6 +15,9 @@
   var st = { data: null, loading: false, error: '', sel: null, fetchedAt: 0, openExp: false };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function catKey(c) { return (window.BlackRamApp && window.BlackRamApp.catKey) ? window.BlackRamApp.catKey(c) : String(c == null ? 'other' : c).replace(/\s+/g, ' ').trim().toLowerCase() || 'other'; }
+  function catName(c) { return (window.BlackRamApp && window.BlackRamApp.catName) ? window.BlackRamApp.catName(c) : catKey(c); }
+
   function m2(n) { if (n == null || !isFinite(n)) return '-'; var a = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (n < -0.004 ? '-$' : '$') + a; }
   function m0(n) { if (n == null || !isFinite(n)) return '-'; var a = Math.abs(Math.round(n)).toLocaleString('en-US'); return (n <= -0.5 ? '-$' : '$') + a; }
   function day(iso) { if (!iso) return 'date?'; var p = String(iso).slice(0, 10).split('-'); return Number(p[1]) + '/' + Number(p[2]); }
@@ -406,13 +409,13 @@
         tax = 'Tax deductible ' + m2(x.deductible_amount) + ' (50%)' + (x.attendees_purpose ? '. ' + esc(x.attendees_purpose) : '');
       }
       return '<div class="ac-xr"><span class="ac-xd">' + day(x.date) + '</span><span class="ac-xv">' + esc(x.vendor) + (x.est ? ' <em>EST</em>' : '') +
-        '<small><i style="background:' + COL[x.cat] + '"></i>' + esc((A.cats.filter(function (c) { return c.key === x.cat; })[0] || {}).label || x.cat) + ' ' + srcTag(x.source + (x.partner ? ' - ' + x.partner : '')) + (tax ? '<br>' + tax : '') + '</small></span><b>' + m2(x.amount) + '</b></div>';
+        '<small><i style="background:' + COL[x.cat] + '"></i>' + esc(catLabel(A, x.cat)) + ' ' + srcTag(x.source + (x.partner ? ' - ' + x.partner : '')) + (tax ? '<br>' + tax : '') + '</small></span><b>' + m2(x.amount) + '</b></div>';
     }).join('');
     var capex = A.expenses.filter(function (x) { return inMonth(x.date) && x.capex; });
     var cx = capex.length ? '<p class="ac-fine">Equipment not in the P&amp;L (on the balance sheet): ' + capex.map(function (x) { return esc(x.vendor) + ' ' + m2(x.amount) + ' (' + esc(x.partner || x.source) + ')'; }).join('; ') + '.</p>' : '';
     var mealAmt = 0, mealDed = 0;
     X.forEach(function (x) {
-      if (x.cat === 'meals') {
+      if (catKey(x.cat) === 'meals') {
         mealAmt += x.amount;
         mealDed += (x.deductible_amount != null ? x.deductible_amount : x.amount * 0.5);
       }
@@ -514,7 +517,7 @@
   }
 
   /* ---------- tap drill-downs (v91). Only reads the PIN-unlocked payload already in st.data. ---------- */
-  function catLabel(A, k) { return ((A.cats || []).filter(function (c) { return c.key === k; })[0] || {}).label || SHORT[k] || k; }
+  function catLabel(A, k) { var key = catKey(k); var found = ((A.cats || []).filter(function (c) { return catKey(c.key) === key; })[0] || {}); return found.label || SHORT[key] || catName(k); }
   function xRows(list) {
     return list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (x) {
       return { d: day(x.date), t: esc(x.vendor || x.desc || '') + (x.est ? ' <em>EST</em>' : ''), s: esc(x.source + (x.partner ? ' - ' + x.partner : '')) + (x.deductible_amount != null ? ' | deductible ' + m2(x.deductible_amount) : ''), v: m2(x.amount) };
@@ -541,7 +544,7 @@
           T.rows(L.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: 'gross ' + m2(r.gross), v: m2(r.fee) }; })) });
         return;
       }
-      L = X.filter(function (x) { return x.cat === key; });
+      L = X.filter(function (x) { return catKey(x.cat) === catKey(key); });
       T.open({ title: catLabel(A, key), sub: lbl() + ' | cash basis', body: T.hero(m2(sumOf(L)), L.length + ' line' + (L.length === 1 ? '' : 's')) + T.rows(xRows(L), 'No lines this period.') +
         (key === 'meals' ? T.fine('Business meals: 50% deductible (IRS Pub 463).') : '') });
     } else if (k === 'wf') {
@@ -551,8 +554,8 @@
           T.sec('Totni 13%') + T.rows(R.filter(function (r) { return r.fee; }).map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), v: m2(r.fee) }; })) +
           T.sec('ELD fees withheld') + T.rows(xRows(E), 'None this period.') });
       } else {
-        var O = X.filter(function (x) { return x.cat !== 'eld' && x.cat !== 'notes'; }), by = {};
-        O.forEach(function (x) { by[x.cat] = (by[x.cat] || 0) + x.amount; });
+        var O = X.filter(function (x) { return catKey(x.cat) !== 'eld' && catKey(x.cat) !== 'notes'; }), by = {};
+        O.forEach(function (x) { var c = catKey(x.cat); by[c] = (by[c] || 0) + x.amount; });
         T.open({ title: 'Truck costs', sub: lbl() + ' | before the notes', body: T.hero(m2(sumOf(O)), O.length + ' lines') +
           T.rows(Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).map(function (c) { return { t: '<i style="display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:' + COL[c] + '"></i>' + esc(catLabel(A, c)), v: m2(by[c]) }; })) +
           T.sec('Lines') + T.rows(xRows(O)) });
@@ -601,7 +604,7 @@
       T.open({ title: 'Company AmEx', sub: id === 'charges' ? 'Charges from receipts | ' + m2(sumOf(ch)) : 'Balance EST', body: body });
     } else if (k === 'loan') {
       var l = A.bills.loans.filter(function (x) { return x.name === id; })[0]; if (!l) return;
-      var pays = A.expenses.filter(function (x) { return x.cat === 'notes' && x.vendor === l.name; });
+      var pays = A.expenses.filter(function (x) { return catKey(x.cat) === 'notes' && x.vendor === l.name; });
       T.open({ title: l.name, sub: esc(l.what), body: T.hero(m0(l.balance), 'balance' + (l.balance_date ? ' on ' + day(l.balance_date) : '')) +
         T.kv([['Payment', m2(l.monthly) + '/mo'], ['Due', 'the ' + l.due_day + 'th'], ['APR', l.apr + '%'], ['Paid after stmt', l.paid_after != null ? m2(l.paid_after) : '--']]) +
         T.sec('Payments in the books') + T.rows(xRows(pays), 'None logged yet.') + (l.note ? T.fine(esc(l.note)) : '') });

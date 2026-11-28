@@ -40,6 +40,9 @@
   function root() { return document.getElementById('tx-root'); }
   function T() { return window.BlackRamTiles; }
   function ta(arg, label) { var t = T(); return t ? t.attrs('tx', arg, label) : ''; }
+  function catKey(c) { return (window.BlackRamApp && window.BlackRamApp.catKey) ? window.BlackRamApp.catKey(c) : String(c == null ? 'other' : c).replace(/\s+/g, ' ').trim().toLowerCase() || 'other'; }
+  function catName(c) { return (window.BlackRamApp && window.BlackRamApp.catName) ? window.BlackRamApp.catName(c) : catKey(c); }
+
   function newId() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function pill(tone, txt) { return '<span class="dr-pill dr-pill-' + tone + '">' + esc(txt) + '</span>'; }
   function src(k) { var s = st.pub && st.pub.sources && st.pub.sources[k]; return s ? '<li><a class="dr-link" href="' + esc(s[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(s[0]) + '</a></li>' : ''; }
@@ -186,7 +189,7 @@
     (A.revenue || []).forEach(function (r) { if (String(r.month || '').slice(0, 4) === yr) { if (r.fee) lines.fee.push({ date: r.pickup, t: 'Load ' + r.load + (r.broker ? ' | ' + r.broker : ''), a: Number(r.fee) }); if (r.eld) lines.eld.push({ date: r.pickup, t: 'ELD on load ' + r.load, a: Number(r.eld) }); } });
     (A.expenses || []).forEach(function (e) {
       if (String(e.date || '').slice(0, 4) !== yr) return;
-      var a = Number(e.amount) || 0, raw = String(e.cat_raw || '').toLowerCase(), v = String(e.vendor || ''), k = e.cat, row = { date: e.date, t: v, a: a, est: !!e.est };
+      var a = Number(e.amount) || 0, raw = catKey(e.cat_raw || ''), v = String(e.vendor || ''), k = catKey(e.cat), row = { date: e.date, t: v, a: a, est: !!e.est };
       if (k === 'fee' || k === 'eld') return; /* from the P&L lines above */
       if (k === 'notes') { nd.notes += a; ndl.notes.push(row); return; }
       if (k === 'overhead') {
