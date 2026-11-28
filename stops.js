@@ -80,6 +80,7 @@
   }
 
   function stopTitle(stop) {
+    if (stop.brand === 'roadranger') return stop.name || 'Road Ranger';
     return brandMeta(stop.brand).label + ' #' + stop.number;
   }
 
