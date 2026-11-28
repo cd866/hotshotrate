@@ -136,6 +136,10 @@
      rear seats are folded down — seatbacks flat on the cushions —
      and the mattress sits flush on that stack, higher, below the
      window line.
+   - v168: The 360 left stick orbits the camera around a static
+     rig (yaw + pitch, clamped above the ground); the right stick
+     pans / moves the view. Zoom pills stay. Auto-spin and drag
+     still move the camera, not the turntable.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -1431,17 +1435,18 @@
       card.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     }
     updatePartButtons();
-    // v149: arrows / left stick move the CAMERA around a fixed rig (azimuth / polar tilt),
+    // Arrows / left stick move the CAMERA around a fixed rig (azimuth / polar tilt),
     // never the turntable. Keyboard: a tap eases one step; press and hold keeps moving.
     // Auto-spin pauses while used. Polar tilt stays above the ground.
     var ROT = 1.5, TILT = THREE.MathUtils.degToRad(32); // per second while held
     var STEP = { left: [-0.26, 0], right: [0.26, 0], up: [0, THREE.MathUtils.degToRad(6)], down: [0, -THREE.MathUtils.degToRad(6)] };
     var ZOOM_LN = 0.9; // zoom *= exp(ZOOM_LN * dt) while a shoulder is held
-    // Compact DualSense-style sticks: left pans the view, right orbits
-    // the camera around a static rig (yaw + pitch). Shoulder pills zoom.
+    // Compact DualSense-style sticks: left orbits the camera around a
+    // static rig (yaw + pitch, clamped above the ground); right pans
+    // / moves the view. Shoulder pills zoom (unchanged: − left, + right).
     // Reset view and fullscreen live in edgeBar.
     // Dark glossy with gold accents; no brand names or logos.
-    var PAN_RATE = 10; // ft/s at full left-stick deflection
+    var PAN_RATE = 10; // ft/s at full right-stick deflection
     var ctlAxes = { ox: 0, oy: 0, px: 0, py: 0, hy: 0, z: 0, key: null };
     function syncHeld() {
       var da = ctlAxes.ox * ROT, de = -ctlAxes.oy * TILT, dp = -ctlAxes.hy * PED_RATE, dz = ctlAxes.z;
@@ -1464,7 +1469,7 @@
         '</div>' +
       '</div>';
     }
-    ctl.innerHTML = stickHtml('pan', 'Move view', 'out') + stickHtml('orbit', 'Orbit around the rig', 'in');
+    ctl.innerHTML = stickHtml('orbit', 'Orbit around the rig', 'out') + stickHtml('pan', 'Move view', 'in');
     stage.appendChild(ctl);
     function bindStick(well, axis) {
       var knob = well.querySelector('.r360-knob');
