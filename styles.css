@@ -6556,3 +6556,7 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 }
 #hdr-wxnow, .d3-back { min-height: 44px !important; }
 .d3-jump a { display: inline-flex; align-items: center; min-height: 44px !important; box-sizing: border-box; }
+.fold-synth { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: var(--radius-lg, 16px); border: 1px solid var(--c-line); background: var(--c-surface-1); }
+.fold-synth h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--c-text-1); }
+.fold-synth span { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--c-text-3); }
+.fold-closed > .fold-synth { margin: 0; }

@@ -10,14 +10,20 @@
     { root: 'panel-maint', card: '.mt-card', head: '.mt-h', fold: ['mt-log', 'mt-warr', 'mt-chk', 'mt-man'] },
     { root: 'panel-acct', card: '.ac-card', head: '.ac-h', fold: ['ac-driver', 'ac-rev', 'ac-exp', 'ac-ar', 'ac-bills', 'ac-bs'] },
     { root: 'panel-tax', card: '.dr-card', head: '.dr-h', fold: ['tx-rules', 'tx-docs', 'tx-qs', 'Sources', 'The LLC for tax'] },
-    { root: 'panel-dot', card: '.dr-card', head: '.dr-h', fold: ['Sources'] }
+    { root: 'panel-dot', card: '.dr-card', head: '.dr-h', fold: ['Sources'] },
+    { root: 'panel-targets', card: '.tg-callouts', synth: 'Target Math in Words', fold: ['Target Math in Words'] }
   ];
   function keyOf(cfg, c, h) { return c.id || ((h.querySelector('h3,h2') || {}).textContent || '').trim(); }
   var opened = {}, busy = false, raf = 0;
   function apply(cfg) {
     var root = document.getElementById(cfg.root); if (!root) return;
     root.querySelectorAll(cfg.card).forEach(function (c) {
-      var h = c.querySelector(':scope > ' + cfg.head); if (!h) return;
+      var h = cfg.synth ? c.querySelector(':scope > .fold-synth') : c.querySelector(':scope > ' + cfg.head);
+      if (!h && cfg.synth) {
+        h = document.createElement('div'); h.className = 'fold-synth'; h.innerHTML = '<h3>' + cfg.synth + '</h3><span>Tap to read</span>';
+        c.insertBefore(h, c.firstChild);
+      }
+      if (!h) return;
       var key = keyOf(cfg, c, h);
       if (!key || cfg.fold.indexOf(key) < 0) return;
       c.setAttribute('data-fold-key', cfg.root + ':' + key);
