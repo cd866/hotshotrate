@@ -3214,6 +3214,12 @@
           "vendor": "LLC/legal - add as member",
           "amount": 125.0,
           "category": "legal/LLC admin"
+        },
+        {
+          "date": "2026-11-28",
+          "vendor": "Same-day ACH fee (fuel card paydown)",
+          "amount": 10.0,
+          "category": "bank fees"
         }
       ],
       "cancelled": [],

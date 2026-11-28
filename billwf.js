@@ -215,6 +215,16 @@
     });
     return last || null;
   }
+  function ledgerPaydowns(d) {
+    var out = [];
+    (d.transactions || []).forEach(function (t) {
+      var desc = String(t.desc || '').toLowerCase();
+      if (!/paydown/.test(desc) || /fee/.test(desc) || !(Number(t.amount) < 0)) return;
+      out.push({ amount: Math.abs(Number(t.amount)), date: String(t.date || '').slice(0, 10), pending: !!(t.pending || t.posting), desc: t.desc });
+    });
+    out.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    return out;
+  }
   function fuelSincePaydown(d) {
     var last = lastLedgerPaydown(d); if (!last) return null;
     var sum = 0, n = 0;
@@ -847,8 +857,13 @@
     if (el && el.parentNode) el.parentNode.removeChild(el);
     st.fuelPanel = false;
   }
-  function pendingListHtml(fs) {
-    var pending = fs.pending || [], done = fs.done || [], out = '';
+  function pendingListHtml(fs, d) {
+    var pending = fs.pending || [], done = fs.done || [], out = '', led = d ? ledgerPaydowns(d).slice(0, 3) : [];
+    if (led.length) {
+      out += '<div class="bw-k">Bank Ledger</div><ul class="bw-fp-pend">' + led.map(function (p) {
+        return '<li><span><b>' + m2(p.amount) + '</b> ' + md(p.date) + '</span><span class="bw-st ' + (p.pending ? 'bw-st-sent' : 'bw-st-rec') + '">' + (p.pending ? 'Sent (pending)' : 'Reconciled') + '</span></li>';
+      }).join('') + '</ul>';
+    }
     if (pending.length) {
       out += '<div class="bw-k">Sent (pending)</div><ul class="bw-fp-pend">' + pending.map(function (p, i) {
         return '<li><span><b>' + m2(p.amount) + '</b> ' + md(p.date) + '</span><span class="bw-st bw-st-sent">Sent (pending)</span>' +
@@ -862,11 +877,12 @@
     }
     return out;
   }
-  function fpStep(fs, draft) {
+  function fpStep(fs, draft, d) {
+    var led = d ? ledgerPaydowns(d) : [];
     if (draft && draft.status === 'ready' && draft.amount > 0) return 2;
     if (draft && draft.amount > 0) return 1;
-    if ((fs.pending || []).length) return 3;
-    if ((fs.done || []).length) return 4;
+    if ((fs.pending || []).length || (led[0] && led[0].pending)) return 3;
+    if ((fs.done || []).length || led.length) return 4;
     return 1;
   }
   function stepperHtml(step) {
@@ -890,7 +906,7 @@
     if (since && since.amount > 0) hint.push('Fuel since the ' + md(since.since) + ' paydown ' + m2(since.amount) + '.');
     return '<div class="bw-fp-card" role="document">' +
       '<div class="bw-fp-top"><div class="bw-k">Fuel Card Paydown</div><button type="button" class="bw-btn" id="bw-fp-close" aria-label="Close">Close</button></div>' +
-      stepperHtml(fpStep(fs, draft)) +
+      stepperHtml(fpStep(fs, draft, d)) +
       '<div class="bw-fp-body">' +
       '<label class="bw-hd" for="bw-fp-amt">Amount to send</label>' +
       '<div class="bw-fp-big"><span aria-hidden="true">$</span><input id="bw-fp-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" autocomplete="off" value="' + (draft ? draft.amount : '') + '" /></div>' +
@@ -903,7 +919,7 @@
       '<button type="button" class="bw-btn" id="bw-fp-savebal">Save</button></div>' +
       (since && since.amount > 0 ? '<button type="button" class="bw-btn" id="bw-fp-useledger" data-amt="' + since.amount + '">Use ledger fuel ' + m2(since.amount) + ' as balance</button>' : '') +
       (hint.length ? '<p class="bw-fine">' + esc(hint.join(' ')) + '</p>' : '') +
-      pendingListHtml(fs) +
+      pendingListHtml(fs, d) +
       '</div>' +
       '<div class="bw-fp-acts">' +
       '<button type="button" class="bw-btn gold" id="bw-fp-ready">Ready - tell bot to send</button>' +
@@ -947,7 +963,7 @@
       if (n > 0) fs.draft = { amount: n, status: status || 'draft', at: today() }; else delete fs.draft;
       saveFuel(fs);
       var st2 = document.getElementById('bw-fp-steps');
-      if (st2) st2.outerHTML = stepperHtml(fpStep(fs, fs.draft));
+      if (st2) st2.outerHTML = stepperHtml(fpStep(fs, fs.draft, fin()));
     }
     root.querySelectorAll('[data-bw-chip]').forEach(function (b2) {
       b2.addEventListener('click', function () {
