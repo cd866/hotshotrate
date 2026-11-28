@@ -140,6 +140,18 @@
      rig (yaw + pitch, clamped above the ground); the right stick
      pans / moves the view. Zoom pills stay. Auto-spin and drag
      still move the camera, not the turntable.
+   - v169: The default 360 camera is fitted from the rig's bounding
+     box and the camera FOV, sized to the actual stage aspect (390 px
+     phone and desktop), with small margins; it recomputes on resize
+     or orientation change, and Reset view returns to that fit. The
+     Mega Cab mattress runs the full length from behind the front
+     seatbacks to the rear cab wall and the full width between the
+     doors, still on the folded rear seats. Front Laramie buckets
+     have headrests, a center console, and a steering wheel. B&W
+     safety-chain U-loops are smooth round tubes. The amber mirror
+     marker sits on the top of the housing cap. Truck and trailer
+     mud flaps are thin flat black rubber with rounded corners;
+     the truck flaps carry a Mark Dodge wordmark.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -907,6 +919,135 @@
       return true;
     }
 
+    var _fitCorners = [];
+    var _fitFwd = new THREE.Vector3();
+    var _fitRight = new THREE.Vector3();
+    var _fitUp = new THREE.Vector3();
+    function collectFitCorners() {
+      _fitCorners.length = 0;
+      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : rig.group;
+      if (!root) return;
+      turntable.rotation.y = angle;
+      turntable.updateMatrixWorld(true);
+      var box = new THREE.Box3();
+      var tmp = new THREE.Vector3();
+      function walk(obj) {
+        if (!obj.visible) return;
+        if (obj.isMesh && !obj.isInstancedMesh && obj.geometry) {
+          var pos = obj.geometry.getAttribute && obj.geometry.getAttribute('position');
+          if (pos && pos.count) {
+            obj.updateWorldMatrix(false, false);
+            var step = pos.count > 3000 ? Math.ceil(pos.count / 1500) : 1;
+            for (var i = 0; i < pos.count; i += step) {
+              tmp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+              var world = tmp.clone();
+              turntable.worldToLocal(tmp);
+              if (tmp.y > -0.5 && tmp.y < 16 && Math.hypot(tmp.x, tmp.z) < 70) {
+                box.expandByPoint(tmp);
+                if (_fitCorners.length < 600) _fitCorners.push(world);
+              }
+            }
+          }
+        }
+        for (var c = 0; c < obj.children.length; c++) walk(obj.children[c]);
+      }
+      walk(root);
+      if (box.isEmpty()) { _fitCorners.length = 0; return; }
+      var min = box.min, max = box.max;
+      halfLen = Math.max(8, Math.abs(min.x), Math.abs(max.x), Math.abs(min.z), Math.abs(max.z));
+      if (_fitCorners.length < 16) {
+        _fitCorners.length = 0;
+        for (var i = 0; i < 8; i++) {
+          var v = new THREE.Vector3(
+            (i & 1) ? max.x : min.x,
+            (i & 2) ? max.y : min.y,
+            (i & 4) ? max.z : min.z
+          );
+          turntable.localToWorld(v);
+          _fitCorners.push(v);
+        }
+      }
+    }
+    function fitNdcBounds() {
+      var pad = 8;
+      var topPx = pad, bottomPx = pad;
+      var sidePx = Math.max(8, 0.035 * Math.max(1, w));
+      var sr = canvasWrap.getBoundingClientRect();
+      function bump(el, band) {
+        if (!el) return;
+        try {
+          var st = window.getComputedStyle(el);
+          if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return;
+        } catch (e) { /* ignore */ }
+        var br = el.getBoundingClientRect();
+        if (br.width < 2 || br.height < 2) return;
+        if (band === 'top') topPx = Math.max(topPx, br.bottom - sr.top + pad);
+        else bottomPx = Math.max(bottomPx, sr.bottom - br.top + pad);
+      }
+      bump(stage.querySelector('.r360-edge'), 'top');
+      bump(stage.querySelector('.r360-parts'), 'top');
+      bump(stage.querySelector('.r360-toggle'), 'top');
+      // Sticks occupy the bottom corners only; the small hint pill is not a
+      // full-width band, so it must not force the long rig to shrink.
+      var sticks = stage.querySelectorAll('.r360-stick-wrap');
+      for (var i = 0; i < sticks.length; i++) bump(sticks[i], 'bottom');
+      var xMin = -1 + 2 * sidePx / Math.max(1, w);
+      var xMax =  1 - 2 * sidePx / Math.max(1, w);
+      var yMax =  1 - 2 * topPx / Math.max(1, h);
+      var yMin = -1 + 2 * bottomPx / Math.max(1, h);
+      var mx = 0.02 * (xMax - xMin);
+      var my = 0.02 * (yMax - yMin);
+      return { xMin: xMin + mx, xMax: xMax - mx, yMin: yMin + my, yMax: yMax - my };
+    }
+    function cornersFitDefault(bd, ndc) {
+      var saved = baseDist;
+      baseDist = bd;
+      var pose = cameraRigPose(ELEV0, 0, 1, 0, 0);
+      baseDist = saved;
+      _fitFwd.copy(pose.look).sub(pose.cam);
+      var zlen = _fitFwd.length();
+      if (zlen < 1e-4) return false;
+      _fitFwd.multiplyScalar(1 / zlen);
+      _fitUp.copy(pose.up).normalize();
+      _fitRight.crossVectors(_fitFwd, _fitUp).normalize();
+      _fitUp.crossVectors(_fitRight, _fitFwd).normalize();
+      var halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      var halfH = halfV * camera.aspect;
+      for (var i = 0; i < _fitCorners.length; i++) {
+        var p = _fitCorners[i];
+        var dx = p.x - pose.cam.x, dy = p.y - pose.cam.y, dz = p.z - pose.cam.z;
+        var z = dx * _fitFwd.x + dy * _fitFwd.y + dz * _fitFwd.z;
+        if (z <= 0.2) return false;
+        var x = (dx * _fitRight.x + dy * _fitRight.y + dz * _fitRight.z) / (z * halfH);
+        var y = (dx * _fitUp.x + dy * _fitUp.y + dz * _fitUp.z) / (z * halfV);
+        if (x < ndc.xMin || x > ndc.xMax || y < ndc.yMin || y > ndc.yMax) return false;
+      }
+      return true;
+    }
+    function computeFitDistance() {
+      collectFitCorners();
+      var ndc = fitNdcBounds();
+      var hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.2, camera.aspect));
+      var fallback = (subject === 'trailer' ? 26.5 : subject === 'truck' ? 13 : 33.5) / Math.tan(hfov / 2) +
+        (subject === 'trailer' ? 11 : subject === 'truck' ? 9 : 13);
+      if (_fitCorners.length < 8) return fallback;
+      // Keep pan limits in line with the subject size.
+      var maxAbs = 8;
+      for (var i = 0; i < _fitCorners.length; i++) {
+        var c = _fitCorners[i];
+        maxAbs = Math.max(maxAbs, Math.abs(c.x), Math.abs(c.z));
+      }
+      halfLen = maxAbs;
+      var lo = 8, hi = 360;
+      if (cornersFitDefault(lo, ndc)) return lo;
+      if (!cornersFitDefault(hi, ndc)) return Math.max(fallback, hi);
+      for (var n = 0; n < 18; n++) {
+        var mid = (lo + hi) / 2;
+        if (cornersFitDefault(mid, ndc)) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    }
     function resize() {
       if (!stageVisible()) return;
       var r = canvasWrap.getBoundingClientRect();
@@ -917,10 +1058,10 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      // Fit the whole vehicle broadside with a little air, from a low 3/4 view.
-      var hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-      halfLen = subject === 'trailer' ? 26.5 : subject === 'truck' ? 13 : 33.5;
-      baseDist = halfLen / Math.tan(hfov / 2) + (subject === 'trailer' ? 11 : subject === 'truck' ? 9 : 13);
+      // Fit the visible subject to the stage from the default 3/4 pose,
+      // using the bounding box, the camera FOV, and the actual aspect,
+      // with a little air and room for the on-stage chrome.
+      baseDist = computeFitDistance();
       if (inspectOrbiting()) applyInspectOrbit();
       else if (inspectKind && inspectOpen > 0.5 && !anim) applyInspectCamera(1, angle, angle, camera.position, currentLookAt());
       else if (camHold) applyHeldCam();
@@ -2097,6 +2238,36 @@
       g.fillRect(40, 260, w - 80, 18);
     });
   }
+  // Mark Dodge (Lake Charles, LA) dealer wordmark for the truck flaps.
+  // White / chrome print on black rubber, based on the "Mark" building
+  // sign and the dealership name (refs in blackram-shots/ref/markdodge-*).
+  function markDodgeFlapTex(THREE) {
+    return canvasTex(THREE, 512, 1024, function (g, w, h) {
+      g.fillStyle = '#161618'; g.fillRect(0, 0, w, h);
+      // faint rubber grain
+      g.fillStyle = 'rgba(255,255,255,0.03)';
+      for (var i = 0; i < 80; i++) {
+        g.fillRect(0, 12 + i * 12, w, 1);
+      }
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      // Chrome-white wordmark, stacked like a dealer billboard flap
+      var grd = g.createLinearGradient(0, 240, 0, 720);
+      grd.addColorStop(0, '#f4f6f8');
+      grd.addColorStop(0.45, '#c8cdd4');
+      grd.addColorStop(1, '#f7f8fa');
+      g.fillStyle = grd;
+      g.font = '900 132px "Arial Black", Arial, sans-serif';
+      g.fillText('MARK', w / 2, 360);
+      g.font = '900 118px "Arial Black", Arial, sans-serif';
+      g.fillText('DODGE', w / 2, 500);
+      g.font = '700 36px Arial, sans-serif';
+      g.fillStyle = 'rgba(230,232,236,0.92)';
+      g.fillText('CHRYSLER  ·  JEEP  ·  RAM', w / 2, 620);
+      g.font = '600 28px Arial, sans-serif';
+      g.fillStyle = 'rgba(200,204,210,0.8)';
+      g.fillText('LAKE CHARLES', w / 2, 690);
+    });
+  }
 
   function grilleTex(THREE) {
     return canvasTex(THREE, 512, 256, function (g, w, h) {
@@ -2561,7 +2732,15 @@
       demcoDecal: new THREE.MeshBasicMaterial({ map: demcoDecalTex(THREE), transparent: true, depthWrite: false, alphaTest: 0.2 }),
       hiTen: new THREE.MeshBasicMaterial({ map: hiTensileTex(THREE), transparent: true, depthWrite: false, alphaTest: 0.2 }),
       spreadDecal: new THREE.MeshBasicMaterial({ map: spreadAxleTex(THREE), transparent: true, depthWrite: false, alphaTest: 0.2 }),
-      mudflap: new THREE.MeshStandardMaterial({ map: mudflapTex(THREE), roughness: 0.9, metalness: 0 }),
+      mudflap: new THREE.MeshStandardMaterial({ map: mudflapTex(THREE), roughness: 0.9, metalness: 0, side: THREE.DoubleSide }),
+      flapRubber: new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.94, metalness: 0.02, side: THREE.DoubleSide }),
+      markDodgeFlap: (function () {
+        var map = markDodgeFlapTex(THREE);
+        return new THREE.MeshStandardMaterial({
+          map: map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.7,
+          roughness: 0.9, metalness: 0.06, side: THREE.DoubleSide
+        });
+      })(),
       hubRed: new THREE.MeshStandardMaterial({ color: 0xb01418, metalness: 0.35, roughness: 0.38 }),
       grip: new THREE.MeshStandardMaterial({ color: 0x1560d8, roughness: 0.55, metalness: 0.05 }),
       plate: new THREE.MeshStandardMaterial({ color: 0x16161a, metalness: 0.75, roughness: 0.38 }),
@@ -2884,44 +3063,84 @@
     [-1, 1].forEach(function (s) {
       box(0.16, 4.6, 0.22, M.satin, B_PILLAR, 3.95, s * 2.95);
     });
-    // Front buckets (passenger rides up front by day)
+    // Front buckets: 2026 Ram 3500 Laramie, black leather, with headrests.
+    // US driver is -z. Visible through the glass and the open rear doors.
+    var seatLeather = leather;
     [-1, 1].forEach(function (s) {
-      box(1.35, 0.22, 1.15, leather, 2.15, 2.15, s * 0.95); // cushion
-      box(0.28, 1.35, 1.15, leather, 1.55, 2.90, s * 0.95); // back
-      box(0.18, 0.55, 0.18, M.satin, 2.4, 1.85, s * 0.95);  // pedestal
+      var z = s * 0.92;
+      box(1.28, 0.28, 1.12, seatLeather, 2.08, 2.18, z);           // cushion
+      box(1.18, 0.16, 0.12, seatLeather, 2.08, 2.34, z + 0.52);    // bolsters
+      box(1.18, 0.16, 0.12, seatLeather, 2.08, 2.34, z - 0.52);
+      var back = box(0.26, 1.42, 1.12, seatLeather, 1.44, 3.02, z); // backrest
+      back.rotation.z = 0.12; // slight recline, top toward the rear
+      box(0.14, 1.15, 0.12, seatLeather, 1.48, 3.05, z + 0.52);
+      box(0.14, 1.15, 0.12, seatLeather, 1.48, 3.05, z - 0.52);
+      box(0.16, 0.36, 0.62, seatLeather, 1.28, 3.90, z);           // headrest
+      box(0.035, 0.16, 0.035, M.satin, 1.30, 3.68, z + 0.16);
+      box(0.035, 0.16, 0.035, M.satin, 1.30, 3.68, z - 0.16);
+      box(0.95, 0.10, 0.72, M.satin, 2.08, 1.92, z);               // track
+      box(0.16, 0.26, 0.16, M.satin, 2.40, 1.84, z);
+      box(0.16, 0.26, 0.16, M.satin, 1.78, 1.84, z);
     });
+    // Floor console between the buckets: armrest lid, cup holders, a small faceplate.
+    box(1.85, 0.58, 0.70, seatLeather, 1.92, 2.32, 0);
+    box(0.95, 0.10, 0.66, seatLeather, 1.50, 2.66, 0);
+    box(0.58, 0.06, 0.62, M.satin, 2.50, 2.58, 0);
+    cyl(0.09, 0.09, 0.07, 16, M.satin, 'y', 2.62, 2.55, 0.16);
+    cyl(0.09, 0.09, 0.07, 16, M.satin, 'y', 2.62, 2.55, -0.16);
+    box(0.14, 0.04, 0.28, M.gloss, 2.22, 2.62, 0);
     // Simple dash so the cabin isn't an empty box when you look forward
     box(0.7, 0.85, 5.6, M.satin, 3.35, 3.35, 0);
     box(0.08, 0.45, 2.4, M.gloss, 3.68, 3.55, 0); // screen
+    // Steering wheel on the US driver side, slightly raked, coming out of the dash.
+    (function () {
+      var wx = 3.08, wy = 3.52, wz = -0.92;
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.032, 16, 36), seatLeather);
+      rim.rotation.y = Math.PI / 2;
+      rim.rotation.z = 0.28;
+      add(rim, wx, wy, wz);
+      cyl(0.09, 0.09, 0.05, 16, M.satin, 'x', wx, wy, wz);
+      box(0.04, 0.28, 0.04, M.satin, wx, wy + 0.16, wz);
+      box(0.22, 0.04, 0.04, M.satin, wx, wy - 0.04, wz + 0.16);
+      box(0.22, 0.04, 0.04, M.satin, wx, wy - 0.04, wz - 0.16);
+      var col = cyl(0.05, 0.06, 0.42, 12, M.satin, 'x', wx + 0.22, wy - 0.10, wz);
+      col.rotation.z = 0.22;
+    })();
     // Rear seats folded down: cushions, then seatbacks flat on the cushions,
     // then a generic mattress sitting flush on that stack (no gap), below
-    // the window line (~4.86). Noticeably higher than a floor-level platform.
+    // the window line (~4.86). The mattress uses the Mega Cab's extra length:
+    // from just behind the front seatbacks to the rear cab wall, and the
+    // full width between the doors (clear of the B-pillars).
     var cushH = 0.38, cushTop = 2.42, cushY = cushTop - cushH / 2;
     var backH = 0.40, backY = cushTop + backH / 2;          // backs lie flat on the cushions
     var stackTop = cushTop + backH;                          // 2.82
     var mattH = 0.32, mattY = stackTop + mattH / 2;          // top 3.14, well under the belt
-    var seatX = -1.35, seatL = 3.15; // behind the front buckets, short of the rear wall
-    // 60/40 cushions and matching folded backs, with a center split so they read as seats
-    [[-1.30, 2.48], [1.28, 2.40]].forEach(function (pair) {
+    var wallInner = CAB_R + 0.18;                            // inner face of the rear wall (~ -3.92)
+    var mattRear = wallInner + 0.07;                         // small clearance, no clip
+    var mattFront = 1.20;                                    // just behind the reclined front backs
+    var seatL = mattFront - mattRear;
+    var seatX = (mattFront + mattRear) / 2;
+    // 60/40 cushions and matching folded backs, full Mega Cab length
+    [[-1.52, 2.52], [1.48, 2.48]].forEach(function (pair) {
       var z = pair[0], w = pair[1];
       box(seatL, cushH, w, leather, seatX, cushY, z);
-      box(seatL - 0.12, backH, w - 0.08, leather, seatX - 0.02, backY, z);
+      box(seatL - 0.10, backH, w - 0.08, leather, seatX - 0.02, backY, z);
       // thin top edge of the folded back, flush under the mattress
-      box(seatL - 0.12, 0.025, w - 0.08, M.satin, seatX - 0.02, stackTop - 0.01, z);
+      box(seatL - 0.10, 0.025, w - 0.08, M.satin, seatX - 0.02, stackTop - 0.01, z);
     });
     // Front lip of the cushions (seat pan) so the stack is visible under the mattress
-    box(0.10, cushH + 0.04, 5.05, M.satin, seatX + seatL / 2 - 0.04, cushY, 0);
+    box(0.10, cushH + 0.04, 5.10, M.satin, mattFront - 0.05, cushY, 0);
     // Mattress resting on the folded seatbacks — same footprint, no gap or clip
-    box(seatL - 0.06, mattH, 4.92, mattressMat, seatX, mattY, 0);
-    box(seatL - 0.10, 0.04, 4.86, sheetMat, seatX, mattY + mattH / 2 + 0.02, 0);
+    box(seatL - 0.04, mattH, 5.52, mattressMat, seatX, mattY, 0);
+    box(seatL - 0.08, 0.04, 5.46, sheetMat, seatX, mattY + mattH / 2 + 0.02, 0);
     // Pillow at the rear wall, slightly toward the driver side
-    var pillow = box(0.55, 0.22, 1.15, pillowMat, seatX - 1.15, mattY + mattH / 2 + 0.13, -0.7);
+    var pillow = box(0.55, 0.22, 1.15, pillowMat, mattRear + 0.38, mattY + mattH / 2 + 0.13, -0.7);
     pillow.rotation.z = 0.12;
     // Folded blanket at the passenger-side foot of the mattress
-    var blanket = box(1.15, 0.12, 1.6, blanketMat, seatX + 1.0, mattY + mattH / 2 + 0.10, 1.15);
+    var blanket = box(1.15, 0.12, 1.6, blanketMat, mattFront - 0.70, mattY + mattH / 2 + 0.10, 1.15);
     blanket.rotation.y = 0.18;
     blanket.rotation.z = -0.05;
-    box(0.7, 0.10, 1.15, blanketMat, seatX + 1.15, mattY + mattH / 2 + 0.16, 1.05);
+    box(0.7, 0.10, 1.15, blanketMat, mattFront - 0.55, mattY + mattH / 2 + 0.16, 1.05);
     // Dome light in the rear headliner; on when the doors are open
     cyl(0.14, 0.14, 0.04, 16, M.head, 'y', -1.5, 6.14, 0);
     var domeLight = new THREE.PointLight(0xfff2d6, 0, 9, 1.6);
@@ -2965,9 +3184,10 @@
       box(0.12, 0.1, 0.8, M.gloss, 3.45, 5.05, s * 3.62);
       box(0.32, 1.05, 0.62, M.gloss, 3.4, 5.4, s * 4.15);
       box(0.02, 0.9, 0.52, M.mirror, 3.235, 5.42, s * 4.15);
-      // Outboard vertical running / supplemental turn / clearance LED
-      box(0.10, 0.85, 0.07, M.amber, 3.40, 5.42, s * (4.15 + 0.34));
-      glowPts.push([3.40, 5.42, s * (4.15 + 0.42), 0, s, 0xff9a00, 0.5]);
+      // Amber marker / turn LED along the TOP edge of the housing cap
+      // (not a vertical outboard bar, and none on the lower housing).
+      box(0.30, 0.055, 0.56, M.amber, 3.40, 5.91, s * 4.15);
+      glowPts.push([3.40, 5.98, s * 4.15, 0, s, 0xff9a00, 0.5]);
       // Courtesy / puddle under the housing, with a short downward glow
       cyl(0.055, 0.055, 0.03, 12, M.head, 'y', 3.40, 4.855, s * 4.15);
       glowPts.push([3.40, 4.70, s * 4.15, 0, s, 0xf4f6ff, 0.35]);
@@ -3164,12 +3384,25 @@
     }
     function chainULoop(x, z) {
       blackRing(x, z, 0.22, 0.11);
-      // Flat side lugs in the ring, then a solid closed U (not a thin wire).
-      box(0.1, 0.07, 0.08, M.brass, x, FLOOR_Y + 0.04, z + 0.06);
-      box(0.1, 0.07, 0.08, M.brass, x, FLOOR_Y + 0.04, z - 0.06);
-      var u = new THREE.Mesh(horseshoeGeo(0.058, 0.048, 0.045, 0.072), M.brass);
-      u.rotation.y = Math.PI / 2; // opening faces front/rear
-      u.position.set(x + 0.036, FLOOR_Y + 0.075, z);
+      // Rounded hinge barrels in the ring (not boxy lugs).
+      cyl(0.035, 0.035, 0.10, 20, M.brass, 'z', x, FLOOR_Y + 0.055, z);
+      cyl(0.022, 0.022, 0.16, 16, M.chrome, 'z', x, FLOOR_Y + 0.055, z);
+      // Smooth round U-loop: TubeGeometry along a U, high segment counts.
+      // Opening faces front/rear so a chain hooks through, as on the B&W photos.
+      var tubeR = 0.040, loopR = 0.072, leg = 0.050;
+      var pts = [];
+      pts.push(new THREE.Vector3(-loopR, 0.002, 0));
+      pts.push(new THREE.Vector3(-loopR, leg * 0.45, 0));
+      for (var i = 0; i <= 24; i++) {
+        var a = Math.PI - (i / 24) * Math.PI;
+        pts.push(new THREE.Vector3(Math.cos(a) * loopR, leg + Math.sin(a) * loopR, 0));
+      }
+      pts.push(new THREE.Vector3(loopR, leg * 0.45, 0));
+      pts.push(new THREE.Vector3(loopR, 0.002, 0));
+      var path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      var u = new THREE.Mesh(new THREE.TubeGeometry(path, 48, tubeR, 24, false), M.brass);
+      u.rotation.y = Math.PI / 2;
+      u.position.set(x, FLOOR_Y + 0.085, z);
       group.add(u);
     }
     function emptyCup(x, z) { blackRing(x, z, 0.20, 0.11); }
@@ -3221,6 +3454,72 @@
     var ballLight = new THREE.PointLight(0xffe6a8, 0, 14, 2);
     ballLight.position.set(BALL_X, 4.2, 0);
     group.add(ballLight);
+
+    // Mud flaps: thin flat black rubber, rounded corners, hanging vertically
+    // just behind each wheel on steel brackets. Rear pair is wide enough to
+    // cover both duals. Mark Dodge dealer wordmark on the truck flaps
+    // (rear and front); trailer flaps stay plain black.
+    function roundedFlapGeo(wid, ht, thick, rad) {
+      var sh = new THREE.Shape();
+      var hw = wid / 2, hh = ht / 2;
+      var r = Math.min(rad, hw - 0.01, hh - 0.01);
+      sh.moveTo(-hw + r, -hh);
+      sh.lineTo(hw - r, -hh);
+      sh.absarc(hw - r, -hh + r, r, -Math.PI / 2, 0, false);
+      sh.lineTo(hw, hh - r);
+      sh.absarc(hw - r, hh - r, r, 0, Math.PI / 2, false);
+      sh.lineTo(-hw + r, hh);
+      sh.absarc(-hw + r, hh - r, r, Math.PI / 2, Math.PI, false);
+      sh.lineTo(-hw, -hh + r);
+      sh.absarc(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, false);
+      return new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+    }
+    function hangFlap(xBack, z, wid, ht, ground, mat, logoFacing) {
+      // xBack = just behind the tire (the more-rear / more-negative x).
+      // Face is in the YZ plane (thin in X), hanging vertically.
+      var thick = 0.028;
+      var topY = ground + ht;
+      var midY = (ground + topY) / 2;
+      var mesh = new THREE.Mesh(roundedFlapGeo(wid, ht, thick, 0.07), mat);
+      // Build in XY, extrude +Z, then yaw so width runs along Z and the
+      // logo face looks rearward (-X). Flip 180 on the passenger side if
+      // needed so the wordmark still reads from behind.
+      // Yaw so width runs along Z and the body stays just behind xBack
+      // (more negative X). Face assignment is flipped per side so the
+      // wordmark reads from the rear.
+      mesh.rotation.y = logoFacing < 0 ? -Math.PI / 2 : Math.PI / 2;
+      add(mesh, xBack - (logoFacing < 0 ? 0 : thick), midY, z);
+      // Plane decals (proper 0-1 UVs — ExtrudeGeometry uses shape-unit UVs
+      // that only sample a corner of the canvas). Both faces, MeshBasic, so
+      // MARK DODGE stays readable in the shadow under the bed.
+      if (mat === M.markDodgeFlap && M.markDodgeFlap.map) {
+        var decMat = new THREE.MeshBasicMaterial({ map: M.markDodgeFlap.map, side: THREE.DoubleSide, depthWrite: false });
+        [ -0.005, thick + 0.005 ].forEach(function (lz, idx) {
+          var dec = new THREE.Mesh(new THREE.PlaneGeometry(wid * 0.78, ht * 0.62), decMat);
+          dec.position.set(0, 0.02, lz);
+          if (idx === 0) dec.rotation.y = Math.PI;
+          mesh.add(dec);
+        });
+      }
+      // Short steel bracket at the top, reaching forward toward the well.
+      box(0.22, 0.035, Math.min(0.28, wid * 0.35), M.satin, xBack + 0.12, topY - 0.02, z);
+      box(0.035, 0.10, Math.min(0.28, wid * 0.35), M.satin, xBack + 0.22, topY + 0.03, z);
+      return mesh;
+    }
+    var FLAP_GAP = 0.42; // ~5 in of ground clearance
+    // Front flaps: one per front tire, just behind the wheel.
+    var frontFlapW = 0.95, frontFlapH = 1.12;
+    var frontFlapX = FX - TR - 0.10;
+    [-1, 1].forEach(function (s) {
+      hangFlap(frontFlapX, s * 2.82, frontFlapW, frontFlapH, FLAP_GAP, M.markDodgeFlap, s);
+    });
+    // Rear dually flaps: wide enough to cover both inner and outer duals.
+    var rearFlapW = 1.72, rearFlapH = 1.28;
+    var rearFlapX = RX - TR - 0.12;
+    var rearFlapZ = (3.58 + 2.74) / 2; // mid of the dual pair
+    [-1, 1].forEach(function (s) {
+      hangFlap(rearFlapX, s * rearFlapZ, rearFlapW, rearFlapH, FLAP_GAP, M.markDodgeFlap, s);
+    });
 
     var truckCount = group.children.length;
     /* ---- Big Tex 25GN-40D5A-MRBK: 35 ft main deck + 5 ft dovetail ---- */
@@ -3766,11 +4065,14 @@
     var spDec = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.22), M.spreadDecal);
     spDec.rotation.y = Math.PI;
     add(spDec, (AX1 + AX2) / 2, TT + 0.15, -2.0);
-    // Black mudflaps behind the rear duals, yellow BigTex + red/white TRAILERS
+    // Trailer mudflaps behind the rear duals: plain black rubber (lot photos
+    // do not show a BigTex billboard on this trailer), wide enough for both
+    // duals, hanging vertically just behind the tire with a steel bracket.
+    var trailFlapW = 1.58, trailFlapH = 1.35;
+    var trailFlapX = AX2 - TT - 0.12;
+    var trailFlapZ = (3.6 + 2.86) / 2;
     [-1, 1].forEach(function (s) {
-      var fl = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.15), M.mudflap);
-      if (s < 0) fl.rotation.y = Math.PI;
-      add(fl, AX2 - 1.15, 0.95, s * 3.35);
+      hangFlap(trailFlapX, s * trailFlapZ, trailFlapW, trailFlapH, 0.40, M.flapRubber, s);
     });
 
     // Center the rig on the turntable. Front of truck bumper +9.6, back of dovetail DV.
