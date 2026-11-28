@@ -40,6 +40,7 @@
   function root() { return document.getElementById('tx-root'); }
   function T() { return window.BlackRamTiles; }
   function ta(arg, label) { var t = T(); return t ? t.attrs('tx', arg, label) : ''; }
+  function tc(t) { return (window.BlackRamApp && window.BlackRamApp.titleCase) ? window.BlackRamApp.titleCase(t) : String(t == null ? '' : t); }
   function catKey(c) { return (window.BlackRamApp && window.BlackRamApp.catKey) ? window.BlackRamApp.catKey(c) : String(c == null ? 'other' : c).replace(/\s+/g, ' ').trim().toLowerCase() || 'other'; }
   function catName(c) { return (window.BlackRamApp && window.BlackRamApp.catName) ? window.BlackRamApp.catName(c) : catKey(c); }
 
@@ -249,7 +250,7 @@
   function dedBars(D) {
     var mx = D.list.reduce(function (m, x) { return Math.max(m, x.cash); }, 1);
     return '<div class="tx-bars">' + D.list.map(function (x) {
-      return '<div class="tx-bar tl-tap tl-chev"' + ta('ded:' + x.k, x.label + ' ' + m0(x.ded) + ' deductible. Open lines') + '><span class="tx-bl">' + esc(x.label) + '</span>' +
+      return '<div class="tx-bar tl-tap tl-chev"' + ta('ded:' + x.k, x.label + ' ' + m0(x.ded) + ' deductible. Open lines') + '><span class="tx-bl">' + esc(tc(x.label)) + '</span>' +
         '<span class="tx-bt"><i class="tx-bc" style="width:' + (100 * x.cash / mx).toFixed(1) + '%"></i><i class="tx-bd" style="width:' + (100 * x.ded / mx).toFixed(1) + '%"></i></span>' +
         '<b class="tx-bv num-yellow">' + m0(x.ded) + '</b></div>';
     }).join('') + '</div><div class="tx-key"><span><i class="tx-bd"></i>Deductible EST</span><span><i class="tx-bc"></i>Cash spent</span></div>';

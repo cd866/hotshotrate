@@ -111,7 +111,7 @@
       }
       body = '<div class="td-now-top">' + pill('muted', 'NO LOAD BOOKED') + (idle != null ? '<span class="td-now-when">' + (idle === 0 ? 'dropped today' : idle + ' d since last drop') + '</span>' : '') + '</div>' +
         '<p class="td-now-sub">' + esc(lastTxt) + '</p>' +
-        '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate check</button></div>';
+        '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>';
     }
     var T = window.BlackRamTruck, tl = T ? T.get() : null;
     var locLine = tl ? '<p class="td-now-loc" aria-label="Truck location">' + esc(ascii(tl.tag)) + '</p>' : '';
@@ -282,7 +282,7 @@
     return '<section class="td-card" aria-label="Ready to roll"><h2 class="td-h">Ready to roll</h2><div class="td-rds">' +
       t('tab:dot', 'DOT ready', dot ? dot.pct + '%' : '...', dot ? (dot.c.gap || 0) + ' missing | ' + (dot.c.unk || 0) + ' unknown' : 'loading', dTone, dot ? dot.pct : 0) +
       t('tab:maint', 'Maintenance', mrows ? (over ? over + ' overdue' : (soon ? soon + ' due soon' : 'All OK')) : '...', mrows ? mrows.length + ' items tracked' : 'loading', mTone, mrows ? 100 * (mrows.length - over - soon) / Math.max(1, mrows.length) : 0) +
-      t('pretrip', 'Pre-trip', pt ? pd + '/' + pt : '...', pt ? 'checked today on this phone' : 'loading', pTone, pt ? 100 * pd / pt : 0) +
+      t('pretrip', 'Pre-Trip', pt ? pd + '/' + pt : '...', pt ? 'checked today on this phone' : 'loading', pTone, pt ? 100 * pd / pt : 0) +
       '</div></section>';
   }
 
@@ -392,15 +392,15 @@
   }
 
   var QUICK = [
-    ['check', 'Rate check', '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/>'],
-    ['searches', 'Load boards', '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18.5" cy="17.5" r="2.5"/>'],
+    ['check', 'Rate Check', '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/>'],
+    ['searches', 'Load Boards', '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18.5" cy="17.5" r="2.5"/>'],
     ['bills', 'Bills', '<path d="M4 4v16h16"/><rect x="6.5" y="6" width="3" height="11" rx="1"/><rect x="11" y="9" width="3" height="5" rx="1"/><rect x="15.5" y="12" width="3" height="5" rx="1"/>'],
-    ['fuelpay', 'Fuel paydown', '<path d="M7 4h8v12a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3V4z"/><path d="M8 4V3h6v1M9.5 8h5"/><path d="M15 8.5h2.2a1.8 1.8 0 0 1 1.8 1.8V16"/><circle cx="19" cy="16.5" r="1.6"/>'],
-    ['pretrip', 'Pre-trip', '<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M8.5 13.2l2.6 2.6 4.4-4.8"/>'],
-    ['maint', 'Log service', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
-    ['stops', 'Truck stops', '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'],
-    ['dot', 'DOT check', '<path d="M12 3l7 2.6v5.6c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V5.6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'],
-    ['callsheet', 'Call sheet', '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>'],
+    ['fuelpay', 'Fuel Paydown', '<path d="M7 4h8v12a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3V4z"/><path d="M8 4V3h6v1M9.5 8h5"/><path d="M15 8.5h2.2a1.8 1.8 0 0 1 1.8 1.8V16"/><circle cx="19" cy="16.5" r="1.6"/>'],
+    ['pretrip', 'Pre-Trip', '<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M8.5 13.2l2.6 2.6 4.4-4.8"/>'],
+    ['maint', 'Log Service', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
+    ['stops', 'Truck Stops', '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'],
+    ['dot', 'DOT Check', '<path d="M12 3l7 2.6v5.6c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V5.6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'],
+    ['callsheet', 'Call Sheet', '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>'],
     ['search', 'Search', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>']
   ];
   function secQuick() {

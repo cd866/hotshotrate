@@ -15,6 +15,7 @@
   var st = { data: null, loading: false, error: '', sel: null, fetchedAt: 0, openExp: false };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tc(t) { return (window.BlackRamApp && window.BlackRamApp.titleCase) ? window.BlackRamApp.titleCase(t) : String(t == null ? '' : t); }
   function catKey(c) { return (window.BlackRamApp && window.BlackRamApp.catKey) ? window.BlackRamApp.catKey(c) : String(c == null ? 'other' : c).replace(/\s+/g, ' ').trim().toLowerCase() || 'other'; }
   function catName(c) { return (window.BlackRamApp && window.BlackRamApp.catName) ? window.BlackRamApp.catName(c) : catKey(c); }
 
@@ -143,7 +144,7 @@
     cats.forEach(function (c) {
       var v = p.lines[c.key] || 0;
       if (c.key === 'notes') rows.push('<div class="ac-l ac-l-sub"><span>Operating net (before notes)</span><b class="' + (p.op_net < 0 ? 'neg' : 'pos') + '">' + m2(p.op_net) + '</b></div>');
-      rows.push('<div class="ac-l' + (v ? ' tl-tap tl-chev-row"' + ta('cat:' + c.key, c.label + ' ' + m2(v) + '. Show the lines') : '"') + '><span><i style="background:' + COL[c.key] + '"></i>' + esc(c.label) + '</span><b>' + (v ? '-' + m2(v).replace('-', '') : '$0.00') + '</b></div>');
+      rows.push('<div class="ac-l' + (v ? ' tl-tap tl-chev-row"' + ta('cat:' + c.key, c.label + ' ' + m2(v) + '. Show the lines') : '"') + '><span><i style="background:' + COL[c.key] + '"></i>' + esc(tc(c.label)) + '</span><b>' + (v ? '-' + m2(v).replace('-', '') : '$0.00') + '</b></div>');
     });
     var wf = p.waterfall;
     rows.push('<div class="ac-l ac-l-net"><span>Net after all expenses</span><b class="' + (p.net < 0 ? 'neg' : 'pos') + '">' + m2(p.net) + '</b></div>');
@@ -517,7 +518,7 @@
   }
 
   /* ---------- tap drill-downs (v91). Only reads the PIN-unlocked payload already in st.data. ---------- */
-  function catLabel(A, k) { var key = catKey(k); var found = ((A.cats || []).filter(function (c) { return catKey(c.key) === key; })[0] || {}); return found.label || SHORT[key] || catName(k); }
+  function catLabel(A, k) { var key = catKey(k); var found = ((A.cats || []).filter(function (c) { return catKey(c.key) === key; })[0] || {}); return tc(found.label || SHORT[key] || catName(k)); }
   function xRows(list) {
     return list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (x) {
       return { d: day(x.date), t: esc(x.vendor || x.desc || '') + (x.est ? ' <em>EST</em>' : ''), s: esc(x.source + (x.partner ? ' - ' + x.partner : '')) + (x.deductible_amount != null ? ' | deductible ' + m2(x.deductible_amount) : ''), v: m2(x.amount) };

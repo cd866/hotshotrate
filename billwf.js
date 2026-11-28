@@ -429,7 +429,7 @@
     var daysN = u.n < 0 ? -u.n : u.n, daysL = u.n < 0 ? 'days late' : (u.n === 1 ? 'day' : 'days');
     var pri = st.view !== 'duedate';
     var kick = isFirst ? (pri ? 'Pay first' : 'Due next') : (pri && e.tier && e.tier <= 4 ? ('Tier ' + e.tier) : (e.priority ? 'Priority ' + e.priority : 'Upcoming'));
-    var fuelBtn = e.id === 'fuel' ? '<button type="button" class="bw-btn gold bw-fuel-btn" data-bw-fuel="1">Fuel card paydown</button>' : '';
+    var fuelBtn = e.id === 'fuel' ? '<button type="button" class="bw-btn gold bw-fuel-btn" data-bw-fuel="1">Fuel Card Paydown</button>' : '';
     var call = e.callout ? '<div class="bw-call' + (e.tag === 'short' ? ' bw-call-short' : ' bw-call-hold') + '">' + esc(e.callout) + '</div>' : '';
     var res = (e.reserveAmt > 0.005 && e.reserveFor && e.reserveFor.length) ? '<div class="bw-res">Reserve ' + m0(e.reserveAmt) + ' for ' + esc(e.reserveFor.join(', ')) + '</div>' : '';
     return '<article class="bw-slide bw-scard bw-h-' + u.cls + (short ? ' bw-scard-short' : '') + (e.tag === 'hold' ? ' bw-scard-hold' : '') + '" data-bw-i="' + i + '" data-bw-key="' + esc(eventKey(e)) + '" aria-label="' + esc((isFirst ? kick + '. ' : '') + e.name + ', ' + m2(e.amount) + ', ' + md(e.date) + (e.callout ? '. ' + e.callout : '')) + '">' +
@@ -478,7 +478,7 @@
       '<div class="bw-order-acts">' +
       (custom ? '<button type="button" class="bw-btn" id="bw-reset" aria-label="Reset to priority">Reset to priority</button>' : '') +
       '<button type="button" class="bw-btn' + (st.reorder ? ' gold' : '') + '" id="bw-reorder">' + (st.reorder ? 'Done' : 'Reorder') + '</button>' +
-      '<button type="button" class="bw-btn" id="bw-fuel-open">Fuel paydown</button>' +
+      '<button type="button" class="bw-btn" id="bw-fuel-open">Fuel Paydown</button>' +
       '</div></div>' +
       '<div class="bw-order-lbl">Order: <b class="' + (view === 'priority' ? 'bw-pri-on' : '') + '">' + (view === 'priority' ? (custom ? 'Priority (custom)' : 'Priority') : 'Due date') + '</b>' +
       (view === 'priority' && !custom ? ' <span class="bw-hd">Truck, trailer, insurance, fuel, then the rest</span>' : '') + '</div>';
@@ -880,16 +880,16 @@
     var bal = fs.balance != null && isFinite(Number(fs.balance)) ? Number(fs.balance) : null;
     var draft = fs.draft && fs.draft.amount > 0 ? fs.draft : null;
     if (!pin()) {
-      return '<div class="bw-fp-card"><div class="bw-k">Fuel card paydown</div><h3>Enter the app PIN</h3>' +
+      return '<div class="bw-fp-card"><div class="bw-k">Fuel Card Paydown</div><h3>Enter the app PIN</h3>' +
         '<form id="bw-fp-pin"><label class="bw-hd" for="bw-fp-pin-in">PIN</label><input id="bw-fp-pin-in" type="password" inputmode="numeric" autocomplete="off" /><button type="submit" class="bw-btn gold">Unlock</button></form>' +
         '<p class="bw-fine">Cash and the card balance stay PIN-gated. This panel does not move money.</p></div>';
     }
-    if (!d || !d.bills) return '<div class="bw-fp-card"><div class="bw-k">Fuel card paydown</div><p class="bw-fine">Loading financials...</p></div>';
+    if (!d || !d.bills) return '<div class="bw-fp-card"><div class="bw-k">Fuel Card Paydown</div><p class="bw-fine">Loading financials...</p></div>';
     var hint = [];
     if (fuel) hint.push('Weekly reserve ' + m2(fuel.amount) + '.');
     if (since && since.amount > 0) hint.push('Fuel since the ' + md(since.since) + ' paydown ' + m2(since.amount) + '.');
     return '<div class="bw-fp-card" role="document">' +
-      '<div class="bw-fp-top"><div class="bw-k">Fuel card paydown</div><button type="button" class="bw-btn" id="bw-fp-close" aria-label="Close">Close</button></div>' +
+      '<div class="bw-fp-top"><div class="bw-k">Fuel Card Paydown</div><button type="button" class="bw-btn" id="bw-fp-close" aria-label="Close">Close</button></div>' +
       stepperHtml(fpStep(fs, draft)) +
       '<div class="bw-fp-body">' +
       '<label class="bw-hd" for="bw-fp-amt">Amount to send</label>' +
@@ -1007,7 +1007,7 @@
     var wrap = document.getElementById('bw-fuel-panel');
     if (!wrap) {
       wrap = document.createElement('div'); wrap.id = 'bw-fuel-panel'; wrap.className = 'bw-fp';
-      wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Fuel card paydown');
+      wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Fuel Card Paydown');
       document.body.appendChild(wrap);
     }
     wrap.innerHTML = '<div class="bw-fp-bg" tabindex="-1"></div><div class="bw-fp-wrap">' + fuelPanelInner(fin()) + '</div>';

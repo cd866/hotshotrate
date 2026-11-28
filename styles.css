@@ -6545,9 +6545,14 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 .ac-jump a, .ln-jump a, [data-fin-range] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; box-sizing: border-box; }
 .dr-link { display: flex !important; align-items: center; }
 .tl-tap.tl-chev { min-height: 44px; }
-.mt-more { min-height: 44px; width: 100%; font-weight: 800; }
+.mt-more { min-height: 44px !important; width: 100%; font-weight: 800; }
 .fold-h { cursor: pointer; min-height: 44px; align-items: center; }
 .fold-h::after { content: ''; flex: none; width: 9px; height: 9px; margin-left: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-135deg); transition: transform .15s; opacity: .8; }
 .fold-closed > .fold-h::after { transform: rotate(45deg); }
 .fold-closed > :not(.fold-h) { display: none !important; }
 .fold-closed { gap: 0 !important; }
+@media (max-width: 520px) {
+  .searches-hero .search-counts.chip-row { flex-wrap: wrap; overflow-x: visible; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+}
+#hdr-wxnow, .d3-back { min-height: 44px !important; }
+.d3-jump a { display: inline-flex; align-items: center; min-height: 44px !important; box-sizing: border-box; }

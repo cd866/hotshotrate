@@ -8,19 +8,24 @@
   var CFG = [
     { root: 'ins-root', card: '.in-card', head: '.in-h', fold: ['in-lease', 'in-cmp', 'in-tsteps', 'in-tire', 'in-theft', 'in-steps', 'in-docs'] },
     { root: 'panel-maint', card: '.mt-card', head: '.mt-h', fold: ['mt-log', 'mt-warr', 'mt-chk', 'mt-man'] },
-    { root: 'panel-acct', card: '.ac-card', head: '.ac-h', fold: ['ac-driver', 'ac-rev', 'ac-exp', 'ac-ar', 'ac-bills', 'ac-bs'] }
+    { root: 'panel-acct', card: '.ac-card', head: '.ac-h', fold: ['ac-driver', 'ac-rev', 'ac-exp', 'ac-ar', 'ac-bills', 'ac-bs'] },
+    { root: 'panel-tax', card: '.dr-card', head: '.dr-h', fold: ['tx-rules', 'tx-docs', 'tx-qs', 'Sources', 'The LLC for tax'] },
+    { root: 'panel-dot', card: '.dr-card', head: '.dr-h', fold: ['Sources'] }
   ];
+  function keyOf(cfg, c, h) { return c.id || ((h.querySelector('h3,h2') || {}).textContent || '').trim(); }
   var opened = {}, busy = false, raf = 0;
   function apply(cfg) {
     var root = document.getElementById(cfg.root); if (!root) return;
     root.querySelectorAll(cfg.card).forEach(function (c) {
-      if (!c.id || cfg.fold.indexOf(c.id) < 0) return;
       var h = c.querySelector(':scope > ' + cfg.head); if (!h) return;
+      var key = keyOf(cfg, c, h);
+      if (!key || cfg.fold.indexOf(key) < 0) return;
+      c.setAttribute('data-fold-key', cfg.root + ':' + key);
       if (!h.classList.contains('fold-h')) {
         h.classList.add('fold-h'); h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0');
         c.classList.add('fold-card');
       }
-      var open = !!opened[c.id];
+      var open = !!opened[cfg.root + ':' + key] || !!(c.id && opened[c.id]);
       c.classList.toggle('fold-closed', !open);
       h.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
@@ -30,11 +35,11 @@
   function setOpen(id, on) {
     var c = document.getElementById(id);
     if (!c || !c.classList.contains('fold-card')) return;
-    opened[id] = on; run();
+    opened[c.getAttribute('data-fold-key')] = on; run();
   }
   function toggle(h) {
     var c = h.closest('.fold-card'); if (!c) return;
-    setOpen(c.id, c.classList.contains('fold-closed'));
+    opened[c.getAttribute('data-fold-key')] = c.classList.contains('fold-closed'); run();
   }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;

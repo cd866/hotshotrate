@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v171';
+  var APP_VERSION = 'v172';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1596,6 +1596,11 @@
   function statusLine(feed) {
     var when = feed && feed.generated_at ? formatStamp(feed.generated_at) : (state.savedAt ? formatStamp(state.savedAt) : '');
     var text = when ? 'Last updated ' + when : 'Last updated -';
+    var gen = feed && feed.generated_at ? new Date(feed.generated_at).getTime() : 0;
+    if (gen && isFinite(gen)) {
+      var hrs = (Date.now() - gen) / 3600000;
+      if (hrs >= 24) text += ' | ' + Math.floor(hrs / 24) + ' d old, tap Refresh';
+    }
     if (state.offline) text += ' / offline copy';
     return text;
   }
@@ -1637,7 +1642,21 @@
       return tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase();
     }).join('').replace(/\s*&\s*/g, ' & ').replace(/\s*\/\s*/g, '/');
   }
-  window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { catKey: catKey, catName: catName });
+  var TC_SMALL = { and: 1, or: 1, of: 1, the: 1, to: 1, per: 1, vs: 1, for: 1, in: 1, on: 1, a: 1, an: 1, at: 1, by: 1, with: 1 };
+  var TC_ACR = { def: 'DEF', ai: 'AI', eld: 'ELD', ifta: 'IFTA', dot: 'DOT', llc: 'LLC', cpa: 'CPA', irs: 'IRS', cdl: 'CDL', est: 'EST', ach: 'ACH', mc: 'MC', pto: 'PTO', gvwr: 'GVWR', hvut: 'HVUT', ucr: 'UCR', irp: 'IRP' };
+  function titleCase(text) {
+    return String(text == null ? '' : text).split(/(\s+)/).map(function (tok, i) {
+      if (!tok || /^\s+$/.test(tok)) return tok;
+      var m = tok.match(/^([^A-Za-z]*)([A-Za-z][A-Za-z']*)(.*)$/);
+      if (!m) return tok;
+      var word = m[2], low = word.toLowerCase();
+      if (/[A-Z]/.test(word.slice(1))) return tok;
+      if (TC_ACR[low]) return m[1] + TC_ACR[low] + m[3];
+      if (i > 0 && TC_SMALL[low] && !m[1]) return tok.toLowerCase() === tok ? tok : m[1] + low + m[3];
+      return m[1] + word.charAt(0).toUpperCase() + word.slice(1) + m[3];
+    }).join('');
+  }
+  window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { catKey: catKey, catName: catName, titleCase: titleCase });
 
   function eldFeeAmount(load) {
     if (!load) return null;
@@ -1877,7 +1896,7 @@
       fitRow +
       (window.BlackRamVet ? window.BlackRamVet.slotLedger(load) : '') +
       '<div class="search-actions">' + deliverBits +
-      '<button type="button" class="call-sheet-btn">Call sheet</button>' + toggle + '</div>' +
+      '<button type="button" class="call-sheet-btn">Call Sheet</button>' + toggle + '</div>' +
       routePane + '</article>';
   }
 
@@ -6730,7 +6749,7 @@
     var href = openLoadHref(row);
     var html = '<div class="search-actions">' +
       '<a class="search-link" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">Open load</a>' +
-      '<button type="button" class="call-sheet-btn">Call sheet</button>';
+      '<button type="button" class="call-sheet-btn">Call Sheet</button>';
     var mail = brokerMailto(row);
     var tel = brokerTel(row);
     var hiddenDf = row && row.board === 'Direct Freight' && !row.broker && !row.broker_mc;
@@ -7117,7 +7136,7 @@
       if (row.board) meta.push(row.board);
       var tel = brokerTel(row);
       var mail = brokerMailto(row);
-      var acts = '<button type="button" class="call-sheet-btn cc-mini">Call sheet</button>' +
+      var acts = '<button type="button" class="call-sheet-btn cc-mini">Call Sheet</button>' +
         (tel ? '<a class="cc-mini cc-call" href="' + esc(tel) + '">Call</a>' : '') +
         (mail ? '<a class="cc-mini cc-call" href="' + esc(mail) + '">Email</a>' : '');
       return '<div class="cc-leg" style="--lc:' + legColor(i) + '">' +
@@ -7194,7 +7213,7 @@
       comboLegRowsHtml(combo) +
       whyBoxHtml(combo, { combo: true }) +
       routeWxHtml(combo) +
-      '<div class="search-actions"><button type="button" class="call-sheet-btn">Call sheet</button><button type="button" class="details-toggle-btn" aria-expanded="false">Map &amp; math</button></div>' +
+      '<div class="search-actions"><button type="button" class="call-sheet-btn">Call Sheet</button><button type="button" class="details-toggle-btn" aria-expanded="false">Map &amp; math</button></div>' +
       detailsHtml +
       '</article>';
   }
@@ -8243,7 +8262,7 @@
     ['tab-team', 'Team', 'team'],
     ['tab-driver', 'Driver 360', 'driver'],
     ['tab-rig', 'Our rig', 'rig'],
-    ['tab-callsheet', 'Call sheet', 'callsheet'],
+    ['tab-callsheet', 'Call Sheet', 'callsheet'],
     ['tab-about', 'About', 'about']
   ];
 
