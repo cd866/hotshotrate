@@ -15,7 +15,7 @@
   'use strict';
   var FIN_KEY = 'blackram_fin_session_v1', PIN_KEY = 'blackram_relay_pin_v1', RANGE_KEY = 'blackram_billwf_range_v1', PRI_KEY = 'blackram_bill_priority_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var SHORT = { truck: 'Truck', trailer: 'Trailer', ins: 'Insur.', fuel: 'Fuel', truckstop: 'TStop', amex_8008: 'AmEx' };
+  var SHORT = { truck: 'Truck', trailer: 'Trailer', ins: 'Insur.', fuel: 'Fuel', truckstop: 'TStop', amex_8008: 'Co. card' };
   var st = { range: rget(), lastForce: 0, reorder: false, view: 'priority' };
 
   function rget() { try { var v = localStorage.getItem(RANGE_KEY); return v === '60' || v === 'mo' ? v : '30'; } catch (e) { return '30'; } }
@@ -58,7 +58,7 @@
         return;
       }
       var ds = (b.dates && b.dates.length) ? b.dates : [[b.next, b.amount]];
-      ds.forEach(function (x) { if (x[0] <= end) ev.push({ id: b.id, name: name, date: x[0], amount: x[1], card: card }); });
+      ds.forEach(function (x) { if (x[0] <= end) ev.push({ id: b.id, name: name, date: x[0], amount: x[1], card: card, minDue: b.min_due, totalBal: b.total_balance, limit: b.credit_limit, asOf: b.as_of }); });
     });
     ev.forEach(function (e) { e.overdue = e.date < t; });
     ev.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.amount - a.amount; });
@@ -448,6 +448,7 @@
       '<div class="bw-hn">' + esc(e.name) + '</div>' +
       '<div class="bw-ha">' + m2(e.amount) + '</div>' +
       '<div class="bw-hd">Due ' + md(e.date) + ' | ' + u.rel + ' | ' + esc(e.reserve ? 'Reserve' : payMethod(e)) + '</div>' +
+      (e.id === 'amex_8008' && e.totalBal != null ? '<div class="bw-hd">Statement ' + m2(e.amount) + '. Min ' + m2(e.minDue) + '. Total ' + m2(e.totalBal) + (e.asOf ? ' as of ' + md(e.asOf) : '') + (e.limit != null ? '. Limit ' + m0(e.limit) : '') + '</div>' : '') +
       call + res +
       '<div class="bw-ba"><div><span>Before</span><b>' + m2(e.before) + '</b></div><div><span>After</span><b class="' + (short ? 'bw-neg' : 'bw-pos') + '">' + m2(e.bal) + '</b></div></div>' +
       (e.callout ? '' : miniBar(e.before, e.bal)) +

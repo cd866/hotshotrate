@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v176';
+  var APP_VERSION = 'v177';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9055,8 +9055,12 @@
       var b = (d.bills || []).filter(function (x) { return x.id === id; })[0]; if (!b) return;
       var dd = b.next ? finDaysFrom(b.next, today) : null;
       T.open({ title: b.payee, sub: esc(b.freq || ''), body:
-        T.kv([['Amount', b.amount == null ? esc(b.amount_text || 'amount?') : finMoney(b.amount, true)], ['Next', b.next ? finDay(b.next) + (dd != null ? ' (' + (dd === 0 ? 'today' : dd > 0 ? 'in ' + dd + 'd' : -dd + 'd late') + ')' : '') : 'date?'],
-          ['Paid from', esc(b.from || '--'), 'wide'], ['Status', esc(String(b.status || '--').toUpperCase())], ['Hits the bank', b.hits_bank ? 'Yes' : 'No']].concat(b.left ? [['Left', esc(b.left), 'wide']] : [])) +
+        T.kv([['Amount', b.amount == null ? esc(b.amount_text || 'amount?') : finMoney(b.amount, true)], ['Next', b.next ? finDay(b.next) + (dd != null ? ' (' + (dd === 0 ? 'today' : dd > 0 ? 'in ' + dd + 'd' : -dd + 'd late') + ')' : '') : 'date?']].concat(
+          b.min_due != null ? [['Min due', finMoney(b.min_due, true)]] : [],
+          b.total_balance != null ? [['Total balance', finMoney(b.total_balance, true) + (b.as_of ? ' as of ' + finDay(b.as_of) : '')]] : [],
+          b.credit_limit != null ? [['Credit limit', finMoney(b.credit_limit, true)]] : [],
+          [['Paid from', esc(b.from || '--'), 'wide'], ['Status', esc(String(b.status || '--').toUpperCase())], ['Hits the bank', b.hits_bank ? 'Yes' : 'No']],
+          b.left ? [['Left', esc(b.left), 'wide']] : [])) +
         ((b.dates || []).length ? T.sec('Schedule') + T.rows(b.dates.map(function (x) { return { d: dayShort(x[0]), t: finDay(x[0]), v: finMoney(x[1], true), vc: 'neg' }; })) : '') +
         ((b.paid_note || b.note) ? T.fine(esc([b.paid_note, b.note].filter(Boolean).join(' | '))) : '') });
     } else if (k === 'inc') {
