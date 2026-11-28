@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v170';
+  var APP_VERSION = 'v171';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1970,9 +1970,21 @@
       : ('Through ' + formatDay(asOf));
     var cats = Object.keys(fig.byCat).filter(function (cat) { return cat !== 'fuel'; });
     cats.sort(function (a, b) { return fig.byCat[b] - fig.byCat[a]; });
-    var breakout = cats.map(function (cat) {
-      return esc(catName(cat)) + ' ' + money(fig.byCat[cat]);
-    }).join(' | ');
+    var BAR_COLORS = ['#A78BFA', '#F2C94C', '#34D399', '#60A5FA', '#F87171', '#8A8AA3'];
+    var catTotal = cats.reduce(function (sum, cat) { return sum + fig.byCat[cat]; }, 0);
+    var breakout = '';
+    if (cats.length && catTotal > 0) {
+      var segs = cats.slice(0, 5).map(function (cat, i) { return { v: fig.byCat[cat], c: BAR_COLORS[i] }; });
+      var rest = cats.slice(5).reduce(function (sum, cat) { return sum + fig.byCat[cat]; }, 0);
+      if (rest > 0) segs.push({ v: rest, c: BAR_COLORS[5] });
+      breakout = '<span class="cat-bar" role="img" aria-label="Other expenses by category">' + segs.map(function (g) {
+        return '<i style="flex:' + Math.max(1, Math.round(g.v / catTotal * 1000)) + ';background:' + g.c + '"></i>';
+      }).join('') + '</span>' +
+        cats.slice(0, 3).map(function (cat, i) {
+          return '<span class="cat-top"><i style="background:' + BAR_COLORS[i] + '"></i>' + esc(catName(cat)) + ' ' + money0(fig.byCat[cat]) + '</span>';
+        }).join('') +
+        (cats.length > 3 ? '<span class="cat-more">+' + (cats.length - 3) + ' more | tap for all</span>' : '');
+    }
     var loads = entries.map(function (entry) { return loadCard(entry.load, entry.pct); }).join('');
     var loadCount = entries.length;
     var cancelled = cancelledRows.map(function (row) {

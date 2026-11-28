@@ -77,6 +77,7 @@
       var t = document.getElementById(id);
       if (!t) return;
       if (t.tagName === 'DETAILS') t.open = true;
+      if (window.BlackRamFold) window.BlackRamFold.open(id);
       var top = t.getBoundingClientRect().top + window.scrollY - ((parseInt(getComputedStyle(document.documentElement).getPropertyValue('--appbar-h'), 10) || 56) + 10);
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       t.classList.remove('tl-flash'); void t.offsetWidth; t.classList.add('tl-flash');

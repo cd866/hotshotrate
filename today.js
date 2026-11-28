@@ -180,12 +180,12 @@
   /* v105: Action items card - open vs done donut, the top 3 open items, CTA to the full list */
   function secActions() {
     var AC = window.BlackRamActions;
-    if (!AC || !AC.ready || !AC.ready()) return '<section class="td-card" aria-label="Action items"><div class="td-h-row"><h2 class="td-h">Action items</h2></div><p class="td-fine">Loading...</p></section>';
+    if (!AC || !AC.ready || !AC.ready()) return '<section class="td-card" aria-label="Action Items"><div class="td-h-row"><h2 class="td-h">Action Items</h2></div><p class="td-fine">Loading...</p></section>';
     var c = AC.counts(), top = AC.top(3);
     var rows = top.map(function (x) {
       return '<div class="td-al td-al-' + (x.tone === 'bad' ? 'bad' : (x.tone === 'warn' ? 'warn' : 'info')) + ' tl-tap tl-chev"' + tap('go', 'ac:' + x.id, x.t + '. Open') + '><span class="td-dot" aria-hidden="true"></span><span class="td-al-m"><b>' + esc(ascii(x.t)) + '</b><small>' + esc(x.owner + ' | ' + x.cat + (x.when ? ' | ' + x.when : '')) + '</small></span></div>';
     }).join('');
-    return '<section class="td-card" aria-label="Action items"><div class="td-h-row"><h2 class="td-h">Action items</h2>' + (c.open ? pill(c.high ? 'bad' : 'warn', String(c.open)) : '') + '</div>' +
+    return '<section class="td-card" aria-label="Action Items"><div class="td-h-row"><h2 class="td-h">Action Items</h2>' + (c.open ? pill(c.high ? 'bad' : 'warn', String(c.open)) : '') + '</div>' +
       '<div class="td-ac"><div class="td-ac-d">' + AC.donut(c, 84) + '</div><div class="td-ac-k"><span><b class="num-yellow">' + c.open + '</b> open</span><span><b style="color:#F87171">' + c.high + '</b> high</span><span><b style="color:#34D399">' + c.done + '</b> done</span></div></div>' +
       (rows ? '<div class="td-als">' + rows + '</div>' : '<p class="td-ok">Nothing waiting on anyone.</p>') +
       '<div class="td-btns"><button type="button" class="td-btn gold btn-glow" data-td-go="actions">All action items</button></div></section>';

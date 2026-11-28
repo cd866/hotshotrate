@@ -6528,3 +6528,26 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 .star-btn, .cmp-btn { min-height: 44px !important; min-width: 44px !important; }
 .dr-gbs { gap: 0 !important; }
 .dr-gb { min-height: 44px !important; }
+
+/* v171 polish: tap targets, Title Case metric labels, category bar, fuel panel stays above the nav */
+.metric .l, .card .l { text-transform: capitalize; }
+.cat-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 8px 0 6px; }
+.cat-bar i { display: block; min-width: 4px; }
+.cat-top, .cat-more { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--muted); }
+.cat-top i { width: 8px; height: 8px; border-radius: 99px; flex: none; }
+.cat-more { opacity: .8; }
+.ai-obar.tl-tap, .ac-l.tl-tap, .ac-lg.tl-tap, .ac-ag.tl-tap, .mt-sbar.tl-tap, .tx-bar.tl-tap, .dr-rt, .dr-link, .fin-owed-link { min-height: 44px !important; box-sizing: border-box; align-items: center; }
+.ac-btn, .ac-chip, .ln-btn, .linkish, .ai-chk, .team-back, .ac-chips a, #panel-loans a.tl-tap { min-height: 44px !important; }
+.linkish { min-width: 44px; }
+.fin-owed-link { display: inline-flex; }
+.mt-pg-a { position: relative; }
+.mt-pg-a::after { content: ''; position: absolute; inset: -14px -8px; }
+.ac-jump a, .ln-jump a, [data-fin-range] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; box-sizing: border-box; }
+.dr-link { display: flex !important; align-items: center; }
+.tl-tap.tl-chev { min-height: 44px; }
+.mt-more { min-height: 44px; width: 100%; font-weight: 800; }
+.fold-h { cursor: pointer; min-height: 44px; align-items: center; }
+.fold-h::after { content: ''; flex: none; width: 9px; height: 9px; margin-left: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-135deg); transition: transform .15s; opacity: .8; }
+.fold-closed > .fold-h::after { transform: rotate(45deg); }
+.fold-closed > :not(.fold-h) { display: none !important; }
+.fold-closed { gap: 0 !important; }

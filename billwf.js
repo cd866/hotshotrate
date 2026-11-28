@@ -223,7 +223,7 @@
   }
   function fuelPendingAdj(d) {
     var fs = loadFuel(), asOf = String(d.bank_as_of || d.as_of || '').slice(0, 10), out = { total: 0, items: [] };
-    var keep = [];
+    var keep = [], changed = false;
     (fs.pending || []).forEach(function (p) {
       if (p.cleared) return;
       var amt = Math.abs(Number(p.amount)), dt = String(p.date || '').slice(0, 10);
@@ -231,12 +231,15 @@
       var hit = (d.transactions || []).some(function (t) {
         return Math.abs(Math.abs(Number(t.amount)) - amt) < 0.005 && Math.abs(days(String(t.date).slice(0, 10), dt)) <= 5;
       });
-      if (hit) return;
+      if (hit) {
+        fs.done = (fs.done || []); fs.done.unshift({ amount: rnd(amt), date: dt, reconciledAt: asOf || today() }); fs.done = fs.done.slice(0, 5); changed = true;
+        return;
+      }
       keep.push(p);
       out.total = rnd(out.total - amt);
       out.items.push({ label: 'Fuel card paydown sent', date: dt, amount: -amt });
     });
-    if (keep.length !== (fs.pending || []).length) { fs.pending = keep; saveFuel(fs); }
+    if (changed || keep.length !== (fs.pending || []).length) { fs.pending = keep; saveFuel(fs); }
     return out;
   }
   function reserveNeeded(higherBills, inflows, fromDate) {
@@ -790,7 +793,7 @@
       '.bw-fold[open]>summary::after{transform:rotate(180deg)}' +
       '@media (prefers-reduced-motion: reduce){.bw-track{scroll-behavior:auto}.bw-fold>summary::after{transition:none}}' +
       '.bw-orderbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}' +'.bw-order-lbl{font-size:13px;font-weight:700;color:var(--c-text-3)}.bw-order-lbl b{color:var(--c-text-1);font-weight:900}.bw-order-lbl b.bw-pri-on{color:var(--c-gold)}' +'.bw-order-acts{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}' +'.bw-btn.gold{background:var(--c-gold);border-color:var(--c-gold);color:var(--c-gold-ink)}' +'.bw-order{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}' +'.bw-ord{display:flex;align-items:center;gap:6px;min-height:64px;padding:6px;border:1px solid var(--c-line);border-radius:var(--radius-md,12px);background:var(--c-surface-2);touch-action:pan-y;-webkit-user-select:none;user-select:none}' +'.bw-ord-dragging{opacity:.72;border-color:var(--c-gold);box-shadow:0 8px 24px rgba(0,0,0,.35)}' +'.bw-drag{flex:none;width:var(--tap,44px);height:var(--tap,44px);padding:0;border:0;border-radius:var(--radius-sm,10px);background:rgba(255,255,255,.04);color:var(--c-text-2);display:inline-flex;align-items:center;justify-content:center;touch-action:none}' +'.bw-drag svg{width:22px;height:22px}' +'.bw-ord-m{flex:1;min-width:0}.bw-ord-m b{display:block;font-size:14px;font-weight:800;color:var(--c-text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bw-ord-m small,.bw-ord-m span{display:block;font-size:11px;font-weight:700;color:var(--c-text-3)}.bw-ord-m span.bw-neg{color:#FCA5A5}.bw-ord-m span.bw-pos{color:var(--c-take)}' +'.bw-ord-amt{flex:none;font-size:14px;font-weight:900;color:var(--c-gold);font-variant-numeric:tabular-nums}' +'.bw-ord-btns{display:flex;flex-direction:column;gap:2px;flex:none}.bw-ord-btns .bw-arrow{width:var(--tap,44px);height:var(--tap,44px);min-height:var(--tap,44px);border-radius:var(--radius-sm,8px)}.bw-ord-btns .bw-arrow:disabled{opacity:.32}' +'.bw-order-card .bw-k{margin-bottom:2px}' +
-      '.bw-viewseg{margin:0}' +'.bw-order-lbl{margin-top:8px;font-size:13px;font-weight:700;color:var(--c-text-3)}.bw-order-lbl b{color:var(--c-text-1);font-weight:900}.bw-order-lbl b.bw-pri-on{color:var(--c-gold)}' +'.bw-call{margin:6px 0 0;padding:6px 8px;border-radius:var(--radius-sm,10px);font-size:12px;font-weight:800;line-height:1.3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +'.bw-call-short{background:rgba(248,113,113,.16);color:#FCA5A5}' +'.bw-call-hold{background:rgba(242,201,76,.12);color:var(--c-gold)}' +'.bw-res{margin:4px 0 0;font-size:11px;font-weight:700;color:var(--c-text-3)}' +'.bw-chip-hold,.bw-chip-part{background:rgba(242,201,76,.16);color:var(--c-gold)}' +'.bw-scard-hold{border-color:rgba(242,201,76,.35)}' +'.bw-fuel-btn{margin:6px 0 0;align-self:flex-start}' +'.bw-scard-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +'.bw-amb{color:var(--c-gold)}' +'.bw-fp{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}' +'.bw-fp-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}' +'.bw-fp-wrap{position:relative;z-index:1;width:100%;max-width:430px;max-height:calc(100vh - 96px);padding:8px;display:flex;flex-direction:column}' +'.bw-fp-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg,16px);padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 16px 48px rgba(0,0,0,.45);max-height:100%;overflow:hidden}' +'.bw-fp-card h3{margin:0;font-size:15px;font-weight:800;color:var(--c-text-1);line-height:1.35}' +'.bw-fp-top{display:flex;align-items:center;justify-content:space-between;gap:8px}' +'.bw-fp-body{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}' +'.bw-fp-row,.bw-fp-acts,.bw-fp-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +'.bw-fp-acts{padding-top:8px;border-top:1px solid var(--c-line);flex:none}' +'.bw-fp-card input{flex:1;min-height:var(--tap,44px);min-width:0;padding:0 12px;border-radius:var(--radius-md,12px);border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-weight:800}' +'.bw-fp-pend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}' +'.bw-fp-pend li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--c-text-2)}' +'@media (min-width:720px){.bw-fp{align-items:center}}' +
+      '.bw-viewseg{margin:0}' +'.bw-order-lbl{margin-top:8px;font-size:13px;font-weight:700;color:var(--c-text-3)}.bw-order-lbl b{color:var(--c-text-1);font-weight:900}.bw-order-lbl b.bw-pri-on{color:var(--c-gold)}' +'.bw-call{margin:6px 0 0;padding:6px 8px;border-radius:var(--radius-sm,10px);font-size:12px;font-weight:800;line-height:1.3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +'.bw-call-short{background:rgba(248,113,113,.16);color:#FCA5A5}' +'.bw-call-hold{background:rgba(242,201,76,.12);color:var(--c-gold)}' +'.bw-res{margin:4px 0 0;font-size:11px;font-weight:700;color:var(--c-text-3)}' +'.bw-chip-hold,.bw-chip-part{background:rgba(242,201,76,.16);color:var(--c-gold)}' +'.bw-scard-hold{border-color:rgba(242,201,76,.35)}' +'.bw-fuel-btn{margin:6px 0 0;align-self:flex-start}' +'.bw-scard-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +'.bw-amb{color:var(--c-gold)}' +'.bw-fp{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}' +'.bw-fp-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}' +'.bw-fp-wrap{position:relative;z-index:1;width:100%;max-width:430px;max-height:calc(100vh - 96px);padding:8px;display:flex;flex-direction:column}' +'.bw-fp-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg,16px);padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 16px 48px rgba(0,0,0,.45);max-height:100%;overflow:hidden}' +'.bw-fp-card h3{margin:0;font-size:15px;font-weight:800;color:var(--c-text-1);line-height:1.35}' +'.bw-fp-top{display:flex;align-items:center;justify-content:space-between;gap:8px}' +'.bw-fp-body{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}' +'.bw-fp-row,.bw-fp-acts,.bw-fp-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +'.bw-fp-acts{padding-top:8px;border-top:1px solid var(--c-line);flex:none}' +'.bw-fp-card input{flex:1;min-height:var(--tap,44px);min-width:0;padding:0 12px;border-radius:var(--radius-md,12px);border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-weight:800}' +'.bw-fp-pend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}' +'.bw-fp-pend li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--c-text-2)}' +'.bw-fp-big{display:flex;align-items:center;gap:6px;min-height:64px;padding:0 14px;border-radius:var(--radius-md,12px);border:2px solid var(--c-gold);background:var(--c-surface-2)}' +'.bw-fp-big span{font-size:28px;font-weight:900;color:var(--c-gold)}' +'.bw-fp-card .bw-fp-big input{border:0;background:transparent;font-size:32px;font-weight:900;min-height:60px;padding:0}' +'.bw-fp-card .bw-fp-big input:focus{outline:none}' +'.bw-fp-steps{list-style:none;margin:0;padding:0;display:flex;gap:4px}' +'.bw-fp-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;color:var(--c-text-3);text-align:center;border-top:3px solid var(--c-line);padding-top:4px}' +'.bw-fp-steps li i{font-style:normal}' +'.bw-fp-steps li.past{border-top-color:#34D399;color:#34D399}' +'.bw-fp-steps li.on{border-top-color:var(--c-gold);color:var(--c-gold)}' +'.bw-st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}' +'.bw-st-sent{background:rgba(242,201,76,.16);color:var(--c-gold)}' +'.bw-st-rec{background:rgba(52,211,153,.16);color:#34D399}' +'@media (min-width:720px){.bw-fp{align-items:center}}' +
       '@media (min-width:900px){.bw-slide{flex-basis:400px}.bw-track{padding-left:0}}' +
       '@media (min-width:900px){.bw-row{grid-template-columns:70px 1fr 120px 120px;font-size:14px}}';
     document.head.appendChild(s);
@@ -844,16 +847,38 @@
     if (el && el.parentNode) el.parentNode.removeChild(el);
     st.fuelPanel = false;
   }
-  function pendingListHtml(pending) {
-    if (!pending || !pending.length) return '';
-    return '<div class="bw-k">Pending (not in the bank pull yet)</div><ul class="bw-fp-pend">' + pending.map(function (p, i) {
-      return '<li>' + m2(p.amount) + ' sent ' + md(p.date) + (p.note ? ' | ' + esc(p.note) : '') +
-        ' <button type="button" class="bw-btn" data-bw-fp-clear="' + i + '">Clear</button></li>';
-    }).join('') + '</ul>';
+  function pendingListHtml(fs) {
+    var pending = fs.pending || [], done = fs.done || [], out = '';
+    if (pending.length) {
+      out += '<div class="bw-k">Sent (pending)</div><ul class="bw-fp-pend">' + pending.map(function (p, i) {
+        return '<li><span><b>' + m2(p.amount) + '</b> ' + md(p.date) + '</span><span class="bw-st bw-st-sent">Sent (pending)</span>' +
+          '<button type="button" class="bw-btn" data-bw-fp-clear="' + i + '">Clear</button></li>';
+      }).join('') + '</ul>';
+    }
+    if (done.length) {
+      out += '<div class="bw-k">Reconciled</div><ul class="bw-fp-pend">' + done.slice(0, 3).map(function (p) {
+        return '<li><span><b>' + m2(p.amount) + '</b> ' + md(p.date) + '</span><span class="bw-st bw-st-rec">Reconciled</span></li>';
+      }).join('') + '</ul>';
+    }
+    return out;
+  }
+  function fpStep(fs, draft) {
+    if (draft && draft.status === 'ready' && draft.amount > 0) return 2;
+    if (draft && draft.amount > 0) return 1;
+    if ((fs.pending || []).length) return 3;
+    if ((fs.done || []).length) return 4;
+    return 1;
+  }
+  function stepperHtml(step) {
+    var names = ['Draft', 'Ready', 'Sent (pending)', 'Reconciled'];
+    return '<ol class="bw-fp-steps" id="bw-fp-steps" aria-label="Status">' + names.map(function (n, i) {
+      return '<li class="' + (i + 1 === step ? 'on' : (i + 1 < step ? 'past' : '')) + '"' + (i + 1 === step ? ' aria-current="step"' : '') + '><i>' + (i + 1) + '</i><span>' + n + '</span></li>';
+    }).join('') + '</ol>';
   }
   function fuelPanelInner(d) {
     var fs = loadFuel(), fuel = d ? fuelWeekly(d, today()) : null, since = d ? fuelSincePaydown(d) : null;
     var bal = fs.balance != null && isFinite(Number(fs.balance)) ? Number(fs.balance) : null;
+    var draft = fs.draft && fs.draft.amount > 0 ? fs.draft : null;
     if (!pin()) {
       return '<div class="bw-fp-card"><div class="bw-k">Fuel card paydown</div><h3>Enter the app PIN</h3>' +
         '<form id="bw-fp-pin"><label class="bw-hd" for="bw-fp-pin-in">PIN</label><input id="bw-fp-pin-in" type="password" inputmode="numeric" autocomplete="off" /><button type="submit" class="bw-btn gold">Unlock</button></form>' +
@@ -861,32 +886,29 @@
     }
     if (!d || !d.bills) return '<div class="bw-fp-card"><div class="bw-k">Fuel card paydown</div><p class="bw-fine">Loading financials...</p></div>';
     var hint = [];
-    if (fuel) hint.push('Weekly reserve from last 28 days of ledger fuel: ' + m2(fuel.amount) + ' (week of ' + md(fuel.weekOf) + ').');
-    if (since) hint.push('Ledger fuel since the ' + md(since.since) + ' AmEx gas paydown: ' + m2(since.amount) + '. Not used as the card balance.');
-    hint.push('If the current fuel card balance is not on file, enter it below. Saved on this phone only.');
+    if (fuel) hint.push('Weekly reserve ' + m2(fuel.amount) + '.');
+    if (since && since.amount > 0) hint.push('Fuel since the ' + md(since.since) + ' paydown ' + m2(since.amount) + '.');
     return '<div class="bw-fp-card" role="document">' +
       '<div class="bw-fp-top"><div class="bw-k">Fuel card paydown</div><button type="button" class="bw-btn" id="bw-fp-close" aria-label="Close">Close</button></div>' +
-      '<h3>Note for Ben to pay the fuel card. The app does not move money.</h3>' +
+      stepperHtml(fpStep(fs, draft)) +
       '<div class="bw-fp-body">' +
-      '<p class="bw-fine">' + esc(hint.join(' ')) + '</p>' +
-      '<label class="bw-hd" for="bw-fp-bal">Current balance owed</label>' +
-      '<div class="bw-fp-row"><input id="bw-fp-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Enter amount" value="' + (bal != null ? bal : '') + '" />' +
-      '<button type="button" class="bw-btn" id="bw-fp-savebal">Save</button></div>' +
-      (since && since.amount > 0 ? '<button type="button" class="bw-btn" id="bw-fp-useledger" data-amt="' + since.amount + '">Use ledger fuel since ' + md(since.since) + ' (' + m2(since.amount) + ')</button>' : '') +
-      '<div class="bw-k">Paydown amount</div>' +
-      '<div class="bw-fp-chips" role="group" aria-label="Quick amounts">' +
+      '<label class="bw-hd" for="bw-fp-amt">Amount to send</label>' +
+      '<div class="bw-fp-big"><span aria-hidden="true">$</span><input id="bw-fp-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" autocomplete="off" value="' + (draft ? draft.amount : '') + '" /></div>' +
+      '<div class="bw-fp-chips" role="group" aria-label="Prefill amount">' +
       '<button type="button" class="bw-btn" data-bw-chip="full">Full balance</button>' +
-      '<button type="button" class="bw-btn" data-bw-chip="half">Half</button>' +
-      '<button type="button" class="bw-btn" data-bw-chip="custom">Custom</button></div>' +
-      '<label class="bw-hd" for="bw-fp-amt">Custom amount</label>' +
-      '<input id="bw-fp-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" value="' + (bal != null ? bal : '') + '" />' +
+      '<button type="button" class="bw-btn" data-bw-chip="half">Half</button></div>' +
       '<div class="bw-fp-impact" id="bw-fp-impact"></div>' +
-      pendingListHtml(fs.pending) +
+      '<div class="bw-fp-row"><label class="bw-hd" for="bw-fp-bal" style="flex:none">Card balance</label>' +
+      '<input id="bw-fp-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Enter balance" value="' + (bal != null ? bal : '') + '" />' +
+      '<button type="button" class="bw-btn" id="bw-fp-savebal">Save</button></div>' +
+      (since && since.amount > 0 ? '<button type="button" class="bw-btn" id="bw-fp-useledger" data-amt="' + since.amount + '">Use ledger fuel ' + m2(since.amount) + ' as balance</button>' : '') +
+      (hint.length ? '<p class="bw-fine">' + esc(hint.join(' ')) + '</p>' : '') +
+      pendingListHtml(fs) +
       '</div>' +
       '<div class="bw-fp-acts">' +
-      '<button type="button" class="bw-btn gold" id="bw-fp-copy">Copy note for Ben</button>' +
+      '<button type="button" class="bw-btn gold" id="bw-fp-ready">Ready - tell bot to send</button>' +
       '<button type="button" class="bw-btn" id="bw-fp-sent">Mark sent</button></div>' +
-      '<p class="bw-fine" id="bw-fp-msg" aria-live="polite"></p>' +
+      '<p class="bw-fine" id="bw-fp-msg" aria-live="polite">Saved on this phone only. The app does not move money.</p>' +
       '</div>';
   }
   function paintImpact() {
@@ -919,49 +941,56 @@
       var fs = loadFuel();
       return fs.balance != null ? Number(fs.balance) : 0;
     }
-    root.querySelectorAll('[data-bw-chip]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var k = b.getAttribute('data-bw-chip'), tot = currentBal();
-        if (k === 'full' && amt) amt.value = tot ? String(rnd(tot)) : '';
-        if (k === 'half' && amt) amt.value = tot ? String(rnd(tot / 2)) : '';
-        if (k === 'custom' && amt) { amt.focus(); amt.select && amt.select(); }
-        paintImpact();
+    function amtVal() { var n = amt ? Number(amt.value) : 0; return isFinite(n) && n > 0 ? rnd(n) : 0; }
+    function saveDraft(status) {
+      var fs = loadFuel(), n = amtVal();
+      if (n > 0) fs.draft = { amount: n, status: status || 'draft', at: today() }; else delete fs.draft;
+      saveFuel(fs);
+      var st2 = document.getElementById('bw-fp-steps');
+      if (st2) st2.outerHTML = stepperHtml(fpStep(fs, fs.draft));
+    }
+    root.querySelectorAll('[data-bw-chip]').forEach(function (b2) {
+      b2.addEventListener('click', function () {
+        var k = b2.getAttribute('data-bw-chip'), tot = currentBal();
+        if (!tot) { msg('Enter the card balance first.'); if (bal) bal.focus(); return; }
+        if (amt) amt.value = String(rnd(k === 'half' ? tot / 2 : tot));
+        saveDraft('draft'); paintImpact(); msg('');
       });
     });
-    if (amt) amt.addEventListener('input', paintImpact);
+    if (amt) amt.addEventListener('input', function () { saveDraft('draft'); paintImpact(); });
     var saveb = document.getElementById('bw-fp-savebal');
     if (saveb) saveb.addEventListener('click', function () {
       var n = bal ? Number(bal.value) : NaN;
       if (!isFinite(n) || n < 0) { msg('Enter a valid balance.'); return; }
-      var fs = loadFuel(); fs.balance = rnd(n); fs.balanceSetAt = today(); saveFuel(fs); msg('Balance saved on this phone.'); paintImpact();
+      var fs = loadFuel(); fs.balance = rnd(n); fs.balanceSetAt = today(); saveFuel(fs); msg('Balance saved.'); paintImpact();
     });
     var use = document.getElementById('bw-fp-useledger');
     if (use) use.addEventListener('click', function () {
       var n = Number(use.getAttribute('data-amt')); if (!isFinite(n)) return;
-      if (bal) bal.value = String(n); if (amt) amt.value = String(n);
+      if (bal) bal.value = String(n);
       var fs = loadFuel(); fs.balance = rnd(n); fs.balanceSetAt = today(); fs.balanceNote = 'ledger fuel since last paydown'; saveFuel(fs);
-      msg('Using ledger fuel since the last paydown as the entered balance. Edit if the card statement differs.');
-      paintImpact();
+      msg('Balance set from ledger fuel. Edit if the statement differs.');
     });
-    var copy = document.getElementById('bw-fp-copy');
-    if (copy) copy.addEventListener('click', function () {
-      var X = amt ? Number(amt.value) : 0;
-      if (!isFinite(X) || X <= 0) { msg('Enter an amount first.'); return; }
-      var week = weekOfNote(today());
-      var note = 'Fuel card paydown - ' + m2(X) + ' - week of ' + md(week);
-      copyText(note).then(function (ok) { msg(ok ? ('Copied: ' + note) : ('Could not copy. Note: ' + note)); });
+    var ready = document.getElementById('bw-fp-ready');
+    if (ready) ready.addEventListener('click', function () {
+      var X = amtVal();
+      if (!X) { msg('Enter the amount to send first.'); if (amt) amt.focus(); return; }
+      saveDraft('ready');
+      var line = 'Send fuel paydown $' + X.toFixed(2);
+      copyText(line).then(function (ok) { msg(ok ? ('Ready. Copied: ' + line + ' - paste it to the bot.') : ('Ready. Tell the bot: ' + line)); });
     });
     var sent = document.getElementById('bw-fp-sent');
     if (sent) sent.addEventListener('click', function () {
-      var X = amt ? Number(amt.value) : 0;
-      if (!isFinite(X) || X <= 0) { msg('Enter an amount first.'); return; }
+      var X = amtVal();
+      if (!X) { msg('Enter the amount first.'); if (amt) amt.focus(); return; }
       var fs = loadFuel(), week = weekOfNote(today());
       fs.pending = fs.pending || [];
-      fs.pending.push({ amount: rnd(X), date: today(), weekOf: week, note: 'week of ' + md(week) });
+      fs.pending.push({ amount: X, date: today(), weekOf: week, note: 'week of ' + md(week) });
       if (fs.balance != null) fs.balance = rnd(Math.max(0, Number(fs.balance) - X));
+      delete fs.draft;
       saveFuel(fs);
-      msg('Marked sent ' + m2(X) + '. Shown as pending until a matching bank line lands, or you clear it. No money was moved.');
       openFuelPaydown();
+      var m2el = document.getElementById('bw-fp-msg'); if (m2el) m2el.textContent = 'Sent ' + m2(X) + ' (pending). Reconciled when the bank line lands. No money was moved here.';
       var rootEl = document.getElementById('bw-root'); if (rootEl) render();
     });
     root.querySelectorAll('[data-bw-fp-clear]').forEach(function (b) {
@@ -984,9 +1013,9 @@
     wrap.innerHTML = '<div class="bw-fp-bg" tabindex="-1"></div><div class="bw-fp-wrap">' + fuelPanelInner(fin()) + '</div>';
     bindFuelPanel(fin());
     if (pin() && !fin() && window.BlackRamBills && window.BlackRamBills.ensure) {
-      window.BlackRamBills.ensure(function (d) { if (st.fuelPanel) { wrap.innerHTML = '<div class="bw-fp-bg" tabindex="-1"></div><div class="bw-fp-wrap">' + fuelPanelInner(d || fin()) + '</div>'; bindFuelPanel(d || fin()); } }, true);
+      window.BlackRamBills.ensure(function (d) { if (st.fuelPanel) { wrap.innerHTML = '<div class="bw-fp-bg" tabindex="-1"></div><div class="bw-fp-wrap">' + fuelPanelInner(d || fin()) + '</div>'; bindFuelPanel(d || fin()); var a2 = document.getElementById('bw-fp-amt'); if (a2) try { a2.focus(); } catch (e) { /* ignore */ } } }, true);
     }
-    var closeBtn = document.getElementById('bw-fp-close') || document.getElementById('bw-fp-pin-in');
+    var closeBtn = document.getElementById('bw-fp-amt') || document.getElementById('bw-fp-pin-in');
     if (closeBtn && closeBtn.focus) try { closeBtn.focus(); } catch (e) { /* ignore */ }
   }
 

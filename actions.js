@@ -245,12 +245,12 @@
     var filt = '<div class="ai-filt" role="group" aria-label="Filter by owner">' + ['', 'Claudio', 'Ben', 'Meshach'].map(function (o) {
       return '<button type="button" class="ai-fb' + (st.owner === o ? ' on' : '') + '" data-ai-owner="' + esc(o) + '">' + esc(o || 'All') + '</button>';
     }).join('') + '</div>';
-    var listHtml = '<section class="dr-card" aria-label="Action items"><div class="dr-h"><h3>' + (st.owner ? esc(st.owner) + "'s items" : 'To do') + '</h3><span>tap for why and where</span></div>' + filt +
+    var listHtml = '<section class="dr-card" aria-label="Action Items"><div class="dr-h"><h3>' + (st.owner ? esc(st.owner) + "'s items" : 'To do') + '</h3><span>tap for why and where</span></div>' + filt +
       (list.length ? '<div class="ai-list">' + list.map(rowHtml).join('') + '</div>' : '<p class="dr-p">Nothing open here.</p>') +
       (nDone ? '<button type="button" class="dr-more" data-ai-done="1">' + (st.showDone ? 'Hide done' : 'Show ' + nDone + ' done') + '</button>' : '') +
       (P ? '' : '<p class="dr-fine">Check-offs and private detail (amounts) need the app PIN.</p>') + '</section>';
     el.innerHTML = (st.toast ? '<div class="dr-toast"><span>' + esc(st.toast) + '</span></div>' : '') +
-      '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Action items</h2></div></div>' + sync + top + form + listHtml +
+      '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Action Items</h2></div></div>' + sync + top + form + listHtml +
       '<p class="dr-fine">From our records as of ' + esc(md(st.pub.as_of || todayIso())) + '. ' + esc(st.pub.note || '') + '</p>';
   }
   function addForm() {

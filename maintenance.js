@@ -483,6 +483,7 @@
   }
   function etaDate(days) { var d = new Date(); d.setDate(d.getDate() + days); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
 
+  var DUE_CAP = 6;
   function secDue(rows) {
     var seg = ['all', 'truck', 'trailer'].map(function (k) {
       var n = rows.filter(function (r) { return k === 'all' || r.it.unit === k; }).length;
@@ -491,8 +492,9 @@
     var list = rows.filter(function (r) { return (st.unit === 'all' || r.it.unit === st.unit) && (!st.status || r.status === st.status); });
     var sf = st.status ? '<p class="mt-filt">Showing ' + esc(ST_LABEL[st.status]) + ' only (' + list.length + ') <button type="button" class="mt-mini" data-mt-status="">Show all</button></p>' : '';
     return card('mt-due', 'Due next', 'Miles or date, whichever comes first',
-      '<div class="mt-segs">' + seg + '</div>' + sf + '<div class="mt-dues">' + (list.length ? list.map(rowHtml).join('') : '<p class="mt-fine">Nothing here.</p>') + '</div>' +
-      '<p class="mt-fine">Bar = share of the interval used. Tap any item to mark it done (resets the next due) or open its SOP. Truck miles use the odometer estimate above. Trailer miles are estimated from loads. Items marked no record have never been logged, so they count from delivery.</p>');
+      '<div class="mt-segs">' + seg + '</div>' + sf + '<div class="mt-dues">' + (list.length ? list.slice(0, st.dueAll ? list.length : DUE_CAP).map(rowHtml).join('') : '<p class="mt-fine">Nothing here.</p>') + '</div>' +
+      (list.length > DUE_CAP ? '<button type="button" class="mt-mini mt-more" data-mt-more="1">' + (st.dueAll ? 'Show Fewer' : 'Show All ' + list.length) + '</button>' : '') +
+      '<p class="mt-fine">Bar = share of the interval used. Tap an item to mark it done or open its SOP.</p>');
   }
 
   /* v91: manual page cites open the PDF at that page. Printed page + offset = PDF page (checked against the PDFs). */
@@ -732,6 +734,7 @@
     el.querySelectorAll('[data-mt-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = document.getElementById(a.getAttribute('data-mt-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     });
+    el.querySelectorAll('[data-mt-more]').forEach(function (b) { b.addEventListener('click', function () { st.dueAll = !st.dueAll; render(); }); });
     el.querySelectorAll('[data-mt-unit]').forEach(function (b) { b.addEventListener('click', function () { st.unit = b.getAttribute('data-mt-unit'); render(); }); });
     el.querySelectorAll('[data-mt-log]').forEach(function (b) { b.addEventListener('click', function () { st.logf = b.getAttribute('data-mt-log'); render(); }); });
     el.querySelectorAll('[data-mt-chk]').forEach(function (b) {
