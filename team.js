@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '201';
+  var ART_V = '219';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '201';
+  var FACE_V = '219';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -210,6 +210,32 @@
   function $(id) { return document.getElementById(id); }
   function person(id) { for (var i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].id === id) return PEOPLE[i]; return null; }
   function fullName(p) { return (p && (p.full || p.name)) || ''; }
+  function initials(p) {
+    var s = String(fullName(p) || '').replace(/^(Ms|Miss|Mrs|Mr)\.?\s+/i, '').trim();
+    var parts = s.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) {
+      var w = parts[0];
+      if (w.length <= 3) return w.toUpperCase();
+      return (w.charAt(0) + w.charAt(1)).toUpperCase();
+    }
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+  function bindFaceFallbacks(root) {
+    if (!root) return;
+    var imgs = root.querySelectorAll('img.tm-face-img, .d3-flip-front img');
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        function fail() {
+          var wrap = img.closest('.tm-face, .d3-flip-front');
+          if (wrap) wrap.classList.add('is-fallback');
+          img.setAttribute('data-failed', '1');
+        }
+        img.addEventListener('error', fail);
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) fail();
+      })(imgs[i]);
+    }
+  }
   function toggleFlip(el) {
     if (!el) return;
     var back = el.classList.toggle('is-back');
@@ -417,7 +443,7 @@
     return '<figure class="d3-hero">' +
       '<div class="d3-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip portrait of ' + esc(fullName(p)) + '">' +
       '<div class="d3-flip-inner">' +
-      '<div class="d3-flip-front"><img src="' + esc(p.art) + '" width="' + (p.w || 864) + '" height="' + (p.h || 1152) + '" alt="' + esc(p.alt) + '" decoding="async" draggable="false">' +
+      '<div class="d3-flip-front"><img src="' + esc(p.art) + '" width="' + (p.w || 864) + '" height="' + (p.h || 1152) + '" alt="' + esc(p.alt) + '" decoding="async" draggable="false"><span class="d3-initials" aria-hidden="true">' + esc(initials(p)) + '</span>' +
       '<span class="d3-flip-hint" aria-hidden="true">Tap to flip</span></div>' +
       '<div class="d3-flip-back" aria-hidden="true"><span class="d3-flip-kicker">BLACK RAM</span><span class="d3-flip-sub">LOGISTICS</span><i class="d3-flip-rule"></i>' +
       '<span class="d3-flip-name">' + esc(fullName(p)) + '</span><span class="d3-flip-role">' + esc(p.role) + '</span>' +
@@ -442,7 +468,7 @@
     return '<button type="button" class="tm-card" data-tm-open="' + p.id + '" aria-label="' + esc(fullName(p)) + ', ' + esc(p.short) + '. Open 360">' +
       '<span class="tm-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip portrait of ' + esc(fullName(p)) + '">' +
       '<span class="tm-flip-inner">' +
-      '<span class="tm-flip-front"><span class="tm-face is-' + p.id + '" style="background-image:url(' + esc('brand/face-' + p.id + '.png?v=' + FACE_V) + ')" aria-hidden="true"></span></span>' +
+      '<span class="tm-flip-front"><span class="tm-face is-' + p.id + '"><img class="tm-face-img" src="' + esc('brand/face-' + p.id + '.png?v=' + FACE_V) + '" alt="" width="72" height="72" decoding="async" draggable="false"><span class="tm-initials" aria-hidden="true">' + esc(initials(p)) + '</span></span></span>' +
       '<span class="tm-flip-back" aria-hidden="true"><b>' + esc(fullName(p)) + '</b><small>' + esc(p.short) + '</small></span>' +
       '</span></span>' +
       '<span class="tm-meta"><small>' + esc(groupLabel(p)) + '</small><b>' + esc(fullName(p)) + '</b><span>' + esc(p.short) + '</span></span>' +
@@ -467,6 +493,7 @@
       '<p class="d3-fine d3-foot">No phone, email or address. Capital, pay and coverage dollars need the PIN.</p>';
     h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-tm-close="1" aria-label="Close Team">Back</button><b>Team</b><span>Sand Lily Pad</span></div><div class="d3-scroll">' + body + '</div>';
     var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = top;
+    bindFaceFallbacks(h);
   }
   function teamHost() {
     var h = $('tm-view');
@@ -502,6 +529,7 @@
     h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-p360-close="1" aria-label="Back to Team">Back</button><b>' + esc(p.kick) + '</b><span>' + esc(fullName(p)) + '</span></div><div class="d3-scroll">' + body + '</div>';
     var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = top;
     bindFlips(h);
+    bindFaceFallbacks(h);
     h.querySelectorAll('[data-tm-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = $(a.getAttribute('data-tm-jump')); if (t && ns) ns.scrollTo({ top: t.offsetTop - 56, behavior: 'smooth' }); });
     });
@@ -646,7 +674,7 @@
       '.tm-card{display:flex;align-items:center;gap:12px;margin:0;padding:10px 10px;border:1px solid var(--c-line);border-radius:14px;background:var(--c-surface-1);color:var(--c-text-1);text-align:left;width:100%;min-height:88px;box-sizing:border-box}' +
       '.tm-face{flex:0 0 72px;width:72px;height:72px;border-radius:50%;overflow:hidden;background-color:#2a1a33;background-repeat:no-repeat;background-clip:padding-box;border:2px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-surface-1);padding:0;outline:0}' +
       '.tm-face{background-size:cover;background-position:50% 50%}' +
-      '.tm-flip{flex:0 0 72px;width:72px;height:72px;position:relative;z-index:1;border-radius:50%;overflow:hidden;perspective:600px;border:2px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-surface-1);background:#2a1a33;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0;outline:0}.tm-flip:focus-visible{box-shadow:0 0 0 2px var(--c-surface-1),0 0 0 4px var(--c-gold)}.tm-flip-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s ease;pointer-events:none}.tm-flip.is-back .tm-flip-inner{transform:rotateY(180deg)}.tm-flip-front,.tm-flip-back{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}.tm-flip-front{transform:rotateY(0deg)}.tm-flip .tm-face{flex:none;display:block;width:100%;height:100%;border:0;box-shadow:none;border-radius:50%}.tm-flip-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 6px;box-sizing:border-box;text-align:center;background:linear-gradient(180deg,#1b1424,#0f0d17);color:#F2C94C;box-shadow:inset 0 0 0 2px #D4A62A}.tm-flip-back b{font-size:9px;font-weight:900;line-height:1.15;letter-spacing:.02em;color:#F2C94C;overflow-wrap:break-word;max-width:100%}.tm-flip-back small{font-size:8px;font-weight:700;color:#c8c4d6;line-height:1.15;max-width:100%}@media (prefers-reduced-motion:reduce){.tm-flip-inner{transition:none;transform:none!important}.tm-flip-front,.tm-flip-back{backface-visibility:visible;-webkit-backface-visibility:visible;transition:opacity .15s ease}.tm-flip-back{transform:none;opacity:0}.tm-flip.is-back .tm-flip-front{opacity:0}.tm-flip.is-back .tm-flip-back{opacity:1}}' +
+      '.tm-flip{flex:0 0 72px;width:72px;height:72px;position:relative;z-index:1;border-radius:50%;overflow:hidden;perspective:600px;border:2px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-surface-1);background:#2a1a33;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0;outline:0}.tm-flip:focus-visible{box-shadow:0 0 0 2px var(--c-surface-1),0 0 0 4px var(--c-gold)}.tm-flip-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s ease;pointer-events:none}.tm-flip.is-back .tm-flip-inner{transform:rotateY(180deg)}.tm-flip-front,.tm-flip-back{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}.tm-flip-front{transform:rotateY(0deg)}.tm-flip .tm-face{flex:none;display:block;width:100%;height:100%;border:0;box-shadow:none;border-radius:50%;position:relative}.tm-face-img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:50%;pointer-events:none;z-index:1;background:transparent}.tm-initials{display:none;font-size:22px;font-weight:900;color:#F2C94C;letter-spacing:.04em;line-height:1}.tm-face.is-fallback{display:flex;align-items:center;justify-content:center;background:#2a1a33}.tm-face.is-fallback .tm-face-img{display:none}.tm-face.is-fallback .tm-initials{display:block}.d3-initials{display:none}.d3-flip-front.is-fallback{display:flex;align-items:center;justify-content:center;background:#2a1a33}.d3-flip-front.is-fallback img{display:none}.d3-flip-front.is-fallback .d3-initials{display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:900;color:#F2C94C;letter-spacing:.06em}.tm-flip-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 6px;box-sizing:border-box;text-align:center;background:linear-gradient(180deg,#1b1424,#0f0d17);color:#F2C94C;box-shadow:inset 0 0 0 2px #D4A62A}.tm-flip-back b{font-size:9px;font-weight:900;line-height:1.15;letter-spacing:.02em;color:#F2C94C;overflow-wrap:break-word;max-width:100%}.tm-flip-back small{font-size:8px;font-weight:700;color:#c8c4d6;line-height:1.15;max-width:100%}@media (prefers-reduced-motion:reduce){.tm-flip-inner{transition:none;transform:none!important}.tm-flip-front,.tm-flip-back{backface-visibility:visible;-webkit-backface-visibility:visible;transition:opacity .15s ease}.tm-flip-back{transform:none;opacity:0}.tm-flip.is-back .tm-flip-front{opacity:0}.tm-flip.is-back .tm-flip-back{opacity:1}}' +
       '.tm-meta{display:flex;flex-direction:column;min-width:0;line-height:1.15;flex:1}' +
       '.tm-meta small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold)}' +
       '.tm-meta b{font-size:20px;font-weight:900;overflow-wrap:break-word}' +

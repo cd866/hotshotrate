@@ -10,84 +10,84 @@
    the network request fails, so live search progress shows without a version bump.
    Open-Meteo (appbar weather chip, wxbar.js) is cross-origin: this worker never touches or
    caches it, the page keeps its own 30 min copy in localStorage. */
-var CACHE = 'blackram-v218';
+var CACHE = 'blackram-v219';
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=218',
+  './styles.css?v=219',
   './desktop.css',
-  './desktop.css?v=218',
+  './desktop.css?v=219',
   './app.js',
-  './app.js?v=218',
+  './app.js?v=219',
   './pullbar.js',
-  './pullbar.js?v=218',
+  './pullbar.js?v=219',
   './maps.js',
-  './maps.js?v=218',
+  './maps.js?v=219',
   './wxicons.js',
-  './wxicons.js?v=218',
+  './wxicons.js?v=219',
   './stops.js',
-  './stops.js?v=218',
+  './stops.js?v=219',
   './crm.js',
-  './crm.js?v=218',
+  './crm.js?v=219',
   './data/crm.json',
   './gallery.js',
-  './gallery.js?v=218',
+  './gallery.js?v=219',
   './cargo3d.js',
-  './cargo3d.js?v=218',
+  './cargo3d.js?v=219',
   './data/gallery.json',
   './targets.js',
   './loadcosts.js',
-  './loadcosts.js?v=218',
+  './loadcosts.js?v=219',
   './tripplan.js',
-  './tripplan.js?v=218',
+  './tripplan.js?v=219',
   './data/pilot_fj.json',
-  './targets.js?v=218',
+  './targets.js?v=219',
   './reports.js',
-  './reports.js?v=218',
+  './reports.js?v=219',
   './econ.js',
   './scoreboard.js',
   './accounting.js',
-  './accounting.js?v=218',
+  './accounting.js?v=219',
   './insurance.js',
-  './insurance.js?v=218',
+  './insurance.js?v=219',
   './maintenance.js',
-  './maintenance.js?v=218',
+  './maintenance.js?v=219',
   './dotready.js',
-  './dotready.js?v=218',
+  './dotready.js?v=219',
   './tax.js',
-  './tax.js?v=218',
+  './tax.js?v=219',
   './actions.js',
-  './actions.js?v=218',
+  './actions.js?v=219',
   './loans.js',
-  './loans.js?v=218',
+  './loans.js?v=219',
   './billwf.js',
-  './billwf.js?v=218',
+  './billwf.js?v=219',
   './data/actions.json',
   './rig360.js',
   './fold.js',
-  './fold.js?v=218',
+  './fold.js?v=219',
   './relaycache.js',
-  './relaycache.js?v=218',
+  './relaycache.js?v=219',
   './tiles.js',
-  './tiles.js?v=218',
-  './rig360.js?v=218',
+  './tiles.js?v=219',
+  './rig360.js?v=219',
   './driver360.js',
-  './driver360.js?v=218',
+  './driver360.js?v=219',
   './team.js',
-  './team.js?v=218',
+  './team.js?v=219',
   './bottomline.js',
   './today.js',
-  './today.js?v=218',
+  './today.js?v=219',
   './vetting.js',
-  './vetting.js?v=218',
+  './vetting.js?v=219',
   './data/broker_vetting.json',
   './search.js',
-  './search.js?v=218',
+  './search.js?v=219',
   './truckloc.js',
-  './truckloc.js?v=218',
+  './truckloc.js?v=219',
   './wxbar.js',
-  './wxbar.js?v=218',
+  './wxbar.js?v=219',
   './brand/meshach-360.png',
   './brand/face-meshach.png',
   './brand/face-meshach-120.webp',
@@ -110,8 +110,8 @@ var ASSETS = [
   './brand/cindy-360.png',
   './brand/face-cindy.png',
   './vendor/three/three.module.min.js',
-  './econ.js?v=218',
-  './scoreboard.js?v=218',
+  './econ.js?v=219',
+  './scoreboard.js?v=219',
   './manifest.json',
   './manifest.json?v=3',
   './manifest.webmanifest',
@@ -324,13 +324,27 @@ self.addEventListener('fetch', function (event) {
   }
 
   if (isStaticAsset(url)) {
-    // v138: images, fonts and vendor files are versioned or rarely change, so serve the saved
-    // copy at once (fast on a weak signal) and refresh it in the background.
+    // Portraits are precached as ./brand/face-*.png (no query). The page
+    // requests them with ?v=, so a match on the full URL misses and the
+    // worker waited on the network — on a slow phone, or while a new
+    // worker is also downloading the large 360 PNGs, Team photos never
+    // appeared even though they were already in the cache.
+    // Look up the path without the query first, then refresh in the background.
     event.respondWith(
       caches.match(req).then(function (cached) {
-        var net = fetch(req).then(function (res) { return store(req, res); });
-        if (cached) { event.waitUntil(net.catch(function () {})); return cached; }
-        return net.catch(function () { return fromCache(req, url, false); });
+        if (cached) {
+          event.waitUntil(fetch(req).then(function (res) { store(req, res); store(pathKey(url), res); }).catch(function () {}));
+          return cached;
+        }
+        return caches.match(pathKey(url)).then(function (byPath) {
+          var net = fetch(req).then(function (res) {
+            store(req, res);
+            store(pathKey(url), res);
+            return res;
+          });
+          if (byPath) { event.waitUntil(net.catch(function () {})); return byPath; }
+          return net.catch(function () { return fromCache(req, url, false); });
+        });
       })
     );
     return;
