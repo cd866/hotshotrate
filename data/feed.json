@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-27T11:06:52Z",
+  "generated_at": "2026-11-29T02:17:50Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3217,7 +3217,7 @@
         },
         {
           "date": "2026-11-28",
-          "vendor": "Same-day ACH fee (fuel card paydown)",
+          "vendor": "Same-day ACH fee (company checking)",
           "amount": 10.0,
           "category": "bank fees"
         }
