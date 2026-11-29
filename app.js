@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v192';
+  var APP_VERSION = 'v193';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -565,6 +565,8 @@
     rcSet('rcv-day', ready && days ? money(Math.round(result.netEst / days)) : '--');
     rcSet('rcv-mi', ready && result.totalMi > 0 ? '$' + (result.netEst / result.totalMi).toFixed(2) : '--');
     rcSet('rcv-hr', ready && result.netHour != null ? money(Math.round(result.netHour)) : '--');
+    var ecEl = $('rc-econ');
+    if (ecEl) ecEl.innerHTML = (window.BlackRamEcon && ready && isFinite(result.loadedRpm)) ? window.BlackRamEcon.loadChips({ rpm: result.loadedRpm, net: result.netEst, totalMi: result.totalMi }) : '';
     var dl = $('rcv-day-l');
     if (dl) dl.textContent = ready && days ? 'Net / day (' + days + 'd)' : 'Net / day';
     var list = $('rc-why-list');
@@ -6889,6 +6891,16 @@
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
+  /* v193: each Take/Maybe load against the month's break-even rate, and what it adds toward fixed costs. */
+  function econChipHtml(row, verd) {
+    var E = window.BlackRamEcon;
+    if (!E || !E.loadChips || (verd !== 'take' && verd !== 'maybe')) return '';
+    var ld = Number(rowLoadedMiles(row)) || 0, em = Number(rowEmptyMiles(row)) || 0;
+    var rate = row.posted_rate != null ? Number(row.posted_rate) : NaN, net = row.net_est != null ? Number(row.net_est) : NaN;
+    var rpmL = row.rate_per_mi != null && isFinite(Number(row.rate_per_mi)) ? Number(row.rate_per_mi) : (ld > 0 ? rate / ld : NaN);
+    if (!(ld > 0) || !isFinite(rpmL) || !isFinite(net)) return '';
+    return E.loadChips({ rpm: rpmL, net: net, totalMi: ld + em });
+  }
   function renderSearchCard(row, data) {
     var verd = String(row.verdict || 'PASS').toLowerCase();
     var origin = row.origin || 'Origin';
@@ -6950,6 +6962,7 @@
       netBlock(row.net_est, perHourValue(row), netPerMileValue(row), '', row) +
       milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
         { emptyFrom: searchOriginLabel() }) +
+      econChipHtml(row, verd) +
       truckHintSlot(row, verd) +
       fitBadgesHtml(row) +
       vetSlotNamed(row) +

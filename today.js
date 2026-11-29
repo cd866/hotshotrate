@@ -250,12 +250,19 @@
     var head = toGo == null ? '' : (toGo <= 0 ? '<span class="td-good">Past break-even</span>' : '<b class="num-yellow">' + money(toGo) + '</b> to break-even');
     var tiles = '<div class="td-kpis">' +
       kpi('Gross', fig ? money(fig.gross) : '-', (fig ? fig.loads.length : 0) + ' loads', 'gross') +
-      kpi('Net kept', money(net), 'before bills', 'net') +
+      econTile() +
       kpi('Waiting on pay', money(unpaid), unpaidN + (unpaidN === 1 ? ' load' : ' loads'), 'unpaid') + '</div>';
     return '<section class="td-card td-money" aria-label="This month"><div class="td-h-row"><h2 class="td-h">' + MON[+p[1] - 1] + ' net kept by day vs bills</h2><span class="td-h-sub">' + head + '</span></div>' +
       '<div class="tl-tap td-chart-wrap"' + tap('go', 'tab:kpis', 'Open Scoreboard break-even') + '>' + chart(cur, pv, bills, Math.max(1, Math.min(dayNow, cur.dim))) + '</div>' +
       '<div class="td-legend"><span><i class="lg-cur"></i>' + MON[+p[1] - 1] + '</span>' + (prev ? '<span><i class="lg-prev"></i>' + MON[+prev.month.slice(5, 7) - 1] + '</span>' : '') + (bills ? '<span><i class="lg-bills"></i>Monthly bills</span>' : '') + '</div>' +
       tiles + (window.BlackRamBills && window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamBills.todayStrip(window.BlackRamTargets.bills()) : '') + '</section>';
+  }
+  /* v193: the Net kept tile (a step inside the bottom-line card) gave way to the rate against break-even. */
+  function econTile() {
+    var E = window.BlackRamEcon, c = E && E.current ? E.current() : null;
+    if (!c) return '';
+    var d = c.d, below = d.rpmL < d.beRpm;
+    return '<div class="td-kpi tl-tap tl-corner"' + tap('go', 'tab:kpis', 'Rate per loaded mile ' + d.rpmL.toFixed(2) + ' against break-even ' + d.beRpm.toFixed(2) + '. Open unit economics') + '><span>Rate vs break-even</span><b class="num-yellow">$' + d.rpmL.toFixed(2) + '</b><small>' + (below ? 'below' : 'above') + ' $' + d.beRpm.toFixed(2) + '/loaded mi</small></div>';
   }
   function kpi(label, big, sub, key) {
     return '<div class="td-kpi tl-tap tl-corner"' + tap('kpi', key, label + ' ' + big + '. Open the list') + '><span>' + esc(label) + '</span><b class="num-yellow">' + esc(big) + '</b><small>' + esc(sub) + '</small></div>';

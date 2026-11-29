@@ -338,7 +338,7 @@
       callouts.push('To hit a <b>20% cash-on-cash</b> return (after Meshach is paid from profit): <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at <b>' + rpm(+tgt.rpm) + '</b>, or <b>' + rpm(plan.minRpm) + '</b> at ' + num(+tgt.loadsWk, 1) + ' loads/wk. Plan at your inputs: <b>' + pctCoc(plan.coc_after) + '</b> after Meshach (' + pctCoc(plan.coc_before) + ' before).');
     }
 
-    var headline = '<section class="big tg-head"><div class="tg-be1 tl-tap tl-chev tl-chev-top"' + TA('be', 'Break-even') + '><div class="kicker">Break-even (Totni ' + tgt.fee + '%)</div>' +
+    var headline = '<section class="big tg-head"><div class="tg-be1 tl-tap tl-chev tl-chev-top"' + TA('be', 'Break-even') + '><div class="kicker">Break-even PLAN at your inputs (Totni ' + tgt.fee + '%)</div>' +
       '<span class="n phrase">' + (m.beGross != null ? money(m.beGross) + '/mo gross' : 'Not reachable') + '</span>' +
       '<p class="sub">' + (m.beLoadsWk != null ? num(m.beLoadsWk, 1) + ' loads/wk | ' + num(m.beMi / WEEKS, 0) + ' loaded mi/wk | bills ' + money(m.fixed) + '/mo' : 'Contribution per mile is negative') + '</p></div>' +
       (m.beGrossDriver != null ? '<div class="tg-be2 tl-tap tl-chev tl-chev-top"' + TA('bed', 'Break-even including Meshach') + '><div class="kicker">Break-even incl. Meshach ' + money(tgt.driverMo) + '</div><span class="n phrase">' + money(m.beGrossDriver) + '/mo gross</span><p class="sub">' + num(m.beLoadsWkDriver, 1) + ' loads/wk | ' + num(m.beMiDriver / WEEKS, 0) + ' loaded mi/wk | expenses + his pay ' + money(m.fixedDriver) + '/mo</p></div>' : '') +
@@ -378,7 +378,7 @@
       slider('miLoad', 'Loaded miles per load', 100, 1200, 25, tgt.miLoad, FMT.miLoad) +
       slider('daysMo', 'Work days per month', 10, 28, 1, tgt.daysMo, FMT.daysMo) +
       slider('fee', 'Carrier fee', 0, 35, 1, tgt.fee, FMT.fee) +
-      slider('maint', 'Tires and maintenance reserve', 0, 0.4, 0.01, tgt.maint, FMT.maint) +
+      slider('maint', 'Tires and maintenance reserve (estimate, not spent)', 0, 0.4, 0.01, tgt.maint, FMT.maint) +
       slider('driverMo', 'Driver pay (Meshach, only from profit after bills)', 0, 6000, 100, tgt.driverMo, FMT.driverMo) +
       slider('otherMo', 'Other monthly (Truckstop $42 + phone, software)', 0, 500, 1, tgt.otherMo, FMT.otherMo) +
       '<p class="fine">Fuel and DEF: ' + (function () { var fp = fuelPm(s); var A = app(); return fp.live && A && A.fuelUsedText ? esc(A.fuelUsedText(fp.f)) : 'no diesel price on file, fallback ' + rpm(s.loadedCost) + ' loaded, ' + rpm(s.deadheadCost) + ' empty.'; })() + ' Bills: truck ' + money(s.otherFixed) + ', trailer ' + money(s.trailer) + ', insurance ' + money(s.insurance) +
@@ -540,7 +540,7 @@
     }
   }
   if (window.BlackRamTiles) window.BlackRamTiles.on('tg', drill);
-  window.BlackRamTargets = { render: render, model: model, structures: structures, cocPlan: cocPlan, bills: billsList };
+  window.BlackRamTargets = { inputs: function () { return tgt; }, render: render, model: model, structures: structures, cocPlan: cocPlan, bills: billsList };
   document.addEventListener('blackram:financials', function () { render(); });
   window.addEventListener('storage', function (e) { if (e.key === FIN_KEY || e.key === 'blackram_relay_pin_v1') { cocFin.tried = false; render(); } });
 })();

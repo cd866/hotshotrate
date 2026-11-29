@@ -383,16 +383,6 @@
       value: deadPct == null ? '-' : pct(deadPct), targetText: 'Target <b>' + num(t.dead, 0) + '% or less</b>' + (fig.deadMi != null ? ' - ' + num(fig.deadMi, 0) + ' empty mi' : ''),
       trend: trend(deadPct == null ? null : deadPct * 100, prevDead == null ? null : prevDead * 100, prevLbl, function (x) { return num(x, 0) + ' pts'; }, true),
       spark: spark(col('dead').map(function (x) { return x == null ? null : -x; })) }));
-    tiles.push(tile({ attrs: TA('idle', 'Idle days'), extraCls: TAP, label: 'Idle days', actual: idle, target: idleT, lower: true, barMax: day,
-      value: idle + ' <small>of ' + day + '</small>', targetText: 'Target <b>' + num(idleT, 0) + ' or fewer</b> by ' + md(asOf) + ' (' + num(t.daysMo, 0) + ' work days/mo)',
-      trend: trend(idle, prevUsed == null ? null : prevDay - prevUsed, prevLbl, function (x) { return num(x, 0); }, true) }));
-    tiles.push(tile({ attrs: TA('util', 'Truck utilization'), extraCls: TAP, label: 'Truck utilization', actual: day ? used / day : null, target: utilT, barMax: 1,
-      value: pct(day ? used / day : null), targetText: 'Target <b>' + pct(utilT) + '</b> - ' + used + ' days loaded of ' + day,
-      trend: trend(day ? used / day * 100 : null, prevUsed == null ? null : prevUsed / prevDay * 100, prevLbl, function (x) { return num(x, 0) + ' pts'; }),
-      spark: spark(weeks.map(function (w) { return w.days ? w.used / w.days : null; })) }));
-    tiles.push(tile({ attrs: used ? TA('netday', 'Net per loaded day') : '', extraCls: used ? TAP : '', label: 'Net / loaded day', actual: netDay, target: netDayT,
-      value: money(netDay), targetText: 'Target <b>' + money(netDayT) + '/day</b> (bills + partner goal / ' + num(t.daysMo, 0) + ' days)',
-      trend: trend(netDay, prevFig && prevUsed ? prevFig.net / prevUsed : null, prevLbl, money) }));
     tiles.push(tile({ attrs: withDel.length ? TA('ontime', 'On-time drops') : '', extraCls: withDel.length ? TAP : '', label: 'On-time drops', actual: withDel.length ? onTime / withDel.length : null, target: 1, barMax: 1,
       cls: withDel.length ? status(onTime / withDel.length, 1) : '',
       value: withDel.length ? onTime + ' <small>of ' + withDel.length + '</small>' : 'No data',
@@ -492,7 +482,7 @@
       net: fig.net, fixed: fixed, ovl: ovl, beTxt: (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') };
     root.innerHTML = '<div class="sb-h"><h2>Scoreboard</h2><span>' + esc(MON[p[1] - 1] + ' 1-' + day + ' - week of ' + md(wk0) + ' - targets from Targets tab') + '</span></div>' +
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
-      hero + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
+      (window.BlackRamEcon ? window.BlackRamEcon.card() : hero) + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
       '<p class="sb-fine">Net kept = gross - carrier fee - fuel - other costs (ledger), before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month. Trends compare to ' + esc(prevLbl || 'last period') + ' and last week. Sparklines show the last 6 weeks.</p>';
     ['sb-fin-lock', 'sb-coc-lock'].forEach(function (id) {
