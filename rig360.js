@@ -201,9 +201,11 @@
      the view the opposite way; pitch, the right stick, and
      touch-drag are unchanged. A Rear: Seats | Bed toggle next to
      Cabin light switches the Mega Cab rear between the Laramie
-     60/40 bench (default) and a slim sleeper platform (quilted
-     mattress, pillow, and blanket) that stays inside the cab with
-     the doors open. The choice is remembered.
+     60/40 bench (default) and a regular mattress (about 9 in
+     thick, fitted sheet, rounded edges and a simple seam, with a
+     pillow and a folded blanket) that fills the Mega Cab rear and
+     stays inside the cab with the doors open. The choice is
+     remembered.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -3569,33 +3571,73 @@
       box(0.04, 2.2, 0.02, beltWeb, C_PILLAR + 0.22, 4.05, z);
     });
 
-    // Slim sleeper: low platform + thin quilted mattress, one pillow,
-    // a folded blanket. Hidden until the Rear: Bed toggle is on.
+    // Regular mattress that fills the Mega Cab rear: about 9 in thick,
+    // fitted-sheet look, slightly rounded edges and a simple seam.
+    // Inboard of the B/C pillar trim (z half-width 2.52) and well below
+    // the door belt, so open (and closed) doors do not clip it.
     var rearBedG = new THREE.Group();
     rearBedG.userData.dyn = true;
     rearBedG.visible = false;
     group.add(rearBedG);
-    // Platform: just aft of the front seatbacks, shy of the rear wall,
-    // inboard of the pillar trim so open doors do not clip it.
-    box(3.20, 0.12, 5.10, M.satin, -1.85, 2.80, 0, rearBedG);
-    box(3.05, 0.20, 4.90, leather, -1.85, 2.96, 0, rearBedG);
-    quiltPad(2.88, 0.06, 4.64, -1.85, 3.09, 0, 0, 0, 0, rearBedG);
-    box(2.70, 0.012, 0.018, stitchMat, -1.85, 3.13, 1.35, rearBedG);
-    box(2.70, 0.012, 0.018, stitchMat, -1.85, 3.13, -1.35, rearBedG);
-    box(2.70, 0.012, 0.018, stitchMat, -1.85, 3.13, 0, rearBedG);
-    // Pillow mid-rear on the mattress, slightly off-center, quilted
-    // so it reads against the sheet in a night cabin shot.
-    var pillow = box(0.55, 0.26, 1.22, leatherSoft, -2.55, 3.28, 0.55, rearBedG);
-    pillow.rotation.y = 0.22;
-    pillow.rotation.z = -0.08;
-    quiltPad(0.40, 0.10, 0.98, -2.48, 3.42, 0.55, 0, 0.22, -0.08, rearBedG);
-    var pillow2 = box(0.48, 0.18, 1.08, leatherSoft, -2.68, 3.24, 0.62, rearBedG);
-    pillow2.rotation.y = 0.28;
-    // Folded blanket at the forward, driver-side corner.
-    box(1.15, 0.07, 1.55, leather, -0.85, 3.16, -1.35, rearBedG);
-    box(1.05, 0.05, 1.42, quilt, -0.82, 3.22, -1.32, rearBedG);
-    box(0.95, 0.04, 1.28, quilt, -0.88, 3.27, -1.28, rearBedG);
-    box(0.80, 0.015, 0.015, stitchMat, -0.88, 3.30, -0.80, rearBedG);
+    var sheetMap = canvasTex(THREE, 256, 256, function (g, w, h) {
+      g.fillStyle = '#d9d5cc'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,255,255,0.16)';
+      for (var sx = 0; sx < w; sx += 2) g.fillRect(sx, 0, 1, h);
+      g.fillStyle = 'rgba(0,0,0,0.05)';
+      for (var sy = 0; sy < h; sy += 2) g.fillRect(0, sy, w, 1);
+      var rnds = seeded(71);
+      for (var i = 0; i < 36; i++) {
+        g.strokeStyle = 'rgba(0,0,0,' + (0.025 + rnds() * 0.04) + ')';
+        g.lineWidth = 1 + rnds() * 2;
+        g.beginPath();
+        g.moveTo(rnds() * w, rnds() * h);
+        g.quadraticCurveTo(rnds() * w, rnds() * h, rnds() * w, rnds() * h);
+        g.stroke();
+      }
+    });
+    sheetMap.wrapS = sheetMap.wrapT = THREE.RepeatWrapping;
+    sheetMap.repeat.set(2.2, 3.4);
+    sheetMap.anisotropy = 2;
+    var sheet = new THREE.MeshStandardMaterial({ map: sheetMap, color: 0xffffff, roughness: 0.82, metalness: 0 });
+    var piped = new THREE.MeshStandardMaterial({ color: 0xc5c1b8, roughness: 0.7, metalness: 0 });
+    var blanketMat = new THREE.MeshStandardMaterial({ color: 0x2a3340, roughness: 0.86, metalness: 0 });
+    var blanketFold = new THREE.MeshStandardMaterial({ color: 0x3a4452, roughness: 0.84, metalness: 0 });
+    var MX = -1.95, MZ = 0;
+    var MLX = 3.42, MLY = 0.75, MLZ = 5.04; // 9 in thick, fills the rear
+    var platH = 0.10, platTop = 1.86; // just above the carpet (top ~1.72)
+    box(MLX + 0.06, platH, MLZ + 0.08, M.satin, MX, platTop - platH / 2, MZ, rearBedG);
+    var mattY = platTop + MLY / 2;
+    var cr = 0.10;
+    box(MLX - 2 * cr, MLY, MLZ, sheet, MX, mattY, MZ, rearBedG);
+    box(MLX, MLY, MLZ - 2 * cr, sheet, MX, mattY, MZ, rearBedG);
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (s) {
+      cyl(cr, cr, MLY, 10, sheet, 'y', MX + s[0] * (MLX / 2 - cr), mattY, MZ + s[1] * (MLZ / 2 - cr), rearBedG);
+    });
+    // Slight crown so the fitted sheet does not look like a hard box.
+    box(MLX - 0.14, 0.05, MLZ - 0.14, sheet, MX, platTop + MLY + 0.01, MZ, rearBedG);
+    // Piped seam around the top edge, and a fitted-sheet hem at the bottom.
+    var topSeamY = platTop + MLY - 0.02, hemY = platTop + 0.03;
+    box(MLX - 2 * cr, 0.03, 0.03, piped, MX, topSeamY, MZ + MLZ / 2 - 0.015, rearBedG);
+    box(MLX - 2 * cr, 0.03, 0.03, piped, MX, topSeamY, MZ - MLZ / 2 + 0.015, rearBedG);
+    box(0.03, 0.03, MLZ - 2 * cr, piped, MX + MLX / 2 - 0.015, topSeamY, MZ, rearBedG);
+    box(0.03, 0.03, MLZ - 2 * cr, piped, MX - MLX / 2 + 0.015, topSeamY, MZ, rearBedG);
+    box(MLX - 2 * cr, 0.025, 0.025, piped, MX, hemY, MZ + MLZ / 2 - 0.015, rearBedG);
+    box(MLX - 2 * cr, 0.025, 0.025, piped, MX, hemY, MZ - MLZ / 2 + 0.015, rearBedG);
+    box(0.025, 0.025, MLZ - 2 * cr, piped, MX + MLX / 2 - 0.015, hemY, MZ, rearBedG);
+    box(0.025, 0.025, MLZ - 2 * cr, piped, MX - MLX / 2 + 0.015, hemY, MZ, rearBedG);
+    // Pillow (plain case, slightly brighter than the sheet so it reads)
+    // and a folded blanket stay on the mattress.
+    var topY = platTop + MLY;
+    var caseMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.86, metalness: 0 });
+    var pillow = box(0.62, 0.32, 1.28, caseMat, -2.35, topY + 0.18, 0.40, rearBedG);
+    pillow.rotation.y = 0.28;
+    pillow.rotation.z = -0.10;
+    var pillow2 = box(0.52, 0.20, 1.12, caseMat, -2.46, topY + 0.12, 0.48, rearBedG);
+    pillow2.rotation.y = 0.34;
+    box(1.18, 0.08, 1.58, blanketMat, -0.90, topY + 0.05, -1.32, rearBedG);
+    box(1.08, 0.06, 1.44, blanketFold, -0.86, topY + 0.11, -1.28, rearBedG);
+    box(0.96, 0.05, 1.28, blanketMat, -0.92, topY + 0.16, -1.24, rearBedG);
+    box(0.80, 0.015, 0.015, piped, -0.92, topY + 0.19, -0.78, rearBedG);
 
     // Cabin lighting: dome plus footwells and a soft fill. On with the
     // doors or the Cabin light button.
