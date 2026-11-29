@@ -222,6 +222,9 @@
      and the same GT4 marker, puddle, and utility lights.
      Dually fender flares carry proud amber (front) and red (rear)
      LED clearance lamps with bezels, visible from the side and ends.
+     The Big Tex deck has clearer plank seams, a row of recessed
+     D-rings, slightly deeper stake-pocket cavities, and jeweled
+     side and rear marker lights.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -2597,12 +2600,12 @@
             g.fillStyle = 'rgba(70,45,20,' + (0.05 + rnd() * 0.08) + ')';
             g.fillRect(x, r * rh + rnd() * rh, len, 1);
           }
-          g.fillStyle = 'rgba(30,20,10,0.65)';
-          g.fillRect(x, r * rh, 2, rh);
+          g.fillStyle = 'rgba(24,16,8,0.8)';
+          g.fillRect(x, r * rh, 3, rh);
           x += len;
         }
-        g.fillStyle = 'rgba(20,14,8,0.85)';
-        g.fillRect(0, r * rh, w, 1.5);
+        g.fillStyle = 'rgba(16,10,6,0.95)';
+        g.fillRect(0, r * rh, w, 2.2);
       }
     });
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -5064,7 +5067,7 @@
     // Stake pockets along both rails: rectangular frames with a dark
     // open face, like the row of cutout holes on Claudio's 25GN. Two
     // instanced meshes (34 + 34) stay cheap on a phone.
-    var pw = 0.30, ph = 0.50, pd = 0.16, hw = 0.16, hh = 0.34;
+    var pw = 0.32, ph = 0.52, pd = 0.18, hw = 0.18, hh = 0.36;
     var pSh = new THREE.Shape();
     pSh.moveTo(-pw / 2, -ph / 2); pSh.lineTo(pw / 2, -ph / 2);
     pSh.lineTo(pw / 2, ph / 2); pSh.lineTo(-pw / 2, ph / 2); pSh.closePath();
@@ -5098,6 +5101,31 @@
       n++;
     }
     group.add(pockets, holes);
+    // Recessed D-rings along both sides of the deck, inboard of the rails.
+    // Instanced so the row stays cheap on a phone.
+    var nRingEach = 9, nRing = nRingEach * 2;
+    var cupGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.035, 12);
+    var ringGeo = new THREE.TorusGeometry(0.10, 0.016, 8, 16);
+    var cups = new THREE.InstancedMesh(cupGeo, M.hole, nRing);
+    var rings = new THREE.InstancedMesh(ringGeo, M.satin, nRing);
+    var rMtx = new THREE.Matrix4(), rQ = new THREE.Quaternion(), rScl = new THREE.Vector3(1, 1, 1), rPos = new THREE.Vector3();
+    var rEul = new THREE.Euler();
+    var ri = 0;
+    for (var rp = 0; rp < nRingEach; rp++) {
+      var rx = D0 - 2.0 - rp * 3.6;
+      [-1, 1].forEach(function (s) {
+        rPos.set(rx, DECK_Y + 0.01, s * (HALF_W - 0.48));
+        rEul.set(0, 0, 0); rQ.setFromEuler(rEul);
+        rMtx.compose(rPos, rQ, rScl); cups.setMatrixAt(ri, rMtx);
+        rPos.y = DECK_Y + 0.04;
+        rEul.set(0.55, 0, s * 0.15); rQ.setFromEuler(rEul);
+        rMtx.compose(rPos, rQ, rScl); rings.setMatrixAt(ri, rMtx);
+        ri++;
+      });
+    }
+    cups.instanceMatrix.needsUpdate = true;
+    rings.instanceMatrix.needsUpdate = true;
+    group.add(cups, rings);
     // Fold-down stirrup step, driver side, just behind the gooseneck drop;
     // yellow HI-TENSILE decal above the step.
     tube([[D0 - 1.15, DECK_Y - 0.15, -HALF_W + 0.05], [D0 - 1.15, DECK_Y - 1.15, -HALF_W - 0.15], [D0 - 1.85, DECK_Y - 1.15, -HALF_W - 0.15], [D0 - 1.85, DECK_Y - 0.15, -HALF_W + 0.05]], 0.03, M.frame, group, 12);
@@ -5182,13 +5210,19 @@
     // Rear bumper bar below the hinge: two recessed round red LED tail lights
     box(0.3, 0.45, HALF_W * 2, M.frame, -dvLen, -0.85, 0, dv);
     [-1, 1].forEach(function (s) {
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), M.satin), -dvLen - 0.16, -0.85, s * 1.35, dv).rotation.z = Math.PI / 2;
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 16), M.red), -dvLen - 0.19, -0.85, s * 1.35, dv).rotation.z = Math.PI / 2;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 16), M.satin), -dvLen - 0.16, -0.85, s * 1.35, dv).rotation.z = Math.PI / 2;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 16), M.ledRed), -dvLen - 0.20, -0.85, s * 1.35, dv).rotation.z = Math.PI / 2;
     });
-    // marker lights along the side rails
-    [D0 - 1, (D0 + D1) / 2, D1 + 0.5].forEach(function (x, i) {
+    // Jeweled marker lights along the side rails (amber mid-deck, red at the rear)
+    var markXs = [];
+    for (var mx = D0 - 1.2; mx > D1 + 0.4; mx -= 5.2) markXs.push(mx);
+    markXs.push(D1 + 0.4);
+    markXs.forEach(function (x) {
+      var rearMk = x < D1 + 6;
+      var mat = rearMk ? M.ledRed : M.amber;
       [-1, 1].forEach(function (s) {
-        box(0.3, 0.12, 0.05, i < 2 ? M.amber : M.red, x, DECK_Y - 0.2, s * (HALF_W + 0.03));
+        box(0.18, 0.10, 0.08, M.gloss, x, DECK_Y - 0.18, s * (HALF_W + 0.04));
+        cyl(0.055, 0.055, 0.05, 10, mat, 'z', x, DECK_Y - 0.18, s * (HALF_W + 0.09));
       });
     });
     // Spare tire (ST235/80R16 LR-E, black steel wheel) lying flat on its mount on top of the neck
