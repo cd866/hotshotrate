@@ -197,6 +197,9 @@
      with a multi-rib tread and embossed sidewall lettering, on
      glossy black steel dually wheels (black center cap and lug
      nuts); fronts use the same tire with the DRW hub extension.
+     The 360 left stick's yaw is inverted so pushing right turns
+     the view the opposite way; pitch, the right stick, and
+     touch-drag are unchanged.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -1669,7 +1672,10 @@
     var PAN_RATE = 10; // ft/s at full right-stick deflection
     var ctlAxes = { ox: 0, oy: 0, px: 0, py: 0, hy: 0, z: 0, key: null };
     function syncHeld() {
-      var da = -ctlAxes.ox * ROT, de = -ctlAxes.oy * TILT, dp = -ctlAxes.hy * PED_RATE, dz = ctlAxes.z;
+      // Left-stick yaw is inverted vs the original sign: pushing the
+      // stick right now turns the view the opposite way. Pitch (oy),
+      // the right stick, and touch-drag are unchanged.
+      var da = ctlAxes.ox * ROT, de = -ctlAxes.oy * TILT, dp = -ctlAxes.hy * PED_RATE, dz = ctlAxes.z;
       var dpx = ctlAxes.px * PAN_RATE, dpy = -ctlAxes.py * PAN_RATE;
       if (ctlAxes.key) {
         da += ctlAxes.key.da; de += ctlAxes.key.de; dp += ctlAxes.key.dp;
