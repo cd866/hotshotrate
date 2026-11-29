@@ -1,8 +1,11 @@
 /* Black Ram Logistics - Insurance tab (v72+).
-   Public part (this file): insurer names, coverage types, renewal dates, tire warranty program, accident steps, documents to carry.
-   PIN-gated part: limits, deductibles, premiums, payments, drivers, claims, open items. These come from the relay /financials
+   Public part (this file): insurer names, coverage types, renewal dates, tire warranty program, accident steps, documents to carry,
+   and ID card summaries (carrier, insured, year/make/model, coverage type, effective and expiration dates).
+   PIN-gated part: limits, deductibles, premiums, payments, drivers, claims, open items, plus the full ID card image or PDF,
+   the policy number, the VIN and the agent contact. These come from the relay /financials
    payload key "insurance" (built on the box by insurance_build.py, pushed with push_financials.py). Nothing financial is in this repo.
-   Policy numbers show the last 4 only. No phones, emails, addresses, VINs, DOBs or license numbers anywhere.
+   Public ID card rows never include a VIN, plate, full policy number, phone, email or address. Those stay behind the PIN.
+   Policy numbers in the rest of the tab show the last 4 only. No phones, emails, addresses, VINs, DOBs or license numbers in the public part.
    v121: "Progressive live" card on top reads relay /insurance (KV insurance + ins_status, parsed on the box by
    progressive-pull/prog_finish.py, last 4 only) and "Refresh from Progressive" posts /insurance-refresh (routine runs a
    read-only portal pull), then polls every 20 s for up to 12 min.
@@ -53,6 +56,20 @@
     ['Load paperwork', 'Rate con and bill of lading for the load on board'],
     ['Tire warranty contract', 'TrailerGard, the repair shop needs the contract info'],
     ['Pen, phone charger, flashlight, triangles', '']
+  ];
+  /* Public ID card facts only. Full image, policy number, VIN and agent contact come from I.id_cards after PIN unlock. */
+  var IDCARDS = [
+    { id: 'truck', title: 'Truck commercial auto', carrier: 'Progressive County Mutual', insured: 'Sand Lily Pad LLC',
+      vehicle: '2026 Ram 3500', coverage: 'Texas liability (commercial auto)', start: '2026-10-30', end: '2027-10-30', on_file: true },
+    { id: 'trailer', title: 'Trailer', carrier: 'Progressive County Mutual', insured: 'Sand Lily Pad LLC',
+      vehicle: '2027 Big Tex trailer', coverage: 'Texas liability (commercial auto)', start: '2026-10-30', end: '2027-10-30', on_file: false,
+      note: 'The truck card lists the Ram only. Ask TAP for a trailer ID card.' },
+    { id: 'cargo', title: 'Motor truck cargo', carrier: 'Progressive County Mutual', insured: 'Sand Lily Pad LLC',
+      vehicle: 'On the commercial auto policy', coverage: 'Motor truck cargo', start: '2026-10-30', end: '2027-10-30', on_file: false,
+      note: 'Cargo is an endorsement on the commercial auto policy. No separate cargo ID card is on file.' },
+    { id: 'gl', title: 'General liability', carrier: '', insured: 'Sand Lily Pad LLC',
+      vehicle: '', coverage: 'General liability', start: '', end: '', on_file: false,
+      note: 'No general liability ID card or policy is on file.' }
   ];
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -422,6 +439,92 @@
       }).join('') + '</div>');
   }
 
+  function privCard(I, id) {
+    var c = I && I.id_cards;
+    if (!c) return null;
+    if (Array.isArray(c)) {
+      for (var i = 0; i < c.length; i++) { if (c[i] && c[i].id === id) return c[i]; }
+      return null;
+    }
+    return c[id] || null;
+  }
+  function expBadge(iso) {
+    if (!iso) return '';
+    var n = daysTo(iso);
+    if (n < 0) return pill('bad', 'Expired ' + (-n) + ' d ago');
+    if (n <= 30) return pill('warn', 'Expires in ' + n + ' d');
+    return '';
+  }
+  function oneIdCard(pub, I) {
+    var priv = privCard(I, pub.id);
+    var pills = (pub.on_file ? pill('ok', 'On file') : pill('bad', 'ID card not on file')) + expBadge(pub.end);
+    var rows = '';
+    function kv(k, v) { if (!v) return; rows += '<div class="in-kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
+    kv('Carrier', pub.carrier || 'Not on file');
+    kv('Insured', pub.insured);
+    kv('Vehicle', pub.vehicle);
+    kv('Coverage', pub.coverage);
+    if (pub.start && pub.end) kv('Effective', ymd(pub.start) + ' to ' + ymd(pub.end));
+    var extra = '', acts = '';
+    if (!pub.on_file) {
+      extra = '<p class="in-fine">' + esc(pub.note || 'ID card not on file') + '</p>';
+    } else if (priv && (priv.image_b64 || priv.pdf_b64 || priv.policy_number || priv.vin || priv.agent)) {
+      kv('Policy number', priv.policy_number);
+      kv('VIN', priv.vin);
+      if (priv.agent) {
+        var a = priv.agent;
+        kv('Agent', a.name ? (a.name + (a.producer ? ' - ' + a.producer : '')) : '');
+        kv('Agent phone', a.phone);
+        kv('Agent email', a.email);
+        kv('Hours', a.hours);
+        if (a.note) extra += '<p class="in-fine">' + esc(a.note) + '</p>';
+      }
+      if (priv.image_b64) {
+        extra += '<button type="button" class="in-id-shot" data-in-idimg="' + esc(pub.id) + '" aria-label="Open full ID card">' +
+          '<img alt="' + esc(pub.title) + ' ID card" src="data:' + esc(priv.image_mime || 'image/png') + ';base64,' + priv.image_b64 + '"></button>';
+      }
+      if (priv.pdf_b64) {
+        acts += '<button type="button" class="in-btn" data-in-idpdf="' + esc(pub.id) + '">Save PDF</button>';
+      }
+    } else {
+      extra = '<p class="in-fine">Unlock to see the full card, the policy number, the VIN and the agent contact.</p>';
+    }
+    return '<div class="in-pol' + (pub.on_file ? '' : ' in-miss') + '"><div class="in-pol-h"><b>' + esc(pub.title) + '</b><span class="in-id-pills">' + pills + '</span></div>' +
+      rows + extra + (acts ? '<div class="in-id-acts">' + acts + '</div>' : '') + '</div>';
+  }
+  function secIdCards(I) {
+    var on = IDCARDS.filter(function (c) { return c.on_file; }).length;
+    return card('in-idcards', 'ID cards', on + ' of ' + IDCARDS.length + ' on file',
+      IDCARDS.map(function (c) { return oneIdCard(c, I); }).join(''));
+  }
+  function openIdPdf(id, I) {
+    var priv = privCard(I, id);
+    if (!priv || !priv.pdf_b64) return;
+    try {
+      var bin = atob(priv.pdf_b64), arr = new Uint8Array(bin.length), i;
+      for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = priv.pdf_name || (id + '-id-card.pdf'); a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) { /* ignore */ }
+  }
+  function openIdImg(btn) {
+    var img = btn && btn.querySelector('img');
+    if (!img || !img.src) return;
+    var old = document.getElementById('in-id-lite');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'in-id-lite'; box.className = 'in-id-lite'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ID card');
+    box.innerHTML = '<button type="button" class="in-id-lite-x" aria-label="Close">Close</button><img alt="ID card" src="' + img.src + '">';
+    function close() { box.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    box.addEventListener('click', function (e) { if (e.target === box || e.target.classList.contains('in-id-lite-x')) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(box);
+  }
+
   /* ---------- render ---------- */
 
   function secTheft() {
@@ -446,7 +549,7 @@
     else if (st.error === 'nopin') gated = lockCard('Limits, deductibles, premiums, payments, drivers and claim status. Enter the app PIN to see them.');
     else if (st.loading) gated = (window.BlackRamApp && window.BlackRamApp.skeleton) ? window.BlackRamApp.skeleton('Loading insurance') : '<section class="in-card"><p class="in-fine">Loading...</p></section>';
     else gated = lockCard(st.error || 'Loading...');
-    var nav = [['in-live', 'Live'], ['in-pols', 'Ours'], ['in-prem', 'Premium'], ['in-pay', 'Payments'], ['in-lim', 'Limits'], ['in-claims', 'Claims'], ['in-totni', 'Totni'], ['in-cmp', 'Who pays first'], ['in-tire', 'Tires'], ['in-theft', 'Anti-theft'], ['in-steps', 'Accident'], ['in-docs', 'Documents']];
+    var nav = [['in-live', 'Live'], ['in-pols', 'Ours'], ['in-idcards', 'ID cards'], ['in-prem', 'Premium'], ['in-pay', 'Payments'], ['in-lim', 'Limits'], ['in-claims', 'Claims'], ['in-totni', 'Totni'], ['in-cmp', 'Who pays first'], ['in-tire', 'Tires'], ['in-theft', 'Anti-theft'], ['in-steps', 'Accident'], ['in-docs', 'Documents']];
     var built = D && D.built_at ? new Date(D.built_at) : null;
     var stamp = built && !isNaN(built.getTime()) ? ' Private data built ' + built.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT.' : '';
     el.innerHTML =
@@ -454,7 +557,7 @@
       '<div class="in-acts"><button type="button" class="in-btn" id="in-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       secTiles() +
       '<nav class="in-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-in-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
-      (pin() && st.error !== 'wrongpin' ? secLive() : '') + secPolicies() + gated + secTotni(I) + secTire(I) + secTheft() + secSteps() + secDocs() +
+      (pin() && st.error !== 'wrongpin' ? secLive() : '') + secPolicies() + secIdCards(I) + gated + secTotni(I) + secTire(I) + secTheft() + secSteps() + secDocs() +
       (I ? secNeed(I) : '') +
       '<p class="in-foot">Policy numbers show the last 4 only. Summary of the documents on file, not the policy contract. Check the dec page for the final word.' + esc(stamp) + (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? ' ' + esc(st.error) : '') + '</p>';
     bind();
@@ -482,6 +585,12 @@
         try { localStorage.setItem(DOC_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
         b.classList.toggle('on', !!s[k]); b.setAttribute('aria-pressed', s[k] ? 'true' : 'false');
       });
+    });
+    el.querySelectorAll('[data-in-idimg]').forEach(function (b) {
+      b.addEventListener('click', function () { openIdImg(b); });
+    });
+    el.querySelectorAll('[data-in-idpdf]').forEach(function (b) {
+      b.addEventListener('click', function () { var D2 = st.data || fromCache(); openIdPdf(b.getAttribute('data-in-idpdf'), D2 && D2.insurance); });
     });
   }
 
@@ -598,7 +707,15 @@
       '.in-lock h3{margin:0;font-size:var(--fs-xl);font-weight:800;color:var(--c-text-1)}' +
       '.in-lock-ico{width:56px;height:56px;border-radius:50%;background:var(--c-surface-3);color:var(--c-accent-hi);display:grid;place-items:center}.in-lock-ico svg{width:28px;height:28px}' +
       '.in-pin{display:flex;gap:var(--s-1);width:100%;max-width:320px}' +
-      '.in-pin input{flex:1;min-width:0;min-height:var(--tap);padding:0 var(--s-1h);border-radius:var(--radius-sm);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-size:var(--fs-base)}';
+      '.in-pin input{flex:1;min-width:0;min-height:var(--tap);padding:0 var(--s-1h);border-radius:var(--radius-sm);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-size:var(--fs-base)}' +
+      '.in-id-pills{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;flex:none}' +
+      '.in-id-acts{display:flex;gap:var(--s-1);margin-top:8px}' +
+      '.in-id-shot{display:block;width:100%;margin-top:8px;padding:0;border:1px solid var(--c-line);border-radius:var(--radius-md);background:var(--c-surface-1);cursor:pointer;overflow:hidden}' +
+      '.in-id-shot img{display:block;width:100%;height:auto}' +
+      '.in-id-lite{position:fixed;inset:0;z-index:80;background:rgba(8,6,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}' +
+      '.in-id-lite img{max-width:100%;max-height:calc(100% - 48px);object-fit:contain;background:#fff;border-radius:6px}' +
+      '.in-id-lite-x{position:absolute;top:10px;right:10px;min-height:var(--tap);padding:0 14px;border:0;border-radius:var(--radius-pill);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-weight:800;cursor:pointer}' +
+      '.in-kv b{overflow-wrap:anywhere}';
     document.head.appendChild(s);
   }
 
