@@ -101,6 +101,23 @@
     if (body) body.innerHTML = '';
   }
 
+  /* Default 360 framing: passenger-side 3/4 looking at the cargo on the
+     deck, zoomed so the load fills a tall stage. */
+  function cargoCam(l) {
+    var t = (l && l.cargo && l.cargo.type) || '';
+    /* angle 0 = model aligned (no leftover 3/4 turntable yaw).
+       az < 0 = camera toward the dovetail, passenger 3/4 of the deck. */
+    var v = { angle: 0, az: -0.48, elev: 14, zoom: 1.48, panX: 0, panY: 0.25 };
+    if (t === 'bucket') { v.zoom = 1.85; v.az = -0.55; v.elev = 16; }
+    else if (t === 'telehandler') { v.zoom = 1.7; v.az = -0.5; v.elev = 13; }
+    else if (t === 'container' || t === 'two_containers' || t === 'open_top') {
+      v.zoom = 1.38; v.az = -0.42; v.elev = 15;
+    } else if (t === 'wood_mats' || t === 'crates') { v.zoom = 1.55; }
+    else if (t === 'steel_part' || t === 'beams') { v.zoom = 1.32; v.elev = 18; }
+    else if (t === 'conduit') { v.zoom = 1.75; v.elev = 16; }
+    return v;
+  }
+
   function disposeViewer() {
     if (st.viewer && typeof st.viewer.dispose === 'function') {
       try { st.viewer.dispose(); } catch (e) { /* ignore */ }
@@ -153,10 +170,10 @@
       disposeViewer();
       return mount(stage, { cargo: l.cargo, subject: 'rig', chrome: true }).then(function (api) {
         st.viewer = api;
-        if (api && api.setView) {
-          /* Passenger-side 3/4, slightly high, so the cargo on the deck is clear. */
-          api.setView({ az: 0.65, elev: 18, zoom: 0.9, panX: 0, panY: 0 });
-        }
+        if (api.specs) api.specs(false);
+        if (api.resize) api.resize();
+        if (api && api.setView) api.setView(cargoCam(l));
+        if (api.update) api.update();
       });
     }).catch(function (e) {
       stage.innerHTML = '<p class="gal-msg">Could not open the 3D view.</p>';

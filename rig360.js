@@ -163,6 +163,18 @@
      you are interacting on it. Same feel on Rate Check and the Load
      Gallery 3D viewer. BlackRamApp.mountRig360(el, { cargo, subject })
      opens a standalone viewer (lazy, dispose on close).
+   v187: Cab doors (front and rear Mega Cab) swing out to 63 deg, in
+     the range of a real Ram 3500, with the same 0.6 s ease. Front
+     doors are hinged at the A-pillar; rear doors stay hinged at the
+     B-pillar. The Doors button and a tap on any cab door open all four.
+     BigTex wordmarks sit on both gooseneck side plates (plus a smaller
+     one on the nose) and the 25GN HD badge at the drop, placed just
+     outside the plate so they read clearly. Stake pockets along both
+     deck rails are open rectangular frames with a dark cavity, like
+     the row of holes on Claudio's 25GN. Load Gallery sheets stack the
+     photo full-width over a tall 3D stage; cargo models are tighter
+     to the load photos (corrugated containers with doors and corner
+     castings, a JCB-style telehandler, slatted crates, stacked planks).
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -606,7 +618,7 @@
     var inspectKind = null; // 'tailgate' | 'toolbox' | 'hood' | 'lock' | null
     var inspectFramed = false; // camera already framed on this part; later taps only toggle the part
     var TB_OPEN = Math.PI * 70 / 180; // chest lid, ~70 deg up and toward the deck
-    var DOOR_OPEN = Math.PI * 0.72; // Mega Cab rear door swing (~130 deg) out
+    var DOOR_OPEN = Math.PI * 63 / 180; // Ram 3500 cab door swing (~63 deg) out
     var inspectOpen = 0;    // 0 closed .. 1 open (eased)
     var anim = null;
     var camHold = null; // frame a part from the front without opening it
@@ -1089,7 +1101,10 @@
     }
 
     function stageVisible() {
-      try { if (document.documentElement.getAttribute('data-tab') !== 'check') return false; } catch (e) { /* ignore */ }
+      try {
+        if (standalone) return !document.hidden && !!(stg.offsetWidth || stg.offsetHeight);
+        if (document.documentElement.getAttribute('data-tab') !== 'check') return false;
+      } catch (e) { /* ignore */ }
       return !document.hidden;
     }
     function wantsLoop() {
@@ -1470,7 +1485,7 @@
       '<button type="button" data-part="tailgate" aria-pressed="false">Tailgate</button>' +
       '<button type="button" data-part="toolbox" aria-pressed="false">Toolbox</button>' +
       '<button type="button" data-part="hood" aria-pressed="false" aria-label="Open the hood">Hood</button>' +
-      '<button type="button" data-part="doors" aria-pressed="false" aria-label="Open the Mega Cab rear doors">Rear doors</button>' +
+      '<button type="button" data-part="doors" aria-pressed="false" aria-label="Open the cab doors">Doors</button>' +
       '<button type="button" data-part="lock" aria-pressed="false" aria-label="Coupler lock: take the S5 box off or put it back">Coupler lock</button>' +
       '<button type="button" data-specs aria-pressed="false" aria-label="Show spec dots">Specs</button>';
     if (!standalone) {
@@ -2205,16 +2220,18 @@
   }
 
   function logoTex(THREE, outline) {
-    return canvasTex(THREE, 512, 128, function (g, w, h) {
+    // Yellow italic BigTex wordmark, drawn to match Claudio's 25GN photos
+    // (no external logo fetch). Used on the gooseneck and the MEGA ramps.
+    return canvasTex(THREE, 1024, 256, function (g, w, h) {
       g.clearRect(0, 0, w, h);
-      g.font = 'italic 900 92px "Arial Black", Arial, sans-serif';
+      g.font = 'italic 900 168px "Arial Black", Arial, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = outline === 'red' ? 14 : 10;
-      g.strokeStyle = outline === 'red' ? '#c41218' : '#111';
-      g.strokeText('BigTex', w / 2, h / 2 + 4);
-      if (outline === 'red') { g.lineWidth = 6; g.strokeStyle = '#111'; g.strokeText('BigTex', w / 2, h / 2 + 4); }
-      g.fillStyle = '#f4c21b';
-      g.fillText('BigTex', w / 2, h / 2 + 4);
+      g.lineWidth = outline === 'red' ? 28 : 22;
+      g.strokeStyle = outline === 'red' ? '#c41218' : '#111111';
+      g.strokeText('BigTex', w / 2, h / 2 + 6);
+      if (outline === 'red') { g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText('BigTex', w / 2, h / 2 + 6); }
+      g.fillStyle = '#F5CC00';
+      g.fillText('BigTex', w / 2, h / 2 + 6);
     });
   }
   function badge25gnTex(THREE) {
@@ -2927,18 +2944,18 @@
     var WHEEL_IN = 17, NIGHT_BADGE = false;
     var FX = 5.97, RX = -7.4, TR = 1.325; // front axle, rear axle, tire radius (LT235/80R17 31.8 in)
     var BODY_Y = 1.55, CAB_F = 3.85, CAB_R = -4.1;
-    // Cab is a hollow shell so the rear Mega Cab doors can open into the
-    // sleeper. Front-door sides and the quarters stay fixed; the rear-door
-    // aperture is cut on each side. (Was a solid extrusion.)
+    // Cab is a hollow shell so the cab doors can open into the cabin.
+    // Front-door and rear-door apertures are cut on each side; the
+    // quarters stay fixed. (Was a solid extrusion.)
     var CAB_W = 6.42, CAB_SIDE = 3.21, B_PILLAR = -0.05, C_PILLAR = -2.85;
     box(0.14, 3.31, CAB_W, M.paint, CAB_F - 0.04, 3.205, 0); // front bulk under the cowl
     box(0.14, 3.27, CAB_W, M.paint, CAB_R + 0.04, 3.18, 0);  // rear wall, facing the bed
     box(CAB_F - CAB_R - 0.2, 0.10, 6.1, M.paint, (CAB_F + CAB_R) / 2, BODY_Y + 0.04, 0); // floor pan
     [-1, 1].forEach(function (s) {
-      // Front-door lower skin (does not open)
-      box(CAB_F - B_PILLAR, 3.31, 0.14, M.paint, (CAB_F + B_PILLAR) / 2, 3.205, s * CAB_SIDE);
       // Rear quarter lower skin
       box(C_PILLAR - CAB_R, 3.27, 0.14, M.paint, (C_PILLAR + CAB_R) / 2, 3.18, s * CAB_SIDE);
+      // Rocker under the front-door opening
+      box(CAB_F - B_PILLAR, 0.16, 0.18, M.paint, (CAB_F + B_PILLAR) / 2, BODY_Y + 0.06, s * CAB_SIDE);
       // Rocker under the rear-door opening
       box(B_PILLAR - C_PILLAR, 0.16, 0.18, M.paint, (B_PILLAR + C_PILLAR) / 2, BODY_Y + 0.06, s * CAB_SIDE);
     });
@@ -3055,7 +3072,6 @@
     extrude(frameShape, 0.1, M.gloss, -3.06);
     // Body-side character line (catches a highlight along the black paint)
     [-1, 1].forEach(function (s) {
-      box(CAB_F - B_PILLAR - 0.08, 0.05, 0.04, M.paint, (CAB_F + B_PILLAR) / 2, 4.25, s * 3.34);
       box(C_PILLAR - CAB_R - 0.08, 0.05, 0.04, M.paint, (C_PILLAR + CAB_R) / 2, 4.25, s * 3.34);
       box(5.2, 0.05, 0.04, M.paint, 6.5, 4.25, s * 3.4);
     });
@@ -3066,31 +3082,31 @@
     extrude(shape([[CAB_F + 0.05, 4.86], [1.95, 6.34], [1.88, 6.42], [CAB_F - 0.02, 4.94]]), 6.0, M.glass, 0);
     extrude(shape([[-3.88, 6.38], [-4.02, 4.80], [-3.94, 4.80], [-3.80, 6.38]]), 5.9, M.glass, 0);
     [-1, 1].forEach(function (s) {
-      box(3.20, 1.22, 0.05, M.glass, 1.82, 5.63, s * 3.16); // front-door glass
       box(0.82, 1.22, 0.05, M.glass, -3.36, 5.64, s * 3.16); // quarter glass
     });
-    // Door seams (side-only so they don't wall off the cabin) and front handles.
-    // Rear handles live on the opening door groups below.
+    // Door seams (side-only so they don't wall off the cabin).
+    // Handles live on the opening door groups below.
     [3.78, B_PILLAR, C_PILLAR].forEach(function (x) {
       [-1, 1].forEach(function (s) { box(0.03, 3.2, 0.08, M.frame, x, 3.2, s * 3.30); });
     });
-    [-1, 1].forEach(function (s) { box(0.5, 0.11, 0.07, M.gloss, 2.9, 4.45, s * 3.36); });
     // Running boards (black, cab length)
     [-1, 1].forEach(function (s) {
       box(7.6, 0.12, 0.5, M.satin, -0.15, 1.3, s * 3.58);
       [-3, 0, 3].forEach(function (bx) { box(0.15, 0.22, 0.4, M.frame, bx, 1.42, s * 3.35); });
     });
 
-    // Rear Mega Cab doors, hinged at the B-pillar (front edge of the rear door).
-    // Tap (or the Rear doors button) swings both out ~0.6 s; tap again to close.
+    // Cab doors, front and rear. Front doors hinge at the A-pillar
+    // (CAB_F); rear Mega Cab doors hinge at the B-pillar. The Doors
+    // button (or a tap on any cab door) swings all four out to 63 deg
+    // in ~0.6 s; tap again to close.
     var rearDoors = [];
+    var frontDoors = [];
     var doorCard = new THREE.MeshStandardMaterial({ color: 0x1a1b20, roughness: 0.72, metalness: 0.05 });
-    [-1, 1].forEach(function (s) {
+    function makeCabDoor(hingeX, doorL, s, dest) {
       var g = new THREE.Group();
-      g.position.set(B_PILLAR, 0, s * CAB_SIDE);
+      g.position.set(hingeX, 0, s * CAB_SIDE);
       g.userData.part = 'doors';
       group.add(g);
-      var doorL = B_PILLAR - C_PILLAR; // 2.80
       box(doorL, 3.31, 0.12, M.paint, -doorL / 2, 3.205, 0, g);             // lower skin
       box(doorL - 0.32, 1.22, 0.05, M.glass, -doorL / 2, 5.63, 0, g);       // door glass
       box(doorL - 0.12, 0.08, 0.04, M.gloss, -doorL / 2, 4.90, 0, g);      // belt
@@ -3098,12 +3114,20 @@
       box(0.06, 1.36, 0.04, M.gloss, -0.08, 5.63, 0, g);
       box(0.06, 1.36, 0.04, M.gloss, -doorL + 0.08, 5.63, 0, g);
       box(doorL - 0.2, 3.05, 0.04, doorCard, -doorL / 2, 3.15, -s * 0.09, g); // inner card
-      box(2.55, 0.05, 0.04, M.paint, -doorL / 2, 4.25, s * 0.08, g);        // character line
+      box(doorL - 0.16, 0.05, 0.04, M.paint, -doorL / 2, 4.25, s * 0.13, g); // character line
       box(0.5, 0.11, 0.07, M.gloss, -0.90, 4.45, s * 0.15, g);              // handle
       var hit = box(doorL + 0.1, 4.9, 0.28, new THREE.MeshBasicMaterial({ visible: false }), -doorL / 2, 3.9, 0, g);
       hit.userData.part = 'doors';
-      rearDoors.push({ g: g, side: s });
+      dest.push({ g: g, side: s });
+    }
+    [-1, 1].forEach(function (s) {
+      makeCabDoor(CAB_F, CAB_F - B_PILLAR, s, frontDoors);
     });
+    [-1, 1].forEach(function (s) {
+      makeCabDoor(B_PILLAR, B_PILLAR - C_PILLAR, s, rearDoors);
+    });
+    // applyPartPose / tap / snap walk one list of all four cab doors
+    rearDoors = frontDoors.concat(rearDoors);
 
     // Cabin interior + generic rear-seat sleeper (no brand or photo of
     // Meshach's mattress turned up in receipts, the ledger, or transcripts).
@@ -3268,16 +3292,18 @@
     var ramDoor = badgeMat('RAM', { w: 512, h: 128, color: '#3a3b42', spread: 1.25 });
     var nightB = NIGHT_BADGE ? badgeMat('NIGHT', { w: 512, h: 128, color: '#3a3b42', spread: 1.1 }) : null;
     [-1, 1].forEach(function (s) {
+      var doorG = null;
+      frontDoors.forEach(function (d) { if (d.side === s) doorG = d.g; });
       var b1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.16), lar);
       if (s < 0) b1.rotation.y = Math.PI;
-      add(b1, 2.75, 2.4, s * 3.345);
+      add(b1, 2.75 - CAB_F, 2.4, s * (3.345 - CAB_SIDE), doorG);
       var b2 = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.17), hd);
       if (s < 0) b2.rotation.y = Math.PI;
       add(b2, 4.6, 3.75, s * 3.405);
       // black RAM badge low on the front door (Claudio's truck photo)
       var b3 = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.2), ramDoor);
       if (s < 0) b3.rotation.y = Math.PI;
-      add(b3, 2.6, 2.05, s * 3.346);
+      add(b3, 2.6 - CAB_F, 2.05, s * (3.346 - CAB_SIDE), doorG);
       if (NIGHT_BADGE) {
         var b4 = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.15), nightB);
         if (s < 0) b4.rotation.y = Math.PI;
@@ -3819,23 +3845,31 @@
       umb.userData.dyn = true;
       group.add(umb);
     })();
+    // Side-plate face: rail is 0.3 thick, centered at z=+/-1.45, plus a
+    // 0.04 bevel. Decals were previously at 1.62 (inside the bevel) and
+    // disappeared. Sit them a hair outside the painted face.
+    var NECK_FACE = 1.45 + 0.15 + 0.04 + 0.03; // 1.67
     [-1, 1].forEach(function (s) {
-      var lg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.25), M.logo);
+      var lg = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 0.92), M.logo);
       if (s < 0) lg.rotation.y = Math.PI;
-      add(lg, -9.6, 6.15, s * 1.62);
+      add(lg, -9.55, 6.20, s * NECK_FACE);
       // DOT tape along the top edge of the neck boom
-      var tp = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 0.14), M.tape);
+      var tp = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 0.14), M.tape);
       if (s < 0) tp.rotation.y = Math.PI;
-      add(tp, -9.6, 6.72, s * 1.62);
+      add(tp, -9.6, 6.74, s * NECK_FACE);
       // 25GN HD badge at the kink where the neck drops
-      var bd = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.05), M.badge25);
+      var bd = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 1.1), M.badge25);
       if (s < 0) bd.rotation.y = Math.PI;
-      add(bd, -12.55, 6.15, s * 1.62);
+      add(bd, -12.62, 6.12, s * NECK_FACE);
+      // Smaller BigTex on the front nose side, as in the lot photos
+      var lg2 = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.34), M.logo);
+      if (s < 0) lg2.rotation.y = Math.PI;
+      add(lg2, -6.85, 5.72, s * NECK_FACE);
     });
     // TWISTGUARD under the 25GN HD on the driver-side upright only
     var tw = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.2), M.twistG);
     tw.rotation.y = Math.PI;
-    add(tw, D0 + 0.32, DECK_Y + 1.15, -1.62);
+    add(tw, D0 + 0.32, DECK_Y + 1.15, -NECK_FACE);
     // Black tubular D grab handle, driver-side upright only
     tube([[D0 + 0.4, DECK_Y + 1.6, -1.72], [D0 + 0.15, DECK_Y + 1.6, -2.05], [D0 + 0.15, DECK_Y + 0.7, -2.05], [D0 + 0.4, DECK_Y + 0.7, -1.72]], 0.03, M.frame, group, 16);
     // v144: telescoping drop-leg landing gear. Raised (feet off the ground)
@@ -3994,16 +4028,43 @@
       var beam = shape([[D0, DECK_Y - 0.16], [D1, DECK_Y - 0.16], [D1, DECK_Y - 1.0], [D0 - 10, DECK_Y - 1.25], [D0, DECK_Y - 1.25]]);
       extrude(beam, 0.3, M.frame, s * 1.65);
     });
-    // Stake pockets along both rails
-    var pocketGeo = new THREE.BoxGeometry(0.28, 0.5, 0.14);
-    var pockets = new THREE.InstancedMesh(pocketGeo, M.frame, 34);
+    // Stake pockets along both rails: rectangular frames with a dark
+    // open face, like the row of cutout holes on Claudio's 25GN. Two
+    // instanced meshes (34 + 34) stay cheap on a phone.
+    var pw = 0.30, ph = 0.50, pd = 0.16, hw = 0.16, hh = 0.34;
+    var pSh = new THREE.Shape();
+    pSh.moveTo(-pw / 2, -ph / 2); pSh.lineTo(pw / 2, -ph / 2);
+    pSh.lineTo(pw / 2, ph / 2); pSh.lineTo(-pw / 2, ph / 2); pSh.closePath();
+    var pHole = new THREE.Path();
+    pHole.moveTo(-hw / 2, -hh / 2); pHole.lineTo(-hw / 2, hh / 2);
+    pHole.lineTo(hw / 2, hh / 2); pHole.lineTo(hw / 2, -hh / 2); pHole.closePath();
+    pSh.holes.push(pHole);
+    var pocketGeo = new THREE.ExtrudeGeometry(pSh, { depth: pd, bevelEnabled: false, curveSegments: 1 });
+    pocketGeo.translate(0, 0, -pd / 2);
+    var nEach = 17, nPocket = nEach * 2;
+    var pockets = new THREE.InstancedMesh(pocketGeo, M.frame, nPocket);
+    var holeGeo = new THREE.PlaneGeometry(hw * 0.95, hh * 0.95);
+    var holeMat = M.hole;
+    var holes = new THREE.InstancedMesh(holeGeo, holeMat, nPocket);
     var mtx = new THREE.Matrix4(), n = 0;
-    for (var p = 0; p < 17; p++) {
+    var qY = new THREE.Quaternion(), evY = new THREE.Euler(), scl = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    for (var p = 0; p < nEach; p++) {
       var px = D0 - 1.2 - p * 2.0;
-      mtx.makeTranslation(px, DECK_Y - 0.3, HALF_W + 0.07); pockets.setMatrixAt(n++, mtx);
-      mtx.makeTranslation(px, DECK_Y - 0.3, -HALF_W - 0.07); pockets.setMatrixAt(n++, mtx);
+      var py = DECK_Y - 0.28;
+      evY.set(0, 0, 0); qY.setFromEuler(evY);
+      pos.set(px, py, HALF_W + 0.08);
+      mtx.compose(pos, qY, scl); pockets.setMatrixAt(n, mtx);
+      pos.set(px, py, HALF_W + 0.08 + pd / 2 + 0.003);
+      mtx.compose(pos, qY, scl); holes.setMatrixAt(n, mtx);
+      n++;
+      evY.set(0, Math.PI, 0); qY.setFromEuler(evY);
+      pos.set(px, py, -HALF_W - 0.08);
+      mtx.compose(pos, qY, scl); pockets.setMatrixAt(n, mtx);
+      pos.set(px, py, -HALF_W - 0.08 - pd / 2 - 0.003);
+      mtx.compose(pos, qY, scl); holes.setMatrixAt(n, mtx);
+      n++;
     }
-    group.add(pockets);
+    group.add(pockets, holes);
     // Fold-down stirrup step, driver side, just behind the gooseneck drop;
     // yellow HI-TENSILE decal above the step.
     tube([[D0 - 1.15, DECK_Y - 0.15, -HALF_W + 0.05], [D0 - 1.15, DECK_Y - 1.15, -HALF_W - 0.15], [D0 - 1.85, DECK_Y - 1.15, -HALF_W - 0.15], [D0 - 1.85, DECK_Y - 0.15, -HALF_W + 0.05]], 0.03, M.frame, group, 12);
