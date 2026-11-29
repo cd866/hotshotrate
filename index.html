@@ -18,8 +18,8 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4" sizes="180x180" />
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=181" />
-  <link rel="stylesheet" href="desktop.css?v=181" />
+  <link rel="stylesheet" href="styles.css?v=182" />
+  <link rel="stylesheet" href="desktop.css?v=182" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <script>
     try {
@@ -47,6 +47,7 @@
         <p>Black Ram Logistics is the hotshot DBA of Sand Lily Pad LLC, leased onto Totni Enterprise's MC authority.</p>
         <p>Our rig: 2026 Ram 3500 dually and a 40 ft Big Tex gooseneck. Cargo up to 12,500 lb is OK; 12,501-15,300 lb is MAYBE (scale check, load centered just ahead of trailer axles); over 15,300 lb is a PASS. The Ram GVWR of 14,000 lb binds (CAT empty 10,940 lb on the truck). Tarps, straps. $/hr EST = net EST / hours. Hours = (loaded mi + empty miles) / 50 mph + 2 h load/unload per load. Net $/mi EST = net EST / (loaded mi + empty miles).</p>
         <p>Today is the home screen: the truck's current or last load, what needs attention (DOT gaps, overdue service, loads waiting on pay, stale boards), net kept vs monthly bills, readiness, the best loads on the boards and quick actions. The search button finds loads, service items, DOT items, checklist lines, manual notes and gear. Links like #dot or #maint open a section directly.</p>
+        <p>CRM (Broker CRM) lists every broker and shipper we have hauled for, plus Jacksonville-area direct shippers and brokers to call for local freight. Status, follow-up dates and notes stay on this phone. Company names and cities are public. Phones, emails and contact names open with the app PIN, same as Finance. Call uses a business line. Email opens a draft in your mail app and does not send. The app never contacts anyone for you. The map is city level only.</p>
         <p>Rate Check scores a broker's offer as you type: enter the rate, loaded miles and deadhead miles to get TAKE, MAYBE or PASS with net, net per day, net per mile and net per hour. Tap Save check to keep an offer on this phone. The last 10 saved checks stay here.</p>
         <p>Load Boards shows the latest Truckstop, Direct Freight and uShip scan. uShip Book now prices score like a posted rate; uShip bid listings use the shipper target, the low bid, or an estimated fair price and are never better than MAYBE. Net EST is the posted rate times 0.87, minus fuel and DEF on loaded and empty miles: the EIA regional diesel price plus our pump premium, at 8 mpg, plus $0.034/mi DEF. Rate Check and Targets use the same fuel model; the flat $1.14/loaded mi + $0.30/empty mi is only a fallback when no diesel price is on file. Driver pay is not in the per-load estimate; Meshach is paid out of profits. A single load needs at least $500 net EST, or $300 for a same-day run under 250 total miles. A chain or a 2- or 3-load combo needs at least $1,000 total with no losing leg. An overnight low of 45 F or below at the drop (or at any stop on a combo) is an automatic PASS, because the truck would have to idle overnight. Each load and combo also shows a route weather report. Ice or snow on the route, or gusts of 50+ mph, is a MAYBE and does not PASS by itself. Load Boards lists TAKE loads first, then MAYBE, then PASS. Tarp-required and F+T loads are a fit; the rig has tarps and straps. If a company email is listed, Email broker opens a draft in your mail app and does not send it. If there is no email, Call broker uses a company phone, or a looked-up company line marked Looked up. Direct Freight rows with no broker identity link to the board detail. Each load and combo shows a route map (grey dashed empty miles to pickup, solid purple loaded) and an Open in Google Maps directions link. Maps use Esri base tiles (no key) and only load when they scroll into view. The public list does not include contact person names, personal cell numbers, card numbers, or other confidential details.</p>
         <h2>Add to your iPhone</h2>
@@ -217,6 +218,7 @@
         <button type="button" id="tab-today" data-tab="today" role="tab" aria-selected="true" aria-controls="panel-today" data-label="Today" aria-label="Today"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></g></svg></span><span class="tb-lbl">Today</span><span class="tb-lbl-full">Today</span></button>
         <button type="button" id="tab-check" data-tab="check" role="tab" aria-selected="false" aria-controls="panel-check" data-label="Rate Check" aria-label="Rate Check"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/></g></svg></span><span class="tb-lbl">Rate Check</span><span class="tb-lbl-full">Rate Check</span></button>
         <button type="button" id="tab-searches" data-tab="searches" role="tab" aria-selected="false" aria-controls="panel-searches" data-label="Load Boards" aria-label="Load Boards"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18.5" cy="17.5" r="2.5"/></g></svg></span><span class="tb-lbl">Boards</span><span class="tb-lbl-full">Load Boards</span></button>
+        <button type="button" id="tab-crm" data-tab="crm" role="tab" aria-selected="false" aria-controls="panel-crm" data-label="Broker CRM" aria-label="Broker CRM" class="tb-overflow"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.5" r="3"/><path d="M3.5 18a4.5 4.5 0 0 1 9 0"/><rect x="13.2" y="5.5" width="7.3" height="13" rx="1.5"/><path d="M15 9h3.6M15 12h3.6M15 15h2.4"/></g></svg></span><span class="tb-lbl">CRM</span><span class="tb-lbl-full">Broker CRM</span></button>
         <button type="button" id="tab-stops" data-tab="stops" role="tab" aria-selected="false" aria-controls="panel-stops" data-label="Stops" aria-label="Stops" class="tb-overflow"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></svg></span><span class="tb-lbl">Stops</span><span class="tb-lbl-full">Stops</span></button>
         <button type="button" id="tab-reports" data-tab="reports" role="tab" aria-selected="false" aria-controls="panel-reports" data-label="Reports" aria-label="Reports"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13v4M12 10v7M15 15v2"/></g></svg></span><span class="tb-lbl">Reports</span><span class="tb-lbl-full">Reports</span></button>
         <button type="button" id="tab-actions" data-tab="actions" role="tab" aria-selected="false" aria-controls="panel-actions" data-label="Action Items" aria-label="Action Items" class="tb-overflow"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></g></svg></span><span class="tb-lbl">Actions</span><span class="tb-lbl-full">Action Items</span></button>
@@ -429,6 +431,9 @@
         </details>
       </section>
 
+      <section id="panel-crm" class="panel crm-panel" role="tabpanel" aria-labelledby="tab-crm" hidden>
+        <div id="crm-root" aria-live="polite"></div>
+      </section>
       <section id="panel-stops" class="panel" role="tabpanel" aria-labelledby="tab-stops" hidden>
         <header class="page-head"><h1 class="page-h1">Stops</h1></header>
         <p class="fine" id="stops-stamp">Loading truck stops...</p>
@@ -712,29 +717,30 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=181"></script>
+  <script defer src="relaycache.js?v=182"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="tiles.js?v=181"></script>
-  <script defer src="maps.js?v=181"></script>
-  <script defer src="wxicons.js?v=181"></script>
-  <script defer src="truckloc.js?v=181"></script>
-  <script defer src="tripplan.js?v=181"></script>
-  <script defer src="vetting.js?v=181"></script>
-  <script defer src="app.js?v=181"></script>
-  <script defer src="pullbar.js?v=181"></script>
-  <script defer src="stops.js?v=181"></script>
-  <script defer src="targets.js?v=181"></script>
-  <script defer src="loadcosts.js?v=181"></script>
-  <script defer src="reports.js?v=181"></script>
-  <script defer src="scoreboard.js?v=181"></script>
-  <script defer src="accounting.js?v=181"></script>
-  <script defer src="insurance.js?v=181"></script>
-  <script defer src="maintenance.js?v=181"></script>
-  <script defer src="dotready.js?v=181"></script>
-  <script defer src="tax.js?v=181"></script>
-  <script defer src="actions.js?v=181"></script>
-  <script defer src="loans.js?v=181"></script>
-  <script defer src="billwf.js?v=181"></script>
+  <script defer src="tiles.js?v=182"></script>
+  <script defer src="maps.js?v=182"></script>
+  <script defer src="wxicons.js?v=182"></script>
+  <script defer src="truckloc.js?v=182"></script>
+  <script defer src="tripplan.js?v=182"></script>
+  <script defer src="vetting.js?v=182"></script>
+  <script defer src="app.js?v=182"></script>
+  <script defer src="pullbar.js?v=182"></script>
+  <script defer src="stops.js?v=182"></script>
+  <script defer src="crm.js?v=182"></script>
+  <script defer src="targets.js?v=182"></script>
+  <script defer src="loadcosts.js?v=182"></script>
+  <script defer src="reports.js?v=182"></script>
+  <script defer src="scoreboard.js?v=182"></script>
+  <script defer src="accounting.js?v=182"></script>
+  <script defer src="insurance.js?v=182"></script>
+  <script defer src="maintenance.js?v=182"></script>
+  <script defer src="dotready.js?v=182"></script>
+  <script defer src="tax.js?v=182"></script>
+  <script defer src="actions.js?v=182"></script>
+  <script defer src="loans.js?v=182"></script>
+  <script defer src="billwf.js?v=182"></script>
   <script>
     // rig360.js (213 KB) only draws the Rig 360 view on Rate Check. Load it right away when the page opens on
     // Rate Check or the tab is opened, otherwise after the page is idle, so Today paints first.
@@ -744,7 +750,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=181';
+        s.src = 'rig360.js?v=182';
         document.body.appendChild(s);
       }
       function idle() {
@@ -759,13 +765,13 @@
       else window.addEventListener('load', idle, { once: true });
     })();
   </script>
-  <script defer src="driver360.js?v=181"></script>
-  <script defer src="team.js?v=181"></script>
-  <script defer src="bottomline.js?v=181"></script>
-  <script defer src="today.js?v=181"></script>
-  <script defer src="search.js?v=181"></script>
-  <script defer src="wxbar.js?v=181"></script>
-  <script defer src="fold.js?v=181"></script>
+  <script defer src="driver360.js?v=182"></script>
+  <script defer src="team.js?v=182"></script>
+  <script defer src="bottomline.js?v=182"></script>
+  <script defer src="today.js?v=182"></script>
+  <script defer src="search.js?v=182"></script>
+  <script defer src="wxbar.js?v=182"></script>
+  <script defer src="fold.js?v=182"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

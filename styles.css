@@ -6675,3 +6675,60 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .td-off { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; border: 1px solid #F59E0B; background: rgba(245, 158, 11, .12); }
 .td-off b { font-size: 14px; font-weight: 900; color: #FCD34D; }
 .td-off span { font-size: 13px; line-height: 1.35; color: var(--c-text-2, #cfc9e4); }
+
+/* ---- Broker CRM (v181) ---- */
+.crm-page { display: flex; flex-direction: column; gap: var(--s-1h); padding: var(--s-1h) 0 var(--s-3); }
+.crm-hdr h1 { margin: 0; font-size: var(--fs-2xl, 1.5rem); font-weight: var(--fw-black, 900); color: var(--c-text-1); letter-spacing: -.01em; }
+.crm-hdr p { margin: 4px 0 0; font-size: var(--fs-sm, 13px); font-weight: 700; color: var(--c-text-3); }
+.crm-card { background: var(--c-surface-1); border: 1px solid var(--c-line); border-radius: var(--radius-lg, 16px); padding: var(--s-1h) var(--s-2); box-shadow: var(--shadow-1); }
+.crm-h { margin: 0; font-size: var(--fs-xs, 12px); font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--c-accent-hi); }
+.crm-h-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.crm-h-sub { font-size: 12px; font-weight: 700; color: var(--c-text-3); }
+.crm-funnel { display: flex; flex-direction: column; gap: 4px; }
+.crm-fn-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-md, 12px); }
+.crm-fn-row.on, .crm-fn-row:active { background: var(--c-surface-2, #14111f); }
+.crm-fn-k { flex: 0 0 92px; font-size: 12px; font-weight: 800; color: var(--c-text-1); }
+.crm-fn-bar { flex: 1; height: 12px; background: var(--c-surface-3, #1c1828); border-radius: 99px; overflow: hidden; }
+.crm-fn-bar i { display: block; height: 100%; border-radius: 99px; min-width: 0; }
+.crm-fn-row b { flex: 0 0 28px; text-align: right; font-size: 13px; font-weight: 900; color: var(--c-text-1); }
+.crm-map { height: 220px; border-radius: var(--radius-md, 12px); overflow: hidden; background: #14111f; }
+.crm-map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: 18px; }
+.crm-city-clear { margin-top: 8px; min-height: 44px; width: 100%; border-radius: var(--radius-md, 12px); border: 1px solid var(--c-line-strong, #2e2940); background: var(--c-surface-3); color: var(--c-text-1); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.crm-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.crm-lab { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 800; color: var(--c-text-3); letter-spacing: .04em; text-transform: uppercase; }
+.crm-lab select, .crm-lab input, .crm-lab textarea, .crm-st, .crm-fu, .crm-notes {
+  min-height: 44px; width: 100%; border-radius: var(--radius-md, 12px); border: 1px solid var(--c-line-strong, #2e2940);
+  background: var(--c-surface-2, #14111f); color: var(--c-text-1); font: inherit; font-size: 16px; font-weight: 700; padding: 0 10px;
+}
+.crm-lab textarea, .crm-notes { min-height: 88px; padding: 10px; resize: vertical; }
+.crm-lab-q, .crm-lab-notes { grid-column: 1 / -1; }
+.crm-list { display: flex; flex-direction: column; gap: 8px; }
+.crm-co { padding: 0; overflow: hidden; }
+.crm-co-top { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; gap: 2px 8px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.crm-co-name { grid-column: 1; font-size: 16px; font-weight: 900; color: var(--c-text-1); overflow-wrap: anywhere; }
+.crm-co-meta { grid-column: 1; font-size: 12px; font-weight: 700; color: var(--c-text-3); }
+.crm-pill { grid-column: 2; grid-row: 1; align-self: start; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 0 8px; border-radius: 99px; font-size: 12px; font-weight: 900; color: #0f0d17; }
+.crm-due { grid-column: 2; grid-row: 2; font-size: 12px; font-weight: 800; color: var(--c-text-2); text-align: right; }
+.crm-due.today { color: var(--c-gold, #F2C94C); }
+.crm-due.late { color: #F87171; }
+.crm-hist, .crm-why, .crm-fine, .crm-muted, .crm-err, .crm-pin-ok { margin: 0; font-size: 12px; font-weight: 700; color: var(--c-text-2); overflow-wrap: anywhere; }
+.crm-hist { padding: 0 12px 8px; }
+.crm-why { color: var(--c-text-1); font-size: 13px; line-height: 1.4; }
+.crm-co-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; border-top: 1px solid var(--c-line); padding-top: 10px; }
+.crm-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.crm-kv span { font-weight: 700; color: var(--c-text-3); }
+.crm-kv b { font-weight: 900; color: var(--c-text-1); text-align: right; overflow-wrap: anywhere; }
+.crm-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.crm-co.open .crm-acts { padding: 0; }
+.crm-btn, .crm-btn-lock { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: var(--radius-pill, 999px); border: 1px solid var(--c-line-strong, #2e2940); background: var(--c-surface-3); color: var(--c-text-1); font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; cursor: pointer; }
+.crm-btn-call, .crm-btn-lock { background: var(--c-gold, #F2C94C); border-color: var(--c-gold, #F2C94C); color: var(--c-gold-ink, #0f0d17); }
+.crm-btn-mail { background: var(--c-accent, #7c3aed); border-color: var(--c-accent, #7c3aed); color: #fff; }
+.crm-lock { text-align: left; }
+.crm-lock h3 { margin: 0 0 6px; font-size: 16px; }
+.crm-err { color: #FCA5A5; }
+.crm-pin-ok { color: var(--c-take, #34D399); padding: 0 2px; }
+.crm-lab input[type="search"] { -webkit-appearance: none; appearance: none; }
+@media (min-width: 720px) {
+  .crm-filters { grid-template-columns: 1fr 1fr 1fr; }
+  .crm-map { height: 280px; }
+}

@@ -11,6 +11,7 @@
     today: ['Today', 'home summary alerts attention next load waiting pay quick actions'],
     check: ['Rate Check', 'rate offer broker verdict take maybe pass net calculator per mile per day'],
     searches: ['Load Boards', 'boards loads scan truckstop direct freight uship combos fits'],
+    crm: ['Broker CRM', 'crm brokers shippers jacksonville jax local freight call sheet follow up direct shipper pipeline'],
     stops: ['Stops', 'truck stops loves ta petro fuel diesel parking map near me'],
     reports: ['Reports', 'month loads expenses fuel miles ledger books delivered'],
     kpis: ['Scoreboard', 'kpi break-even cash on cash deadhead utilization on-time'],
