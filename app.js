@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v177';
+  var APP_VERSION = 'v178';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -4800,12 +4800,13 @@
     return 'Truck: ' + (p && p.label ? p.label : scanOriginName()) + ' (scan origin)';
   }
 
+  // The truck line at the top of Load Boards already names the truck place and the scan origin, so this
+  // box only shows live status (updating, errors, notes) and stays empty (hidden by CSS) otherwise.
   function truckAtStatusText() {
-    var label = truckTagText();
-    var text = '<strong>' + esc(label) + '</strong>' + (deadheadFromTruck() ? ' | deadhead and next load start here' : ' | this scan was made from ' + esc(scanOriginName()) + ' (pull fresh loads to start from the truck)');
-    if (state.truckAtBusy) text += ' | updating miles...';
-    if (state.truckAtError) text += ' | ' + esc(state.truckAtError);
-    if (state.truckAtNote) text += ' | <span class="truck-at-note">' + esc(state.truckAtNote) + '</span>';
+    var text = '';
+    if (state.truckAtBusy) text += 'Updating miles...';
+    if (state.truckAtError) text += (text ? ' | ' : '') + esc(state.truckAtError);
+    if (state.truckAtNote) text += (text ? ' | ' : '') + '<span class="truck-at-note">' + esc(state.truckAtNote) + '</span>';
     return text;
   }
 
@@ -7371,7 +7372,7 @@
       renderConnectPanel() +
       toolFold('pull', 'Pull fresh loads', getRelayPin() ? 'New board scan from GPS or a city' : 'PIN needed',
         state.freshPullBusy || !!state.freshPullStatus || pullIsActive(state.pullStatus || {}), renderFreshPull()) +
-      toolFold('truck', 'Truck location', truckTagText(),
+      toolFold('truck', 'Truck location', 'Set a place or use GPS',
         !!(state.truckAt && state.truckAt.lat != null && state.truckAt.src === 'manual'), renderTruckAt());
   }
 
@@ -7619,13 +7620,13 @@
       '<div class="searches-hero">' +
         '<div class="hero-title-row"><h2>Load Boards</h2>' +
         '<p class="hero-meta">' + (scanStamp ? 'Scan ' + esc(scanStamp) : 'Latest saved scan') +
-          (data.origin ? ' / ' + esc(data.origin) : '') +
+          (data.origin && deadheadFromTruck() ? ' / ' + esc(data.origin) : '') +
           (state.searchOffline ? ' / offline copy' : '') + '</p></div>' +
         freshnessBar +
         '<p class="truck-loc-line" id="truck-loc-line"><strong>' + esc(truckTagText()) + '</strong>' +
           '<span>' + (deadheadFromTruck()
             ? ' | next load, deadhead and combos start here' + (truckIsScanOrigin() ? '' : ' (miles redone from the truck)')
-            : ' | this scan was made from ' + esc(scanOriginName()) + ', so its miles start there. Pull fresh loads to start from the truck.') + '</span></p>' +
+            : ' | scan miles start at ' + esc(scanOriginName()) + '. Pull fresh loads to start from the truck.') + '</span></p>' +
         '<div class="search-counts chip-row" role="group" aria-label="Filter load boards by verdict">' +
           countTile('all', 'All', counts.total || 0) +
           countTile('take', 'Take', counts.take || 0) +

@@ -102,6 +102,7 @@
         '<div class="td-btns">' + (canDel ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Mark delivered</button>' : '') +
         '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button></div>';
     } else {
+      var tagHasDrop = !!(window.BlackRamTruck && window.BlackRamTruck.get() && /last drop/i.test(String(window.BlackRamTruck.get().tag || '')));
       var lastTxt = 'No delivered load on file';
       var idle = null;
       if (last) {
@@ -110,7 +111,7 @@
         lastTxt = 'Last drop ' + city(last.l.drop_place || last.l.lane) + (dd ? ', ' + md(dd) : '');
       }
       body = '<div class="td-now-top">' + pill('muted', 'NO LOAD BOOKED') + (idle != null ? '<span class="td-now-when">' + (idle === 0 ? 'dropped today' : idle + ' d since last drop') + '</span>' : '') + '</div>' +
-        '<p class="td-now-sub">' + esc(lastTxt) + '</p>' +
+        (tagHasDrop ? '' : '<p class="td-now-sub">' + esc(lastTxt) + '</p>') +
         '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>';
     }
     var T = window.BlackRamTruck, tl = T ? T.get() : null;

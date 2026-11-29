@@ -6586,3 +6586,17 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 .mf-sheet-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .mf-big { font-family: var(--display); font-weight: 700; font-size: 28px; color: #6FD6A0; line-height: 1; }
 .mf-per { font-size: 14px; color: var(--muted); }
+
+.truck-at-status:empty{display:none}
+.pins-sm .pin { transform: scale(0.62); }
+.pins-sm .pin.on { transform: scale(0.8); }
+/* v178 tap targets at 390 px: round check boxes, map zoom, short jump chips */
+.ai-chk { width: 44px !important; min-width: 44px; height: 44px !important; }
+.leaflet-control-zoom a.leaflet-control-zoom-in, .leaflet-control-zoom a.leaflet-control-zoom-out { box-sizing: border-box; width: 44px !important; height: 44px !important; line-height: 42px !important; font-size: 22px; }
+.in-jump a, .mt-jump a { min-width: 44px; justify-content: center; }
+/* v178 legibility: nothing under 12 px on the phone tabs */
+#panel-today small, #panel-today .td-pill, #panel-searches small, #panel-searches .verdict-pill,
+#panel-check .sub, #panel-ins small, #panel-ins .in-chip, #panel-ins .in-pill,
+#panel-maint small, #panel-maint .mt-pill, #panel-maint .mt-due-tag, #panel-maint .mt-pill-bad,
+#panel-dot small, #panel-dot .dr-pill, #panel-dot .dr-m, #panel-dot .dr-tile-h,
+#panel-tax small, #panel-tax .tx-st, #panel-tax .dr-pill, #panel-kpis .sb-dot, #panel-reports .est { font-size: 12px; }

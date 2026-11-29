@@ -673,8 +673,21 @@
     state.map.on('moveend', function () {
       if (listMode() === 'view' && state.data) render();
     });
+    // Start on the Gulf corridor (Houston to Jacksonville, home base inside) instead of a fixed center
+    // that cut Texas off the left edge at 390 px. Skipped once the user moves the map or a route/GPS fit ran.
+    state.map.getContainer().addEventListener('pointerdown', function () { state.userMoved = true; }, { passive: true });
+    function pinSize() {
+      var small = state.map && state.map.getZoom() <= 6;
+      state.map.getContainer().classList.toggle('pins-sm', !!small);
+    }
+    state.map.on('zoomend', pinSize);
+    function fitHome() {
+      if (!state.map || state.userMoved || state.line || state.mode === 'near') return;
+      state.map.fitBounds([[27.2, -99.0], [33.2, -79.5]], { padding: [4, 4], animate: false });
+    }
+    fitHome(); pinSize();
     setTimeout(function () {
-      if (state.map) state.map.invalidateSize();
+      if (state.map) { state.map.invalidateSize(); fitHome(); pinSize(); }
     }, 80);
   }
 
@@ -913,7 +926,14 @@
     if (!state.data && !inflight) loadStops();
     if (!state.mfAsked) { state.mfAsked = true; loadMudflap(); }
     setTimeout(function () {
-      if (state.map) state.map.invalidateSize();
+      if (state.map) {
+        var before = state.map.getSize().x;
+        state.map.invalidateSize();
+        if (!state.fitDone && before < 50 && !state.userMoved && !state.line && state.mode !== 'near') {
+          state.map.fitBounds([[27.2, -99.0], [33.2, -79.5]], { padding: [4, 4], animate: false });
+        }
+        state.fitDone = true;
+      }
       if (state.data && listMode() === 'view') render();
     }, 60);
   }
