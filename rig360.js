@@ -199,7 +199,11 @@
      nuts); fronts use the same tire with the DRW hub extension.
      The 360 left stick's yaw is inverted so pushing right turns
      the view the opposite way; pitch, the right stick, and
-     touch-drag are unchanged.
+     touch-drag are unchanged. A Rear: Seats | Bed toggle next to
+     Cabin light switches the Mega Cab rear between the Laramie
+     60/40 bench (default) and a slim sleeper platform (quilted
+     mattress, pillow, and blanket) that stays inside the cab with
+     the doors open. The choice is remembered.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -642,6 +646,21 @@
     // Tailgate / toolbox inspect: open the part, ease the camera, pause auto-spin.
     var inspectKind = null; // 'tailgate' | 'toolbox' | 'hood' | 'lock' | 'doors' | null
     var cabinWanted = false; // Cabin light toggle; also on when the doors are open
+    var REAR_KEY = 'blackram_rig_rear';
+    var rearMode = 'seats';
+    try { if (localStorage.getItem(REAR_KEY) === 'bed') rearMode = 'bed'; } catch (e) { /* ignore */ }
+    function applyRearMode() {
+      if (rig.rearSeats) rig.rearSeats.visible = rearMode !== 'bed';
+      if (rig.rearBed) rig.rearBed.visible = rearMode === 'bed';
+    }
+    function setRearMode(mode, save) {
+      rearMode = mode === 'bed' ? 'bed' : 'seats';
+      applyRearMode();
+      if (save) { try { localStorage.setItem(REAR_KEY, rearMode); } catch (e) { /* ignore */ } }
+      if (typeof updatePartButtons === 'function') updatePartButtons();
+      if (shown) render();
+    }
+    applyRearMode();
     var inspectFramed = false; // camera already framed on this part; later taps only toggle the part
     var TB_OPEN = Math.PI * 48 / 180; // chest lid, 48 deg, stays under the gooseneck
     var DOOR_OPEN = Math.PI * 63 / 180; // Ram 3500 cab door swing (~63 deg) out
@@ -1521,6 +1540,11 @@
       '<button type="button" data-part="hood" aria-pressed="false" aria-label="Open the hood">Hood</button>' +
       '<button type="button" data-part="doors" aria-pressed="false" aria-label="Open the cab doors">Doors</button>' +
       '<button type="button" data-cabin aria-pressed="false" aria-label="Cabin lights">Cabin light</button>' +
+      '<div class="r360-rear" role="radiogroup" aria-label="Rear: Seats or Bed">' +
+        '<span class="r360-rear-lbl">Rear:</span>' +
+        '<button type="button" data-rear="seats" aria-pressed="true">Seats</button>' +
+        '<button type="button" data-rear="bed" aria-pressed="false">Bed</button>' +
+      '</div>' +
       '<button type="button" data-part="lock" aria-pressed="false" aria-label="Coupler lock: take the S5 box off or put it back">Coupler lock</button>' +
       '<button type="button" data-specs aria-pressed="false" aria-label="Show spec dots">Specs</button>';
     if (!standalone) {
@@ -1536,6 +1560,8 @@
         updatePartButtons();
         return;
       }
+      var rb = ev.target.closest('button[data-rear]');
+      if (rb) { setRearMode(rb.getAttribute('data-rear'), true); return; }
       if (ev.target.closest('button[data-specs]')) setSpecs(!specsOn, true);
     });
     function updatePartButtons() {
@@ -1557,6 +1583,14 @@
       if (cb) {
         cb.hidden = subject === 'trailer';
         cb.setAttribute('aria-pressed', (cabinWanted || (inspectKind === 'doors' && inspectOpen > 0.5)) ? 'true' : 'false');
+      }
+      var rearBox = partsBar.querySelector('.r360-rear');
+      if (rearBox) {
+        rearBox.hidden = subject === 'trailer';
+        var rbtns = rearBox.querySelectorAll('button[data-rear]');
+        for (var ri = 0; ri < rbtns.length; ri++) {
+          rbtns[ri].setAttribute('aria-pressed', rbtns[ri].getAttribute('data-rear') === rearMode ? 'true' : 'false');
+        }
       }
     }
 
@@ -2020,6 +2054,8 @@
       toggleHood: function () { toggleInspect('hood'); },
       toggleLock: function () { toggleInspect('lock'); },
       specs: function (on) { setSpecs(on, false); },
+      setRearMode: function (mode) { setRearMode(mode, false); },
+      getRearMode: function () { return rearMode; },
       openSpec: function (id) { openCard(id); },
       closeSpec: function () { closeCard(); },
       hotspots: function () { return hots.filter(function (o) { return o.on; }).map(function (o) { return { id: o.h.id, x: Math.round(o.x), y: Math.round(o.y) }; }); },
@@ -3390,26 +3426,26 @@
     box(0.20, 0.08, 5.4, M.satin, CAB_R + 0.32, 6.05, 0);
 
     // Quilted insert slightly proud of a leather shell.
-    function quiltPad(lx, ly, lz, x, y, z, rx, ry, rz) {
+    function quiltPad(lx, ly, lz, x, y, z, rx, ry, rz, parent) {
       var m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), quilt);
       m.position.set(x, y, z);
       if (rx) m.rotation.x = rx;
       if (ry) m.rotation.y = ry;
       if (rz) m.rotation.z = rz;
       m.castShadow = true; m.receiveShadow = true;
-      group.add(m);
+      (parent || group).add(m);
       return m;
     }
-    function headrestAt(x, y, z) {
-      box(0.20, 0.48, 0.72, leather, x, y, z);
-      quiltPad(0.08, 0.36, 0.52, x + 0.10, y, z);
-      box(0.04, 0.22, 0.04, M.satin, x, y - 0.32, z + 0.16);
-      box(0.04, 0.22, 0.04, M.satin, x, y - 0.32, z - 0.16);
+    function headrestAt(x, y, z, parent) {
+      box(0.20, 0.48, 0.72, leather, x, y, z, parent);
+      quiltPad(0.08, 0.36, 0.52, x + 0.10, y, z, 0, 0, 0, parent);
+      box(0.04, 0.22, 0.04, M.satin, x, y - 0.32, z + 0.16, parent);
+      box(0.04, 0.22, 0.04, M.satin, x, y - 0.32, z - 0.16, parent);
     }
-    function laramieScript(x, y, z, sideRot) {
+    function laramieScript(x, y, z, sideRot, parent) {
       var b = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.10), laramieEmboss);
       b.rotation.y = Math.PI / 2 + (sideRot || 0);
-      add(b, x, y, z);
+      add(b, x, y, z, parent);
     }
 
     // Front buckets: fill the front-door openings, headrests in the glass.
@@ -3497,36 +3533,69 @@
       col.rotation.z = 0.22;
     })();
 
-    // Rear Mega Cab 60/40 bench, upright, three headrests, fold-down armrest.
-    // Fills the rear-door openings (B-pillar to C-pillar).
+    // Rear Mega Cab 60/40 bench (default) or a slim sleeper platform.
+    // The bench is hidden (not stacked) when the bed is on, so nothing
+    // bulky clips out of the door openings. The mattress stays inboard
+    // of the B/C pillar trim (z ±2.55) and low, below the belt line.
+    var rearSeatsG = new THREE.Group();
+    rearSeatsG.userData.dyn = true;
+    group.add(rearSeatsG);
     var rxC = -1.42;
     // 40 percent, driver (-z)
-    box(1.58, CUSH_H, 2.22, leather, rxC, CUSH_TOP - CUSH_H / 2, -1.58);
-    quiltPad(1.28, 0.08, 1.70, rxC, CUSH_TOP + 0.02, -1.58);
-    var rb40 = box(0.48, 2.00, 2.22, leather, rxC - 0.70, 4.16, -1.58);
+    box(1.58, CUSH_H, 2.22, leather, rxC, CUSH_TOP - CUSH_H / 2, -1.58, rearSeatsG);
+    quiltPad(1.28, 0.08, 1.70, rxC, CUSH_TOP + 0.02, -1.58, 0, 0, 0, rearSeatsG);
+    var rb40 = box(0.48, 2.00, 2.22, leather, rxC - 0.70, 4.16, -1.58, rearSeatsG);
     rb40.rotation.z = 0.14;
-    quiltPad(0.16, 1.42, 1.55, rxC - 0.52, 4.10, -1.58, 0, 0, 0.14);
-    laramieScript(rxC - 0.54, 5.00, -1.58);
+    quiltPad(0.16, 1.42, 1.55, rxC - 0.52, 4.10, -1.58, 0, 0, 0.14, rearSeatsG);
+    laramieScript(rxC - 0.54, 5.00, -1.58, 0, rearSeatsG);
     // 60 percent, passenger (+z)
-    box(1.58, CUSH_H, 3.10, leather, rxC, CUSH_TOP - CUSH_H / 2, 1.14);
-    quiltPad(1.28, 0.08, 2.40, rxC, CUSH_TOP + 0.02, 1.14);
-    var rb60 = box(0.48, 2.00, 3.10, leather, rxC - 0.70, 4.16, 1.14);
+    box(1.58, CUSH_H, 3.10, leather, rxC, CUSH_TOP - CUSH_H / 2, 1.14, rearSeatsG);
+    quiltPad(1.28, 0.08, 2.40, rxC, CUSH_TOP + 0.02, 1.14, 0, 0, 0, rearSeatsG);
+    var rb60 = box(0.48, 2.00, 3.10, leather, rxC - 0.70, 4.16, 1.14, rearSeatsG);
     rb60.rotation.z = 0.14;
-    quiltPad(0.16, 1.42, 2.30, rxC - 0.52, 4.10, 1.14, 0, 0, 0.14);
-    laramieScript(rxC - 0.54, 5.00, 1.55);
+    quiltPad(0.16, 1.42, 2.30, rxC - 0.52, 4.10, 1.14, 0, 0, 0.14, rearSeatsG);
+    laramieScript(rxC - 0.54, 5.00, 1.55, 0, rearSeatsG);
     // Three headrests
-    headrestAt(rxC - 0.82, 5.62, -1.70);
-    headrestAt(rxC - 0.82, 5.62, 0.00);
-    headrestAt(rxC - 0.82, 5.62, 1.70);
+    headrestAt(rxC - 0.82, 5.62, -1.70, rearSeatsG);
+    headrestAt(rxC - 0.82, 5.62, 0.00, rearSeatsG);
+    headrestAt(rxC - 0.82, 5.62, 1.70, rearSeatsG);
     // Fold-down center armrest (down, in the 60 next to the split)
-    box(0.85, 0.14, 0.48, leatherSoft, rxC + 0.15, CUSH_TOP + 0.28, 0.22);
-    box(0.70, 0.04, 0.36, quilt, rxC + 0.15, CUSH_TOP + 0.36, 0.22);
-    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.10);
-    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.34);
-    // Rear belts at the C / B pillars
+    box(0.85, 0.14, 0.48, leatherSoft, rxC + 0.15, CUSH_TOP + 0.28, 0.22, rearSeatsG);
+    box(0.70, 0.04, 0.36, quilt, rxC + 0.15, CUSH_TOP + 0.36, 0.22, rearSeatsG);
+    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.10, rearSeatsG);
+    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.34, rearSeatsG);
+    // Rear belts at the C / B pillars stay with the cab (not the bench).
     [-1.7, 0, 1.7].forEach(function (z) {
       box(0.04, 2.2, 0.02, beltWeb, C_PILLAR + 0.22, 4.05, z);
     });
+
+    // Slim sleeper: low platform + thin quilted mattress, one pillow,
+    // a folded blanket. Hidden until the Rear: Bed toggle is on.
+    var rearBedG = new THREE.Group();
+    rearBedG.userData.dyn = true;
+    rearBedG.visible = false;
+    group.add(rearBedG);
+    // Platform: just aft of the front seatbacks, shy of the rear wall,
+    // inboard of the pillar trim so open doors do not clip it.
+    box(3.20, 0.12, 5.10, M.satin, -1.85, 2.80, 0, rearBedG);
+    box(3.05, 0.20, 4.90, leather, -1.85, 2.96, 0, rearBedG);
+    quiltPad(2.88, 0.06, 4.64, -1.85, 3.09, 0, 0, 0, 0, rearBedG);
+    box(2.70, 0.012, 0.018, stitchMat, -1.85, 3.13, 1.35, rearBedG);
+    box(2.70, 0.012, 0.018, stitchMat, -1.85, 3.13, -1.35, rearBedG);
+    box(2.70, 0.012, 0.018, stitchMat, -1.85, 3.13, 0, rearBedG);
+    // Pillow mid-rear on the mattress, slightly off-center, quilted
+    // so it reads against the sheet in a night cabin shot.
+    var pillow = box(0.55, 0.26, 1.22, leatherSoft, -2.55, 3.28, 0.55, rearBedG);
+    pillow.rotation.y = 0.22;
+    pillow.rotation.z = -0.08;
+    quiltPad(0.40, 0.10, 0.98, -2.48, 3.42, 0.55, 0, 0.22, -0.08, rearBedG);
+    var pillow2 = box(0.48, 0.18, 1.08, leatherSoft, -2.68, 3.24, 0.62, rearBedG);
+    pillow2.rotation.y = 0.28;
+    // Folded blanket at the forward, driver-side corner.
+    box(1.15, 0.07, 1.55, leather, -0.85, 3.16, -1.35, rearBedG);
+    box(1.05, 0.05, 1.42, quilt, -0.82, 3.22, -1.32, rearBedG);
+    box(0.95, 0.04, 1.28, quilt, -0.88, 3.27, -1.28, rearBedG);
+    box(0.80, 0.015, 0.015, stitchMat, -0.88, 3.30, -0.80, rearBedG);
 
     // Cabin lighting: dome plus footwells and a soft fill. On with the
     // doors or the Cabin light button.
@@ -4733,7 +4802,7 @@
     var trailerFront = NECK_F;
     var res = {
       deck: { d0: D0, d1: D1, dv: DV, y: DECK_Y, halfW: HALF_W },
-      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbLight: tbLight, rearDoors: rearDoors, domeLight: domeLight, cabinLights: cabinLamps,
+      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbLight: tbLight, rearDoors: rearDoors, rearSeats: rearSeatsG, rearBed: rearBedG, domeLight: domeLight, cabinLights: cabinLamps,
       hood: hood, struts: struts, hoodPivot: HOOD_PIVOT, lock: lock, lockY0: LOCK_Y0, lockH: LB.y, puck: puck,
       hitchedOnly: [chainsHitched, cableHitched, umbHitched], parkedOnly: [chainsParked, cableParked, lock],
       jackLegs: jackLegs, jackYDown: JACK_Y_DOWN, jackYUp: JACK_Y_UP, jackBlobs: jackBlobs,

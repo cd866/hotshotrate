@@ -5775,6 +5775,20 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
 /* v135 part buttons a touch tighter so Tailgate, Toolbox, Hood, Coupler lock and Specs fit one row on a phone */
 .r360-parts { gap: 5px; }
 .r360-parts button { padding: 0 10px; }
+/* Rear: Seats | Bed cluster, next to Cabin light */
+.r360-rear {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 5px 2px 8px; border-radius: 999px;
+  border: 1px solid var(--c-line, rgba(255,255,255,0.12));
+  background: rgba(10, 9, 16, 0.72);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.r360-rear[hidden] { display: none; }
+.r360-rear-lbl {
+  font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700);
+  letter-spacing: 0.03em; color: var(--c-text-1, #f5f1e6); white-space: nowrap;
+}
+.r360-parts .r360-rear button { min-height: 26px; padding: 0 8px; }
 /* v135 spec hotspots + card */
 .r360-hots { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .r360-hot {
