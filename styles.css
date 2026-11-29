@@ -6603,3 +6603,48 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 .pin.multi { font-size: 14px; background: #1b1830 !important; color: #F5F1E6 !important; border-color: #F2C94C; }
 .pin.multi b { font-weight: 800; }
 .pins-sm .pin.multi { transform: scale(0.8); }
+/* v180 bottom line card (Today, Scoreboard) and Accounting bridge */
+.bl-card { background: var(--c-surface-1, #18152a); border: 1px solid var(--c-line-strong, #3a3556); border-radius: 16px; padding: 14px; margin: 0 0 14px; }
+.bl-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.bl-kick { display: block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c-text-3, #a9a2c2); }
+.bl-big { display: block; font-size: 44px; line-height: 1.05; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bl-neg-t { color: #F87171; }
+.bl-pos-t { color: var(--c-take, #34D399); }
+.bl-sub { font-size: 13px; color: var(--c-text-2, #cfc9e4); }
+.bl-svg { display: block; width: 100%; height: auto; }
+.bl-zero { stroke: var(--c-line-strong, #3a3556); stroke-width: 1; stroke-dasharray: 3 3; }
+.bl-lbl { font-size: 12px; font-weight: 700; fill: var(--c-text-2, #cfc9e4); }
+.bl-lbl-b { fill: var(--c-text-1, #fff); font-weight: 900; }
+.bl-val { font-size: 13px; font-weight: 800; fill: var(--c-text-2, #cfc9e4); font-variant-numeric: tabular-nums; }
+.bl-val-b { fill: var(--c-text-1, #fff); font-size: 14px; font-weight: 900; }
+.bl-val-neg.bl-val-b { fill: #FCA5A5; }
+.bl-bar { fill: #F87171; }
+.bl-bar.bl-start { fill: var(--c-take, #34D399); }
+.bl-bar.bl-up { fill: var(--c-take, #34D399); }
+.bl-bar.bl-dn { fill: #F87171; opacity: .9; }
+.bl-bar.bl-tot.bl-pos { fill: #60A5FA; }
+.bl-bar.bl-tot.bl-neg { fill: #FB7185; }
+.bl-call { margin: 8px 0 0; font-size: 14px; color: var(--c-text-1, #fff); }
+.bl-call b { font-weight: 900; }
+.bl-how { margin-top: 8px; }
+.bl-how summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 800; color: var(--c-accent-hi, #a78bfa); cursor: pointer; }
+.bl-how p { margin: 6px 0; font-size: 13px; line-height: 1.4; color: var(--c-text-2, #cfc9e4); }
+.bl-bridge .bl-svg { margin-top: 4px; }
+/* v180 hit areas: Esri attribution link and the Anywhere check box get a 44 px tap area */
+.leaflet-control-attribution a { position: relative; }
+.leaflet-control-attribution a::after { content: ""; position: absolute; left: -12px; right: -12px; top: -16px; bottom: -16px; }
+.fresh-pull-anywhere { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; cursor: pointer; }
+.fresh-pull-anywhere input { width: 24px; height: 24px; margin: 0; flex: none; }
+/* v180 CLS: keep the footer below the fold until the tab content renders */
+main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
+/* v180 freshness chips on Today */
+.td-fresh { display: flex; gap: 6px; margin: 0 0 12px; }
+.td-fr { flex: 1 1 0; min-width: 0; min-height: 44px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 4px 8px; border-radius: 12px; border: 1px solid var(--c-line-strong, #3a3556); background: var(--c-surface-1, #18152a); color: var(--c-text-1, #fff); font: inherit; text-align: left; cursor: pointer; }
+.td-fr i { grid-row: 1 / span 2; width: 10px; height: 10px; border-radius: 50%; background: #8a84a3; }
+.td-fr span { font-size: 12px; font-weight: 800; color: var(--c-text-3, #a9a2c2); line-height: 1.1; }
+.td-fr b { font-size: 12px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-fr-ok i { background: var(--c-take, #34D399); }
+.td-fr-warn i { background: #FBBF24; }
+.td-fr-warn { border-color: rgba(251, 191, 36, .55); }
+.td-fr-bad i { background: #F87171; }
+.td-fr-bad { border-color: rgba(248, 113, 113, .6); }

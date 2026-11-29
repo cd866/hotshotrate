@@ -250,9 +250,9 @@
     var head = toGo == null ? '' : (toGo <= 0 ? '<span class="td-good">Past break-even</span>' : '<b class="num-yellow">' + money(toGo) + '</b> to break-even');
     var tiles = '<div class="td-kpis">' +
       kpi('Gross', fig ? money(fig.gross) : '-', (fig ? fig.loads.length : 0) + ' loads', 'gross') +
-      kpi('Net kept', money(net), 'after fee, fuel, costs', 'net') +
+      kpi('Net kept', money(net), 'before bills', 'net') +
       kpi('Waiting on pay', money(unpaid), unpaidN + (unpaidN === 1 ? ' load' : ' loads'), 'unpaid') + '</div>';
-    return '<section class="td-card td-money" aria-label="This month"><div class="td-h-row"><h2 class="td-h">' + MON[+p[1] - 1] + ' net kept vs bills</h2><span class="td-h-sub">' + head + '</span></div>' +
+    return '<section class="td-card td-money" aria-label="This month"><div class="td-h-row"><h2 class="td-h">' + MON[+p[1] - 1] + ' net kept by day vs bills</h2><span class="td-h-sub">' + head + '</span></div>' +
       '<div class="tl-tap td-chart-wrap"' + tap('go', 'tab:kpis', 'Open Scoreboard break-even') + '>' + chart(cur, pv, bills, Math.max(1, Math.min(dayNow, cur.dim))) + '</div>' +
       '<div class="td-legend"><span><i class="lg-cur"></i>' + MON[+p[1] - 1] + '</span>' + (prev ? '<span><i class="lg-prev"></i>' + MON[+prev.month.slice(5, 7) - 1] + '</span>' : '') + (bills ? '<span><i class="lg-bills"></i>Monthly bills</span>' : '') + '</div>' +
       tiles + (window.BlackRamBills && window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamBills.todayStrip(window.BlackRamTargets.bills()) : '') + '</section>';
@@ -404,6 +404,32 @@
     ['callsheet', 'Call Sheet', '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>'],
     ['search', 'Search', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>']
   ];
+  /* v180: how fresh each data source is, one row of 44 px chips. Green = fresh, amber = getting old, red = stale.
+     Only ages show here, never balances. Bank age comes from the PIN session copy when this tab has one. */
+  function ageTxt(h) { return h < 1 ? 'now' : (h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' d'); }
+  function secFresh(f) {
+    var chips = [];
+    var ms = months(f), last = ms.length ? ms[ms.length - 1] : null;
+    if (last && last.as_of) {
+      var bd = parseStamp(String(last.as_of) + ' 23:59');
+      var h = bd ? (Date.now() - bd.getTime()) / 3600000 : null;
+      if (h != null) chips.push({ k: 'Books', v: md(last.as_of) + ' | ' + ageTxt(Math.max(0, h)), tone: h <= 36 ? 'ok' : (h <= 72 ? 'warn' : 'bad'), go: 'reports' });
+    }
+    var S = A().getScored ? A().getScored() : null, stamp = S && (S.scanned_at || S.as_of), sd = stamp ? parseStamp(String(stamp)) : null;
+    if (sd) { var hs = (Date.now() - sd.getTime()) / 3600000; chips.push({ k: 'Boards', v: ageTxt(Math.max(0, hs)) + ' old', tone: hs <= 8 ? 'ok' : (hs <= 36 ? 'warn' : 'bad'), go: 'searches' }); }
+    var bank = null;
+    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && (fs.bank_as_of || fs.as_of); } catch (e) { bank = null; }
+    var bt = bank ? new Date(bank).getTime() : NaN;
+    if (!isNaN(bt)) { var hb = (Date.now() - bt) / 3600000; chips.push({ k: 'Bank', v: ageTxt(Math.max(0, hb)) + ' old', tone: hb <= 24 ? 'ok' : (hb <= 48 ? 'warn' : 'bad'), go: 'fin' }); }
+    else chips.push({ k: 'Bank', v: 'PIN to check', tone: 'idle', go: 'fin' });
+    return '<div class="td-fresh" role="group" aria-label="How fresh the data is">' + chips.map(function (c) {
+      return '<button type="button" class="td-fr td-fr-' + c.tone + '" data-td-q="' + c.go + '" aria-label="' + esc(c.k + ' ' + c.v + '. Open') + '"><i aria-hidden="true"></i><span>' + esc(c.k) + '</span><b>' + esc(c.v) + '</b></button>';
+    }).join('') + '</div>';
+  }
+  function secBottom() {
+    var B = window.BlackRamBottom;
+    return B && B.card ? B.card() : '';
+  }
   function secQuick() {
     return '<section class="td-card" aria-label="Quick actions"><h2 class="td-h">Quick actions</h2><div class="td-qs">' + QUICK.map(function (q) {
       return '<button type="button" class="td-q" data-td-q="' + q[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + q[2] + '</g></svg><span>' + esc(q[1]) + '</span></button>';
@@ -422,8 +448,8 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
-      '<p class="td-fine td-foot">Net kept = gross - carrier fee - fuel - other costs (ledger), before truck, trailer and insurance bills. Bills line = Targets monthly bills. Same numbers as Scoreboard. Tap any card for the detail.</p>';
+    el.innerHTML = hdr + secFresh(f) + secBottom() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
+      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - other costs (ledger). Same numbers as Scoreboard. Tap any card for the detail.</p>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v179';
+  var APP_VERSION = 'v180';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -2034,7 +2034,7 @@
       metric(money0(fig.fees), 'Totni fees', feeSub, false, ['rp', 'fees']) +
       metric(money0(fig.fuel), 'Fuel', 'DEF and other costs are separate', false, ['rp', 'fuel']) +
       metric(money0(fig.other), 'Other expenses', breakout || 'None logged', false, ['rp', 'other']) +
-      metric(money0(fig.net), 'Net kept', 'Gross - fee - fuel - other', false, ['rp', 'net']) +
+      metric(money0(fig.net), 'Net kept', 'Before bills | gross - fee - fuel - other', false, ['rp', 'net']) +
       metric(fig.perLoaded == null ? '--' : rpm(fig.perLoaded), '$ / loaded mile', plainNum(fig.loadedMi, 2) + ' loaded mi', false, loadCount ? ['rp', 'rpm'] : null) +
       metric(String(loadCount), 'Loads hauled', all ? 'Newest load first' : 'Cancelled loads are listed below', false, loadCount ? ['rp-jump', 'rp-loads'] : null) +
       (pay ? metric(money0(pay.received), 'Collected', 'Settlements received', false, ['rp', 'collected']) : '') +
@@ -7351,7 +7351,12 @@
       }
     });
     if (!html && (state.searchFilter || 'all') === 'combos') return '';
-    return html || emptyStateHtml('No loads in this filter.', 'Try All, or turn off Hide PASS and Fits only.');
+    if (html) return html;
+    var flt = state.searchFilter || 'all';
+    if (flt === 'saved') return emptyStateHtml('No saved loads yet.', 'Tap Save on a load card to keep it here.');
+    if (flt === 'take') return emptyStateHtml('No TAKE loads in this scan.', 'Check Maybe, or pull fresh loads from the truck.');
+    if (flt === 'maybe') return emptyStateHtml('No Maybe loads in this scan.', 'Check Take, or pull fresh loads from the truck.');
+    return emptyStateHtml('No loads in this filter.', 'Try All, or turn off Hide PASS and Fits only.');
   }
 
   function searchToolbar() {

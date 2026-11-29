@@ -483,6 +483,7 @@
       netDayTxt: money(netDay) + '/day', netDaySub: money(fig.net) + ' net kept / ' + used + ' loaded days | target ' + money(netDayT),
       net: fig.net, fixed: fixed, beTxt: (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') };
     root.innerHTML = '<div class="sb-h"><h2>Scoreboard</h2><span>' + esc(MON[p[1] - 1] + ' 1-' + day + ' - week of ' + md(wk0) + ' - targets from Targets tab') + '</span></div>' +
+      (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       hero + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
       '<p class="sb-fine">Net kept = gross - carrier fee - fuel - other costs (ledger), before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month. Trends compare to ' + esc(prevLbl || 'last period') + ' and last week. Sparklines show the last 6 weeks.</p>';
