@@ -5703,6 +5703,27 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
   background: var(--gold, #D4A62A); color: #0f0d17; cursor: pointer;
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700); letter-spacing: 0.04em;
 }
+.r360-save {
+  position: absolute; left: 50%; bottom: calc(8px + 86px); z-index: 5;
+  transform: translateX(-50%);
+  display: none; min-height: 34px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--c-line, rgba(255,255,255,0.12));
+  background: rgba(10, 9, 16, 0.8); color: var(--c-text-1, #f5f1e6);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700);
+  letter-spacing: 0.04em; cursor: pointer; white-space: nowrap;
+}
+.rig-stage[data-view="360"][data-r360-ready] .r360-save { display: block; }
+.r360-save:active { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
+.rig-stage.r360-saving .r360-save,
+.rig-stage.r360-saving .r360-edge,
+.rig-stage.r360-saving .r360-parts,
+.rig-stage.r360-saving .r360-ctl,
+.rig-stage.r360-saving .r360-hint,
+.rig-stage.r360-saving .r360-toggle,
+.rig-stage.r360-saving .r360-hots,
+.rig-stage.r360-saving .r360-card,
+.rig-stage.r360-saving .r360-hot { visibility: hidden !important; pointer-events: none !important; }
 .r360-fs {
   position: relative; left: auto; top: auto; right: auto; bottom: auto; z-index: 5;
   display: none; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0;

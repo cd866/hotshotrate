@@ -205,7 +205,10 @@
      thick, fitted sheet, rounded edges and a simple seam, with a
      pillow and a folded blanket) that fills the Mega Cab rear and
      stays inside the cab with the doors open. The choice is
-     remembered.
+     remembered. A Save picture button frames the rig and cargo
+     in a centered 3/4 (or the current angle if it already looks
+     good), hides the on-screen controls, and saves a lossless
+     PNG; on iPhone it can share the file.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -1298,7 +1301,7 @@
     try { stg.tabIndex = 0; } catch (e) { /* ignore */ }
     function down(ev) {
       if (mode !== '360') return;
-      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-card')) return;
+      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-card')) return;
       if (ev.target.closest && ev.target.closest('.r360-toggle, .r360-parts, .r360-hot')) {
         ctlPending[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
         return;
@@ -1493,7 +1496,7 @@
     // page-pinch from a touch that started on the viewer.
     function stopDefault(ev) {
       if (mode !== '360') return;
-      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-parts, .r360-hot, .r360-card')) return;
+      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
       if (ev.cancelable) ev.preventDefault();
     }
     ['dragstart', 'selectstart', 'contextmenu', 'gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
@@ -1508,7 +1511,7 @@
     }, true);
     stg.addEventListener('touchstart', function (ev) { if (ev.touches && ev.touches.length > 1) stopDefault(ev); }, { passive: false, capture: true });
     stg.addEventListener('dblclick', function (ev) {
-      if (mode !== '360' || (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-parts, .r360-hot, .r360-card'))) return;
+      if (mode !== '360' || (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card'))) return;
       resetZoom();
     });
     // Desktop: wheel zooms whenever the pointer is over the cvs.
@@ -1532,6 +1535,17 @@
     edgeBar.appendChild(zreset);
     stg.appendChild(edgeBar);
     zreset.addEventListener('click', function () { resetView(true); });
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'r360-save';
+    saveBtn.setAttribute('aria-label', 'Save picture of the rig');
+    saveBtn.textContent = 'Save picture';
+    stg.appendChild(saveBtn);
+    saveBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      savePicture({});
+    });
     var partsBar = document.createElement('div');
     partsBar.className = 'r360-parts';
     partsBar.setAttribute('role', 'group');
@@ -2051,6 +2065,277 @@
       return { ms: Math.round(ms * 100) / 100, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), w: w, h: h, prCap: prCap, ftEma: Math.round(ftEma * 10) / 10 };
     }
     var cargoGroup = null;
+    var fileSlug = (opts.fileSlug || opts.loadId || '').toString();
+    function saveDateStamp() {
+      var d = new Date();
+      var m = d.getMonth() + 1, day = d.getDate();
+      return '' + d.getFullYear() + (m < 10 ? '0' : '') + m + (day < 10 ? '0' : '') + day;
+    }
+    function saveFileSlug() {
+      var s = fileSlug.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+      if (s) return s;
+      return subject === 'truck' ? 'truck' : subject === 'trailer' ? 'trailer' : 'rig';
+    }
+    function saveFileName() {
+      return 'blackram-' + saveFileSlug() + '-' + saveDateStamp() + '.png';
+    }
+    function angleIsOdd() {
+      if (inspectKind && inspectOpen > 0.5 && inspectFramed) return true;
+      var elevDeg = THREE.MathUtils.radToDeg(ELEV);
+      if (elevDeg > 42 || elevDeg < 7) return true;
+      var twoPi = Math.PI * 2;
+      var a = ((angle % twoPi) + twoPi) % twoPi;
+      var quad = a % (Math.PI / 2);
+      var toAxis = Math.min(quad, Math.PI / 2 - quad);
+      if (toAxis < 0.14 && Math.abs(camAz) < 0.18) return true;
+      return false;
+    }
+    function downloadBlob(blob, filename) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { URL.revokeObjectURL(a.href); } catch (e) { /* ignore */ }
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 2000);
+    }
+    function shareOrDownload(blob, filename) {
+      var file;
+      try { file = new File([blob], filename, { type: 'image/png' }); } catch (e) { file = null; }
+      if (file && isIosSafari() && navigator.canShare && navigator.share) {
+        var payload = { files: [file], title: 'Black Ram', text: filename };
+        var can = true;
+        try { can = navigator.canShare(payload); } catch (e2) { can = false; }
+        if (can) {
+          return navigator.share(payload).catch(function (err) {
+            if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) return;
+            downloadBlob(blob, filename);
+          });
+        }
+      }
+      downloadBlob(blob, filename);
+      return Promise.resolve();
+    }
+    function canvasPngBlob() {
+      return new Promise(function (resolve, reject) {
+        if (cvs.toBlob) {
+          cvs.toBlob(function (b) {
+            if (b) resolve(b);
+            else reject(new Error('toBlob failed'));
+          }, 'image/png');
+        } else {
+          try {
+            var u = cvs.toDataURL('image/png');
+            var bin = atob(u.split(',')[1] || '');
+            var out = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            resolve(new Blob([out], { type: 'image/png' }));
+          } catch (e) { reject(e); }
+        }
+      });
+    }
+    function applySaveCamera(look, elev, az, dist) {
+      var se = Math.sin(elev), ce = Math.cos(elev);
+      var sa = Math.sin(az), ca = Math.cos(az);
+      camera.position.set(
+        look.x + sa * ce * dist,
+        look.y + se * dist,
+        look.z + ca * ce * dist
+      );
+      if (camera.position.y < look.y + 0.6) camera.position.y = look.y + 0.6;
+      camera.up.set(0, 1, 0);
+      camera.lookAt(look);
+      camera.updateProjectionMatrix();
+    }
+    var _saveCorners = [];
+    function subjectWorldBox() {
+      // Tight box in turntable space so a diagonal 3/4 doesn't get padded
+      // by the world-axis AABB, then lift the 8 corners into world space.
+      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : rig.group;
+      var box = new THREE.Box3();
+      var v = new THREE.Vector3();
+      turntable.updateMatrixWorld(true);
+      function walk(obj) {
+        if (!obj.visible) return;
+        if (obj.isMesh && obj.geometry && !obj.isInstancedMesh) {
+          var mat = obj.material && (Array.isArray(obj.material) ? obj.material[0] : obj.material);
+          if (mat && mat.transparent && mat.depthWrite === false) return;
+          var geo = obj.geometry;
+          if (!geo.boundingBox) geo.computeBoundingBox();
+          if (geo.boundingBox) {
+            obj.updateWorldMatrix(false, false);
+            var min = geo.boundingBox.min, max = geo.boundingBox.max;
+            for (var i = 0; i < 8; i++) {
+              v.set((i & 1) ? max.x : min.x, (i & 2) ? max.y : min.y, (i & 4) ? max.z : min.z);
+              v.applyMatrix4(obj.matrixWorld);
+              turntable.worldToLocal(v);
+              box.expandByPoint(v);
+            }
+          }
+        }
+        for (var c = 0; c < obj.children.length; c++) walk(obj.children[c]);
+      }
+      if (root) walk(root);
+      if (box.isEmpty()) return box;
+      var world = new THREE.Box3();
+      var min = box.min, max = box.max;
+      for (var i = 0; i < 8; i++) {
+        v.set((i & 1) ? max.x : min.x, (i & 2) ? max.y : min.y, (i & 4) ? max.z : min.z);
+        turntable.localToWorld(v);
+        world.expandByPoint(v);
+      }
+      world._local = box;
+      return world;
+    }
+    function cornersFitSave(look, elev, az, dist, ndc) {
+      var se = Math.sin(elev), ce = Math.cos(elev);
+      var sa = Math.sin(az), ca = Math.cos(az);
+      var cx = look.x + sa * ce * dist;
+      var cy = look.y + se * dist;
+      var cz = look.z + ca * ce * dist;
+      if (cy < look.y + 0.6) cy = look.y + 0.6;
+      var fx = look.x - cx, fy = look.y - cy, fz = look.z - cz;
+      var flen = Math.hypot(fx, fy, fz);
+      if (flen < 1e-4) return false;
+      fx /= flen; fy /= flen; fz /= flen;
+      var ux = 0, uy = 1, uz = 0;
+      var rx = fy * uz - fz * uy, ry = fz * ux - fx * uz, rz = fx * uy - fy * ux;
+      var rlen = Math.hypot(rx, ry, rz);
+      if (rlen < 1e-4) return false;
+      rx /= rlen; ry /= rlen; rz /= rlen;
+      ux = ry * fz - rz * fy; uy = rz * fx - rx * fz; uz = rx * fy - ry * fx;
+      var halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      var halfH = halfV * camera.aspect;
+      for (var i = 0; i < _saveCorners.length; i++) {
+        var p = _saveCorners[i];
+        var dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
+        var z = dx * fx + dy * fy + dz * fz;
+        if (z <= 0.2) return false;
+        var x = (dx * rx + dy * ry + dz * rz) / (z * halfH);
+        var y = (dx * ux + dy * uy + dz * uz) / (z * halfV);
+        if (x < ndc.xMin || x > ndc.xMax || y < ndc.yMin || y > ndc.yMax) return false;
+      }
+      return true;
+    }
+    function saveFitDistance(look, elev, az) {
+      var ndc = { xMin: -0.90, xMax: 0.90, yMin: -0.90, yMax: 0.90 };
+      var fallback = (subject === 'trailer' ? 40 : subject === 'truck' ? 22 : 52);
+      if (_saveCorners.length < 8) return fallback;
+      var lo = 8, hi = 360;
+      if (cornersFitSave(look, elev, az, lo, ndc)) return lo;
+      if (!cornersFitSave(look, elev, az, hi, ndc)) return Math.max(fallback, hi);
+      for (var n = 0; n < 18; n++) {
+        var mid = (lo + hi) / 2;
+        if (cornersFitSave(look, elev, az, mid, ndc)) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    }
+    function savePicture(saveOpts) {
+      saveOpts = saveOpts || {};
+      var filename = saveFileName();
+      var snap = {
+        angle: angle, camAz: camAz, ELEV: ELEV, zoom: zoom,
+        panX: panX, panY: panY, pedY: pedY,
+        inspectKind: inspectKind, inspectOpen: inspectOpen, inspectFramed: inspectFramed,
+        lastInput: lastInput, pr: renderer.getPixelRatio(), w: w, h: h
+      };
+      var odd = angleIsOdd();
+      var useAng = odd ? -0.62 : angle;
+      var useAz = odd ? 0 : camAz;
+      var useElev = odd ? THREE.MathUtils.degToRad(13) : ELEV;
+      stg.classList.add('r360-saving');
+      lastInput = 1e15;
+      velocity = 0; elevVel = 0;
+      anim = null; camHold = null; arrowAnim = null;
+      inspectFramed = false;
+      // Keep part pose (open doors, etc.) but leave inspect orbit.
+      angle = useAng;
+      camAz = useAz;
+      ELEV = useElev;
+      turntable.rotation.y = angle;
+      var prevW = w, prevH = h;
+      var cssW = prevW, cssH = prevH;
+      if (!cssW || !cssH) {
+        var br = canvasWrap.getBoundingClientRect();
+        cssW = Math.max(1, Math.round(br.width));
+        cssH = Math.max(1, Math.round(br.height));
+      }
+      var dpr = window.devicePixelRatio || 1;
+      var pr = Math.max(2, Math.min(dpr, 3));
+      var long = Math.max(cssW, cssH);
+      if (long * pr < 1200) pr = Math.min(3, 1200 / long);
+      var cap = (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096;
+      if (long * pr > cap) pr = Math.max(1, cap / long);
+      camera.aspect = cssW / Math.max(1, cssH);
+      camera.updateProjectionMatrix();
+      var box = subjectWorldBox();
+      var look = new THREE.Vector3();
+      _saveCorners.length = 0;
+      if (box && !box.isEmpty()) {
+        var src = box._local || box;
+        var min = src.min, max = src.max;
+        var lc = new THREE.Vector3((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2);
+        turntable.localToWorld(lc);
+        look.copy(lc);
+        for (var ci = 0; ci < 8; ci++) {
+          var cv = new THREE.Vector3(
+            (ci & 1) ? max.x : min.x,
+            (ci & 2) ? max.y : min.y,
+            (ci & 4) ? max.z : min.z
+          );
+          turntable.localToWorld(cv);
+          _saveCorners.push(cv);
+        }
+      } else {
+        look.set(0, 4.6, 0);
+      }
+      var dist = saveFitDistance(look, useElev, useAz);
+      applySaveCamera(look, useElev, useAz, dist);
+      renderer.setPixelRatio(pr);
+      renderer.setSize(cssW, cssH, false);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      function restore() {
+        stg.classList.remove('r360-saving');
+        angle = snap.angle;
+        camAz = snap.camAz;
+        ELEV = snap.ELEV;
+        zoom = snap.zoom;
+        panX = snap.panX;
+        panY = snap.panY;
+        pedY = snap.pedY;
+        inspectKind = snap.inspectKind;
+        inspectOpen = snap.inspectOpen;
+        inspectFramed = snap.inspectFramed;
+        lastInput = snap.lastInput;
+        turntable.rotation.y = angle;
+        if (inspectKind && inspectOpen > 0) applyPartPose(inspectOpen);
+        renderer.setPixelRatio(snap.pr);
+        w = 0;
+        resize();
+        if (inspectFramed && inspectKind) {
+          try { applyInspectOrbit(); } catch (e) { applyCamera(); }
+        } else {
+          applyCamera();
+        }
+        render();
+      }
+      return canvasPngBlob().then(function (blob) {
+        var out = { filename: filename, blob: blob, width: Math.round(cssW * pr), height: Math.round(cssH * pr), odd: odd };
+        var done = saveOpts.skipShare ? Promise.resolve() : shareOrDownload(blob, filename);
+        return Promise.resolve(done).then(function () { restore(); return out; });
+      }).catch(function (err) {
+        try { restore(); } catch (e2) { /* ignore */ }
+        throw err;
+      });
+    }
+
+
     var api = {
       perf: perf,
       toggleHood: function () { toggleInspect('hood'); },
@@ -2194,6 +2479,7 @@
         };
       }
       ,
+      savePicture: function (o) { return savePicture(o || {}); },
       setCargo: function (spec) {
         if (cargoGroup) {
           if (cargoGroup.parent) cargoGroup.parent.remove(cargoGroup);
@@ -4914,7 +5200,8 @@
         canvas: cvs,
         standalone: true,
         cargo: opts.cargo,
-        subject: opts.subject || 'rig'
+        subject: opts.subject || 'rig',
+        fileSlug: opts.fileSlug || opts.loadId || ''
       });
       api.setSubject(opts.subject || 'rig');
       if (api.update) api.update();

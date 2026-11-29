@@ -213,7 +213,7 @@
       if (!mount) { stage.innerHTML = '<p class="gal-msg">3D viewer is not available.</p>'; return; }
       stage.innerHTML = '';
       disposeViewer();
-      return mount(stage, { cargo: l.cargo, subject: 'rig', chrome: true }).then(function (api) {
+      return mount(stage, { cargo: l.cargo, subject: 'rig', chrome: true, fileSlug: 'load-' + l.id }).then(function (api) {
         st.viewer = api;
         if (api.specs) api.specs(false);
         if (api.resize) api.resize();
