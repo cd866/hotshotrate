@@ -184,11 +184,19 @@
      160.4 in), with a taller DRW wheel-well gap. The gooseneck ball
      stays just ahead of the rear axle. The gooseneck toolbox sits
      between the neck rails and its lid opens under the neck, not out
-     past the bed. An in-bed 7-pin with a flip cap sits high on the
-     inside of the driver-side rear bed wall, just forward of the
-     tailgate under the rail; the red/black harness plugs in from
-     above, drapes to the floor, and runs forward to the gooseneck.
-     The breakaway and safety chains hook to the bed loops.
+     past the bed. A factory bed plug panel sits high on the inside
+     of the driver-side rear bed wall, just forward of the tailgate
+     under the rail: a black rectangular plate with 4 screws, a
+     recessed bezel holding a large round Mopar 7-pin and a smaller
+     gooseneck / 5th-wheel socket (each with a spring-loaded flip
+     cap), a separate 115VAC MAX 400W CARGO cover to the right, and
+     a vertical tie-down cleat just to the left. The red/black
+     harness plugs into the 7-pin, drapes to the floor, and runs
+     forward to the gooseneck. The breakaway and safety chains hook
+     to the bed loops. Truck tires are Nexen LT235/80R17 all-season
+     with a multi-rib tread and embossed sidewall lettering, on
+     glossy black steel dually wheels (black center cap and lug
+     nuts); fronts use the same tire with the DRW hub extension.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -2595,57 +2603,148 @@
       g.fillRect(x + 10, h - 8, 8, 8);
     }
   }
+  function zigStroke(g, x0, y0, x1, y1, amp, segs) {
+    g.beginPath();
+    var dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    for (var i = 0; i <= segs; i++) {
+      var t = i / segs, s = (i % 2 ? 1 : -1) * amp;
+      var x = x0 + dx * t + nx * s, y = y0 + dy * t + ny * s;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
   function drawTruckTread(g, w, h, bump) {
-    // All-terrain / highway LT: 4 grooves, staggered blocks, shoulder lugs.
-    g.fillStyle = bump ? '#f2f2f2' : '#2a2a2e';
+    // Nexen LT235/80R17 all-season: 5-rib, nearly solid center rib,
+    // zigzag siping on the block rows, distinct shoulder blocks.
+    g.fillStyle = bump ? '#f3f3f3' : '#2b2b2f';
     g.fillRect(0, 0, w, h);
-    var grooves = [0.18, 0.4, 0.6, 0.82];
-    var gw = bump ? 12 : 9;
-    g.fillStyle = bump ? '#101010' : '#08080a';
-    grooves.forEach(function (f) { g.fillRect(0, h * f - gw / 2, w, gw); });
-    var bands = [
-      [0, 0.18], [0.18, 0.4], [0.4, 0.6], [0.6, 0.82], [0.82, 1]
-    ];
-    var pitch = 36;
-    for (var b = 0; b < bands.length; b++) {
-      var y0 = h * bands[b][0] + gw / 2 + 1;
-      var y1 = h * bands[b][1] - gw / 2 - 1;
-      if (y1 <= y0) continue;
-      var off = (b % 2) * (pitch / 2);
-      for (var x = -pitch; x < w + pitch; x += pitch) {
-        var xx = x + off;
-        g.fillStyle = bump ? '#3a3a3a' : '#161618';
-        g.fillRect(xx, y0, 5, y1 - y0);
-        // chevron / siping inside the block
-        g.fillStyle = bump ? '#666' : '#1c1c1e';
-        g.fillRect(xx + 10, y0 + 2, 2, (y1 - y0) * 0.45);
-        g.fillRect(xx + 20, y0 + (y1 - y0) * 0.5, 2, (y1 - y0) * 0.45);
+    var grooves = [0.15, 0.36, 0.64, 0.85];
+    var gw = bump ? 15 : 12;
+    g.fillStyle = bump ? '#0c0c0c' : '#08080a';
+    grooves.forEach(function (f) {
+      g.beginPath();
+      var x, y;
+      for (x = 0; x <= w; x += 6) {
+        y = h * f + Math.sin(x / 36) * 2.4;
+        if (x === 0) g.moveTo(x, y - gw / 2); else g.lineTo(x, y - gw / 2);
+      }
+      for (x = w; x >= 0; x -= 6) {
+        y = h * f + Math.sin(x / 36) * 2.4;
+        g.lineTo(x, y + gw / 2);
+      }
+      g.closePath(); g.fill();
+    });
+    var pitch = 48;
+    function ribBand(y0f, y1f, kind) {
+      var y0 = h * y0f + gw / 2 + 1, y1 = h * y1f - gw / 2 - 1;
+      if (y1 <= y0) return;
+      var mid = (y0 + y1) / 2, ht = y1 - y0;
+      var x, xx, off;
+      if (kind === 'center') {
+        // Nearly solid center rib: light zigzag sipes, small edge notches.
+        g.strokeStyle = bump ? '#9a9a9a' : '#222226';
+        g.lineWidth = bump ? 1.4 : 1.1;
+        for (x = -pitch; x < w + pitch; x += pitch) {
+          zigStroke(g, x + 8, mid - ht * 0.28, x + pitch - 8, mid + ht * 0.28, 2.0, 6);
+        }
+        g.fillStyle = bump ? '#1a1a1a' : '#0c0c0e';
+        for (x = 0; x < w; x += pitch) {
+          g.fillRect(x + 4, y0, 7, 4);
+          g.fillRect(x + pitch / 2, y1 - 4, 7, 4);
+        }
+        return;
+      }
+      off = (kind === 'intL' ? 0 : pitch / 2);
+      for (x = -pitch; x < w + pitch; x += pitch) {
+        xx = x + off;
+        // lateral groove between blocks
+        g.fillStyle = bump ? '#202020' : '#101012';
+        g.fillRect(xx, y0, bump ? 6 : 5, ht);
+        // zigzag siping inside the block
+        g.strokeStyle = bump ? '#5a5a5a' : '#18181a';
+        g.lineWidth = bump ? 2 : 1.5;
+        zigStroke(g, xx + 10, y0 + 3, xx + pitch - 8, y1 - 3, 4.2, 9);
+        zigStroke(g, xx + 10, mid, xx + pitch - 8, mid, 3.4, 8);
       }
     }
+    ribBand(0.36, 0.64, 'center');
+    ribBand(0.15, 0.36, 'intL');
+    ribBand(0.64, 0.85, 'intR');
+    // Shoulder blocks with lateral grooves and light siping.
     g.fillStyle = bump ? '#1a1a1a' : '#0c0c0e';
-    for (x = 0; x < w; x += 22) {
-      g.fillRect(x, 0, 11, 14);
-      g.fillRect(x + 11, h - 14, 11, 14);
+    var shPitch = 28;
+    for (var x = 0; x < w; x += shPitch) {
+      g.fillRect(x, 0, 10, 18);
+      g.fillRect(x + shPitch / 2, h - 18, 10, 18);
+      g.strokeStyle = bump ? '#505050' : '#18181a';
+      g.lineWidth = bump ? 1.8 : 1.3;
+      zigStroke(g, x + 12, 4, x + shPitch - 2, 16, 2.4, 6);
+      zigStroke(g, x + 2, h - 16, x + shPitch / 2 + 10, h - 4, 2.4, 6);
     }
   }
   function treadMaps(THREE, kind) {
     var truck = kind === 'truck';
     var draw = truck ? drawTruckTread : drawTrailerTread;
-    var bump = canvasTex(THREE, 1024, 256, function (g, w, h) { draw(g, w, h, true); }, false);
-    var map = canvasTex(THREE, 1024, 256, function (g, w, h) { draw(g, w, h, false); }, true);
+    var tw = truck ? 2048 : 1024, th = truck ? 384 : 256;
+    var bump = canvasTex(THREE, tw, th, function (g, w, h) { draw(g, w, h, true); }, false);
+    var map = canvasTex(THREE, tw, th, function (g, w, h) { draw(g, w, h, false); }, true);
     var ru = truck ? 8 : 10;
     return { bump: finishTreadTex(THREE, bump, ru), map: (map.wrapS = map.wrapT = THREE.RepeatWrapping, map.repeat.set(ru, 1), map) };
   }
 
+  function sidewallMaps(THREE) {
+    // Embossed NEXEN + LT235/80R17 on both sidewalls of the lathe (V bands).
+    function draw(g, w, h, bump) {
+      g.fillStyle = bump ? '#7a7a7a' : '#121214';
+      g.fillRect(0, 0, w, h);
+      if (!bump) {
+        var i;
+        for (i = 0; i < 1800; i++) {
+          g.fillStyle = 'rgba(255,255,255,0.03)';
+          g.fillRect((i * 47) % w, (i * 31) % h, 2, 2);
+        }
+      }
+      // Circumferential sidewall rings (raised ribs).
+      g.fillStyle = bump ? '#b0b0b0' : '#1c1c1f';
+      [0.14, 0.36, 0.64, 0.86].forEach(function (f) {
+        g.fillRect(0, h * f - 2, w, 4);
+      });
+      function band(y, size, text, n) {
+        g.save();
+        g.font = '700 ' + size + 'px "Arial Black", Arial, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = bump ? '#d0d0d0' : '#3e3e44';
+        var slot = w / n, i;
+        for (i = 0; i < n; i++) g.fillText(text, (i + 0.5) * slot, y);
+        g.restore();
+      }
+      // Low-V sidewall (bead near v=0): size near bead, brand mid-wall.
+      band(h * 0.20, Math.round(h * 0.055), 'LT235/80R17', 3);
+      band(h * 0.28, Math.round(h * 0.09), 'NEXEN', 3);
+      // High-V sidewall (bead near v=1).
+      band(h * 0.72, Math.round(h * 0.09), 'NEXEN', 3);
+      band(h * 0.80, Math.round(h * 0.055), 'LT235/80R17', 3);
+    }
+    var bump = canvasTex(THREE, 2048, 256, function (g, w, h) { draw(g, w, h, true); }, false);
+    var map = canvasTex(THREE, 2048, 256, function (g, w, h) { draw(g, w, h, false); }, true);
+    bump.colorSpace = THREE.NoColorSpace || THREE.LinearSRGBColorSpace;
+    bump.wrapS = map.wrapS = THREE.RepeatWrapping;
+    bump.wrapT = map.wrapT = THREE.ClampToEdgeWrapping;
+    bump.anisotropy = map.anisotropy = 4;
+    return { bump: bump, map: map };
+  }
+
   function wheelFaceTex(THREE, kind) {
-    // 'night': 17 in black-painted aluminum DRW wheel with machined eyelets (Night Edition WFQ).
+    // 'night': 17 in glossy black steel DRW wheel (Claudio's duals photo):
+    // solid dish, stamped rings, black cap area. Lug nuts are 3D.
     // 'steel': black steel trailer wheel with round holes.
     return canvasTex(THREE, 256, 256, function (g, w, h) {
       var c = w / 2;
       g.clearRect(0, 0, w, h);
-      g.fillStyle = kind === 'steel' ? '#151518' : '#0b0b0e';
-      g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.fill();
       if (kind === 'steel') {
+        g.fillStyle = '#151518';
+        g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.fill();
         g.strokeStyle = '#26262b'; g.lineWidth = 6;
         g.beginPath(); g.arc(c, c, c * 0.78, 0, Math.PI * 2); g.stroke();
         for (var i = 0; i < 8; i++) {
@@ -2656,25 +2755,22 @@
         g.fillStyle = '#1e1e22'; g.beginPath(); g.arc(c, c, c * 0.32, 0, Math.PI * 2); g.fill();
         return;
       }
-      // v137: matches Claudio's truck photo: gloss-black face, 10 round windows
-      // with bright machined eyelet rims, black hub ring with 8 lugs.
-      var grd = g.createRadialGradient(c * 0.8, c * 0.7, c * 0.1, c, c, c);
-      grd.addColorStop(0, '#1c1c22'); grd.addColorStop(1, '#060608');
+      var grd = g.createRadialGradient(c * 0.72, c * 0.64, c * 0.08, c, c, c);
+      grd.addColorStop(0, '#2a2a30'); grd.addColorStop(0.45, '#121216'); grd.addColorStop(1, '#050506');
       g.fillStyle = grd; g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#2c2c33'; g.lineWidth = 6;
-      g.beginPath(); g.arc(c, c, c - 6, 0, Math.PI * 2); g.stroke();
-      for (var k = 0; k < 10; k++) {
-        var a0 = k / 10 * Math.PI * 2;
-        var hx = c + Math.cos(a0) * c * 0.72, hy = c + Math.sin(a0) * c * 0.72;
-        g.fillStyle = '#d4d7de'; g.beginPath(); g.arc(hx, hy, c * 0.15, 0, Math.PI * 2); g.fill(); // machined eyelet
-        g.fillStyle = '#000'; g.beginPath(); g.arc(hx + 2, hy + 1, c * 0.118, 0, Math.PI * 2); g.fill(); // window
-      }
-      g.fillStyle = '#0a0a0c'; g.beginPath(); g.arc(c, c, c * 0.5, 0, Math.PI * 2); g.fill();
-      for (var j = 0; j < 8; j++) {
-        var b = j / 8 * Math.PI * 2 + Math.PI / 8;
-        g.fillStyle = '#34343b';
-        g.beginPath(); g.arc(c + Math.cos(b) * c * 0.34, c + Math.sin(b) * c * 0.34, c * 0.05, 0, Math.PI * 2); g.fill();
-      }
+      // Stamped lip and dish rings.
+      g.strokeStyle = '#3a3a42'; g.lineWidth = 5;
+      g.beginPath(); g.arc(c, c, c - 5, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#1a1a1e'; g.lineWidth = 3;
+      g.beginPath(); g.arc(c, c, c * 0.78, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(c, c, c * 0.58, 0, Math.PI * 2); g.stroke();
+      // Bolt circle (nuts are 3D meshes on top).
+      g.strokeStyle = '#2c2c32'; g.lineWidth = 7;
+      g.beginPath(); g.arc(c, c, c * 0.38, 0, Math.PI * 2); g.stroke();
+      // Black center cap dish.
+      g.fillStyle = '#0a0a0c'; g.beginPath(); g.arc(c, c, c * 0.28, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#222226'; g.lineWidth = 2;
+      g.beginPath(); g.arc(c, c, c * 0.22, 0, Math.PI * 2); g.stroke();
     });
   }
 
@@ -2791,10 +2887,15 @@
       glass: new THREE.MeshPhysicalMaterial({ color: 0x000000, metalness: 0, roughness: 0.04, clearcoat: 0.6, clearcoatRoughness: 0.02, envMapIntensity: 0.45 }),
       mirror: new THREE.MeshStandardMaterial({ color: 0x8b8f99, metalness: 1, roughness: 0.04 }),
       tire: new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, roughness: 0.62, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.32 }),
-      treadTruck: (function () { var m = treadMaps(THREE, 'truck'); return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: m.map, roughness: 0.72, metalness: 0, clearcoat: 0.16, clearcoatRoughness: 0.55, bumpMap: m.bump, bumpScale: 3.2 }); })(),
+      tireTruck: (function () {
+        var m = sidewallMaps(THREE);
+        return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: m.map, bumpMap: m.bump, bumpScale: 1.1, roughness: 0.68, metalness: 0, clearcoat: 0.32, clearcoatRoughness: 0.42 });
+      })(),
+      treadTruck: (function () { var m = treadMaps(THREE, 'truck'); return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: m.map, roughness: 0.7, metalness: 0, clearcoat: 0.14, clearcoatRoughness: 0.55, bumpMap: m.bump, bumpScale: 4.2 }); })(),
       treadTrailer: (function () { var m = treadMaps(THREE, 'trailer'); return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: m.map, roughness: 0.72, metalness: 0, clearcoat: 0.16, clearcoatRoughness: 0.55, bumpMap: m.bump, bumpScale: 3.2 }); })(),
       rim: new THREE.MeshStandardMaterial({ color: 0x0c0c0f, metalness: 0.7, roughness: 0.3 }),
-      face: new THREE.MeshStandardMaterial({ map: wheelFaceTex(THREE, 'night'), metalness: 0.75, roughness: 0.28, transparent: false, alphaTest: 0.5 }),
+      face: new THREE.MeshPhysicalMaterial({ map: wheelFaceTex(THREE, 'night'), metalness: 0.55, roughness: 0.18, clearcoat: 0.85, clearcoatRoughness: 0.08, transparent: false, alphaTest: 0.5 }),
+      lug: new THREE.MeshPhysicalMaterial({ color: 0x141416, metalness: 0.55, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.12 }),
       steelFace: new THREE.MeshStandardMaterial({ map: wheelFaceTex(THREE, 'steel'), metalness: 0.5, roughness: 0.45, alphaTest: 0.5 }),
       hub: new THREE.MeshPhysicalMaterial({ color: 0x050506, metalness: 0.3, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05 }),
       frame: new THREE.MeshStandardMaterial({ color: 0x101012, metalness: 0.4, roughness: 0.5 }),
@@ -2929,7 +3030,7 @@
       var steel = kind === 'trailer' || kind === 'trailerInner';
       var inner = kind === 'rearInner' || kind === 'trailerInner';
       var w = new THREE.Group();
-      var t = new THREE.Mesh(G.tire, M.tire); t.rotation.x = Math.PI / 2; w.add(t);
+      var t = new THREE.Mesh(G.tire, truckW ? M.tireTruck : M.tire); t.rotation.x = Math.PI / 2; w.add(t);
       var belt = new THREE.Mesh(G.belt, truckW ? M.treadTruck : M.treadTrailer);
       belt.rotation.x = Math.PI / 2;
       w.add(belt);
@@ -2939,15 +3040,38 @@
       f.position.z = outward * faceOff;
       if (outward < 0) f.rotation.y = Math.PI;
       w.add(f);
-      if (kind === 'front') {
-        // DRW front hub extension (gloss black cone) with a center cap
-        var e = new THREE.Mesh(G.ext, M.hub); e.rotation.x = outward * Math.PI / 2;
-        e.position.z = outward * (faceOff + 0.23); w.add(e);
-      } else if (kind === 'rearOuter') {
-        var c = new THREE.Mesh(G.cover, M.hub); c.rotation.x = Math.PI / 2;
-        c.position.z = outward * (faceOff + 0.1); w.add(c);
-        var cp = new THREE.Mesh(G.cap, M.bchrome); cp.rotation.x = Math.PI / 2;
-        cp.position.z = outward * (faceOff + 0.21); w.add(cp);
+      if (kind === 'front' || kind === 'rearOuter') {
+        // Glossy black steel wheel: 8 black lug nuts + a black center cap
+        // on the outward face (front: on the DRW hub-extension tip).
+        // Inner duals skip the cap so the close pair is not packed with hardware.
+        var capZ, lugZ;
+        if (kind === 'front') {
+          var e = new THREE.Mesh(G.ext, M.hub); e.rotation.x = outward * Math.PI / 2;
+          e.position.z = outward * (faceOff + 0.23); w.add(e);
+          capZ = outward * (faceOff + 0.50);
+          lugZ = outward * (faceOff + 0.48);
+        } else {
+          capZ = outward * (faceOff + 0.05);
+          lugZ = outward * (faceOff + 0.04);
+        }
+        var cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.108, r * 0.115, 0.048, 24), M.hub);
+        cap.rotation.x = Math.PI / 2; cap.position.z = capZ; w.add(cap);
+        var lip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.112, 0.008, 8, 24), M.hub);
+        lip.position.z = capZ + outward * 0.026; w.add(lip);
+        if (!wheel.lugHex) {
+          wheel.lugHex = new THREE.CylinderGeometry(0.024, 0.024, 0.034, 6);
+          wheel.lugSeat = new THREE.CylinderGeometry(0.014, 0.026, 0.018, 10);
+        }
+        var lugR = r * 0.21;
+        for (var li = 0; li < 8; li++) {
+          var la = li / 8 * Math.PI * 2 + Math.PI / 8;
+          var lg = new THREE.Group();
+          var hex = new THREE.Mesh(wheel.lugHex, M.lug); hex.rotation.x = Math.PI / 2; lg.add(hex);
+          var seat = new THREE.Mesh(wheel.lugSeat, M.lug); seat.rotation.x = Math.PI / 2;
+          seat.position.z = -outward * 0.022; lg.add(seat);
+          lg.position.set(Math.cos(la) * lugR, Math.sin(la) * lugR, lugZ);
+          w.add(lg);
+        }
       } else if (kind === 'trailer' || kind === 'trailerInner') {
         // Oil-bath hub: black cylinder, silver bolt ring, red center cap.
         var hb = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.24, 0.2, 16), M.satin);
@@ -3615,8 +3739,8 @@
     // Wheels: single front with hub extension, dual rear (outer hub cover)
     [-1, 1].forEach(function (s) {
       wheel(FX, TR, s * 2.82, TR, 0.77, s, 'front');
-      wheel(RX, TR, s * 3.58, TR, 0.77, s, 'rearOuter');
-      wheel(RX, TR, s * 2.74, TR, 0.77, -s, 'rearInner');
+      wheel(RX, TR, s * 3.56, TR, 0.77, s, 'rearOuter');
+      wheel(RX, TR, s * 2.76, TR, 0.77, -s, 'rearInner');
     });
     // Bed hardware, from photos of the real Ram bed: 4 black 5th-wheel
     // puck holes in a rectangle, a center CURT gooseneck ball with a blue latch
@@ -3717,47 +3841,104 @@
     var BA_ANCHOR = [BALL_X + 0.9, FLOOR_Y + 0.1, 1.55];
     var baEye = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 14), M.chrome);
     add(baEye, BA_ANCHOR[0], BA_ANCHOR[1], BA_ANCHOR[2]);
-    // Factory in-bed 7-pin: inside face of the driver-side rear bed
-    // wall, just forward of the tailgate, high under the rail. Black
-    // rectangular housing, flip cap open and tipped slightly down.
-    // The harness plugs in from above, drapes to the floor, then runs
-    // forward along the driver-side floor to the gooseneck.
-    var PIN7 = { x: BX0 + 0.50, y: RAIL_Y - 0.34, z: -3.06 };
-    box(0.30, 0.28, 0.03, M.satin, PIN7.x, PIN7.y, PIN7.z + 0.02);
+    // Factory bed plug panel on the inside of the driver-side rear
+    // bed wall, just forward of the tailgate, high under the rail.
+    // One black rectangular plate with 4 screws; a recessed bezel
+    // holds a large round Mopar 7-pin and a smaller gooseneck /
+    // 5th-wheel socket, each with a spring-loaded flip cap. A
+    // separate 115VAC MAX 400W CARGO cover sits to the right, and a
+    // vertical tie-down cleat sits just to the left. Face is slightly
+    // tipped down into the bed. The harness plugs into the 7-pin.
+    var PIN7 = { x: BX0 + 0.58, y: RAIL_Y - 0.36, z: -3.06 };
     var pinG = new THREE.Group();
-    pinG.position.set(PIN7.x, PIN7.y - 0.02, PIN7.z + 0.11);
-    pinG.rotation.x = 0.38; // face tips slightly down into the bed
+    pinG.position.set(PIN7.x, PIN7.y, PIN7.z + 0.05);
+    pinG.rotation.x = 0.16; // face tips slightly down into the bed
     group.add(pinG);
-    box(0.22, 0.16, 0.16, M.satin, 0, 0, 0, pinG);
-    var pinTex = canvasTex(THREE, 128, 128, function (g, w, h) {
-      g.fillStyle = '#1a1a1c'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#3a3a3e'; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#0a0a0c';
-      [[64, 36], [44, 48], [84, 48], [40, 72], [88, 72], [54, 90], [74, 90]].forEach(function (pt) {
-        g.beginPath(); g.arc(pt[0], pt[1], 6, 0, Math.PI * 2); g.fill();
+    // Plate (local +z = inboard). 7-pin on the left, smaller socket
+    // beside it, plate extends toward the cab (+x).
+    box(0.72, 0.34, 0.035, M.satin, 0.08, 0, 0.018, pinG);
+    // Recessed bezel for the two round sockets
+    box(0.46, 0.26, 0.02, M.plastic, -0.04, 0, 0.032, pinG);
+    function panelScrew(lx, ly) {
+      cyl(0.015, 0.015, 0.016, 8, M.zinc, 'z', lx, ly, 0.042, pinG);
+      box(0.012, 0.003, 0.002, M.satin, lx, ly, 0.051, pinG);
+    }
+    panelScrew(-0.24, 0.13); panelScrew(0.40, 0.13);
+    panelScrew(-0.24, -0.13); panelScrew(0.40, -0.13);
+    function socketFaceTex(scale) {
+      return canvasTex(THREE, 128, 128, function (g, w, h) {
+        g.fillStyle = '#1a1a1c'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#3a3a3e'; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#0a0a0c';
+        var pts = [[64, 36], [44, 48], [84, 48], [40, 72], [88, 72], [54, 90], [74, 90]];
+        pts.forEach(function (pt) {
+          g.beginPath(); g.arc(64 + (pt[0] - 64) * scale, 64 + (pt[1] - 64) * scale, 6 * scale, 0, Math.PI * 2); g.fill();
+        });
       });
+    }
+    function flipCap(cx, cy, cz, rad, open) {
+      var cap = new THREE.Group();
+      cap.position.set(cx, cy + rad * 0.9, cz + 0.006);
+      cap.rotation.x = open ? -2.15 : 0; // open flips up and slightly back
+      pinG.add(cap);
+      var lid = new THREE.Mesh(new THREE.CylinderGeometry(rad + 0.01, rad + 0.01, 0.018, 22), M.satin);
+      lid.rotation.x = Math.PI / 2;
+      lid.position.y = -rad * 0.9;
+      cap.add(lid);
+      box(0.016, 0.028, 0.01, M.satin, 0, -rad * 1.85, 0.004, cap);
+    }
+    // Large 7-pin (left in the bezel)
+    var p7x = -0.14, p7z = 0.055;
+    cyl(0.095, 0.10, 0.05, 18, M.satin, 'z', p7x, 0, p7z, pinG);
+    var pinFace = new THREE.Mesh(new THREE.CircleGeometry(0.09, 22), new THREE.MeshStandardMaterial({ map: socketFaceTex(1), roughness: 0.5, metalness: 0.2 }));
+    add(pinFace, p7x, 0, p7z + 0.028, pinG);
+    flipCap(p7x, 0, p7z + 0.04, 0.10, true);
+    // Plug seated in the 7-pin, sticking inboard, red/black boot toward the drape
+    cyl(0.042, 0.042, 0.11, 14, M.satin, 'z', p7x, 0, p7z + 0.10, pinG);
+    cyl(0.048, 0.050, 0.055, 14, M.redGrip, 'z', p7x, 0, p7z + 0.16, pinG);
+    // Smaller gooseneck / 5th-wheel socket, cap closed
+    var p5x = 0.10, p5z = 0.055;
+    cyl(0.062, 0.066, 0.04, 16, M.satin, 'z', p5x, 0, p5z, pinG);
+    var pin5 = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), new THREE.MeshStandardMaterial({ map: socketFaceTex(0.85), roughness: 0.5, metalness: 0.2 }));
+    add(pin5, p5x, 0, p5z + 0.024, pinG);
+    flipCap(p5x, 0, p5z + 0.03, 0.068, false);
+    // Separate rounded 115VAC cargo-outlet cover to the right of the plate
+    var vacG = new THREE.Group();
+    vacG.position.set(0.52, 0, 0.04);
+    pinG.add(vacG);
+    var vacSh = new THREE.Shape();
+    (function () {
+      var hw = 0.09, hh = 0.13, r = 0.07, cr = Math.min(r, hw, hh);
+      vacSh.moveTo(-hw + cr, -hh);
+      vacSh.lineTo(hw - cr, -hh); vacSh.absarc(hw - cr, -hh + cr, cr, -Math.PI / 2, 0, false);
+      vacSh.lineTo(hw, hh - cr); vacSh.absarc(hw - cr, hh - cr, cr, 0, Math.PI / 2, false);
+      vacSh.lineTo(-hw + cr, hh); vacSh.absarc(-hw + cr, hh - cr, cr, Math.PI / 2, Math.PI, false);
+      vacSh.lineTo(-hw, -hh + cr); vacSh.absarc(-hw + cr, -hh + cr, cr, Math.PI, Math.PI * 1.5, false);
+    })();
+    var vacMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(vacSh, { depth: 0.045, bevelEnabled: false, curveSegments: 10 }), M.satin);
+    vacMesh.position.z = -0.02; vacG.add(vacMesh);
+    var vacTex = canvasTex(THREE, 256, 320, function (g, w, h) {
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = '#ececf0';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 36px Arial, sans-serif'; g.fillText('115VAC', w / 2, 90);
+      g.font = 'bold 28px Arial, sans-serif'; g.fillText('MAX 400W', w / 2, 160);
+      g.font = 'bold 40px Arial, sans-serif'; g.fillText('CARGO', w / 2, 230);
     });
-    cyl(0.07, 0.08, 0.05, 16, M.satin, 'y', 0, 0.08, 0, pinG);
-    var pinFace = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.5, metalness: 0.2 }));
-    pinFace.rotation.x = -Math.PI / 2;
-    add(pinFace, 0, 0.11, 0, pinG);
-    var pinCap = new THREE.Group();
-    pinCap.position.set(-0.09, 0.08, 0);
-    pinCap.rotation.z = 1.95; // flipped open, slightly down
-    pinG.add(pinCap);
-    box(0.20, 0.04, 0.18, M.satin, 0.09, 0.02, 0, pinCap);
-    box(0.04, 0.04, 0.07, M.redGrip, 0.18, 0.04, 0, pinCap);
-    // Plug body seated in the socket from above
-    box(0.07, 0.11, 0.07, M.satin, 0, 0.16, 0, pinG);
-    box(0.08, 0.04, 0.08, M.redGrip, 0, 0.22, 0, pinG);
-    // Vertical LED cargo-light strip on this wall, just toward the tailgate
+    var vacDec = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.19), new THREE.MeshBasicMaterial({ map: vacTex, transparent: true }));
+    vacDec.position.z = 0.028; vacG.add(vacDec);
+    // Vertical LED cargo-light strip toward the tailgate, clear of the cleat
     var bedLedMat = new THREE.MeshStandardMaterial({ color: 0xeaf0ff, emissive: 0xc8d8ff, emissiveIntensity: 0.9, roughness: 0.35, metalness: 0.08 });
-    box(0.07, 1.18, 0.04, M.satin, BX0 + 0.22, FLOOR_Y + 1.12, -3.05);
-    box(0.045, 1.08, 0.025, bedLedMat, BX0 + 0.22, FLOOR_Y + 1.12, -3.03);
+    box(0.07, 1.18, 0.04, M.satin, BX0 + 0.12, FLOOR_Y + 1.12, -3.05);
+    box(0.045, 1.08, 0.025, bedLedMat, BX0 + 0.12, FLOOR_Y + 1.12, -3.03);
     var bedLed = new THREE.PointLight(0xe8f2ff, 1.1, 5.0, 1.8);
     bedLed.position.set(BX0 + 0.40, FLOOR_Y + 1.15, -2.65);
     group.add(bedLed);
-    // Tie-down cleats on the same inner wall
+    // Vertical black tie-down cleat just left of the panel (toward the tailgate)
+    box(0.10, 0.05, 0.09, M.satin, -0.48, 0.13, 0.07, pinG);
+    box(0.10, 0.05, 0.09, M.satin, -0.48, -0.13, 0.07, pinG);
+    box(0.05, 0.30, 0.09, M.satin, -0.48, 0, 0.07, pinG);
+    // Tie-down cleats further forward on the same inner wall
     function wallCleat(x, y, z) {
       box(0.22, 0.04, 0.09, M.steel, x, y, z);
       box(0.04, 0.11, 0.09, M.steel, x - 0.09, y - 0.05, z);
@@ -4078,9 +4259,9 @@
         new THREE.Vector3(RX - 1.60, FLOOR_Y + 0.22, -1.68),
         new THREE.Vector3(BX0 + 1.85, FLOOR_Y + 0.22, -2.15),
         new THREE.Vector3(BX0 + 1.00, FLOOR_Y + 0.30, -2.12),
-        new THREE.Vector3(PIN7.x + 0.25, FLOOR_Y + 1.10, -2.25),
-        new THREE.Vector3(PIN7.x + 0.08, PIN7.y - 0.08, -2.62),
-        new THREE.Vector3(PIN7.x, PIN7.y + 0.12, PIN7.z + 0.10)
+        new THREE.Vector3(PIN7.x + 0.10, FLOOR_Y + 1.05, -2.25),
+        new THREE.Vector3(PIN7.x - 0.14, PIN7.y + 0.18, -2.72),
+        new THREE.Vector3(PIN7.x - 0.14, PIN7.y, PIN7.z + 0.22)
       ];
       umbHitched = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.042, 8, false), umbMat);
       umbHitched.userData.dyn = true;
@@ -4528,8 +4709,8 @@
     // Spec hotspots (group coordinates). Only verified figures; no VIN or plate.
     var hotspots = [
       { id: 'engine', p: [6.6, 5.2, 0], subj: 'truck rig', t: 'Cummins 6.7L HO turbo diesel', l: ['430 hp @ 2,800 rpm, 1,075 lb-ft @ 1,800 rpm', 'TorqueFlite HD 8-speed automatic', 'Oil: every 5,000 mi (our rule; Ram max 15,000 mi / 12 mo)', 'Tap Hood to see the engine bay'] },
-      { id: 'wheels', p: [FX, TR + 0.2, 3.55], n: [0, 0, 1], subj: 'truck rig', t: 'Front wheels and tires', l: ['LT235/80R17 E tires, 31.8 in tall', '17 in black-painted aluminum wheels, machined eyelets (Night Edition DRW)', '6,000 lb front axle with hub extension (DRW group)'] },
-      { id: 'rear', p: [RX, TR + 0.3, 4.15], n: [0, 0, 1], subj: 'truck rig', t: 'Rear axle and duals', l: ['12.0 in DRW rear axle, Mopar 75W-140 only (OM p. 353)', '4 rear tires LT235/80R17 E', 'GVWR 14,000 lb, GCWR 41,950 lb', 'Max trailer 32,890 lb, max payload 5,380 lb (Ram chart, our config)'] },
+      { id: 'wheels', p: [FX, TR + 0.2, 3.55], n: [0, 0, 1], subj: 'truck rig', t: 'Front wheels and tires', l: ['Nexen LT235/80R17 E all-season, 31.8 in tall', '17 in glossy black steel dually wheels, black center cap and lug nuts', '6,000 lb front axle with hub extension (DRW group)'] },
+      { id: 'rear', p: [RX, TR + 0.3, 4.15], n: [0, 0, 1], subj: 'truck rig', t: 'Rear axle and duals', l: ['12.0 in DRW rear axle, Mopar 75W-140 only (OM p. 353)', '4 rear Nexen LT235/80R17 E all-season on steel dually wheels', 'GVWR 14,000 lb, GCWR 41,950 lb', 'Max trailer 32,890 lb, max payload 5,380 lb (Ram chart, our config)'] },
       { id: 'hitch', p: [BALL_X, FLOOR_Y + 0.9, 0], subj: 'truck', t: 'Gooseneck hitch', l: ['B&W Turnoverball, gold-zinc 2-5/16 in ball', 'Ram factory puck system: 37,100 lb trailer, 5,565 lb pin (OM p. 200)', 'The lower rating rules: 37,100 lb', 'Two solid folding U-loop chain eyelets; two empty forward tie-down cups; trailer GVWR 25,900 lb'] },
       { id: 'bed', p: [-9.6, 4.95, -1.6], n: [0, 1, 0], subj: 'truck', t: 'Bed: 6 ft 4 in box', l: ['76.3 in floor length, 66.4 in wall to wall', '51.0 in between the wheel wells, 20.1 in deep', 'Mopar spray-in liner (XMF); B&W Turnoverball puck system'] },
       { id: 'mirrors', p: [3.4, 6.05, 4.15], subj: 'truck rig', t: 'Mirrors and lights', l: ['Black trailer-tow mirrors (Night Edition, GT4)', 'Outboard LED running / turn strip, under-mirror puddle lamps', 'Forward utility and rear guidance lights, blind-spot indicator in the glass'] },
