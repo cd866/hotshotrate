@@ -18,8 +18,8 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4" sizes="180x180" />
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=185" />
-  <link rel="stylesheet" href="desktop.css?v=185" />
+  <link rel="stylesheet" href="styles.css?v=186" />
+  <link rel="stylesheet" href="desktop.css?v=186" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <script>
     try {
@@ -218,6 +218,7 @@
         <button type="button" id="tab-today" data-tab="today" role="tab" aria-selected="true" aria-controls="panel-today" data-label="Today" aria-label="Today"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></g></svg></span><span class="tb-lbl">Today</span><span class="tb-lbl-full">Today</span></button>
         <button type="button" id="tab-check" data-tab="check" role="tab" aria-selected="false" aria-controls="panel-check" data-label="Rate Check" aria-label="Rate Check"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/></g></svg></span><span class="tb-lbl">Rate Check</span><span class="tb-lbl-full">Rate Check</span></button>
         <button type="button" id="tab-searches" data-tab="searches" role="tab" aria-selected="false" aria-controls="panel-searches" data-label="Load Boards" aria-label="Load Boards"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18.5" cy="17.5" r="2.5"/></g></svg></span><span class="tb-lbl">Boards</span><span class="tb-lbl-full">Load Boards</span></button>
+        <button type="button" id="tab-gallery" data-tab="gallery" role="tab" aria-selected="false" aria-controls="panel-gallery" data-label="Gallery" aria-label="Load Gallery"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.2-3.4 3 2.4 3.3-3.8 6.5 5.2"/><circle cx="9" cy="9.2" r="1.3"/></g></svg></span><span class="tb-lbl">Gallery</span><span class="tb-lbl-full">Gallery</span></button>
         <button type="button" id="tab-crm" data-tab="crm" role="tab" aria-selected="false" aria-controls="panel-crm" data-label="Broker CRM" aria-label="Broker CRM" class="tb-overflow"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.5" r="3"/><path d="M3.5 18a4.5 4.5 0 0 1 9 0"/><rect x="13.2" y="5.5" width="7.3" height="13" rx="1.5"/><path d="M15 9h3.6M15 12h3.6M15 15h2.4"/></g></svg></span><span class="tb-lbl">CRM</span><span class="tb-lbl-full">Broker CRM</span></button>
         <button type="button" id="tab-stops" data-tab="stops" role="tab" aria-selected="false" aria-controls="panel-stops" data-label="Stops" aria-label="Stops" class="tb-overflow"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></svg></span><span class="tb-lbl">Stops</span><span class="tb-lbl-full">Stops</span></button>
         <button type="button" id="tab-reports" data-tab="reports" role="tab" aria-selected="false" aria-controls="panel-reports" data-label="Reports" aria-label="Reports"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13v4M12 10v7M15 15v2"/></g></svg></span><span class="tb-lbl">Reports</span><span class="tb-lbl-full">Reports</span></button>
@@ -431,7 +432,10 @@
         </details>
       </section>
 
-      <section id="panel-crm" class="panel crm-panel" role="tabpanel" aria-labelledby="tab-crm" hidden>
+            <section id="panel-gallery" class="panel gal-panel" role="tabpanel" aria-labelledby="tab-gallery" hidden>
+        <div id="gallery-root" aria-live="polite"></div>
+      </section>
+<section id="panel-crm" class="panel crm-panel" role="tabpanel" aria-labelledby="tab-crm" hidden>
         <div id="crm-root" aria-live="polite"></div>
       </section>
       <section id="panel-stops" class="panel" role="tabpanel" aria-labelledby="tab-stops" hidden>
@@ -669,7 +673,17 @@
       </form>
     </div>
   </div>
-  <div id="compare-bar" class="compare-bar" hidden>
+    <div id="gallery-sheet" class="sheet gal-sheet" role="dialog" aria-modal="true" aria-labelledby="gallery-sheet-title" hidden>
+    <div class="sheet-inner">
+      <div class="sheet-top">
+        <button type="button" class="about-btn" id="gallery-sheet-close">Close</button>
+      </div>
+      <h2 id="gallery-sheet-title">Load</h2>
+      <p class="fine" id="gallery-sheet-sub"></p>
+      <div id="gallery-sheet-body" class="gal-sheet-body"></div>
+    </div>
+  </div>
+<div id="compare-bar" class="compare-bar" hidden>
     <div class="compare-bar-info">
       <strong id="compare-bar-title">Compare loads</strong>
       <span id="compare-bar-sub" class="fine">Select 2-3 loads</span>
@@ -717,30 +731,33 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=185"></script>
+  <script defer src="relaycache.js?v=186"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="tiles.js?v=185"></script>
-  <script defer src="maps.js?v=185"></script>
-  <script defer src="wxicons.js?v=185"></script>
-  <script defer src="truckloc.js?v=185"></script>
-  <script defer src="tripplan.js?v=185"></script>
-  <script defer src="vetting.js?v=185"></script>
-  <script defer src="app.js?v=185"></script>
-  <script defer src="pullbar.js?v=185"></script>
-  <script defer src="stops.js?v=185"></script>
-  <script defer src="crm.js?v=185"></script>
-  <script defer src="targets.js?v=185"></script>
-  <script defer src="loadcosts.js?v=185"></script>
-  <script defer src="reports.js?v=185"></script>
-  <script defer src="scoreboard.js?v=185"></script>
-  <script defer src="accounting.js?v=185"></script>
-  <script defer src="insurance.js?v=185"></script>
-  <script defer src="maintenance.js?v=185"></script>
-  <script defer src="dotready.js?v=185"></script>
-  <script defer src="tax.js?v=185"></script>
-  <script defer src="actions.js?v=185"></script>
-  <script defer src="loans.js?v=185"></script>
-  <script defer src="billwf.js?v=185"></script>
+  <script defer src="tiles.js?v=186"></script>
+  <script defer src="maps.js?v=186"></script>
+  <script defer src="wxicons.js?v=186"></script>
+  <script defer src="truckloc.js?v=186"></script>
+  <script defer src="tripplan.js?v=186"></script>
+  <script defer src="vetting.js?v=186"></script>
+  <script defer src="app.js?v=186"></script>
+  <script defer src="pullbar.js?v=186"></script>
+  <script defer src="stops.js?v=186"></script>
+  <script defer src="crm.js?v=186"></script>
+  <script defer src="cargo3d.js?v=186"></script>
+  <script defer src="gallery.js?v=186"></script>
+  <script defer src="targets.js?v=186"></script>
+  <script defer src="loadcosts.js?v=186"></script>
+  <script defer src="reports.js?v=186"></script>
+  <script defer src="scoreboard.js?v=186"></script>
+  <script defer src="accounting.js?v=186"></script>
+  <script defer src="insurance.js?v=186"></script>
+  <script defer src="maintenance.js?v=186"></script>
+  <script defer src="dotready.js?v=186"></script>
+  <script defer src="tax.js?v=186"></script>
+  <script defer src="actions.js?v=186"></script>
+  <script defer src="loans.js?v=186"></script>
+  <script defer src="billwf.js?v=186"></script>
+
   <script>
     // rig360.js (213 KB) only draws the Rig 360 view on Rate Check. Load it right away when the page opens on
     // Rate Check or the tab is opened, otherwise after the page is idle, so Today paints first.
@@ -750,7 +767,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=185';
+        s.src = 'rig360.js?v=186';
         document.body.appendChild(s);
       }
       function idle() {
@@ -765,13 +782,13 @@
       else window.addEventListener('load', idle, { once: true });
     })();
   </script>
-  <script defer src="driver360.js?v=185"></script>
-  <script defer src="team.js?v=185"></script>
-  <script defer src="bottomline.js?v=185"></script>
-  <script defer src="today.js?v=185"></script>
-  <script defer src="search.js?v=185"></script>
-  <script defer src="wxbar.js?v=185"></script>
-  <script defer src="fold.js?v=185"></script>
+  <script defer src="driver360.js?v=186"></script>
+  <script defer src="team.js?v=186"></script>
+  <script defer src="bottomline.js?v=186"></script>
+  <script defer src="today.js?v=186"></script>
+  <script defer src="search.js?v=186"></script>
+  <script defer src="wxbar.js?v=186"></script>
+  <script defer src="fold.js?v=186"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

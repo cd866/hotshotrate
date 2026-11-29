@@ -1,0 +1,268 @@
+/* Black Ram Logistics: Load Gallery.
+   Every delivered load, with its photo (PII blurred) and a 3D view of
+   the cargo on our Ram 3500 + Big Tex 25GN. 3D loads only when a card
+   is opened. Charts first. Plain ASCII. 44px taps. */
+(function () {
+  'use strict';
+  var URL_ = 'data/gallery.json';
+  var st = { data: null, err: '', loading: false, openId: 0, photoI: 0, viewer: null, lighting: false };
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ascii(v) { return String(v == null ? '' : v).replace(/[\u2013\u2014\u2212]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[^\x20-\x7E]/g, ''); }
+  function $(id) { return document.getElementById(id); }
+  function money(n) { if (n == null || !isFinite(n)) return '-'; var r = Math.round(n); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('en-US'); }
+  function rpm(n) { return (n == null || !isFinite(n)) ? '-' : '$' + Number(n).toFixed(2) + '/mi'; }
+  function md(iso) { if (!iso) return ''; var p = String(iso || '').slice(0, 10).split('-'); return (+p[1]) + '/' + (+p[2]) + '/' + p[0].slice(2); }
+  function loads() { return (st.data && st.data.loads) || []; }
+  function byId(id) { id = +id; var a = loads(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+
+  function loadData() {
+    if (st.data || st.loading) return;
+    st.loading = true;
+    fetch(URL_ + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { st.data = j; st.err = ''; })
+      .catch(function (e) { st.err = 'Could not load the gallery (' + (e && e.message ? e.message : 'offline') + ').'; })
+      .then(function () { st.loading = false; render(); });
+  }
+
+  function ontimeLabel(l) {
+    if (l.ontime === true) return { t: 'On time', cls: 'ok' };
+    if (l.ontime === false) return { t: 'Late', cls: 'bad' };
+    if (l.status === 'delivered') return { t: 'Delivered', cls: 'ok' };
+    return { t: ascii(l.status || ''), cls: '' };
+  }
+
+  function barChart(items) {
+    var max = 0;
+    items.forEach(function (l) { if (l.gross > max) max = l.gross; });
+    if (!max) max = 1;
+    var bars = items.map(function (l) {
+      var h = Math.max(4, Math.round(l.gross / max * 72));
+      return '<span class="gal-bar" style="height:' + h + 'px" title="' + esc('Load ' + l.id + ' ' + money(l.gross)) + '"><b>' + l.id + '</b></span>';
+    }).join('');
+    return '<div class="gal-bars" aria-hidden="true">' + bars + '</div>';
+  }
+
+  function card(l) {
+    var photo = (l.photos && l.photos[0]) || null;
+    var ot = ontimeLabel(l);
+    var media;
+    if (photo) {
+      media = '<img class="gal-photo" src="' + esc(photo.display) + '" alt="' + esc(ascii(l.desc)) + '" width="1600" height="900" loading="lazy">';
+    } else {
+      media = '<div class="gal-nophoto"><span>No photo on file</span><small>3D render of the cargo</small></div>';
+    }
+    var dates = md(l.date) + (l.delivery_date && l.delivery_date !== l.date ? ' - ' + md(l.delivery_date) : '');
+    return '<button type="button" class="gal-card" data-gal="' + l.id + '" aria-label="Load ' + l.id + ', ' + esc(ascii(l.desc)) + '">' +
+      '<div class="gal-media">' + media + '<span class="gal-3dtag">3D</span></div>' +
+      '<div class="gal-body">' +
+        '<div class="gal-kicker">Load ' + l.id + ' <span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></div>' +
+        '<div class="gal-title">' + esc(ascii(l.desc)) + '</div>' +
+        '<div class="gal-lane">' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</div>' +
+        '<div class="gal-meta">' +
+          '<span>' + esc(dates) + '</span>' +
+          '<span>' + esc(ascii(l.broker)) + '</span>' +
+        '</div>' +
+        '<div class="gal-pay"><b>' + money(l.gross) + '</b><span>' + rpm(l.rate_per_mi) + ' loaded</span></div>' +
+      '</div>' +
+    '</button>';
+  }
+
+  function render() {
+    var el = $('gallery-root');
+    if (!el) return;
+    if (st.loading && !st.data) { el.innerHTML = '<p class="gal-msg">Loading loads...</p>'; return; }
+    if (st.err && !st.data) { el.innerHTML = '<p class="gal-msg">' + esc(st.err) + '</p>'; return; }
+    var items = loads();
+    var tot = (st.data && st.data.totals) || { count: items.length, gross: 0 };
+    el.innerHTML =
+      '<header class="gal-head">' +
+        '<div class="gal-kpis">' +
+          '<div><b>' + tot.count + '</b><span>Loads</span></div>' +
+          '<div><b>' + money(tot.gross) + '</b><span>Gross</span></div>' +
+        '</div>' +
+        barChart(items) +
+        '<p class="gal-head-note">Rate per load, oldest first. Tap a card for the photo and 3D rig.</p>' +
+      '</header>' +
+      '<div class="gal-grid">' + items.map(card).join('') + '</div>';
+  }
+
+  function closeSheet() {
+    disposeViewer();
+    st.openId = 0;
+    st.photoI = 0;
+    var sh = $('gallery-sheet');
+    if (sh) {
+      sh.hidden = true;
+      sh.setAttribute('aria-hidden', 'true');
+    }
+    var body = $('gallery-sheet-body');
+    if (body) body.innerHTML = '';
+  }
+
+  function disposeViewer() {
+    if (st.viewer && typeof st.viewer.dispose === 'function') {
+      try { st.viewer.dispose(); } catch (e) { /* ignore */ }
+    }
+    st.viewer = null;
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      if (document.querySelector('script[src="' + src.split('?')[0] + '"]') && src.indexOf('cargo3d') >= 0 && window.BlackRamCargo) {
+        resolve(); return;
+      }
+      if (src.indexOf('rig360') >= 0 && window.BlackRamApp && window.BlackRamApp.mountRig360) {
+        resolve(); return;
+      }
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensure3d() {
+    var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
+    /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
+       Reload is skipped if the global is already present. */
+    var cargoSrc = 'cargo3d.js';
+    var rigSrc = 'rig360.js';
+    var q = document.querySelector('script[src^="rig360.js"]');
+    if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');
+    var c = document.querySelector('script[src^="cargo3d.js"]');
+    if (c && c.getAttribute('src')) cargoSrc = c.getAttribute('src');
+    var chain = Promise.resolve();
+    if (!window.BlackRamCargo) chain = chain.then(function () { return loadScript(cargoSrc); });
+    if (!(window.BlackRamApp && window.BlackRamApp.mountRig360)) {
+      chain = chain.then(function () { return loadScript(rigSrc); });
+    }
+    return chain;
+  }
+
+  function mountViewer(l) {
+    var stage = $('gallery-3d');
+    if (!stage) return;
+    stage.innerHTML = '<p class="gal-msg">Loading 3D...</p>';
+    ensure3d().then(function () {
+      var mount = window.BlackRamApp && window.BlackRamApp.mountRig360;
+      if (!mount) { stage.innerHTML = '<p class="gal-msg">3D viewer is not available.</p>'; return; }
+      stage.innerHTML = '';
+      disposeViewer();
+      return mount(stage, { cargo: l.cargo, subject: 'rig', chrome: true }).then(function (api) {
+        st.viewer = api;
+        if (api && api.setView) {
+          /* Passenger-side 3/4, slightly high, so the cargo on the deck is clear. */
+          api.setView({ az: 0.65, elev: 18, zoom: 0.9, panX: 0, panY: 0 });
+        }
+      });
+    }).catch(function (e) {
+      stage.innerHTML = '<p class="gal-msg">Could not open the 3D view.</p>';
+      try { console.warn('gallery 3d', e); } catch (err) { /* ignore */ }
+    });
+  }
+
+  function openSheet(id) {
+    var l = byId(id);
+    if (!l) return;
+    st.openId = l.id;
+    st.photoI = 0;
+    var sh = $('gallery-sheet');
+    var body = $('gallery-sheet-body');
+    var title = $('gallery-sheet-title');
+    var sub = $('gallery-sheet-sub');
+    if (!sh || !body) return;
+    if (title) title.textContent = 'Load ' + l.id + '  ' + ascii(l.desc);
+    if (sub) sub.textContent = ascii(l.pickup) + ' to ' + ascii(l.drop);
+    body.innerHTML = sheetHtml(l);
+    sh.hidden = false;
+    sh.setAttribute('aria-hidden', 'false');
+    try { var closeBtn = $('gallery-sheet-close'); if (closeBtn) closeBtn.focus(); } catch (e) { /* ignore */ }
+    mountViewer(l);
+    bindSheet(l);
+  }
+
+  function sheetHtml(l) {
+    var ot = ontimeLabel(l);
+    var photos = l.photos || [];
+    var p = photos[st.photoI] || photos[0];
+    var photoBlock;
+    if (p) {
+      var thumbs = photos.length > 1 ? '<div class="gal-thumbs">' + photos.map(function (ph, i) {
+        return '<button type="button" class="gal-thumb' + (i === st.photoI ? ' is-on' : '') + '" data-ph="' + i + '" aria-label="Photo ' + (i + 1) + '">' +
+          '<img src="' + esc(ph.display) + '" alt=""></button>';
+      }).join('') + '</div>' : '';
+      photoBlock =
+        '<figure class="gal-fig">' +
+          '<a class="gal-full" href="' + esc(p.full) + '" target="_blank" rel="noopener">' +
+            '<img src="' + esc(p.display) + '" alt="' + esc(ascii(p.caption || l.desc)) + '">' +
+          '</a>' +
+          '<figcaption>' + esc(ascii(p.caption || '')) + '. Tap the photo for full size.</figcaption>' +
+        '</figure>' + thumbs;
+    } else {
+      photoBlock = '<div class="gal-nophoto gal-nophoto-lg"><span>No photo on file</span><small>The 3D view is built from the rate-con cargo description.</small></div>';
+    }
+    var dates = 'Picked up ' + md(l.date) + (l.delivery_date ? '  Delivered ' + md(l.delivered_date || l.delivery_date) : '');
+    return '<div class="gal-sheet-grid">' +
+      '<div class="gal-sheet-photo">' + photoBlock + '</div>' +
+      '<div class="gal-sheet-3dwrap">' +
+        '<div id="gallery-3d" class="gal-3d rig-stage" role="img" aria-label="3D view of this load on our rig"></div>' +
+        '<p class="gal-3d-hint">Drag to orbit  ·  pinch to zoom  ·  two fingers to pan  ·  double-tap to reset</p>' +
+      '</div>' +
+    '</div>' +
+    '<dl class="gal-facts">' +
+      '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
+      '<div><dt>Dates</dt><dd>' + esc(dates) + '</dd></div>' +
+      '<div><dt>Broker</dt><dd>' + esc(ascii(l.broker)) + '</dd></div>' +
+      '<div><dt>Load no.</dt><dd>' + esc(ascii(l.load_no)) + '</dd></div>' +
+      '<div><dt>Rate</dt><dd>' + money(l.gross) + '</dd></div>' +
+      '<div><dt>$ / loaded mi</dt><dd>' + rpm(l.rate_per_mi) + (l.loaded_mi ? '  (' + Math.round(l.loaded_mi) + ' mi)' : '') + '</dd></div>' +
+      '<div><dt>Weight</dt><dd>' + (l.weight_lb ? Number(l.weight_lb).toLocaleString('en-US') + ' lb' : '-') + '</dd></div>' +
+      '<div><dt>Status</dt><dd><span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></dd></div>' +
+    '</dl>';
+  }
+
+  function bindSheet(l) {
+    var body = $('gallery-sheet-body');
+    if (!body) return;
+    body.onclick = function (ev) {
+      var t = ev.target.closest && ev.target.closest('[data-ph]');
+      if (!t) return;
+      st.photoI = +t.getAttribute('data-ph') || 0;
+      body.innerHTML = sheetHtml(l);
+      bindSheet(l);
+      /* Keep the 3D viewer: it was wiped. Remount. */
+      mountViewer(l);
+    };
+  }
+
+  function onReady() {
+    loadData();
+    var root = $('gallery-root');
+    if (root) {
+      root.addEventListener('click', function (ev) {
+        var btn = ev.target.closest && ev.target.closest('[data-gal]');
+        if (btn) openSheet(btn.getAttribute('data-gal'));
+      });
+    }
+    var close = $('gallery-sheet-close');
+    if (close) close.addEventListener('click', closeSheet);
+    var sh = $('gallery-sheet');
+    if (sh) {
+      sh.addEventListener('click', function (ev) { if (ev.target === sh) closeSheet(); });
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && st.openId) closeSheet();
+    });
+    document.addEventListener('blackram:tab', function (ev) {
+      var tab = (ev && ev.detail) || (document.documentElement.getAttribute('data-tab') || '');
+      if (tab === 'gallery') loadData();
+      else closeSheet();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady);
+  else onReady();
+})();

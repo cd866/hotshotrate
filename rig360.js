@@ -152,6 +152,17 @@
      marker sits on the top of the housing cap. Truck and trailer
      mud flaps are thin flat black rubber with rounded corners;
      the truck flaps carry a Mark Dodge wordmark.
+   v185: orbit controls match a standard product viewer (OrbitControls /
+     model-viewer). One-finger drag orbits around the rig center so the
+     model follows the finger (drag left = surface moves left). Pinch
+     zooms (min 0.5x, max 5x). Two-finger drag pans, with limits. Wheel
+     zooms when the pointer is over the canvas. Damping / inertia on
+     release. Polar angle is clamped so the camera stays above the
+     ground and cannot flip. Double-tap or Reset view returns to the
+     default fit. The canvas does not steal page scroll except while
+     you are interacting on it. Same feel on Rate Check and the Load
+     Gallery 3D viewer. BlackRamApp.mountRig360(el, { cargo, subject })
+     opens a standalone viewer (lazy, dispose on close).
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -235,7 +246,7 @@
 
     hint = document.createElement('div');
     hint.className = 'r360-hint';
-    hint.textContent = 'Sticks to look around · two fingers to pinch';
+    hint.textContent = 'Drag to orbit · pinch to zoom';
     stage.appendChild(hint);
 
     var saved = null;
@@ -305,11 +316,19 @@
   }
 
   /* ------------------------------------------------------------------ */
-  function createView(THREE) {
+  function createView(THREE, opts) {
+    opts = opts || {};
+    var stg = opts.stage || stage;
+    var cvs = opts.canvas || canvas;
+    var standalone = !!opts.standalone;
+    var ac = new AbortController();
+    var subject = opts.subject || 'rig';
+    var mode = '360';
+    try { if (!reduceMotion) reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
     var appleShadows = isIosSafari();
     // v150: "low-power" on iOS Safari often picks a GPU path that drops
     // shadow maps. Use high-performance there; default everywhere else.
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: appleShadows ? 'high-performance' : 'default' });
+    var renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, powerPreference: appleShadows ? 'high-performance' : 'default' });
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -427,8 +446,8 @@
       });
     }
     scene.add(floor);
-    canvas.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); });
-    canvas.addEventListener('webglcontextrestored', function () {
+    cvs.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); });
+    cvs.addEventListener('webglcontextrestored', function () {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = appleShadows ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
       renderer.shadowMap.autoUpdate = !!appleShadows;
@@ -466,7 +485,7 @@
     var ZOOM_MIN = 0.5, ZOOM_MAX = 5;
     var zoom = 1, panX = 0, panY = 0, baseDist = 80, halfLen = 33.5;
     var ELEV0 = THREE.MathUtils.degToRad(11);
-    var ELEV_MIN = THREE.MathUtils.degToRad(-85), ELEV_MAX = THREE.MathUtils.degToRad(85);
+    var ELEV_MIN = THREE.MathUtils.degToRad(6), ELEV_MAX = THREE.MathUtils.degToRad(85);
     var ELEV = ELEV0;
     var camAz = 0; // camera azimuth around the look-at; the rig itself stays put
     var pedY = 0;  // v153: world-up pedestal (ft); camera and look-at rise together
@@ -477,7 +496,7 @@
     // After a tailgate / toolbox opens, the camera orbits the part in world space.
     var iYaw = 0, iElev = 0, iDist = 18, iPanX = 0, iPanY = 0, iVelY = 0, iVelE = 0;
     var iLook = new THREE.Vector3();
-    var I_ELEV_MIN = THREE.MathUtils.degToRad(-85), I_ELEV_MAX = THREE.MathUtils.degToRad(85);
+    var I_ELEV_MIN = THREE.MathUtils.degToRad(6), I_ELEV_MAX = THREE.MathUtils.degToRad(85);
 
     function cameraRigPose(elev, az, z, px, py) {
       elev = Math.max(ELEV_MIN, Math.min(ELEV_MAX, elev));
@@ -509,15 +528,15 @@
       _look.copy(pose.look); _look.y += pedY;
       camera.lookAt(_look);
       camera.updateProjectionMatrix();
-      stage.toggleAttribute('data-r360-zoomed', zoom > 1.02);
-      stage.toggleAttribute('data-r360-adjusted', zoom > 1.02 || zoom < 0.98 || Math.abs(ELEV - ELEV0) > 0.01 || Math.abs(camAz) > 0.01 || Math.abs(panX) > 0.05 || Math.abs(panY) > 0.05 || Math.abs(pedY) > 0.05 || !!inspectKind);
+      stg.toggleAttribute('data-r360-zoomed', zoom > 1.02);
+      stg.toggleAttribute('data-r360-adjusted', zoom > 1.02 || zoom < 0.98 || Math.abs(ELEV - ELEV0) > 0.01 || Math.abs(camAz) > 0.01 || Math.abs(panX) > 0.05 || Math.abs(panY) > 0.05 || Math.abs(pedY) > 0.05 || !!inspectKind);
     }
 
     function feetPerPx() {
       return 2 * (baseDist / zoom) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, h);
     }
 
-    // Zoom to z, keeping the stage point (clientX, clientY) fixed on screen.
+    // Zoom to z, keeping the stg point (clientX, clientY) fixed on screen.
     function clampZoom(z) {
       return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
     }
@@ -651,8 +670,8 @@
       camera.position.set(lookX + sy * ce * d, lookY + se * d, lookZ + cy * ce * d);
       camera.lookAt(lookX, lookY, lookZ);
       camera.updateProjectionMatrix();
-      stage.toggleAttribute('data-r360-zoomed', zoom > 1.02);
-      stage.toggleAttribute('data-r360-adjusted', true);
+      stg.toggleAttribute('data-r360-zoomed', zoom > 1.02);
+      stg.toggleAttribute('data-r360-adjusted', true);
     }
     function currentInspectLook() {
       return new THREE.Vector3(iLook.x + Math.cos(iYaw) * iPanX, iLook.y + iPanY + pedY, iLook.z + (-Math.sin(iYaw)) * iPanX);
@@ -679,7 +698,7 @@
       }
       if (kind === 'doors') {
         // Side 3/4, pulled back so a 390 px phone frames both open rear doors,
-        // the whole Mega Cab, and the mattress inside (24° fov, ~square stage).
+        // the whole Mega Cab, and the mattress inside (24° fov, ~square stg).
         return { look: worldAt(-0.8, 3.35, 0, ang), cam: worldAt(16.5, 11.2, 44.0, ang), angle: 0.22 };
       }
       var tb = rig.tb;
@@ -755,8 +774,8 @@
       camera.updateProjectionMatrix();
     }
     function setInspectAttr() {
-      stage.toggleAttribute('data-r360-inspect', !!inspectKind);
-      stage.toggleAttribute('data-r360-adjusted', zoom > 1.02 || zoom < 0.98 || Math.abs(ELEV - ELEV0) > 0.01 || Math.abs(panX) > 0.05 || Math.abs(panY) > 0.05 || Math.abs(pedY) > 0.05 || !!inspectKind);
+      stg.toggleAttribute('data-r360-inspect', !!inspectKind);
+      stg.toggleAttribute('data-r360-adjusted', zoom > 1.02 || zoom < 0.98 || Math.abs(ELEV - ELEV0) > 0.01 || Math.abs(panX) > 0.05 || Math.abs(panY) > 0.05 || Math.abs(pedY) > 0.05 || !!inspectKind);
       updatePartButtons();
     }
     function startAnim(kind, opening, frameCam) {
@@ -984,12 +1003,12 @@
         if (band === 'top') topPx = Math.max(topPx, br.bottom - sr.top + pad);
         else bottomPx = Math.max(bottomPx, sr.bottom - br.top + pad);
       }
-      bump(stage.querySelector('.r360-edge'), 'top');
-      bump(stage.querySelector('.r360-parts'), 'top');
-      bump(stage.querySelector('.r360-toggle'), 'top');
+      bump(stg.querySelector('.r360-edge'), 'top');
+      bump(stg.querySelector('.r360-parts'), 'top');
+      bump(stg.querySelector('.r360-toggle'), 'top');
       // Sticks occupy the bottom corners only; the small hint pill is not a
       // full-width band, so it must not force the long rig to shrink.
-      var sticks = stage.querySelectorAll('.r360-stick-wrap');
+      var sticks = stg.querySelectorAll('.r360-stick-wrap');
       for (var i = 0; i < sticks.length; i++) bump(sticks[i], 'bottom');
       var xMin = -1 + 2 * sidePx / Math.max(1, w);
       var xMax =  1 - 2 * sidePx / Math.max(1, w);
@@ -1058,9 +1077,9 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      // Fit the visible subject to the stage from the default 3/4 pose,
+      // Fit the visible subject to the stg from the default 3/4 pose,
       // using the bounding box, the camera FOV, and the actual aspect,
-      // with a little air and room for the on-stage chrome.
+      // with a little air and room for the on-stg chrome.
       baseDist = computeFitDistance();
       if (inspectOrbiting()) applyInspectOrbit();
       else if (inspectKind && inspectOpen > 0.5 && !anim) applyInspectCamera(1, angle, angle, camera.position, currentLookAt());
@@ -1098,7 +1117,7 @@
       updateHotspots();
       if (!shown) {
         shown = true;
-        stage.setAttribute('data-r360-ready', '1');
+        stg.setAttribute('data-r360-ready', '1');
       }
     }
 
@@ -1174,8 +1193,8 @@
       }
     }
 
-    // v145: a single finger on the canvas scrolls the page. Orbit needs two
-    // fingers, a tap to arm the canvas first, or fullscreen (where one-finger
+    // v145: a single finger on the cvs scrolls the page. Orbit needs two
+    // fingers, a tap to arm the cvs first, or fullscreen (where one-finger
     // orbit and pinch zoom always work). Mouse drag still orbits. Double-tap
     // or Reset view returns to the default framing.
     var pts = {};
@@ -1188,24 +1207,25 @@
       return { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     }
     function touchOrbitOn() {
-      return orbitArmed || stage.classList.contains('is-fs') ||
-        !!(document.fullscreenElement || document.webkitFullscreenElement);
+      /* v185: one-finger drag always orbits, like a standard product viewer. */
+      return true;
     }
     function setOrbitArmed(on) {
       orbitArmed = !!on;
-      stage.classList.toggle('is-orbit', orbitArmed);
-      if (hint) hint.textContent = orbitArmed ? 'Drag to orbit' : 'Tap to orbit · two fingers to pinch';
+      stg.classList.toggle('is-orbit', orbitArmed);
+      var hintEl = stg.querySelector('.r360-hint');
+      if (hintEl) hintEl.textContent = 'Drag to orbit · pinch to zoom';
       if (orbitArmed) {
-        stage.setAttribute('data-r360-touched', '1');
-        try { stage.focus({ preventScroll: true }); } catch (e) { try { stage.focus(); } catch (e2) { /* ignore */ } }
+        stg.setAttribute('data-r360-touched', '1');
+        try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
       }
     }
     var panDrag = false; // mouse right / middle / shift drag pans instead of orbiting
-    // v130: the toggle and part buttons cover a big part of the small stage,
+    // v130: the toggle and part buttons cover a big part of the small stg,
     // so a drag that starts on them still orbits (a tap still clicks them)
-    // once the canvas is armed or in fullscreen.
+    // once the cvs is armed or in fullscreen.
     var ctlPending = {};
-    try { stage.tabIndex = 0; } catch (e) { /* ignore */ }
+    try { stg.tabIndex = 0; } catch (e) { /* ignore */ }
     function down(ev) {
       if (mode !== '360') return;
       if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-card')) return;
@@ -1221,32 +1241,32 @@
           dragging = false;
           var ps = pinchState();
           pinch = { d: ps.d, zoom: zoom, x: ps.x, y: ps.y };
-          stage._r360dn = 0; lastTap = 0;
-          stage.classList.remove('r360-grab');
+          stg._r360dn = 0; lastTap = 0;
+          stg.classList.remove('r360-grab');
           lastInput = performance.now();
           update();
         }
         return;
       }
       if (ev.pointerType === 'mouse') {
-        try { stage.focus({ preventScroll: true }); } catch (e) { try { stage.focus(); } catch (e2) { /* ignore */ } }
+        try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
       }
       begin(ev);
     }
     document.addEventListener('pointerdown', function (ev) {
-      if (!orbitArmed || touchOrbitOn() && stage.classList.contains('is-fs')) {
-        if (stage.classList.contains('is-fs')) return;
+      if (!orbitArmed || touchOrbitOn() && stg.classList.contains('is-fs')) {
+        if (stg.classList.contains('is-fs')) return;
       }
       if (!orbitArmed) return;
-      if (stage.contains(ev.target)) return;
+      if (stg.contains(ev.target)) return;
       setOrbitArmed(false);
     });
     function begin(ev) {
       if (ev.cancelable) ev.preventDefault();
       panDrag = ev.pointerType === 'mouse' && (ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey);
       pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
-      try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      stage.setAttribute('data-r360-touched', '1');
+      try { stg.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      stg.setAttribute('data-r360-touched', '1');
       var now = performance.now();
       lastInput = now;
       velocity = 0;
@@ -1254,17 +1274,17 @@
         dragging = false;
         var ps = pinchState();
         pinch = { d: ps.d, zoom: zoom, x: ps.x, y: ps.y };
-        stage._r360dn = 0; lastTap = 0;
-        stage.classList.remove('r360-grab');
+        stg._r360dn = 0; lastTap = 0;
+        stg.classList.remove('r360-grab');
       } else {
         // v130: a double-tap needs two real taps. A quick second drag near the
         // first must never reset the camera.
-        stage._r360dt = ev.pointerType !== 'mouse' && now - lastTap < 320 && Math.hypot(ev.clientX - lastTapX, ev.clientY - lastTapY) < 30;
-        stage._r360dn = now;
+        stg._r360dt = ev.pointerType !== 'mouse' && now - lastTap < 320 && Math.hypot(ev.clientX - lastTapX, ev.clientY - lastTapY) < 30;
+        stg._r360dn = now;
         dragging = true;
         lastX = ev.clientX; lastY = ev.clientY; lastT = now;
-        stage._r360sx = ev.clientX; stage._r360sy = ev.clientY;
-        stage.classList.add('r360-grab');
+        stg._r360sx = ev.clientX; stg._r360sy = ev.clientY;
+        stg.classList.add('r360-grab');
       }
       update();
     }
@@ -1275,9 +1295,9 @@
         // Unarmed touch: don't steal a page-scroll that started on a button.
         if ((ev.pointerType === 'touch' || ev.pointerType === 'pen') && !touchOrbitOn()) return;
         delete ctlPending[ev.pointerId];
-        stage._r360noClick = performance.now() + 600;
+        stg._r360noClick = performance.now() + 600;
         ev.cancelable && ev.preventDefault();
-        begin({ pointerId: ev.pointerId, pointerType: ev.pointerType, button: ev.button, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, clientX: cp.x, clientY: cp.y, target: stage, cancelable: false });
+        begin({ pointerId: ev.pointerId, pointerType: ev.pointerType, button: ev.button, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, clientX: cp.x, clientY: cp.y, target: stg, cancelable: false });
       }
       if (pts[ev.pointerId] && pts[ev.pointerId].pending && count() < 2) {
         pts[ev.pointerId].x = ev.clientX;
@@ -1315,8 +1335,10 @@
         render();
         return;
       }
-      var da = dx * (Math.PI * 2) / Math.max(320, w * 1.6) / Math.sqrt(zoom);
-      var de = dy * Math.PI / Math.max(300, h * 1.6) / Math.sqrt(zoom); // drag down: camera rises (standard orbit feel)
+      /* Follow-finger: drag left moves the model surface left (grab the rig).
+         Vertical: drag down lifts the camera (grab the top, pull it toward you). */
+      var da = -dx * (Math.PI * 2) / Math.max(320, w * 1.6) / Math.sqrt(zoom);
+      var de = dy * Math.PI / Math.max(300, h * 1.6) / Math.sqrt(zoom);
       if (inspectOrbiting()) {
         iYaw += da;
         iElev += de;
@@ -1347,7 +1369,7 @@
         if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) setOrbitArmed(true);
         return;
       }
-      try { stage.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      try { stg.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
       lastInput = performance.now();
       if (pinch) {
         if (count() < 2) { pinch = null; velocity = 0; }
@@ -1359,12 +1381,12 @@
       }
       if (!dragging) return;
       dragging = false;
-      var moved = Math.hypot(ev.clientX - (stage._r360sx || ev.clientX), ev.clientY - (stage._r360sy || ev.clientY));
+      var moved = Math.hypot(ev.clientX - (stg._r360sx || ev.clientX), ev.clientY - (stg._r360sy || ev.clientY));
       var tapped = moved < 10;
-      if (tapped && ev.pointerType !== 'mouse' && performance.now() - (stage._r360dn || 0) < 300) {
-        if (stage._r360dt) {
+      if (tapped && ev.pointerType !== 'mouse' && performance.now() - (stg._r360dn || 0) < 300) {
+        if (stg._r360dt) {
           lastTap = 0; velocity = 0; elevVel = 0;
-          stage.classList.remove('r360-grab');
+          stg.classList.remove('r360-grab');
           resetZoom();
           return;
         }
@@ -1372,13 +1394,13 @@
       } else lastTap = 0;
       if (tapped && cardHot) {
         closeCard();
-        stage.classList.remove('r360-grab');
+        stg.classList.remove('r360-grab');
         update();
         return;
       }
       if (tapped && tryPartTap(ev)) {
         velocity = 0;
-        stage.classList.remove('r360-grab');
+        stg.classList.remove('r360-grab');
         update();
         return;
       }
@@ -1388,14 +1410,14 @@
       iVelY = Math.max(-4, Math.min(4, iVelY));
       iVelE = Math.max(-2, Math.min(2, iVelE));
       if (reduceMotion) { velocity = 0; elevVel = 0; iVelY = 0; iVelE = 0; }
-      stage.classList.remove('r360-grab');
+      stg.classList.remove('r360-grab');
       update();
     }
-    stage.addEventListener('pointerdown', down);
-    stage.addEventListener('pointermove', move);
-    stage.addEventListener('pointerup', up);
-    stage.addEventListener('pointercancel', up);
-    stage.addEventListener('lostpointercapture', function (ev) { if (ev.target === stage && pts[ev.pointerId]) up(ev); });
+    stg.addEventListener('pointerdown', down);
+    stg.addEventListener('pointermove', move);
+    stg.addEventListener('pointerup', up);
+    stg.addEventListener('pointercancel', up);
+    stg.addEventListener('lostpointercapture', function (ev) { if (ev.target === stg && pts[ev.pointerId]) up(ev); });
     // v130: keep every drag inside the 3D view. No native image drag / ghost
     // image, no long-press callout or context menu, no page scroll or iOS
     // page-pinch from a touch that started on the viewer.
@@ -1405,29 +1427,25 @@
       if (ev.cancelable) ev.preventDefault();
     }
     ['dragstart', 'selectstart', 'contextmenu', 'gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
-      stage.addEventListener(t, stopDefault, { capture: true });
+      stg.addEventListener(t, stopDefault, { capture: true });
     });
-    stage.addEventListener('touchmove', function (ev) {
+    stg.addEventListener('touchmove', function (ev) {
       if (mode !== '360' || !ev.cancelable) return;
       if (touchOrbitOn() || (ev.touches && ev.touches.length >= 2)) ev.preventDefault();
     }, { passive: false, capture: true });
-    stage.addEventListener('click', function (ev) {
-      if (stage._r360noClick && performance.now() < stage._r360noClick) { ev.preventDefault(); ev.stopPropagation(); stage._r360noClick = 0; }
+    stg.addEventListener('click', function (ev) {
+      if (stg._r360noClick && performance.now() < stg._r360noClick) { ev.preventDefault(); ev.stopPropagation(); stg._r360noClick = 0; }
     }, true);
-    stage.addEventListener('touchstart', function (ev) { if (ev.touches && ev.touches.length > 1) stopDefault(ev); }, { passive: false, capture: true });
-    stage.addEventListener('dblclick', function (ev) {
+    stg.addEventListener('touchstart', function (ev) { if (ev.touches && ev.touches.length > 1) stopDefault(ev); }, { passive: false, capture: true });
+    stg.addEventListener('dblclick', function (ev) {
       if (mode !== '360' || (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-parts, .r360-hot, .r360-card'))) return;
       resetZoom();
     });
-    // Desktop: wheel zooms only when the canvas is focused / clicked, in
-    // fullscreen, or Ctrl (or a trackpad pinch, which sends ctrlKey) is held.
-    // Otherwise the wheel scrolls the page. At 1x, a scroll down still
-    // falls through even when focused.
-    stage.addEventListener('wheel', function (ev) {
+    // Desktop: wheel zooms whenever the pointer is over the cvs.
+    // preventDefault so the page does not also scroll. Trackpad pinch
+    // (ctrlKey) uses a slightly faster factor.
+    stg.addEventListener('wheel', function (ev) {
       if (mode !== '360') return;
-      var allow = ev.ctrlKey || ev.metaKey || touchOrbitOn() || document.activeElement === stage;
-      if (!allow) return;
-      if (!ev.ctrlKey && !ev.metaKey && zoom <= 1.001 && ev.deltaY > 0) return;
       ev.preventDefault();
       var dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
       zoomAt(zoom * Math.exp(-dy * (ev.ctrlKey || ev.metaKey ? 0.01 : 0.0022)), ev.clientX, ev.clientY);
@@ -1442,7 +1460,7 @@
     zreset.setAttribute('aria-label', 'Reset view');
     zreset.textContent = 'Reset view';
     edgeBar.appendChild(zreset);
-    stage.appendChild(edgeBar);
+    stg.appendChild(edgeBar);
     zreset.addEventListener('click', function () { resetView(true); });
     var partsBar = document.createElement('div');
     partsBar.className = 'r360-parts';
@@ -1455,7 +1473,9 @@
       '<button type="button" data-part="doors" aria-pressed="false" aria-label="Open the Mega Cab rear doors">Rear doors</button>' +
       '<button type="button" data-part="lock" aria-pressed="false" aria-label="Coupler lock: take the S5 box off or put it back">Coupler lock</button>' +
       '<button type="button" data-specs aria-pressed="false" aria-label="Show spec dots">Specs</button>';
-    stage.appendChild(partsBar);
+    if (!standalone) {
+      stg.appendChild(partsBar);
+    }
     partsBar.addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-part]');
       if (b) { closeCard(); toggleInspect(b.getAttribute('data-part')); return; }
@@ -1486,7 +1506,7 @@
     try { specsOn = localStorage.getItem(SPECS_KEY) !== '0'; } catch (e) { specsOn = true; }
     var hotLayer = document.createElement('div');
     hotLayer.className = 'r360-hots';
-    stage.appendChild(hotLayer);
+    stg.appendChild(hotLayer);
     var hots = rig.hotspots.map(function (h) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -1500,7 +1520,7 @@
     card.className = 'r360-card';
     card.setAttribute('role', 'dialog');
     card.hidden = true;
-    stage.appendChild(card);
+    stg.appendChild(card);
     var cardHot = null;
     function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function openCard(id) {
@@ -1531,7 +1551,7 @@
     });
     function setSpecs(on, save) {
       specsOn = !!on;
-      stage.toggleAttribute('data-r360-specs', specsOn);
+      stg.toggleAttribute('data-r360-specs', specsOn);
       if (!specsOn) closeCard();
       if (save) { try { localStorage.setItem(SPECS_KEY, specsOn ? '1' : '0'); } catch (e) { /* ignore */ } }
       updatePartButtons();
@@ -1590,7 +1610,7 @@
     var PAN_RATE = 10; // ft/s at full right-stick deflection
     var ctlAxes = { ox: 0, oy: 0, px: 0, py: 0, hy: 0, z: 0, key: null };
     function syncHeld() {
-      var da = ctlAxes.ox * ROT, de = -ctlAxes.oy * TILT, dp = -ctlAxes.hy * PED_RATE, dz = ctlAxes.z;
+      var da = -ctlAxes.ox * ROT, de = -ctlAxes.oy * TILT, dp = -ctlAxes.hy * PED_RATE, dz = ctlAxes.z;
       var dpx = ctlAxes.px * PAN_RATE, dpy = -ctlAxes.py * PAN_RATE;
       if (ctlAxes.key) {
         da += ctlAxes.key.da; de += ctlAxes.key.de; dp += ctlAxes.key.dp;
@@ -1611,7 +1631,7 @@
       '</div>';
     }
     ctl.innerHTML = stickHtml('orbit', 'Orbit around the rig', 'out') + stickHtml('pan', 'Move view', 'in');
-    stage.appendChild(ctl);
+    stg.appendChild(ctl);
     function bindStick(well, axis) {
       var knob = well.querySelector('.r360-knob');
       var pid = null;
@@ -1637,7 +1657,7 @@
         pid = ev.pointerId;
         try { well.setPointerCapture(pid); } catch (e) { /* ignore */ }
         well.classList.add('is-held');
-        stage.setAttribute('data-r360-touched', '1');
+        stg.setAttribute('data-r360-touched', '1');
         move(ev);
       });
       function move(ev) {
@@ -1685,7 +1705,7 @@
         pid = ev.pointerId;
         try { btn.setPointerCapture(pid); } catch (e) { /* ignore */ }
         btn.classList.add('is-held');
-        stage.setAttribute('data-r360-touched', '1');
+        stg.setAttribute('data-r360-touched', '1');
         var z = btn.getAttribute('data-z');
         zoomAt(zoom * (z === 'in' ? 1.18 : 1 / 1.18)); // immediate nudge
         ctlAxes.z = z === 'in' ? ZOOM_LN : -ZOOM_LN;
@@ -1706,7 +1726,7 @@
     });
     function rate(d) {
       return {
-        da: d === 'left' ? -ROT : d === 'right' ? ROT : 0,
+        da: d === 'left' ? ROT : d === 'right' ? -ROT : 0,
         de: d === 'up' ? TILT : d === 'down' ? -TILT : 0,
         dp: d === 'rise' ? PED_RATE : d === 'drop' ? -PED_RATE : 0
       };
@@ -1796,7 +1816,7 @@
       if (ev.key === 'PageDown' || ((ev.key === 'ArrowDown' || ev.key === 'Down') && ev.shiftKey)) return 'drop';
       return null;
     }
-    stage.addEventListener('keydown', function (ev) {
+    stg.addEventListener('keydown', function (ev) {
       if (mode !== '360') return;
       var d = heightKey(ev) || ((ev.shiftKey) ? null : ARROW_KEY[ev.key]);
       if (!d) return;
@@ -1807,7 +1827,7 @@
       var dir = d;
       holdTimer = setTimeout(function () { holdTimer = 0; ctlAxes.key = rate(dir); syncHeld(); update(); }, 260);
     });
-    stage.addEventListener('keyup', function (ev) {
+    stg.addEventListener('keyup', function (ev) {
       if (ARROW_KEY[ev.key] || ev.key === 'PageUp' || ev.key === 'PageDown') endHold();
     });
     window.addEventListener('resize', function () { w = 0; update(); });
@@ -1834,11 +1854,11 @@
       return document.fullscreenElement || document.webkitFullscreenElement || null;
     }
     function isFs() {
-      return cssFs || fsNativeEl() === stage;
+      return cssFs || fsNativeEl() === stg;
     }
     function applyFsClass() {
       var on = isFs();
-      stage.classList.toggle('is-fs', on);
+      stg.classList.toggle('is-fs', on);
       document.documentElement.classList.toggle('r360-fs-on', on);
       fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
@@ -1864,10 +1884,10 @@
     }
     function enterFs() {
       if (isFs()) return;
-      var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      var req = stg.requestFullscreen || stg.webkitRequestFullscreen;
       if (typeof req === 'function') {
         try {
-          var p = req.call(stage);
+          var p = req.call(stg);
           if (p && typeof p.then === 'function') {
             p.catch(function () { enterFsCss(); });
             return;
@@ -1902,7 +1922,7 @@
       toggleFs();
     });
     function onFsChange() {
-      if (fsNativeEl() === stage) {
+      if (fsNativeEl() === stg) {
         cssFs = false;
         applyFsClass();
       } else if (!cssFs) {
@@ -1929,6 +1949,7 @@
       var ms = (performance.now() - t0) / n;
       return { ms: Math.round(ms * 100) / 100, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), w: w, h: h, prCap: prCap, ftEma: Math.round(ftEma * 10) / 10 };
     }
+    var cargoGroup = null;
     var api = {
       perf: perf,
       toggleHood: function () { toggleInspect('hood'); },
@@ -1997,6 +2018,7 @@
       setView: function (opts) {
         opts = opts || {};
         if (opts.angle != null) angle = opts.angle;
+        if (opts.az != null) camAz = opts.az;
         if (opts.zoom != null) zoom = clampZoom(opts.zoom);
         if (opts.panX != null) panX = opts.panX;
         if (opts.panY != null) panY = opts.panY;
@@ -2068,8 +2090,45 @@
           meshes: nMesh, casting: nCast, receiving: nRecv
         };
       }
+      ,
+      setCargo: function (spec) {
+        if (cargoGroup) {
+          if (cargoGroup.parent) cargoGroup.parent.remove(cargoGroup);
+          cargoGroup = null;
+        }
+        if (!spec) { render(); return; }
+        var C = window.BlackRamCargo;
+        if (!C || !C.build) return;
+        cargoGroup = C.build(THREE, spec, rig.deck || {});
+        if (cargoGroup) {
+          (rig.trailer || rig.group).add(cargoGroup);
+          cargoGroup.traverse(function (o) {
+            if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+          });
+        }
+        render();
+      },
+      dispose: function () {
+        try { ac.abort(); } catch (e) { /* ignore */ }
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        try {
+          if (renderer) {
+            renderer.setAnimationLoop(null);
+            renderer.dispose();
+            var gl = renderer.getContext && renderer.getContext();
+            if (gl && gl.getExtension) {
+              var lose = gl.getExtension('WEBGL_lose_context');
+              if (lose) lose.loseContext();
+            }
+          }
+        } catch (e) { /* ignore */ }
+        try { if (cvs && cvs.parentNode) cvs.parentNode.removeChild(cvs); } catch (e2) { /* ignore */ }
+      }
     };
-    window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { rig360: api });
+    if (opts.cargo) api.setCargo(opts.cargo);
+    if (!standalone) {
+      window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { rig360: api });
+    }
     return api;
   }
 
@@ -4181,6 +4240,7 @@
     ];
     var trailerFront = NECK_F;
     var res = {
+      deck: { d0: D0, d1: D1, dv: DV, y: DECK_Y, halfW: HALF_W },
       group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbLight: tbLight, rearDoors: rearDoors, domeLight: domeLight,
       hood: hood, struts: struts, hoodPivot: HOOD_PIVOT, lock: lock, lockY0: LOCK_Y0, lockH: LB.y, puck: puck,
       hitchedOnly: [chainsHitched, cableHitched], parkedOnly: [chainsParked, cableParked, lock],
@@ -4201,6 +4261,72 @@
     m.castShadow = false;
     return m;
   }
+
+  function loadCargoScript() {
+    return new Promise(function (resolve) {
+      if (window.BlackRamCargo && window.BlackRamCargo.build) { resolve(); return; }
+      var existing = document.querySelector('script[src*="cargo3d.js"]');
+      if (existing) {
+        existing.addEventListener('load', function () { resolve(); });
+        if (window.BlackRamCargo) resolve();
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = 'cargo3d.js';
+      s.onload = function () { resolve(); };
+      s.onerror = function () { resolve(); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function mountViewer(el, opts) {
+    opts = opts || {};
+    if (!el) return Promise.reject(new Error('mountRig360: no element'));
+    el.classList.add('rig-stage');
+    el.setAttribute('data-r360', '1');
+    el.setAttribute('data-view', '360');
+    el.setAttribute('data-subject', opts.subject || 'rig');
+    var wrap = el.querySelector('.r360-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'r360-wrap';
+      wrap.setAttribute('aria-hidden', 'true');
+      el.appendChild(wrap);
+    }
+    var cvs = wrap.querySelector('canvas.r360-canvas');
+    if (!cvs) {
+      cvs = document.createElement('canvas');
+      cvs.className = 'r360-canvas';
+      wrap.appendChild(cvs);
+    }
+    if (!el.querySelector('.r360-hint')) {
+      var h = document.createElement('div');
+      h.className = 'r360-hint';
+      h.textContent = 'Drag to orbit · pinch to zoom';
+      el.appendChild(h);
+    }
+    function start(THREE) {
+      var api = createView(THREE, {
+        stage: el,
+        canvas: cvs,
+        standalone: true,
+        cargo: opts.cargo,
+        subject: opts.subject || 'rig'
+      });
+      api.setSubject(opts.subject || 'rig');
+      if (api.update) api.update();
+      return api;
+    }
+    function go() {
+      return import(THREE_URL).then(function (THREE) {
+        return loadCargoScript().then(function () { return start(THREE); });
+      });
+    }
+    if (!webglOk()) return Promise.reject(new Error('WebGL is not available'));
+    return go();
+  }
+
+  window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { mountRig360: mountViewer });
 
   function init() {
     if (!buildUi()) return;

@@ -5495,8 +5495,9 @@ html.rig-zoom-open .appbar {
 /* ==============================================================   v75 OUR RIG 360: slow-spinning 3D model over the studio stage.
    v145: a compact stage so the page can scroll on a phone. Phone is
    ~48vh, max 420px; desktop ~60vh, max 620px. Gutters stay around the
-   canvas. Single-finger drags scroll the page (touch-action: pan-y)
-   unless the viewer is armed or fullscreen.
+   canvas.
+   v185: one-finger drag on the canvas orbits (touch-action: none).
+   Scroll the page by dragging outside the 3D stage.
    v151+: the real rig photo is gone. The stage keeps its size from first
    paint (gradient + floor placeholder) so opening Rate Check cannot flash
    a poster, including when header.top is un-hidden from display:none.
@@ -5527,8 +5528,8 @@ header.top .rig-stage[data-r360] {
     max-height: 620px;
   }
 }
-header.top .rig-stage[data-r360][data-view="360"] { touch-action: pan-y; }
-header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: pan-y; }
+header.top .rig-stage[data-r360][data-view="360"] { touch-action: none; }
+header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: none; }
 /* Armed orbit or fullscreen: the viewer owns the gesture. */
 header.top .rig-stage[data-r360][data-view="360"].is-orbit,
 header.top .rig-stage[data-r360][data-view="360"].is-fs,
@@ -5561,7 +5562,7 @@ header.top .rig-stage[data-r360] canvas {
 }
 header.top .rig-stage[data-r360][data-view="360"] img,
 header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none; }
-header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: pan-y; }
+header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: none; }
 /* No opacity transition on the wrap or floor. header.top is display:none
    off the Check tab; showing it again would replay a fade and flash a
    poster or a blank canvas. The 3D layer appears as soon as it is ready. */
@@ -6732,3 +6733,80 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 /* v185 other-costs breakdown inside the bottom-line waterfall */
 .bl-sub-t { font-size: 11px; fill: var(--c-text-3, #a9a2c2); }
 .bl-note { font-size: 12px; font-weight: 800; fill: var(--c-text-2, #cfc9e4); letter-spacing: .03em; }
+
+
+/* ==============================================================
+   Load Gallery (photos + 3D cargo on the rig)
+   ============================================================== */
+.gal-panel { padding: 12px 16px 28px; }
+.gal-msg { margin: 16px 0; font-size: var(--fs-sm, 13px); color: var(--c-text-2, #d2cce4); }
+.gal-head { margin: 0 0 16px; }
+.gal-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 14px; }
+.gal-kpis div { background: var(--c-surface-1, #1a1726); border: 1px solid var(--c-line, #2e2a3d); border-radius: 16px; padding: 14px 16px; }
+.gal-kpis b { display: block; font-size: 28px; font-weight: 900; line-height: 1.1; color: var(--c-text-1, #f4f0ff); }
+.gal-kpis span { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--c-text-3, #9b94b0); text-transform: uppercase; letter-spacing: 0.04em; }
+.gal-bars { display: flex; align-items: flex-end; gap: 6px; height: 88px; padding: 8px 4px 0; border-bottom: 1px solid var(--c-line, #2e2a3d); margin: 0 0 8px; }
+.gal-bar { flex: 1; min-width: 0; background: linear-gradient(180deg, #8B7CFF, #5B4ECF); border-radius: 6px 6px 2px 2px; display: flex; align-items: flex-end; justify-content: center; }
+.gal-bar b { font-size: 10px; font-weight: 800; color: #fff; line-height: 16px; }
+.gal-head-note { margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); }
+.gal-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 720px) { .gal-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { .gal-grid { grid-template-columns: 1fr 1fr 1fr; } }
+.gal-card { display: block; width: 100%; text-align: left; background: var(--c-surface-1, #1a1726); border: 1px solid var(--c-line, #2e2a3d); border-radius: 18px; overflow: hidden; padding: 0; color: inherit; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.18); min-height: 44px; }
+.gal-card:focus-visible { outline: 2px solid #8B7CFF; outline-offset: 2px; }
+.gal-media { position: relative; background: #121018; aspect-ratio: 16/10; overflow: hidden; }
+.gal-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gal-nophoto { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 140px; background: repeating-linear-gradient(135deg, #1a1726, #1a1726 12px, #161320 12px, #161320 24px); color: var(--c-text-2, #d2cce4); }
+.gal-nophoto span { font-size: 14px; font-weight: 800; }
+.gal-nophoto small { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); }
+.gal-nophoto-lg { min-height: 180px; border-radius: 16px; }
+.gal-3dtag { position: absolute; top: 10px; right: 10px; background: rgba(18,16,24,0.82); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; padding: 4px 8px; border-radius: 999px; }
+.gal-body { padding: 14px 16px 16px; }
+.gal-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; color: var(--c-text-3, #9b94b0); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 6px; }
+.gal-ot { text-transform: none; letter-spacing: 0; font-weight: 800; color: var(--c-text-2, #d2cce4); }
+.gal-ot.ok { color: #34D399; }
+.gal-ot.bad { color: #F87171; }
+.gal-title { font-size: 18px; font-weight: 900; color: var(--c-text-1, #f4f0ff); line-height: 1.25; margin: 0 0 6px; }
+.gal-lane { font-size: 14px; font-weight: 700; color: var(--c-text-2, #d2cce4); margin: 0 0 10px; }
+.gal-meta { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); margin: 0 0 12px; }
+.gal-pay { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.gal-pay b { font-size: 22px; font-weight: 900; color: var(--c-text-1, #f4f0ff); }
+.gal-pay span { font-size: 12px; font-weight: 700; color: var(--c-text-3, #9b94b0); }
+
+.gal-sheet .sheet-inner { padding: 16px 16px 28px; }
+.gal-sheet h2 { margin: 8px 16px 4px; font-size: 22px; font-weight: 900; }
+.gal-sheet .fine { margin: 0 16px 16px; }
+.gal-sheet-body { padding: 0 16px 8px; }
+.gal-sheet-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 800px) { .gal-sheet-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+.gal-fig { margin: 0; }
+.gal-fig img { display: block; width: 100%; height: auto; border-radius: 14px; background: #121018; }
+.gal-fig figcaption { margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); }
+.gal-full { display: block; }
+.gal-thumbs { display: flex; gap: 8px; margin-top: 10px; }
+.gal-thumb { width: 64px; height: 48px; padding: 0; border-radius: 8px; overflow: hidden; border: 2px solid transparent; background: #121018; min-height: 44px; }
+.gal-thumb.is-on { border-color: #8B7CFF; }
+.gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gal-3dwrap { display: flex; flex-direction: column; gap: 8px; }
+.gal-3d.rig-stage, #gallery-3d {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  max-height: 42vh;
+  min-height: 220px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 70%, #2a2540 0%, #14121c 70%);
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+}
+@media (min-width: 800px) {
+  .gal-3d.rig-stage, #gallery-3d { height: 380px; max-height: 52vh; }
+}
+.gal-3d .r360-wrap, .gal-3d .r360-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.gal-3d-hint { margin: 0; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); }
+.gal-facts { display: grid; grid-template-columns: 1fr; gap: 0; margin: 20px 0 8px; }
+.gal-facts div { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; padding: 15px 0; border-top: 1px solid var(--c-line, #2e2a3d); }
+.gal-facts dt { font-size: 12px; font-weight: 800; color: var(--c-text-3, #9b94b0); text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }
+.gal-facts dd { margin: 0; font-size: 16px; font-weight: 700; color: var(--c-text-1, #f4f0ff); overflow-wrap: anywhere; }
+
