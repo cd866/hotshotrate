@@ -184,8 +184,11 @@
      160.4 in), with a taller DRW wheel-well gap. The gooseneck ball
      stays just ahead of the rear axle. The gooseneck toolbox sits
      between the neck rails and its lid opens under the neck, not out
-     past the bed. An in-bed 7-pin with a flip cap takes the trailer
-     harness; the breakaway and safety chains hook to the bed loops.
+     past the bed. An in-bed 7-pin with a flip cap sits high on the
+     inside of the driver-side rear bed wall, just forward of the
+     tailgate under the rail; the red/black harness plugs in from
+     above, drapes to the floor, and runs forward to the gooseneck.
+     The breakaway and safety chains hook to the bed loops.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -3714,11 +3717,18 @@
     var BA_ANCHOR = [BALL_X + 0.9, FLOOR_Y + 0.1, 1.55];
     var baEye = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 14), M.chrome);
     add(baEye, BA_ANCHOR[0], BA_ANCHOR[1], BA_ANCHOR[2]);
-    // Factory in-bed 7-pin RV socket, driver side of the gooseneck ball,
-    // short pedestal and a flip cap (open: the harness is plugged in).
-    var PIN7 = { x: BALL_X + 0.42, y: FLOOR_Y + 0.02, z: -1.15 };
-    box(0.30, 0.05, 0.24, M.satin, PIN7.x, PIN7.y + 0.03, PIN7.z);
-    cyl(0.09, 0.10, 0.14, 16, M.satin, 'y', PIN7.x, PIN7.y + 0.13, PIN7.z);
+    // Factory in-bed 7-pin: inside face of the driver-side rear bed
+    // wall, just forward of the tailgate, high under the rail. Black
+    // rectangular housing, flip cap open and tipped slightly down.
+    // The harness plugs in from above, drapes to the floor, then runs
+    // forward along the driver-side floor to the gooseneck.
+    var PIN7 = { x: BX0 + 0.50, y: RAIL_Y - 0.34, z: -3.06 };
+    box(0.30, 0.28, 0.03, M.satin, PIN7.x, PIN7.y, PIN7.z + 0.02);
+    var pinG = new THREE.Group();
+    pinG.position.set(PIN7.x, PIN7.y - 0.02, PIN7.z + 0.11);
+    pinG.rotation.x = 0.38; // face tips slightly down into the bed
+    group.add(pinG);
+    box(0.22, 0.16, 0.16, M.satin, 0, 0, 0, pinG);
     var pinTex = canvasTex(THREE, 128, 128, function (g, w, h) {
       g.fillStyle = '#1a1a1c'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#3a3a3e'; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill();
@@ -3727,15 +3737,34 @@
         g.beginPath(); g.arc(pt[0], pt[1], 6, 0, Math.PI * 2); g.fill();
       });
     });
-    var pinFace = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20), new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.5, metalness: 0.2 }));
+    cyl(0.07, 0.08, 0.05, 16, M.satin, 'y', 0, 0.08, 0, pinG);
+    var pinFace = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.5, metalness: 0.2 }));
     pinFace.rotation.x = -Math.PI / 2;
-    add(pinFace, PIN7.x, PIN7.y + 0.21, PIN7.z);
+    add(pinFace, 0, 0.11, 0, pinG);
     var pinCap = new THREE.Group();
-    pinCap.position.set(PIN7.x - 0.10, PIN7.y + 0.20, PIN7.z);
-    pinCap.rotation.z = 2.15; // flipped open toward the cab
-    group.add(pinCap);
-    box(0.22, 0.04, 0.20, M.satin, 0.10, 0.02, 0, pinCap);
-    box(0.04, 0.04, 0.08, M.redGrip, 0.20, 0.04, 0, pinCap);
+    pinCap.position.set(-0.09, 0.08, 0);
+    pinCap.rotation.z = 1.95; // flipped open, slightly down
+    pinG.add(pinCap);
+    box(0.20, 0.04, 0.18, M.satin, 0.09, 0.02, 0, pinCap);
+    box(0.04, 0.04, 0.07, M.redGrip, 0.18, 0.04, 0, pinCap);
+    // Plug body seated in the socket from above
+    box(0.07, 0.11, 0.07, M.satin, 0, 0.16, 0, pinG);
+    box(0.08, 0.04, 0.08, M.redGrip, 0, 0.22, 0, pinG);
+    // Vertical LED cargo-light strip on this wall, just toward the tailgate
+    var bedLedMat = new THREE.MeshStandardMaterial({ color: 0xeaf0ff, emissive: 0xc8d8ff, emissiveIntensity: 0.9, roughness: 0.35, metalness: 0.08 });
+    box(0.07, 1.18, 0.04, M.satin, BX0 + 0.22, FLOOR_Y + 1.12, -3.05);
+    box(0.045, 1.08, 0.025, bedLedMat, BX0 + 0.22, FLOOR_Y + 1.12, -3.03);
+    var bedLed = new THREE.PointLight(0xe8f2ff, 1.1, 5.0, 1.8);
+    bedLed.position.set(BX0 + 0.40, FLOOR_Y + 1.15, -2.65);
+    group.add(bedLed);
+    // Tie-down cleats on the same inner wall
+    function wallCleat(x, y, z) {
+      box(0.22, 0.04, 0.09, M.steel, x, y, z);
+      box(0.04, 0.11, 0.09, M.steel, x - 0.09, y - 0.05, z);
+      box(0.04, 0.11, 0.09, M.steel, x + 0.09, y - 0.05, z);
+    }
+    wallCleat(BX0 + 1.15, FLOOR_Y + 0.58, -3.02);
+    wallCleat(BX0 + 2.35, FLOOR_Y + 0.58, -3.02);
     var ballLight = new THREE.PointLight(0xffe6a8, 0, 14, 2);
     ballLight.position.set(BALL_X, 4.2, 0);
     group.add(ballLight);
@@ -4029,27 +4058,31 @@
     var cableHitched = coilCable([BA_SW[0] - 0.24, BA_SW[1] - 0.05, BA_SW[2] + 0.02], BA_ANCHOR, 0.5, 26);
     var cableParked = coilCable([BA_SW[0] - 0.24, BA_SW[1] - 0.05, BA_SW[2] + 0.02], [BA_SW[0] - 0.3, 4.2, BA_SW[2] + 0.1], 0.05, 12);
     cableParked.visible = false;
-    // 7-pin harness: leaves the neck, coils down into the bed, and
-    // plugs into the in-bed socket. Hidden with the trailer unhitched.
+    // 7-pin harness: leaves the coupler on the driver side, drops to
+    // the bed floor, runs aft inboard of the wheel well, then drapes
+    // up into the rear-wall socket from above. Hidden when unhitched.
     var umbHitched;
     (function () {
-      var a = new THREE.Vector3(BA_SW[0] - 0.10, BA_SW[1] - 0.20, BA_SW[2] - 0.10);
-      var b = new THREE.Vector3(PIN7.x, PIN7.y + 0.22, PIN7.z);
-      var mid = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) * 0.45, (a.z + b.z) / 2);
-      var pts = [];
-      for (var i = 0; i <= 48; i++) {
-        var u = i / 48;
-        var p = new THREE.Vector3().lerpVectors(a, b, u);
-        // sag toward the bed, plus a loose coil in the middle
-        p.y = a.y * (1 - u) * (1 - u) + b.y * u * u + mid.y * 2 * u * (1 - u);
-        p.y -= Math.sin(u * Math.PI) * 0.15;
-        var ang = u * 8 * Math.PI * 2;
-        var coil = (u > 0.2 && u < 0.85) ? 0.16 * Math.sin((u - 0.2) / 0.65 * Math.PI) : 0;
-        p.x += Math.cos(ang) * coil;
-        p.z += Math.sin(ang) * coil;
-        pts.push(p);
-      }
-      umbHitched = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.030, 6, false), M.satin);
+      var umbTex = canvasTex(THREE, 64, 256, function (g, w, h) {
+        g.fillStyle = '#1a1a1c'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#c62828'; g.fillRect(0, 0, Math.round(w * 0.55), h);
+      });
+      umbTex.wrapS = umbTex.wrapT = THREE.RepeatWrapping;
+      umbTex.repeat.set(1, 10);
+      var umbMat = new THREE.MeshStandardMaterial({ map: umbTex, roughness: 0.65, metalness: 0.06 });
+      var pts = [
+        new THREE.Vector3(CPL_X - 0.12, 4.20, -0.48),
+        new THREE.Vector3(CPL_X + 0.20, 3.50, -1.15),
+        new THREE.Vector3(CPL_X + 0.55, FLOOR_Y + 0.22, -1.65),
+        new THREE.Vector3(RX, FLOOR_Y + 0.22, -1.62),
+        new THREE.Vector3(RX - 1.60, FLOOR_Y + 0.22, -1.68),
+        new THREE.Vector3(BX0 + 1.85, FLOOR_Y + 0.22, -2.15),
+        new THREE.Vector3(BX0 + 1.00, FLOOR_Y + 0.30, -2.12),
+        new THREE.Vector3(PIN7.x + 0.25, FLOOR_Y + 1.10, -2.25),
+        new THREE.Vector3(PIN7.x + 0.08, PIN7.y - 0.08, -2.62),
+        new THREE.Vector3(PIN7.x, PIN7.y + 0.12, PIN7.z + 0.10)
+      ];
+      umbHitched = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.042, 8, false), umbMat);
       umbHitched.userData.dyn = true;
       group.add(umbHitched);
     })();
