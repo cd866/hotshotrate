@@ -6864,3 +6864,10 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .ec-lc-c { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; border: 1px solid; }
 .ec-lc-bad { color: #FCA5A5; border-color: rgba(248, 113, 113, .55); background: rgba(248, 113, 113, .1); }
 .ec-lc-good { color: #6EE7B7; border-color: rgba(52, 211, 153, .55); background: rgba(52, 211, 153, .1); }
+
+/* v195: one itemized cost list (Economics card); the waterfall links to it */
+.bl-go { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 0 8px; padding: 0 18px; }
+.tl-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.tl-btns .tl-go { min-height: 44px; }
+.ec-fold .tl-sec { margin-top: 14px; }
+.ec-fold > .ec-fine { margin: 2px 0 6px; }

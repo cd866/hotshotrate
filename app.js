@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v194';
+  var APP_VERSION = 'v195';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1950,18 +1950,6 @@
     });
   }
 
-  /* v184: Other expenses and Fuel are never a lump here: expandable lists with every line (date, vendor,
-     category, amount, oldest first) and a total that matches the tile above. */
-  function costListsHtml(list) {
-    var T = tl(); if (!T || !list || !list.length) return '';
-    function blk(title, rows) {
-      if (!rows.length) return '';
-      var tot = 0; rows.forEach(function (x) { tot += Number(x.amount) || 0; });
-      return '<details class="expenses rp-cost"><summary>' + esc(title) + ' | ' + money(Math.round(tot * 100) / 100) + ' | ' + rows.length + (rows.length === 1 ? ' line' : ' lines') + '</summary>' + T.rows(expenseTileRows(rows)) + '</details>';
-    }
-    return blk('Other expenses, every line', list.filter(function (x) { return catKey(x.category) !== 'fuel'; })) +
-      blk('Fuel, every line', list.filter(function (x) { return catKey(x.category) === 'fuel'; }));
-  }
   function expenseRows(rows) {
     /* v184: oldest first, with a total row that matches the Fuel + Other tiles. */
     var tot = 0, list = (rows || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
@@ -2014,7 +2002,7 @@
       var segs = cats.slice(0, 5).map(function (cat, i) { return { v: fig.byCat[cat], c: BAR_COLORS[i] }; });
       var rest = cats.slice(5).reduce(function (sum, cat) { return sum + fig.byCat[cat]; }, 0);
       if (rest > 0) segs.push({ v: rest, c: BAR_COLORS[5] });
-      breakout = '<span class="cat-bar" role="img" aria-label="Other expenses by category">' + segs.map(function (g) {
+      breakout = '<span class="cat-bar" role="img" aria-label="Non-fuel costs by category">' + segs.map(function (g) {
         return '<i style="flex:' + Math.max(1, Math.round(g.v / catTotal * 1000)) + ';background:' + g.c + '"></i>';
       }).join('') + '</span>' +
         cats.slice(0, 3).map(function (cat, i) {
@@ -2050,15 +2038,14 @@
       (loadCount === 1 ? ' load' : ' loads') + ' | net ' + money0(fig.net) + '</p></section>' +
       '<div class="stats">' +
       metric(money0(fig.fees), 'Totni fees', feeSub, false, ['rp', 'fees']) +
-      metric(money0(fig.fuel), 'Fuel', 'DEF and other costs are separate', false, ['rp', 'fuel']) +
-      metric(money0(fig.other), 'Other expenses', breakout || 'None logged', false, ['rp', 'other']) +
-      metric(money0(fig.net), 'Net kept', 'Before bills | gross - fee - fuel - other', false, ['rp', 'net']) +
+      metric(money0(fig.fuel), 'Fuel', 'DEF and non-fuel costs are separate', false, ['rp', 'fuel']) +
+      metric(money0(fig.other), 'Non-fuel costs', breakout || 'None logged', false, ['rp', 'other']) +
+      metric(money0(fig.net), 'Net kept', 'Before bills | gross - fee - fuel - non-fuel', false, ['rp', 'net']) +
       metric(fig.perLoaded == null ? '--' : rpm(fig.perLoaded), '$ / loaded mile', plainNum(fig.loadedMi, 2) + ' loaded mi', false, loadCount ? ['rp', 'rpm'] : null) +
       metric(String(loadCount), 'Loads hauled', all ? 'Newest load first' : 'Cancelled loads are listed below', false, loadCount ? ['rp-jump', 'rp-loads'] : null) +
       (pay ? metric(money0(pay.received), 'Collected', 'Settlements received', false, ['rp', 'collected']) : '') +
       (pay ? metric(owedValue, 'Still owed', pay.detail, false, ['rp', 'owed']) : '') +
       '</div>' +
-      costListsHtml(expenseList) +
       chartsHtml +
       '<p class="fine">Load net below shows EST after fuel alongside gross after Totni fee.</p>' +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
@@ -2067,7 +2054,7 @@
       (cancelled || '<p class="fine">No cancelled loads.</p>') +
       '<h2 class="sec">Day notes</h2>' +
       (notes || '<p class="fine">No day notes.</p>') +
-      '<details class="expenses"><summary>Expense lines</summary>' + expenseRows(expenseList) + '</details>';
+      '<details class="expenses"><summary>Every expense line | ' + expenseList.length + ' lines</summary>' + expenseRows(expenseList) + '</details>';
     bindRefresh();
     bindMonthSwitch(root);
     bindReportChartToggle(root);
@@ -8976,7 +8963,7 @@
       var ol = exps.filter(function (x) { return catKey(x.category) !== 'fuel'; });
       var byc = {}; ol.forEach(function (x) { var c = catKey(x.category || 'other'); byc[c] = (byc[c] || 0) + (Number(x.amount) || 0); tot += Number(x.amount) || 0; });
       var cats = Object.keys(byc).sort(function (a, b) { return byc[b] - byc[a]; });
-      body = T.hero(money0(tot), ol.length + ' expense lines, not fuel') +
+      body = T.hero(money0(tot), ol.length + ' lines: DEF, trips, overhead, one-time') +
         T.sec('By category') + T.rows(cats.map(function (c) { return { t: esc(catName(c)), v: money(byc[c]) }; })) +
         T.sec('Lines') + T.rows(expenseTileRows(ol), 'None logged.');
     } else if (mode === 'net' || mode === 'margin') {
@@ -8989,13 +8976,12 @@
           { t: 'Gross', s: entries.length + ' loads', v: money(g), vc: 'pos' },
           { t: 'Totni fees', v: '-' + money(f).replace('-', ''), vc: 'neg' },
           { t: 'Fuel', s: exps.filter(function (x) { return catKey(x.category) === 'fuel'; }).length + ' lines', v: '-' + money(fu).replace('-', ''), vc: 'neg' },
-          { t: 'Other expenses', s: exps.filter(function (x) { return catKey(x.category) !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
+          { t: 'Non-fuel costs', s: exps.filter(function (x) { return catKey(x.category) !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
           { t: 'Net kept', v: money(n), cls: 'tl-tot', vc: n < 0 ? 'neg' : 'pos' }
         ]) +
         T.sec('Each load (net EST after fee and fuel)') +
         T.rows(entries.map(function (e) { var r = base(e); var sc = scoreLedgerLoad(e.load, e.pct); r.v = sc.netVal == null ? '--' : money0(sc.netVal); r.vc = sc.netVal < 0 ? 'neg' : ''; r.vs = 'gross ' + money0(e.load.gross); return r; }), 'No loads.') +
-        T.sec('Fuel, every line') + T.rows(expenseTileRows(exps.filter(function (x) { return catKey(x.category) === 'fuel'; })), 'No fuel logged.') +
-        T.sec('Other expenses, every line') + T.rows(expenseTileRows(exps.filter(function (x) { return catKey(x.category) !== 'fuel'; })), 'None logged.');
+        '<div class="tl-btns">' + T.btn('Fuel lines', 'rp', 'fuel') + ' ' + T.btn('Non-fuel cost lines', 'rp', 'other') + '</div>' + T.fine('Each cost line is listed once, on its own sheet.');
     } else if (mode === 'rpm' || mode === 'allmi') {
       var gm = 0, lm = 0, dm = 0;
       list = entries.map(function (e) {
@@ -9070,7 +9056,7 @@
     var c = tileCtx[scope]; if (!c) return;
     openLoadsSheet({ title: title, sub: c.label, entries: c.entries, expenses: c.expenses, mode: mode, from: c.from, to: c.to, headline: c.headline && c.headline[mode], headSub: c.headSub && c.headSub[mode] });
   }
-  var LD_TITLES = { gross: 'Gross', fees: 'Totni fees', fuel: 'Fuel', other: 'Other expenses', net: 'Net kept', rpm: '$ / loaded mile', loads: 'Loads hauled', collected: 'Collected', owed: 'Still owed', allmi: 'Revenue / all-miles', dead: 'Deadhead', lpw: 'Loads per week', util: 'Truck utilization', margin: 'Net margin', fuelmi: 'Fuel per loaded mile' };
+  var LD_TITLES = { gross: 'Gross', fees: 'Totni fees', fuel: 'Fuel', other: 'Non-fuel costs', net: 'Net kept', rpm: '$ / loaded mile', loads: 'Loads hauled', collected: 'Collected', owed: 'Still owed', allmi: 'Revenue / all-miles', dead: 'Deadhead', lpw: 'Loads per week', util: 'Truck utilization', margin: 'Net margin', fuelmi: 'Fuel per loaded mile' };
   function initTiles() {
     var T = tl(); if (!T) return;
     T.on('rp', function (mode) { ctxOpen('reports', mode, LD_TITLES[mode] || 'Details'); });

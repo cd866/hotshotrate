@@ -1,7 +1,7 @@
 /* One bottom line per month (v180). Presentation only: every number comes from the same ledger math
    the Scoreboard and Targets already use.
      Net kept     = gross - Totni fee - fuel - other ledger costs   (BlackRamApp.monthFigures)
-     Bottom line  = net kept - monthly bills (Targets model().fixed: truck note, trailer note, insurance; the Truckstop $42 is already in Other costs, so billsFor() nets it out)
+     Bottom line  = net kept - monthly bills (Targets model().fixed: truck note, trailer note, insurance; the Truckstop $42 is already an overhead line, so billsFor() nets it out)
    The Accounting P&L is cash basis (notes actually paid, ELD withheld) and is bridged in Accounting, PIN only. */
 (function () {
   'use strict';
@@ -65,7 +65,7 @@
   }
   function mdShort(iso) { return iso ? MON[+iso.slice(5, 7) - 1] + ' ' + (+iso.slice(8, 10)) : ''; }
 
-  /* v181: the Truckstop Freight Match $42 (INV-4492445) is a ledger expense (Other costs) AND the Targets
+  /* v181: the Truckstop Freight Match $42 (INV-4492445) is a ledger expense (overhead) AND the Targets
      "Other monthly" bill. Monthly bills for a month net out whatever of it the ledger already carries, so it
      counts once. Targets break-even miles (no ledger) keep the $42 in the plan. */
   function overlap(m) {
@@ -89,59 +89,16 @@
     return { fig: fig, bills: bills, net: fig.net, bottom: bills != null ? fig.net - bills : fig.net, m: m };
   }
 
-  /* v181: every cost line behind the Fuel and Other costs bars (oldest first, totals match the bars). */
-  function costDetails(m) {
-    var T = window.BlackRamTiles, ex = (m.expenses || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    if (!T || !T.rows || !ex.length) return '';
-    function isFuel(x) { return String(x.category || '').toLowerCase() === 'fuel'; }
-    function block(title, list) {
-      if (!list.length) return '';
-      var tot = 0;
-      var rows = list.map(function (x) {
-        tot += Number(x.amount) || 0;
-        var pp = String(x.date || '').slice(0, 10).split('-'), dt = pp.length === 3 ? Number(pp[1]) + '/' + Number(pp[2]) : 'date?';
-        return { d: esc(dt), t: esc(x.vendor || 'Expense'), s: esc(x.category || 'other') + (x.est ? ' | EST' : ''), v: money2(x.amount) };
-      });
-      rows.push({ t: 'Total, ' + list.length + ' lines', v: money2(tot), cls: 'tl-tot' });
-      return '<details class="bl-how bl-cost"><summary>' + esc(title) + ' | ' + esc(money2(tot)) + ' | ' + list.length + ' lines</summary>' + T.rows(rows) + '</details>';
-    }
-    return block('Other costs, every line', ex.filter(function (x) { return !isFuel(x); })) + block('Fuel, every line', ex.filter(isFuel));
-  }
   function money2(n) { n = Number(n) || 0; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
-  /* v185: the Other costs bar is split by category; each category row lists its own items underneath
-     (vendor short name and amount). Totals still equal fig.other. */
-  var CAT_SHORT = { 'title & registration': 'Title/reg', 'business meals (50% deductible)': 'Meals', 'unconfirmed': 'Unconfirmed', 'def': 'DEF', 'dispatch': 'Dispatch', 'parking': 'Parking', 'bank fees': 'Bank fees', 'software/ai': 'Software/AI', 'load board': 'Load board', 'legal/llc admin': 'Legal/LLC' };
-  function shortVendor(v) {
-    v = String(v || 'Expense').replace(/\s*\([^)]*\)/g, '').replace(/\s+#?\d{3,}.*$/, '').replace(/\s+-\s+.*$/, '').replace(/[^\x20-\x7E]/g, '').trim();
-    if (v.length > 26) v = v.slice(0, 25).replace(/\s+\S*$/, '') + '...';
-    return v || 'Expense';
-  }
-  function wrapItems(items, max) {
-    var lines = [], cur = '';
-    items.forEach(function (it) {
-      var piece = (cur ? ', ' : '') + it;
-      if (cur && (cur + piece).length > max) { lines.push(cur + ','); cur = it; } else cur += piece;
-    });
-    if (cur) lines.push(cur);
-    return lines;
-  }
-  function otherSteps(m, fig) {
-    var ex = (m.expenses || []).filter(function (x) { return String(x.category || '').toLowerCase() !== 'fuel'; });
-    if (!ex.length) return [{ label: 'Other costs', amount: -fig.other, kind: 'delta' }];
-    var by = {}, order = [];
-    ex.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function (x) {
-      var k = String(x.category || 'other').toLowerCase();
-      if (!by[k]) { by[k] = { k: k, tot: 0, items: [] }; order.push(by[k]); }
-      by[k].tot += Number(x.amount) || 0;
-      by[k].items.push(shortVendor(x.vendor) + ' ' + money2(x.amount));
-    });
-    order.sort(function (a, b) { return b.tot - a.tot; });
-    var steps = [{ label: 'Other costs, ' + ex.length + ' lines', amount: -fig.other, kind: 'note' }];
-    order.forEach(function (g) {
-      var lab = CAT_SHORT[g.k] || (g.k.charAt(0).toUpperCase() + g.k.slice(1, 13));
-      steps.push({ label: lab, amount: -Math.round(g.tot * 100) / 100, kind: 'delta', sub: g.items.length ? wrapItems(g.items, 54).slice(0, 3) : null });
-    });
+  /* v195: the non-fuel ledger costs are four named bars that match the Economics card groups exactly
+     (DEF + trips, Overhead, One-time). No line is re-listed here; "See every cost line" opens the one
+     itemized list in the Economics card. Totals still equal fig.other. */
+  function costSteps(m, fig) {
+    var E = window.BlackRamEcon, g = E && E.groups ? E.groups(m) : null;
+    if (!g) return [{ label: 'Non-fuel costs', amount: -fig.other, kind: 'delta' }];
+    var steps = [];
+    [['DEF + trips', g.trip], ['Overhead', g.over], ['One-time', g.one]].forEach(function (r) { if (r[1] > 0.004) steps.push({ label: r[0], amount: -Math.round(r[1] * 100) / 100, kind: 'delta' }); });
     return steps;
   }
 
@@ -156,7 +113,7 @@
       { label: 'Fuel', amount: -f.fuel, kind: 'delta' },
       { label: 'Net kept', amount: 0, kind: 'total' }
     ];
-    steps.splice.apply(steps, [3, 0].concat(otherSteps(m, f)));
+    steps.splice.apply(steps, [3, 0].concat(costSteps(m, f)));
     if (d.bills != null) {
       steps.push({ label: 'Monthly bills', amount: -d.bills, kind: 'delta' });
       steps.push({ label: 'Bottom line', amount: 0, kind: 'total' });
@@ -171,11 +128,12 @@
       '<b class="bl-big' + (neg ? ' bl-neg-t' : ' bl-pos-t') + '">' + esc(money(d.bottom)) + '</b></div>' +
       '<span class="bl-sub">after Totni, fuel, costs and bills</span></div>' +
       waterfall(steps, mon + ' waterfall: gross to bottom line') + need +
-      '<details class="bl-how"><summary>How this adds up</summary>' + costDetails(m) +
-      '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Totni 13% - fuel - other ledger costs (title and registration, DEF, parking, software and the rest).</p>' +
+      '<button type="button" class="tl-go bl-go" data-ec-go="1">See every cost line (Economics)</button>' +
+      '<details class="bl-how"><summary>How this adds up</summary>' +
+      '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Totni 13% - fuel - DEF and trips - overhead - one-time costs. Every line is listed once, in the Economics card.</p>' +
       (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Synchrony note, Progressive insurance' + (overlap(m) ? '' : ', Truckstop') + '). Same number as the Scoreboard break-even.</p>' : '') +
       '<p>The Accounting P&amp;L (PIN) is cash basis: it counts only notes actually paid this month plus ELD fees, so its net is different. Accounting shows the bridge.</p>' +
-      (overlap(m) ? '<p>The $' + Math.round(overlap(m)) + ' Truckstop charge is counted once, in Other costs. It is not repeated in monthly bills.</p>' : '') + '</details></section>';
+      (overlap(m) ? '<p>The $' + Math.round(overlap(m)) + ' Truckstop charge is counted once, as an overhead line. It is not repeated in monthly bills.</p>' : '') + '</details></section>';
   }
 
   /* Accounting bridge (PIN view): ledger net kept -> cash-basis P&L net, one chart. p = accounting pl[month]. */

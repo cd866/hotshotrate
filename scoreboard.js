@@ -208,15 +208,15 @@
     if (arg === 'be') {
       var B = window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamTargets.bills() : [];
       if (c.ovl) B = B.map(function (b) { return /truckstop|^Other monthly/i.test(b.label || '') ? Object.assign({}, b, { amount: Math.round((b.amount - c.ovl) * 100) / 100 }) : b; })
-        .filter(function (b) { return !/truckstop|^Other monthly/i.test(b.label || '') || b.amount > 0.5; });   // v181: the Truckstop $42 is counted once, in Other costs
+        .filter(function (b) { return !/truckstop|^Other monthly/i.test(b.label || '') || b.amount > 0.5; });   // v181: the Truckstop $42 is counted once, as an overhead line
       var tot = B.reduce(function (a, b) { return a + b.amount; }, 0);
       // v112: next due date under each bill (PIN payload), soonest first, red overdue / amber 7 days.
       var BD = window.BlackRamBills;
       if (BD) { B = BD.decorate(B); if (!BD.has()) BD.ensure(function (d) { if (d && document.querySelector('.tl-p[aria-label="Break-even"]')) drill('be'); }); }
       T.open({ title: 'Break-even', sub: esc(c.mLabel), body: T.hero(c.beTxt, 'Net kept ' + money(c.net) + ' vs ' + money(c.fixed) + ' monthly bills', c.net >= c.fixed ? 'good' : 'bad') +
         T.sec('Monthly bills | soonest due first') + T.rows(B.map(function (b) { return { t: esc(b.label), s: b.dueHtml || '', v: money(b.amount), vc: 'neg' }; }).concat([{ t: 'Total bills', v: money(tot || c.fixed), cls: 'tl-tot' }])) +
-        T.sec('Net kept so far') + T.rows([{ t: 'Gross - Totni fee - fuel - other costs', s: c.loadsM.length + ' loads', v: money(c.net), vc: c.net < 0 ? 'neg' : 'pos' }, { t: 'Still to cover', v: money(Math.max(0, c.fixed - c.net)), cls: 'tl-tot' }]) +
-        '<div><button type="button" class="tl-go" data-bd-go="bills">Bill waterfall: what is due next</button> ' + T.btn('See the loads and costs', 'sb', 'net') + '</div>' + T.fine('Bills come from the Targets tab inputs.' + (c.ovl ? ' The Truckstop $' + Math.round(c.ovl) + ' is counted once, in Other costs.' : '') + ' Meshach is paid only from profit left after these bills.') });
+        T.sec('Net kept so far') + T.rows([{ t: 'Gross - Totni fee - fuel - non-fuel costs', s: c.loadsM.length + ' loads', v: money(c.net), vc: c.net < 0 ? 'neg' : 'pos' }, { t: 'Still to cover', v: money(Math.max(0, c.fixed - c.net)), cls: 'tl-tot' }]) +
+        '<div><button type="button" class="tl-go" data-bd-go="bills">Bill waterfall: what is due next</button> ' + T.btn('See the loads and costs', 'sb', 'net') + '</div>' + T.fine('Bills come from the Targets tab inputs.' + (c.ovl ? ' The Truckstop $' + Math.round(c.ovl) + ' is counted once, as an overhead line.' : '') + ' Meshach is paid only from profit left after these bills.') });
       return;
     }
     var o = map[arg]; if (!o) return;
@@ -339,7 +339,7 @@
     var loadsMoT = t.loadsWk * WEEKS;
     var grossT = M ? M.gross : t.loadsWk * WEEKS * t.miLoad * t.rpm;
     var netT = M ? M.loadedMo * M.contrib : null;            // plan net before fixed bills (same basis as the ledger net kept)
-    var BBo = window.BlackRamBottom, ovl = BBo && BBo.overlap ? BBo.overlap(cur) : 0;   // v181: Truckstop $42 counts once (already in Other costs)
+    var BBo = window.BlackRamBottom, ovl = BBo && BBo.overlap ? BBo.overlap(cur) : 0;   // v181: Truckstop $42 counts once (already an overhead line)
     var fixed = M ? M.fixed - ovl : null;
     var utilT = Math.min(1, t.daysMo / dim);
     var idleT = day * (1 - utilT);
@@ -484,7 +484,7 @@
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       (window.BlackRamEcon ? window.BlackRamEcon.card() : hero) + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
-      '<p class="sb-fine">Net kept = gross - carrier fee - fuel - other costs (ledger), before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month. Trends compare to ' + esc(prevLbl || 'last period') + ' and last week. Sparklines show the last 6 weeks.</p>';
+      '<p class="sb-fine">Net kept = gross - carrier fee - fuel - non-fuel costs (ledger), before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month. Trends compare to ' + esc(prevLbl || 'last period') + ' and last week. Sparklines show the last 6 weeks.</p>';
     ['sb-fin-lock', 'sb-coc-lock'].forEach(function (id) {
       var lock = $(id);
       if (lock) lock.addEventListener('click', function () { var b = $('tab-fin'); if (b) b.click(); });

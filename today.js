@@ -471,7 +471,7 @@
       return;
     }
     el.innerHTML = hdr + secOffline(f) + secFresh(f) + secBottom() + secRunway() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
-      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - other costs (ledger). Same numbers as Scoreboard. Tap any card for the detail.</p>';
+      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Tap any card for the detail.</p>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 

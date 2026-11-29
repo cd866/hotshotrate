@@ -209,7 +209,7 @@
   }
   function callout(c) {
     var keep = c.gross > 0 ? Math.round(c.net / c.gross * 100) : 0;
-    var items = [['fuel', c.fuel.a, 'Fuel'], ['fee', c.fee, 'Totni fee'], ['eld', c.eld.a, 'ELD'], ['def', c.def.a, 'DEF'], ['other', c.other.a, 'Other costs']];
+    var items = [['fuel', c.fuel.a, 'Fuel'], ['fee', c.fee, 'Totni fee'], ['eld', c.eld.a, 'ELD'], ['def', c.def.a, 'DEF'], ['other', c.other.a, 'Tolls, scales']];
     items.sort(function (a, b) { return b[1] - a[1]; });
     var top = items[0];
     var tone = c.net < 0 ? 'bad' : keep >= 50 ? 'good' : keep >= 30 ? 'ok' : 'bad';

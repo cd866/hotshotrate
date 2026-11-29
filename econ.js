@@ -160,18 +160,33 @@
       return { d: x.date ? md(x.date) : '', t: esc(x.vendor || x.label || 'Cost'), s: esc(x.category || '') + (x.est ? ' | EST' : ''), v: m2(x.amount) };
     });
   }
+  /* v195: ONE full itemized list of every cost, in the Economics card, grouped Variable / Fixed bills /
+     Overhead / One-time. Nothing else on the Scoreboard or Today re-lists a line; they link here. */
+  function groups(m) {
+    var d = model(m); if (!d) return null;
+    return { fuel: r2(d.S.fuel), trip: r2(d.S.def + d.S.trip), over: r2(d.S.over), one: r2(d.S.one), nonFuel: r2(d.S.def + d.S.trip + d.S.over + d.S.one), lines: (m.expenses || []).length };
+  }
   function folds(d) {
     var T = window.BlackRamTiles; if (!T || !T.rows) return '';
-    function blk(title, list, extra) {
+    function blk(title, sub, list) {
       if (!list.length) return '';
       var rows = lineRows(list); rows.push({ t: 'Total, ' + list.length + (list.length === 1 ? ' line' : ' lines'), v: m2(sum(list)), cls: 'tl-tot' });
-      return '<details class="bl-how ec-fold"><summary>' + esc(title) + ' | ' + esc(m2(sum(list))) + '</summary>' + (extra || '') + T.rows(rows) + '</details>';
+      return T.sec(title + ' | ' + m2(sum(list))) + (sub ? '<p class="ec-fine">' + esc(sub) + '</p>' : '') + T.rows(rows);
     }
     var billRows = d.bills.map(function (b) { return { t: esc(b.label), s: 'monthly bill', v: m2(b.amount) }; });
     billRows.push({ t: 'Total, ' + d.bills.length + ' bills', v: m2(d.S.bills), cls: 'tl-tot' });
-    return blk('Fuel, every line', d.g.fuel) + blk('DEF and trip costs, every line', d.g.def.concat(d.g.trip)) +
-      '<details class="bl-how ec-fold"><summary>Monthly bills | ' + esc(m2(d.S.bills)) + '</summary>' + T.rows(billRows) + '</details>' +
-      blk('Overhead, every line', d.g.rec) + blk('One-time costs, every line', d.g.one) +
+    var led = d.S.fuel + d.S.def + d.S.trip + d.S.over + d.S.one, n = (d.m.expenses || []).length;
+    var check = T.sec('Check') + T.rows([
+      { t: 'Ledger lines', s: n + ' lines: fuel, DEF + trips, overhead, one-time', v: m2(led) },
+      { t: 'Monthly bills', s: d.bills.length + ' bills', v: m2(d.S.bills) },
+      { t: 'Totni ' + num(d.feePct, 0) + '% fee', s: 'not a ledger line', v: m2(d.S.fee) },
+      { t: 'All costs', v: m2(led + d.S.bills + d.S.fee), cls: 'tl-tot' },
+      { t: 'Gross less all costs', s: 'the bottom line', v: m2(d.fig.gross - led - d.S.bills - d.S.fee), cls: 'tl-tot' }
+    ]);
+    return '<details class="bl-how ec-fold" id="ec-list"><summary>Every cost line | ' + n + ' lines + ' + d.bills.length + ' bills</summary>' +
+      blk('Variable: fuel', '', d.g.fuel) + blk('Variable: DEF and trip costs', '', d.g.def.concat(d.g.trip)) +
+      T.sec('Fixed: monthly bills | ' + m2(d.S.bills)) + T.rows(billRows) +
+      blk('Overhead (recurring)', '', d.g.rec) + blk('One-time', '', d.g.one) + check + '</details>' +
       '<details class="bl-how ec-fold"><summary>Reserve (estimate, not spent) | ' + esc(m2(d.reserve)) + '</summary><p class="ec-fine">' + esc(pr(d.reserveRate)) + '/mi x ' + num(d.total) + ' miles for tires and maintenance. An assumption from the Targets tab; it is not in any actual cash figure, the bottom line, or the bank estimate.</p></details>';
   }
 
@@ -229,6 +244,18 @@
       { k: r.contrib < 0 ? 'w-bad' : '', t: 'Adds ' + m0(r.contrib) + ' toward ' + m0(r.fixedRR) + '/mo fixed costs after a ' + m2(r.reserve) + ' tire and maintenance reserve (estimate).' }];
   }
 
-  window.BlackRamEcon = { model: model, current: current, card: card, bench: bench, loadRef: loadRef, loadChips: loadChips, loadLines: loadLines };
+  window.BlackRamEcon = { groups: groups, model: model, current: current, card: card, bench: bench, loadRef: loadRef, loadChips: loadChips, loadLines: loadLines };
 
+
+  /* v195: "See every cost line" (waterfall) opens the one list in the Economics card on the Scoreboard. */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-ec-go]') : null; if (!b) return;
+    var a = A(); if (a.showTab) a.showTab('kpis');
+    var tries = 0;
+    (function go() {
+      var el = document.getElementById('ec-list');
+      if (!el || el.offsetParent === null) { if (tries++ < 20) setTimeout(go, 150); return; }
+      el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })();
+  });
 })();
