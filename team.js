@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '188';
+  var ART_V = '189';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '188';
+  var FACE_V = '189';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -93,8 +93,8 @@
       role: 'Back office - Totni',
       short: 'Back office - Totni',
       chips: ['Totni'],
-      art: 'brand/vee-360.png?v=' + ART_V, w: 320, h: 427,
-      alt: 'Photo of Ms. Vee, glasses and locs, smiling.',
+      art: 'brand/vee-360.png?v=' + ART_V, w: 768, h: 1024,
+      alt: 'Illustration of Ms. Vee, glasses and locs, smiling, in a dark hoodie at sunset.',
       duties: [
         { t: 'Back office', s: 'Totni', d: 'office support' },
         { t: 'Carrier', s: 'Totni', d: 'lease-on team' }
