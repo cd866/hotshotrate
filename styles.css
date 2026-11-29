@@ -6600,3 +6600,6 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 #panel-maint small, #panel-maint .mt-pill, #panel-maint .mt-due-tag, #panel-maint .mt-pill-bad,
 #panel-dot small, #panel-dot .dr-pill, #panel-dot .dr-m, #panel-dot .dr-tile-h,
 #panel-tax small, #panel-tax .tx-st, #panel-tax .dr-pill, #panel-kpis .sb-dot, #panel-reports .est { font-size: 12px; }
+.pin.multi { font-size: 14px; background: #1b1830 !important; color: #F5F1E6 !important; border-color: #F2C94C; }
+.pin.multi b { font-weight: 800; }
+.pins-sm .pin.multi { transform: scale(0.8); }

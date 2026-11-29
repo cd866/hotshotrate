@@ -352,7 +352,7 @@
       });
     });
     rows.sort(function (a, b) { return a.miles - b.miles; });
-    return { rows: rows.slice(0, VIEW_LIMIT), total: rows.length, capped: rows.length > VIEW_LIMIT, mode: mode };
+    return { rows: rows.slice(0, VIEW_LIMIT), markers: rows, total: rows.length, capped: rows.length > VIEW_LIMIT, mode: mode };
   }
 
   function rowLabel(row) {
@@ -377,24 +377,54 @@
     return 'No stops in this view. Zoom out, or tap Near me.';
   }
 
+  // Zoomed out, pins pile up. Thin them to one pin per grid cell (the nearest stop, or the selected one) with a
+  // count badge; tapping a count zooms in on that cell. Zoomed in (9+) every stop gets its own pin.
+  function cellPx() {
+    var z = state.map ? state.map.getZoom() : 10;
+    if (z <= 6) return 40;
+    if (z <= 8) return 44;
+    return 0;
+  }
+
+  function thinRows(rows) {
+    var cell = cellPx();
+    if (!cell || !state.map || rows.length < 2) return rows.slice(0, 150).map(function (r) { return { row: r, n: 1 }; });
+    var cells = {};
+    var order = [];
+    rows.forEach(function (row) {
+      var pt = state.map.latLngToContainerPoint([row.stop.lat, row.stop.lng]);
+      var key = Math.floor(pt.x / cell) + ':' + Math.floor(pt.y / cell);
+      var c = cells[key];
+      if (!c) { c = cells[key] = { row: row, n: 0, lat: 0, lng: 0 }; order.push(c); }
+      c.n += 1; c.lat += row.stop.lat; c.lng += row.stop.lng;
+      if (row.stop.id === state.selectedId) c.row = row;
+    });
+    return order;
+  }
+
   function drawMarkers(rows) {
     if (!state.map || !window.L) return;
     if (state.markers) state.map.removeLayer(state.markers);
     state.markers = L.layerGroup().addTo(state.map);
-    rows.forEach(function (row) {
+    thinRows(rows).forEach(function (cl) {
+      var row = cl.row;
       var stop = row.stop;
       var meta = brandMeta(stop.brand);
       var on = stop.id === state.selectedId ? ' on' : '';
+      var multi = cl.n > 1;
       var icon = L.divIcon({
         className: 'pin-wrap',
-        html: '<div class="pin' + on + '" data-id="' + esc(stop.id) + '" style="background:' +
-          meta.color + ';color:' + meta.ink + '">' + esc(meta.short) +
-          (mfInfo(stop).on ? '<i class="pin-mf">$</i>' : '') + '</div>',
+        html: '<div class="pin' + on + (multi ? ' multi' : '') + '" data-id="' + esc(stop.id) + '" style="background:' +
+          meta.color + ';color:' + meta.ink + '">' + (multi ? '<b>' + cl.n + '</b>' : esc(meta.short)) +
+          (!multi && mfInfo(stop).on ? '<i class="pin-mf">$</i>' : '') + '</div>',
         iconSize: [34, 34],
         iconAnchor: [17, 17]
       });
       var marker = L.marker([stop.lat, stop.lng], { icon: icon, keyboard: false });
-      marker.on('click', function () { openStop(stop.id); });
+      marker.on('click', function () {
+        if (multi) state.map.setView([cl.lat / cl.n, cl.lng / cl.n], Math.min(12, state.map.getZoom() + 2));
+        else openStop(stop.id);
+      });
       marker.addTo(state.markers);
     });
   }
@@ -437,7 +467,7 @@
     if (!state.data) return null;
     syncChrome();
     var pack = collect();
-    drawMarkers(pack.rows);
+    drawMarkers(pack.markers || pack.rows);
     drawList(pack);
     if (opts && opts.fit && state.line && state.map) {
       state.map.fitBounds(state.line.getBounds(), { padding: [24, 24] });

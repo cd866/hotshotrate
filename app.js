@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v178';
+  var APP_VERSION = 'v179';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -4116,9 +4116,11 @@
       updatePullProgressDom();
       updateAppbar();
       if (data.state === 'live') {
-        var becameLive = !prev || prev.state !== 'live' ||
-          String(prev.updated_at || '') !== String(data.updated_at || '');
-        if (becameLive && Date.now() - state.lastLiveRefreshAt > 8000) {
+        // First status read of a page load is not a change: the scan fetch that opened the app is
+        // already fresh (no-store). Refetch only when a status was seen before, or the scan failed to load.
+        var becameLive = prev ? (prev.state !== 'live' ||
+          String(prev.updated_at || '') !== String(data.updated_at || '')) : !state.searches;
+        if (becameLive && !state.searchInflight && Date.now() - state.lastLiveRefreshAt > 8000) {
           state.lastLiveRefreshAt = Date.now();
           refreshSearches();
         }

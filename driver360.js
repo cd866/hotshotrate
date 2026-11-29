@@ -921,7 +921,7 @@
     var s = st.feed ? stats() : null;
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('data-tl', 'd3open');
     el.setAttribute('aria-label', 'Driver 360: ' + FULL + '. Open');
-    el.innerHTML = '<span class="d3-face" style="background-image:url(brand/face-meshach.png?v=138)" aria-hidden="true"></span>' +
+    el.innerHTML = '<span class="d3-face" style="background-image:url(brand/face-meshach-120.webp?v=179)" aria-hidden="true"></span>' +
       '<span class="d3-tm"><small>Driver 360</small><b>' + FULL + '</b><span>Driver + partner</span></span>' +
       '<span class="d3-ts">' + (s ? '<span><b>' + s.loads + '</b>loads</span><span><b>' + n0(s.loaded) + '</b>loaded mi</span><span><b>' + (s.loads ? Math.round(s.onTime / s.loads * 100) : 0) + '%</b>on time</span>' : '<span><b>--</b>loads</span>') + '</span>' +
       '<span class="d3-tchev" aria-hidden="true"></span>';

@@ -10,7 +10,7 @@
    the network request fails, so live search progress shows without a version bump.
    Open-Meteo (appbar weather chip, wxbar.js) is cross-origin: this worker never touches or
    caches it, the page keeps its own 30 min copy in localStorage. */
-var CACHE = 'blackram-v178';
+var CACHE = 'blackram-v179';
 var ASSETS = [
   './',
   './index.html',
@@ -80,6 +80,7 @@ var ASSETS = [
   './wxbar.js?v=174',
   './brand/meshach-360.png',
   './brand/face-meshach.png',
+  './brand/face-meshach-120.webp',
   './brand/claudio-360.png',
   './brand/face-claudio.png',
   './brand/ben-360.png',
