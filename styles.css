@@ -4527,8 +4527,7 @@ article.combo-card.cc.cc-flash { animation: ccFlash 2s ease-out 1; }
   cursor: pointer;
 }
 
-/* =====================================================================
-   v51 DESIGN SYSTEM
+/* ==============================================================   v51 DESIGN SYSTEM
    Tokens are public: new sections (Reports PDFs, Scoreboard, ...) should
    use these variables instead of raw values.
    Spacing: 8px scale (--s-h 4, --s-1 8, --s-1h 12, --s-2 16, --s-3 24, --s-4 32)
@@ -5088,8 +5087,7 @@ details.pass-group > summary.search-group-head { list-style: none; }
 .appbar-status { font-size: 13px; padding: 6px 10px; gap: 6px; }
 .cs-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 
-/* =====================================================================
-   v59 RATE CHECK
+/* ==============================================================   v59 RATE CHECK
    Compact rig header, hero input card, instant verdict, Why fold,
    load details, recent checks. Uses the v51 tokens only.
    ===================================================================== */
@@ -5271,8 +5269,7 @@ header.top.rc-top { padding: var(--s-1) var(--s-2) 0; margin: 0; }
 
 .rc-rig .rig-specs-toggle { top: calc(var(--s-1h) + 10px); transform: none; }
 
-/* =====================================================================
-   v63 RATE CHECK: full-width truck hero (like v58) + manual Save check
+/* ==============================================================   v63 RATE CHECK: full-width truck hero (like v58) + manual Save check
    ===================================================================== */
 .rc-save-row { margin-top: var(--s-2); }
 .rc-save-row .btn { width: 100%; min-height: var(--tap); }
@@ -5299,8 +5296,7 @@ header.top .rig-specs-toggle {
   letter-spacing: 0; text-transform: none;
 }
 
-/* =====================================================================
-   v65 OVERNIGHT POLISH: page titles, shared PIN lock, KPI fold,
+/* ==============================================================   v65 OVERNIGHT POLISH: page titles, shared PIN lock, KPI fold,
    period chips and tap targets on the v51 tokens.
    ===================================================================== */
 .page-head { margin: var(--s-2) 0 var(--s-1h); }
@@ -5496,8 +5492,7 @@ html.rig-zoom-open .appbar {
   padding-left: 1.15em;
 }
 
-/* =====================================================================
-   v75 OUR RIG 360: slow-spinning 3D model over the studio stage.
+/* ==============================================================   v75 OUR RIG 360: slow-spinning 3D model over the studio stage.
    v145: a compact stage so the page can scroll on a phone. Phone is
    ~48vh, max 420px; desktop ~60vh, max 620px. Gutters stay around the
    canvas. Single-finger drags scroll the page (touch-action: pan-y)
@@ -5890,8 +5885,7 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
 .callsheet-lock p { max-width: none; }
 
 
-/* =====================================================================
-   v109 BUTTON GLOW BREATHE
+/* ==============================================================   v109 BUTTON GLOW BREATHE
    Gold halo lives on a ::after pseudo (box-shadow stays static).
    Opacity eases in and out so the glow breathes without animating
    box-shadow or using filters (cheap on phones). Disabled stays flat.
@@ -6059,8 +6053,7 @@ body .search-actions .trip-plan-btn::after {
   }
 }
 
-/* =====================================================================
-   v105 APPBAR WEATHER CHIP (wxbar.js): current weather for the truck city, tap for details.
+/* ==============================================================   v105 APPBAR WEATHER CHIP (wxbar.js): current weather for the truck city, tap for details.
    Compact: icon + temp. City name only from 560 px. Never shrinks the ram mark (v100).
    ===================================================================== */
 .appbar button.hdr-wxnow {
@@ -6732,3 +6725,5 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
   .crm-filters { grid-template-columns: 1fr 1fr 1fr; }
   .crm-map { height: 280px; }
 }
+.rw-t-pend { fill: #FCD34D; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.bl-cost .tl-rows { margin: 4px 0 10px; }

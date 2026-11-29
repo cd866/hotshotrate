@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v182';
+  var APP_VERSION = 'v183';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -8907,9 +8907,14 @@
   function loadWho(load) { return [load.broker, load.load_no].filter(Boolean).join(' #'); }
   function dayShort(iso) { if (!iso) return 'date?'; var p = String(iso).slice(0, 10).split('-'); return Number(p[1]) + '/' + Number(p[2]); }
   function expenseTileRows(list) {
-    return list.slice().sort(byDateDesc).map(function (row) {
+    /* v181: every line, oldest first, with a total row that matches the hero. */
+    var tot = 0;
+    var rows = list.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).map(function (row) {
+      tot += Number(row.amount) || 0;
       return { d: dayShort(row.date), t: esc(row.vendor || 'Expense'), s: esc(catName(row.category || 'other')) + (typeof row.gallons === 'number' ? ' | ' + plainNum(row.gallons, 2) + ' gal' : '') + (row.est ? ' | EST' : ''), v: money(row.amount) };
     });
+    if (rows.length) rows.push({ t: 'Total, ' + rows.length + (rows.length === 1 ? ' line' : ' lines'), v: money(Math.round(tot * 100) / 100), cls: 'tl-tot' });
+    return rows;
   }
   function loadSpanDays(load, from, to) {
     var out = [];
@@ -8959,7 +8964,8 @@
         ]) +
         T.sec('Each load (net EST after fee and fuel)') +
         T.rows(entries.map(function (e) { var r = base(e); var sc = scoreLedgerLoad(e.load, e.pct); r.v = sc.netVal == null ? '--' : money0(sc.netVal); r.vc = sc.netVal < 0 ? 'neg' : ''; r.vs = 'gross ' + money0(e.load.gross); return r; }), 'No loads.') +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' + T.btn('Fuel lines', 'ld-sub', 'fuel') + T.btn('Other expenses', 'ld-sub', 'other') + '</div>';
+        T.sec('Fuel, every line') + T.rows(expenseTileRows(exps.filter(function (x) { return catKey(x.category) === 'fuel'; })), 'No fuel logged.') +
+        T.sec('Other expenses, every line') + T.rows(expenseTileRows(exps.filter(function (x) { return catKey(x.category) !== 'fuel'; })), 'None logged.');
     } else if (mode === 'rpm' || mode === 'allmi') {
       var gm = 0, lm = 0, dm = 0;
       list = entries.map(function (e) {

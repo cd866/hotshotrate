@@ -79,6 +79,26 @@
     return { fig: fig, bills: bills, net: fig.net, bottom: bills != null ? fig.net - bills : fig.net, m: m };
   }
 
+  /* v181: every cost line behind the Fuel and Other costs bars (oldest first, totals match the bars). */
+  function costDetails(m) {
+    var T = window.BlackRamTiles, ex = (m.expenses || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    if (!T || !T.rows || !ex.length) return '';
+    function isFuel(x) { return String(x.category || '').toLowerCase() === 'fuel'; }
+    function block(title, list) {
+      if (!list.length) return '';
+      var tot = 0;
+      var rows = list.map(function (x) {
+        tot += Number(x.amount) || 0;
+        var pp = String(x.date || '').slice(0, 10).split('-'), dt = pp.length === 3 ? Number(pp[1]) + '/' + Number(pp[2]) : 'date?';
+        return { d: esc(dt), t: esc(x.vendor || 'Expense'), s: esc(x.category || 'other') + (x.est ? ' | EST' : ''), v: money2(x.amount) };
+      });
+      rows.push({ t: 'Total, ' + list.length + ' lines', v: money2(tot), cls: 'tl-tot' });
+      return '<details class="bl-how bl-cost"><summary>' + esc(title) + ' | ' + esc(money2(tot)) + ' | ' + list.length + ' lines</summary>' + T.rows(rows) + '</details>';
+    }
+    return block('Other costs, every line', ex.filter(function (x) { return !isFuel(x); })) + block('Fuel, every line', ex.filter(isFuel));
+  }
+  function money2(n) { n = Number(n) || 0; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
   function card() {
     var m = latestMonth();
     var d = model(m);
@@ -105,7 +125,7 @@
       '<b class="bl-big' + (neg ? ' bl-neg-t' : ' bl-pos-t') + '">' + esc(money(d.bottom)) + '</b></div>' +
       '<span class="bl-sub">after Totni, fuel, costs and bills</span></div>' +
       waterfall(steps, mon + ' waterfall: gross to bottom line') + need +
-      '<details class="bl-how"><summary>How this adds up</summary>' +
+      '<details class="bl-how"><summary>How this adds up</summary>' + costDetails(m) +
       '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Totni 13% - fuel - other ledger costs (title and registration, DEF, parking, software and the rest).</p>' +
       (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Synchrony note, Progressive insurance' + (overlap(m) ? '' : ', Truckstop') + '). Same number as the Scoreboard break-even.</p>' : '') +
       '<p>The Accounting P&amp;L (PIN) is cash basis: it counts only notes actually paid this month plus ELD fees, so its net is different. Accounting shows the bridge.</p>' +

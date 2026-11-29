@@ -385,10 +385,10 @@
       if (run < -0.005 && !shortAt) shortAt = { date: e.date, short: -run, name: e.name };
       if (e.bill) lastBill = e.date;
     });
-    return { pts: pts, start: M.start, t: t, end: end, low: low, shortAt: shortAt, lastBill: lastBill, asOf: M.asOf, tbd: (M.tbd || []).filter(function (x) { return x.why !== 'after bills'; }).reduce(function (a, x) { return a + (x.amount || 0); }, 0) };
+    return { pts: pts, start: M.start, t: t, end: end, low: low, shortAt: shortAt, lastBill: lastBill, asOf: M.asOf, pending: !!((M.adj && M.adj.items && M.adj.items.length)), tbd: (M.tbd || []).filter(function (x) { return x.why !== 'after bills'; }).reduce(function (a, x) { return a + (x.amount || 0); }, 0) };
   }
   function runwayChart(R) {
-    var W = 340, H = 132, l = 8, r = 8, tp = 20, b = 20, d0 = Date.parse(R.t + 'T12:00:00'), d1 = Date.parse(R.end + 'T12:00:00');
+    var W = 340, H = 146, l = 8, r = 8, tp = R.pending ? 34 : 20, b = 20, d0 = Date.parse(R.t + 'T12:00:00'), d1 = Date.parse(R.end + 'T12:00:00');
     var hi = 0, lo = 0; R.pts.forEach(function (p) { hi = Math.max(hi, p.bal); lo = Math.min(lo, p.bal); });
     if (hi === lo) hi = lo + 1;
     function X(s) { return l + (W - l - r) * (Date.parse(s + 'T12:00:00') - d0) / Math.max(d1 - d0, 1); }
@@ -401,7 +401,8 @@
     o.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="rw-zero"/>');
     o.push('<path d="' + path + '" class="rw-line"/>');
     R.pts.forEach(function (p) { if (p.ev) o.push('<circle cx="' + X(p.date).toFixed(1) + '" cy="' + Y(p.bal).toFixed(1) + '" r="3.5" class="' + (p.bal < 0 ? 'rw-dot rw-dot-neg' : (p.ev.bill ? 'rw-dot' : 'rw-dot rw-dot-in')) + '"/>'); });
-    o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t">' + esc(mk(R.start)) + ' now</text>');
+    o.push('<text x="' + l + '" y="' + (R.pending ? tp - 19 : tp - 6) + '" class="rw-t">' + esc(mk(R.start)) + ' now</text>');
+    if (R.pending) o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t rw-t-pend">Pending</text>');
     if (R.low.date !== R.t) o.push('<text x="' + Math.max(X(R.low.date) - 9, 70).toFixed(1) + '" y="' + Math.max(Y(R.low.bal) - 7, tp + 12).toFixed(1) + '" text-anchor="end" class="rw-t rw-t-low">low ' + esc(mk(R.low.bal)) + '</text>');
     o.push('<text x="' + l + '" y="' + (H - 5) + '" class="rw-t">' + esc(md(R.t)) + '</text><text x="' + (W - r) + '" y="' + (H - 5) + '" text-anchor="end" class="rw-t">' + esc(md(R.end)) + '</text></svg>');
     return o.join('');
