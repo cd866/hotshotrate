@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v203';
+  var APP_VERSION = 'v204';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -8219,7 +8219,7 @@
   }
 
   var NAV_PRIMARY = ['today', 'check', 'searches', 'reports'];
-  var NAV_SHORT = { today: 'Today', check: 'Rate Check', searches: 'Boards', reports: 'Reports', targets: 'Targets', kpis: 'Scoreboard', fin: 'Finance', acct: 'Accounting', ins: 'Insurance', maint: 'Maint.', dot: 'DOT', tax: 'Tax', actions: 'Actions', loans: 'Loans', bills: 'Bills', stops: 'Stops', crm: 'CRM', pdfs: 'PDFs' };
+  var NAV_SHORT = { today: 'Today', check: 'Rate Check', searches: 'Boards', reports: 'Reports', targets: 'Targets', kpis: 'Scoreboard', fin: 'Finance', acct: 'Accounting', ins: 'Insurance', maint: 'Maint.', dot: 'DOT', tax: 'Tax', actions: 'Actions', loans: 'Loans', bills: 'Bills', stops: 'Stops', crm: 'CRM', pdfs: 'PDFs', gallery: 'Delivered' };
   var NAV_ICON_PATHS = {
     today: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
     check: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/>',
@@ -8570,8 +8570,21 @@
     window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { showTab: showTab, openMore: openMoreSheet, closeMore: closeMoreSheet, updateAppbar: updateAppbar });
   }
 
+  var TAB_ALIAS = {
+    delivered: 'gallery',
+    'delivered-loads': 'gallery',
+    deliveredloads: 'gallery',
+    'load-gallery': 'gallery',
+    loadgallery: 'gallery'
+  };
+  function tabAlias(name) {
+    var k = String(name || '').replace(/^#/, '').toLowerCase();
+    return TAB_ALIAS[k] || name;
+  }
+
   function showTab(name) {
     if (!name) return;
+    name = tabAlias(name);
     if (!$('panel-' + name)) name = 'check';
     state.tab = name;
     // Generic: every .tabbar button with data-tab="x" pairs with section#panel-x.
@@ -9198,10 +9211,10 @@
     });
     syncSettingsRelayUI();
     // v96: land on Today unless the URL names a tab (#check, #dot ...).
-    var startTab = String(location.hash || '').replace(/^#/, '');
+    var startTab = tabAlias(String(location.hash || '').replace(/^#/, ''));
     showTab($('panel-' + startTab) ? startTab : 'today');
     window.addEventListener('hashchange', function () {
-      var h = String(location.hash || '').replace(/^#/, '');
+      var h = tabAlias(String(location.hash || '').replace(/^#/, ''));
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);
     });
     window.addEventListener('online', function () { flushDeliveredOutbox(); });

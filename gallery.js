@@ -1,7 +1,8 @@
-/* Black Ram Logistics: Load Gallery.
+/* Black Ram Logistics: Delivered loads (formerly Load Gallery).
    Every delivered load, with its photo (PII blurred) and a 3D view of
    the cargo on our Ram 3500 + Big Tex 25GN. 3D loads only when a card
-   is opened. Charts first. Plain ASCII. 44px taps. */
+   is opened. Internal tab id stays "gallery"; #delivered and
+   #delivered-loads are aliases. Charts first. Plain ASCII. 44px taps. */
 (function () {
   'use strict';
   var URL_ = 'data/gallery.json';
@@ -15,6 +16,38 @@
   function md(iso) { if (!iso) return ''; var p = String(iso || '').slice(0, 10).split('-'); return (+p[1]) + '/' + (+p[2]) + '/' + p[0].slice(2); }
   function loads() { return (st.data && st.data.loads) || []; }
   function byId(id) { id = +id; var a = loads(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  function hasPin() {
+    try { return !!((localStorage.getItem('blackram_relay_pin_v1') || localStorage.getItem('blackram_fresh_pull_code') || '').trim()); }
+    catch (e) { return false; }
+  }
+  function daysSpanned(l) {
+    var a = (l && (l.pickup_date || l.date)) || '';
+    var b = (l && (l.delivery_date || l.delivered_date)) || '';
+    if (!a) return null;
+    if (!b || String(b).slice(0, 10) === String(a).slice(0, 10)) return 1;
+    var n = Math.round((Date.parse(String(b).slice(0, 10) + 'T12:00:00') - Date.parse(String(a).slice(0, 10) + 'T12:00:00')) / 864e5) + 1;
+    return n > 0 ? n : 1;
+  }
+  function netFor(l) {
+    if (!hasPin() || !l) return null;
+    var A = window.BlackRamApp;
+    if (!A || !A.getFeed || !A.scoreLedgerLoad) return null;
+    var feed = A.getFeed();
+    if (!feed) return null;
+    var months = feed.months || [];
+    var no = String(l.load_no || ''), day = String(l.date || '').slice(0, 10);
+    for (var i = 0; i < months.length; i++) {
+      var pct = isFinite(Number(months[i].fee_pct)) ? Number(months[i].fee_pct) : 13;
+      var list = months[i].loads || [];
+      for (var j = 0; j < list.length; j++) {
+        var x = list[j];
+        if ((no && String(x.load_no || '') === no) || (!no && String(x.date || '').slice(0, 10) === day && String(x.desc || '') === String(l.desc || ''))) {
+          return A.scoreLedgerLoad(x, pct);
+        }
+      }
+    }
+    return null;
+  }
 
   function loadData() {
     if (st.data || st.loading) return;
@@ -22,7 +55,7 @@
     fetch(URL_ + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { st.data = j; st.err = ''; })
-      .catch(function (e) { st.err = 'Could not load the gallery (' + (e && e.message ? e.message : 'offline') + ').'; })
+      .catch(function (e) { st.err = 'Could not load delivered loads (' + (e && e.message ? e.message : 'offline') + ').'; })
       .then(function () { st.loading = false; render(); });
   }
 
@@ -54,6 +87,16 @@
       media = '<div class="gal-nophoto"><span>No photo on file</span><small>3D render of the cargo</small></div>';
     }
     var dates = md(l.date) + (l.delivery_date && l.delivery_date !== l.date ? ' - ' + md(l.delivery_date) : '');
+    var pinRow;
+    if (hasPin()) {
+      var sc = netFor(l), d = daysSpanned(l);
+      var netTxt = sc && sc.netVal != null && isFinite(sc.netVal) ? money(sc.netVal) + ' net EST' : 'Net EST not on file';
+      var dayTxt = d != null ? (d + (d === 1 ? ' day' : ' days')) : 'Days n/a';
+      if (sc && sc.netPerDay != null && isFinite(sc.netPerDay)) dayTxt += ' | ' + money(sc.netPerDay) + '/d';
+      pinRow = '<div class="gal-pin"><span>' + esc(netTxt) + '</span><span>' + esc(dayTxt) + '</span></div>';
+    } else {
+      pinRow = '<div class="gal-pin gal-pin-lock"><span>PIN for net EST and days</span></div>';
+    }
     return '<button type="button" class="gal-card" data-gal="' + l.id + '" aria-label="Load ' + l.id + ', ' + esc(ascii(l.desc)) + '">' +
       '<div class="gal-media">' + media + '<span class="gal-3dtag">3D</span></div>' +
       '<div class="gal-body">' +
@@ -65,6 +108,7 @@
           '<span>' + esc(ascii(l.broker)) + '</span>' +
         '</div>' +
         '<div class="gal-pay"><b>' + money(l.gross) + '</b><span>' + rpm(l.rate_per_mi) + ' loaded</span></div>' +
+        pinRow +
       '</div>' +
     '</button>';
   }
@@ -78,6 +122,7 @@
     var tot = (st.data && st.data.totals) || { count: items.length, gross: 0 };
     el.innerHTML =
       '<header class="gal-head">' +
+        '<h1 class="gal-h1">Delivered loads</h1>' +
         '<div class="gal-kpis">' +
           '<div><b>' + tot.count + '</b><span>Loads</span></div>' +
           '<div><b>' + money(tot.gross) + '</b><span>Gross</span></div>' +
@@ -274,11 +319,22 @@
       if (ev.key === 'Escape' && st.openId) closeSheet();
     });
     document.addEventListener('blackram:tab', function (ev) {
-      var tab = (ev && ev.detail) || (document.documentElement.getAttribute('data-tab') || '');
+      var d = ev && ev.detail;
+      var tab = (d && d.tab) || document.documentElement.getAttribute('data-tab') || '';
       if (tab === 'gallery') loadData();
       else closeSheet();
     });
   }
+
+  window.BlackRamGallery = {
+    count: function () { return loads().length || ((st.data && st.data.totals && st.data.totals.count) || 0); },
+    ready: function () { return !!st.data; },
+    load: loadData,
+    open: function () {
+      var A = window.BlackRamApp;
+      if (A && A.showTab) A.showTab('gallery');
+    }
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady);
   else onReady();

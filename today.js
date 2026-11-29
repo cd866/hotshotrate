@@ -435,6 +435,29 @@
       return '<button type="button" class="td-fr td-fr-' + c.tone + '" data-td-q="' + c.go + '" aria-label="' + esc(c.k + ' ' + c.v + '. Open') + '"><i aria-hidden="true"></i><span>' + esc(c.k) + '</span><b>' + esc(c.v) + '</b></button>';
     }).join('') + '</div>';
   }
+
+  /* Delivered = paid or past delivery time, cancelled excluded (same rule as withResolvedStatus). */
+  function deliveredEntries(f) {
+    return allLoads(f).filter(function (e) {
+      var l = resolved(e.load);
+      var stt = String(l.status || '');
+      if (stt.indexOf('cancel') === 0) return false;
+      return stt === 'delivered';
+    });
+  }
+
+  /* Shortcut tile: public count only. Opens the Delivered loads view (Gallery). */
+  function secDelivered(f) {
+    var n = deliveredEntries(f).length;
+    var G = window.BlackRamGallery;
+    if (!n && G && G.ready && G.ready() && G.count) n = G.count();
+    if (!n && G && G.load) { try { G.load(); } catch (e) { /* ignore */ } }
+    var label = 'Tap for photos and 3D';
+    return '<section class="td-deliv" aria-label="Delivered loads">' +
+      '<button type="button" class="td-deliv-btn" data-td-go="gallery" aria-label="Delivered loads, ' + n + '. Open">' +
+      '<span>Delivered loads</span><b>' + n + '</b><small>' + esc(label) + '</small></button></section>';
+  }
+
   function secBottom() {
     var B = window.BlackRamBottom;
     return B && B.card ? B.card() : '';
@@ -470,7 +493,7 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secBottom() + secRunway() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
+    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secDelivered(f) + secBottom() + secRunway() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
       '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Tap any card for the detail.</p>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
@@ -591,6 +614,12 @@
       '.td-bk-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-1)}.td-bk-kpis span{font-size:11px;font-weight:700;color:var(--c-text-3);display:flex;flex-direction:column}.td-bk-kpis b{font-size:var(--fs-xl,22px);font-weight:900;color:var(--c-text-1);line-height:1.1}' +
       '.td-bk-btns{display:flex;gap:var(--s-1);align-items:center}.td-bk-btns .td-btn{min-width:0;padding:0 var(--s-1)}' +
       '.td-bk-undo{flex:none;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s-1h);border:0;background:none;color:var(--c-accent-hi);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}.td-bk-undo:disabled{opacity:.35;cursor:default}' +
+      '.td-deliv{display:block}' +
+      '.td-deliv-btn{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:var(--s-1h);width:100%;margin:0;min-height:72px;padding:12px 16px;border-radius:var(--radius-lg);border:1px solid var(--c-line);background:var(--c-surface-1);box-shadow:var(--shadow-1);color:var(--c-text-1);font:inherit;cursor:pointer;text-align:left}' +
+      '.td-deliv-btn span{flex:1;font-size:var(--fs-sm);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.td-deliv-btn b{font-size:var(--fs-2xl);font-weight:900;color:var(--c-gold,#F2C94C);line-height:1;font-variant-numeric:tabular-nums}' +
+      '.td-deliv-btn small{font-size:11px;font-weight:800;color:var(--c-text-3);min-width:3.5em;text-align:right}' +
+      '.td-deliv-btn:active{transform:scale(.99)}' +
       '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}}';
     document.head.appendChild(s);
   }
