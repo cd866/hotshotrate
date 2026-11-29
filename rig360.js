@@ -215,6 +215,9 @@
      slightly stronger under-body AO plant the rig on the lot.
      The Ram HD fascia has a bolder grille surround, a clearer
      C-shaped LED DRL, and wraparound taillight signatures.
+     Cab doors have visible panel gaps and body-color Night Edition
+     strap handles; hood, tailgate, and the cab-to-bed joint get
+     matching shut lines.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -3237,6 +3240,45 @@
     });
   }
 
+  function mergePartMeshes(THREE, root) {
+    // Bake opaque meshes on a moving part (a door, etc.) so added
+    // gaps and handles do not cost a draw call each.
+    root.updateMatrixWorld(true);
+    var inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    var buckets = {}, order = [], remove = [];
+    root.traverse(function (o) {
+      if (!o.isMesh || o.isInstancedMesh) return;
+      var mat = o.material;
+      if (Array.isArray(mat) || !mat || mat.transparent || mat.visible === false) return;
+      var src = o.geometry;
+      if (!src || !src.attributes.position || !src.attributes.normal || !src.attributes.uv) return;
+      var g = src.index ? src.toNonIndexed() : src.clone();
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      if (!buckets[mat.uuid]) { buckets[mat.uuid] = { mat: mat, geos: [] }; order.push(mat.uuid); }
+      buckets[mat.uuid].geos.push(g);
+      remove.push(o);
+    });
+    remove.forEach(function (o) { o.parent.remove(o); });
+    order.forEach(function (k) {
+      var b = buckets[k], n = 0;
+      b.geos.forEach(function (g) { n += g.attributes.position.count; });
+      var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), o3 = 0, o2 = 0;
+      b.geos.forEach(function (g) {
+        pos.set(g.attributes.position.array, o3);
+        nor.set(g.attributes.normal.array, o3);
+        uv.set(g.attributes.uv.array, o2);
+        o3 += g.attributes.position.count * 3; o2 += g.attributes.position.count * 2;
+        g.dispose();
+      });
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.computeBoundingSphere();
+      root.add(new THREE.Mesh(geo, b.mat));
+    });
+  }
+
   function mergeStatic(THREE, root) {
     // v135: bake every static mesh that shares a material into one mesh, so the
     // rig is ~40 draw calls instead of ~700. Moving parts (userData.part / dyn),
@@ -3289,6 +3331,7 @@
       gloss: new THREE.MeshPhysicalMaterial({ color: 0x050506, metalness: 0.28, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.35 }),
       bchrome: new THREE.MeshStandardMaterial({ color: 0x3a3c44, metalness: 1, roughness: 0.12, envMapIntensity: 1.25 }),
       satin: new THREE.MeshStandardMaterial({ color: 0x0f0f12, metalness: 0.2, roughness: 0.62 }),
+      gap: new THREE.MeshStandardMaterial({ color: 0x050506, metalness: 0.15, roughness: 0.78 }),
       // Smoked glass: transparent tint + clearcoat reflections, no
       // transmission (too heavy on phones). Cabin stays visible through it.
       glass: new THREE.MeshPhysicalMaterial({ color: 0x0c1218, metalness: 0.12, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.45, transparent: true, opacity: 0.58, depthWrite: true }),
@@ -3616,6 +3659,10 @@
     box(0.32, 0.1, 1.38, M.hole, 4.26, 0.07, 0, hood);   // scoop opening
     var pad = box(4.8, 0.03, 4.9, M.satin, 2.6, -0.14, 0, hood); // underhood insulation
     pad.rotation.z = -0.03;
+    // Shut lines along the cowl and fenders, slightly proud of the skin.
+    box(0.03, 0.02, 5.15, M.gap, 0.07, 0.08, 0, hood);
+    box(5.05, 0.02, 0.03, M.gap, 2.55, 0.05,  2.63, hood);
+    box(5.05, 0.02, 0.03, M.gap, 2.55, 0.05, -2.63, hood);
     var hoodHit = box(5.5, 0.45, 5.6, new THREE.MeshBasicMaterial({ visible: false }), 2.7, 0, 0, hood);
     hoodHit.userData.part = 'hood';
     // Gas struts (updated with the hood angle)
@@ -3645,6 +3692,11 @@
     [-1, 1].forEach(function (s) {
       box(C_PILLAR - CAB_R - 0.08, 0.05, 0.04, M.paint, (C_PILLAR + CAB_R) / 2, 4.25, s * 3.34);
       box(5.2, 0.05, 0.04, M.paint, 6.5, 4.25, s * 3.4);
+      // Slim A-pillar and B-pillar shut-line caps so the door gaps read
+      // against a dark reveal instead of a flush painted wall.
+      box(0.045, 3.32, 0.035, M.gap, CAB_F + 0.01, 3.205, s * (CAB_SIDE + 0.07));
+      box(0.10, 3.32, 0.05, M.gloss, B_PILLAR, 3.205, s * (CAB_SIDE + 0.08));
+      box(0.045, 3.32, 0.03, M.gap, C_PILLAR, 3.205, s * (CAB_SIDE + 0.07));
     });
     // Wipers
     [-0.9, 1.3].forEach(function (z) { var wp = box(0.05, 0.05, 2.1, M.satin, 3.72, 4.98, z); wp.rotation.x = 0.05; });
@@ -3691,7 +3743,24 @@
       box(0.06, 1.36, 0.04, M.gloss, -doorL + 0.08, 5.63, 0, g);
       box(doorL - 0.2, 3.05, 0.04, doorCard, -doorL / 2, 3.15, -s * 0.09, g); // inner card
       box(doorL - 0.16, 0.05, 0.04, M.paint, -doorL / 2, 4.25, s * 0.13, g); // character line
-      box(0.5, 0.11, 0.07, M.gloss, -0.90, 4.45, s * 0.15, g);              // handle
+      // Night Edition strap handle near the trailing edge, in a shallow pocket.
+      var hx = -doorL + 0.88;
+      box(0.66, 0.22, 0.035, M.satin, hx, 4.45, s * 0.075, g);              // recess
+      box(0.08, 0.13, 0.11, M.gloss, hx + 0.22, 4.45, s * 0.15, g);         // standoffs
+      box(0.08, 0.13, 0.11, M.gloss, hx - 0.22, 4.45, s * 0.15, g);
+      box(0.50, 0.085, 0.07, M.gloss, hx, 4.45, s * 0.20, g);               // strap
+      if (hingeX === CAB_F && s < 0) {
+        cyl(0.025, 0.025, 0.03, 10, M.bchrome, 'z', hx + 0.30, 4.36, s * 0.10, g); // key barrel
+      }
+      // Shut lines around the door skin (lower, glass posts, header).
+      var gz = s * 0.065, gt = 0.03;
+      box(doorL - 0.04, gt, 0.02, M.gap, -doorL / 2, 1.575, gz, g);        // rocker
+      box(gt, 3.28, 0.02, M.gap, -0.02, 3.205, gz, g);                    // leading
+      box(gt, 3.28, 0.02, M.gap, -doorL + 0.02, 3.205, gz, g);             // trailing
+      box(doorL - 0.10, gt, 0.02, M.gap, -doorL / 2, 4.86, gz, g);         // belt
+      box(gt, 1.36, 0.02, M.gap, -0.08, 5.63, gz, g);
+      box(gt, 1.36, 0.02, M.gap, -doorL + 0.08, 5.63, gz, g);
+      box(doorL - 0.10, gt, 0.02, M.gap, -doorL / 2, 6.34, gz, g);         // header
       // Interior door panel: armrest, speaker, stitch, courtesy lamp
       box(doorL - 0.35, 0.16, 0.28, leatherSoft, -doorL / 2, 3.55, -s * 0.22, g);
       box(doorL - 0.45, 0.03, 0.22, stitchMat, -doorL / 2, 3.48, -s * 0.24, g);
@@ -3704,6 +3773,7 @@
       box(0.16, 0.06, 0.08, lensMat, -doorL / 2, 1.95, -s * 0.16, g);       // courtesy lens
       var hit = box(doorL + 0.1, 4.9, 0.28, new THREE.MeshBasicMaterial({ visible: false }), -doorL / 2, 3.9, 0, g);
       hit.userData.part = 'doors';
+      mergePartMeshes(THREE, g);
       dest.push({ g: g, side: s });
     }
     [-1, 1].forEach(function (s) {
@@ -4155,6 +4225,8 @@
       box(0.16, 0.16, 0.06, M.hole, BX1 - 0.35, RAIL_Y - 0.35, s * 3.05);
     });
     box(0.22, 1.78, 6.62, M.paint, BX1 + 0.16, FLOOR_Y + 0.89, 0);
+    // Dark reveal between the cab rear wall and the bed front.
+    box(0.04, 1.85, 6.55, M.gap, (CAB_R + BX1) / 2, FLOOR_Y + 0.90, 0);
     // Coated front bulkhead with the factory waffle stampings (in front of the paint box).
     var bulk = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.7), M.linerWaffle);
     bulk.rotation.y = -Math.PI / 2; // face into the bed (−x)
@@ -4168,6 +4240,11 @@
     group.add(tailgate);
     box(0.22, 1.88, 6.0, M.paint, 0.12, (FLOOR_Y + 0.89) - TG_HINGE_Y, 0, tailgate);
     box(0.06, 0.3, 1.6, M.gloss, -0.02, (RAIL_Y - 0.35) - TG_HINGE_Y, 0, tailgate);      // handle bezel
+    box(0.10, 0.06, 1.15, M.gloss, -0.05, (RAIL_Y - 0.35) - TG_HINGE_Y, 0, tailgate);    // handle bar
+    var tgy = (FLOOR_Y + 0.89) - TG_HINGE_Y;
+    box(0.04, 1.88, 0.03, M.gap, 0.01, tgy,  3.01, tailgate);
+    box(0.04, 1.88, 0.03, M.gap, 0.01, tgy, -3.01, tailgate);
+    box(0.04, 0.03, 5.95, M.gap, 0.01, tgy + 0.95, 0, tailgate);
     // Inner tailgate: spray-in coat, stamped ribs, bolt dots.
     box(0.04, 1.76, 5.85, M.liner, 0.24, (FLOOR_Y + 0.89) - TG_HINGE_Y, 0, tailgate);
     for (var tgz = -2.55; tgz <= 2.55; tgz += 0.32) {
