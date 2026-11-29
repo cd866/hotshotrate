@@ -308,7 +308,7 @@
 
     hint = document.createElement('div');
     hint.className = 'r360-hint';
-    hint.textContent = 'Drag to orbit · pinch to zoom';
+    hint.textContent = 'Use the sticks, or tap then drag · pinch to zoom';
     stage.appendChild(hint);
 
     var saved = null;
@@ -798,6 +798,7 @@
         var t = (inspectKind === 'toolbox' ? open : 0);
         rig.toolboxLid.rotation.z = t * TB_OPEN;
       }
+      if (rig.tbContents) rig.tbContents.visible = !!(inspectKind === 'toolbox' && open > 0.12);
       if (rig.tbLight) rig.tbLight.intensity = (inspectKind === 'toolbox' ? open : 0) * 2.2;
       if (rig.rearDoors) {
         var d = (inspectKind === 'doors' ? open : 0);
@@ -950,6 +951,7 @@
     function snapPartsClosed() {
       if (rig.tailgate) rig.tailgate.rotation.z = 0;
       if (rig.toolboxLid) rig.toolboxLid.rotation.z = 0;
+      if (rig.tbContents) rig.tbContents.visible = false;
       if (rig.tbLight) rig.tbLight.intensity = 0;
       if (rig.rearDoors) rig.rearDoors.forEach(function (door) { door.g.rotation.y = 0; });
       if (rig.domeLight) rig.domeLight.intensity = 0;
@@ -1295,15 +1297,23 @@
       var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]];
       return { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     }
+    function isFullscreenView() {
+      return stg.classList.contains('is-fs')
+        || !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
     function touchOrbitOn() {
-      /* v185: one-finger drag always orbits, like a standard product viewer. */
-      return true;
+      /* Inline: joysticks orbit; a tap arms one-finger drag. Fullscreen
+         always allows one-finger orbit. This keeps a vertical swipe on
+         the canvas from fighting page scroll. */
+      return isFullscreenView() || orbitArmed;
     }
     function setOrbitArmed(on) {
       orbitArmed = !!on;
       stg.classList.toggle('is-orbit', orbitArmed);
       var hintEl = stg.querySelector('.r360-hint');
-      if (hintEl) hintEl.textContent = 'Drag to orbit · pinch to zoom';
+      if (hintEl) hintEl.textContent = orbitArmed
+        ? 'Drag to orbit · pinch to zoom'
+        : 'Use the sticks, or tap then drag · pinch to zoom';
       if (orbitArmed) {
         stg.setAttribute('data-r360-touched', '1');
         try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
@@ -1520,7 +1530,7 @@
     });
     stg.addEventListener('touchmove', function (ev) {
       if (mode !== '360' || !ev.cancelable) return;
-      if (touchOrbitOn() || (ev.touches && ev.touches.length >= 2)) ev.preventDefault();
+      if (touchOrbitOn() || dragging || pinch || (ev.touches && ev.touches.length >= 2)) ev.preventDefault();
     }, { passive: false, capture: true });
     stg.addEventListener('click', function (ev) {
       if (stg._r360noClick && performance.now() < stg._r360noClick) { ev.preventDefault(); ev.stopPropagation(); stg._r360noClick = 0; }
@@ -1727,7 +1737,7 @@
     // Arrows / left stick move the CAMERA around a fixed rig (azimuth / polar tilt),
     // never the turntable. Keyboard: a tap eases one step; press and hold keeps moving.
     // Auto-spin pauses while used. Polar tilt stays above the ground.
-    var ROT = 1.5, TILT = THREE.MathUtils.degToRad(32); // per second while held
+    var ROT = 1.85, TILT = THREE.MathUtils.degToRad(36); // per second while held
     var STEP = { left: [-0.26, 0], right: [0.26, 0], up: [0, THREE.MathUtils.degToRad(6)], down: [0, -THREE.MathUtils.degToRad(6)] };
     var ZOOM_LN = 0.9; // zoom *= exp(ZOOM_LN * dt) while a shoulder is held
     // Compact DualSense-style sticks: left orbits the camera around a
@@ -1735,7 +1745,7 @@
     // / moves the view. Shoulder pills zoom (unchanged: − left, + right).
     // Reset view and fullscreen live in edgeBar.
     // Dark glossy with gold accents; no brand names or logos.
-    var PAN_RATE = 10; // ft/s at full right-stick deflection
+    var PAN_RATE = 12; // ft/s at full right-stick deflection
     var ctlAxes = { ox: 0, oy: 0, px: 0, py: 0, hy: 0, z: 0, key: null };
     function syncHeld() {
       // Left-stick yaw is inverted vs the original sign: pushing the
@@ -1754,11 +1764,13 @@
     function stickHtml(kind, label, z) {
       var zLbl = z === 'out' ? 'Zoom out' : 'Zoom in';
       var zTxt = z === 'out' ? '−' : '+';
+      var short = kind === 'orbit' ? 'Orbit' : 'Move';
       return '<div class="r360-stick-wrap r360-stick-' + kind + '">' +
         '<button type="button" class="r360-shoulder" data-z="' + z + '" aria-label="' + zLbl + '">' + zTxt + '</button>' +
         '<div class="r360-well" data-stick="' + kind + '" role="slider" aria-label="' + label + '" tabindex="0">' +
           '<div class="r360-knob" aria-hidden="true"></div>' +
         '</div>' +
+        '<span class="r360-stick-lbl">' + short + '</span>' +
       '</div>';
     }
     ctl.innerHTML = stickHtml('orbit', 'Orbit around the rig', 'out') + stickHtml('pan', 'Move view', 'in');
@@ -1771,9 +1783,13 @@
         knob.style.transform = 'translate(' + (nx * max) + 'px,' + (ny * max) + 'px)';
       }
       function apply(nx, ny) {
-        var dead = 0.12;
-        var ax = Math.abs(nx) < dead ? 0 : nx;
-        var ay = Math.abs(ny) < dead ? 0 : ny;
+        function axis(v) {
+          var dead = 0.08, a = Math.abs(v);
+          if (a < dead) return 0;
+          return Math.sign(v) * (a - dead) / (1 - dead);
+        }
+        var ax = axis(nx);
+        var ay = axis(ny);
         if (axis === 'orbit') { ctlAxes.ox = ax; ctlAxes.oy = ay; }
         else if (axis === 'pan') { ctlAxes.px = ax; ctlAxes.py = ay; }
         else { ctlAxes.hy = ay; }
@@ -4953,26 +4969,34 @@
     // or out past the bed sides (lz stays inside the 2.9 ft neck width).
     var TB = { x: D0 + 0.95, y: DECK_Y + 0.36, z: 0, lx: 1.55, ly: 0.70, lz: 2.15 };
     var bodyMat = M.frame.clone();
+    bodyMat.transparent = false; bodyMat.opacity = 1; bodyMat.depthWrite = true;
     var toolbox = new THREE.Group();
     toolbox.position.set(TB.x, TB.y, TB.z);
     toolbox.userData.part = 'toolbox';
     group.add(toolbox);
     var tbInvis = new THREE.MeshBasicMaterial({ visible: false });
-    // Floor, four walls (solid — no side doors).
+    // Floor, four walls (solid — no side doors). Walls meet the lid plane.
     box(TB.lx, 0.08, TB.lz, bodyMat, 0, -TB.ly / 2 + 0.04, 0, toolbox);
-    box(0.08, TB.ly, TB.lz - 0.08, bodyMat, -TB.lx / 2 + 0.04, 0, 0, toolbox);
-    box(0.08, TB.ly, TB.lz - 0.08, bodyMat, TB.lx / 2 - 0.04, 0, 0, toolbox);
-    box(TB.lx - 0.08, TB.ly, 0.08, bodyMat, 0, 0, -TB.lz / 2 + 0.04, toolbox);
-    box(TB.lx - 0.08, TB.ly, 0.08, bodyMat, 0, 0,  TB.lz / 2 - 0.04, toolbox);
-    var interior = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.88, metalness: 0.08 });
+    box(0.08, TB.ly + 0.02, TB.lz - 0.08, bodyMat, -TB.lx / 2 + 0.04, 0.01, 0, toolbox);
+    box(0.08, TB.ly + 0.02, TB.lz - 0.08, bodyMat, TB.lx / 2 - 0.04, 0.01, 0, toolbox);
+    box(TB.lx - 0.08, TB.ly + 0.02, 0.08, bodyMat, 0, 0.01, -TB.lz / 2 + 0.04, toolbox);
+    box(TB.lx - 0.08, TB.ly + 0.02, 0.08, bodyMat, 0, 0.01,  TB.lz / 2 + 0.04, toolbox);
+    var interior = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.88, metalness: 0.08, transparent: false, opacity: 1, depthWrite: true });
     box(TB.lx - 0.16, 0.02, TB.lz - 0.16, interior, 0, -TB.ly / 2 + 0.09, 0, toolbox);
     box(0.02, TB.ly - 0.18, TB.lz - 0.16, interior, -TB.lx / 2 + 0.09, 0, 0, toolbox);
     box(0.02, TB.ly - 0.18, TB.lz - 0.16, interior,  TB.lx / 2 - 0.09, 0, 0, toolbox);
+    box(TB.lx - 0.16, TB.ly - 0.18, 0.02, interior, 0, 0, -TB.lz / 2 + 0.09, toolbox);
+    box(TB.lx - 0.16, TB.ly - 0.18, 0.02, interior, 0, 0,  TB.lz / 2 - 0.09, toolbox);
+    // Contents live in a group that stays hidden until the lid opens, so
+    // nothing can poke through the closed chest from any angle.
+    var tbContents = new THREE.Group();
+    tbContents.visible = false;
+    toolbox.add(tbContents);
     // Contents: rolled straps, chain coils, ratchet binders, winch bar
     function coil(mat, x, z, r, h) {
       var t = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.42, 8, 16), mat);
       t.rotation.x = Math.PI / 2;
-      add(t, x, -TB.ly / 2 + 0.18 + h, z, toolbox);
+      add(t, x, -TB.ly / 2 + 0.18 + h, z, tbContents);
     }
     coil(M.strap, -0.55, -0.45, 0.22, 0.05);
     coil(M.strapOr, -0.15, -0.55, 0.2, 0.05);
@@ -4994,21 +5018,22 @@
       g.add(body, a, b);
       g.position.set(x, -TB.ly / 2 + 0.2, z);
       g.rotation.y = ry || 0;
-      toolbox.add(g);
+      tbContents.add(g);
     }
     binder(-0.55, 0.7, 0.3);
     binder(0.15, 0.75, -0.2);
     binder(0.7, 0.55, 0.5);
-    // winch bar across the back of the box, visible with the lid up
-    var wbar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 8), M.bar);
+    // winch bar across the back of the box, short of the inner walls
+    var wbar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.70, 8), M.bar);
     wbar.rotation.x = Math.PI / 2;
-    add(wbar, -0.55, -TB.ly / 2 + 0.16, 0, toolbox);
+    add(wbar, -0.55, -TB.ly / 2 + 0.16, 0, tbContents);
     var wcap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.12), M.bar);
-    add(wcap, -0.55, -TB.ly / 2 + 0.16, 1.15, toolbox);
+    add(wcap, -0.55, -TB.ly / 2 + 0.16, 0.82, tbContents);
     // Chest lid. Hinge at the rear long top edge (deck side). The lid's
     // local +x runs toward the truck; rotation.z lifts the front up and
-    // back toward the deck. A U-notch clears the neck spine (ends at D0+0.8).
-    var lidT = 0.09, notchW = 1.08, notchL = 1.08;
+    // back toward the deck. A tight U-notch clears the 0.7 ft neck spine
+    // (ends at D0+0.8) without leaving a window onto the tools.
+    var lidT = 0.10, notchW = 0.82, notchL = 0.72;
     var lidL = TB.lx + 0.02, lidW = TB.lz + 0.10, rearL = lidL - notchL;
     var toolboxLid = new THREE.Group();
     toolboxLid.position.set(-TB.lx / 2 + 0.01, TB.ly / 2 + 0.01, 0);
@@ -5026,8 +5051,8 @@
     box(0.16, 0.04, 0.28, M.satin, 0.22, lidT + 0.07, 0, toolboxLid);
     var lidHit = box(lidL, 0.24, lidW, tbInvis, lidL / 2, 0.04, 0, toolboxLid);
     lidHit.userData.part = 'toolbox';
-    // Fixed spine cap in the notch — part of the neck, does not lift
-    box(notchL + 0.04, 0.08, notchW - 0.12, bodyMat, TB.lx / 2 - notchL / 2 + 0.02, TB.ly / 2 + 0.02, 0, toolbox);
+    // Fixed spine cap fills the closed notch around the neck (does not lift)
+    box(notchL + 0.06, 0.11, notchW - 0.02, bodyMat, TB.lx / 2 - notchL / 2 + 0.02, TB.ly / 2 + 0.03, 0, toolbox);
     var tbLight = new THREE.PointLight(0xffe8c8, 0, 3.8, 1.6);
     tbLight.position.set(0, 0.15, 0);
     toolbox.add(tbLight);
@@ -5269,6 +5294,48 @@
     var truck = new THREE.Group(), trailer = new THREE.Group();
     parts.forEach(function (c, i) { (i < truckCount ? truck : trailer).add(c); });
     group.add(truck, trailer);
+    // Pre-rolled ratchet straps always ride on both side rails, hanging
+    // at the winch track / every other stake pocket. Yellow and orange
+    // webbing rolls with the ratchet and hook visible, tucked under the
+    // rub rail so they stay inside the pocket outer face (102 in deck).
+    (function () {
+      var rRoll = 0.16, zC = HALF_W - 0.02, yHook = DECK_Y - 0.70, yC = DECK_Y - 0.92;
+      var xs = [];
+      for (var i = 0; i < 8; i++) xs.push(D0 - 5.2 - i * 4.0);
+      function one(x, s, orng) {
+        var g = new THREE.Group();
+        var z = s * zC;
+        var hook = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 12, Math.PI * 1.35), M.zinc);
+        hook.rotation.x = Math.PI / 2;
+        hook.position.set(x, yHook, s * (HALF_W + 0.01));
+        g.add(hook);
+        var mat = orng ? M.strapOr : M.strap;
+        var roll = new THREE.Mesh(new THREE.TorusGeometry(rRoll * 0.62, rRoll * 0.38, 8, 16), mat);
+        roll.rotation.y = Math.PI / 2;
+        roll.position.set(x, yC, z);
+        g.add(roll);
+        var core = new THREE.Mesh(new THREE.CylinderGeometry(rRoll * 0.30, rRoll * 0.30, 0.28, 10), mat);
+        core.rotation.z = Math.PI / 2;
+        core.position.set(x, yC, z);
+        g.add(core);
+        var body = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.11), M.binder);
+        body.position.set(x, yC + rRoll * 0.62, z + s * 0.01);
+        body.rotation.x = s * 0.18;
+        g.add(body);
+        var lev = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.15, 0.03), M.bar);
+        lev.position.set(x + 0.10, yC + rRoll * 0.78, z + s * 0.01);
+        lev.rotation.z = 0.4;
+        g.add(lev);
+        var jhook = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.01, 6, 10, Math.PI * 1.2), M.zinc);
+        jhook.rotation.x = Math.PI / 2;
+        jhook.position.set(x, yC - rRoll - 0.03, z);
+        g.add(jhook);
+        trailer.add(g);
+      }
+      xs.forEach(function (x, i) {
+        [-1, 1].forEach(function (s) { one(x, s, (i + (s < 0 ? 1 : 0)) % 2 === 0); });
+      });
+    })();
     // Soft under-body AO (light) plus tighter contact blobs under each tire
     // and under the jack pads when the landing gear is down.
     var appleBlobs = isIosSafari();
@@ -5418,7 +5485,7 @@
     var trailerFront = NECK_F;
     var res = {
       deck: { d0: D0, d1: D1, dv: DV, y: DECK_Y, halfW: HALF_W },
-      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbLight: tbLight, rearDoors: rearDoors, rearSeats: rearSeatsG, rearBed: rearBedG, domeLight: domeLight, cabinLights: cabinLamps,
+      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbContents: tbContents, tbLight: tbLight, rearDoors: rearDoors, rearSeats: rearSeatsG, rearBed: rearBedG, domeLight: domeLight, cabinLights: cabinLamps,
       hood: hood, struts: struts, hoodPivot: HOOD_PIVOT, lock: lock, lockY0: LOCK_Y0, lockH: LB.y, puck: puck,
       hitchedOnly: [chainsHitched, cableHitched, umbHitched], parkedOnly: [chainsParked, cableParked, lock],
       jackLegs: jackLegs, jackYDown: JACK_Y_DOWN, jackYUp: JACK_Y_UP, jackBlobs: jackBlobs,
@@ -5479,7 +5546,7 @@
     if (!el.querySelector('.r360-hint')) {
       var h = document.createElement('div');
       h.className = 'r360-hint';
-      h.textContent = 'Drag to orbit · pinch to zoom';
+      h.textContent = 'Use the sticks, or tap then drag · pinch to zoom';
       el.appendChild(h);
     }
     function start(THREE) {

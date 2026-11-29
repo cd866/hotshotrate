@@ -5530,8 +5530,8 @@ html.rig-zoom-open .appbar {
    v145: a compact stage so the page can scroll on a phone. Phone is
    ~48vh, max 420px; desktop ~60vh, max 620px. Gutters stay around the
    canvas.
-   v185: one-finger drag on the canvas orbits (touch-action: none).
-   Scroll the page by dragging outside the 3D stage.
+   Joysticks and (after a tap, or in fullscreen) one-finger drag orbit.
+   A vertical swipe on the unarmed canvas scrolls the page (touch-action: pan-y).
    v151+: the real rig photo is gone. The stage keeps its size from first
    paint (gradient + floor placeholder) so opening Rate Check cannot flash
    a poster, including when header.top is un-hidden from display:none.
@@ -5562,8 +5562,8 @@ header.top .rig-stage[data-r360] {
     max-height: 620px;
   }
 }
-header.top .rig-stage[data-r360][data-view="360"] { touch-action: none; }
-header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: none; }
+header.top .rig-stage[data-r360][data-view="360"] { touch-action: pan-y; }
+header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: pan-y; }
 /* Armed orbit or fullscreen: the viewer owns the gesture. */
 header.top .rig-stage[data-r360][data-view="360"].is-orbit,
 header.top .rig-stage[data-r360][data-view="360"].is-fs,
@@ -5596,7 +5596,6 @@ header.top .rig-stage[data-r360] canvas {
 }
 header.top .rig-stage[data-r360][data-view="360"] img,
 header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none; }
-header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: none; }
 /* No opacity transition on the wrap or floor. header.top is display:none
    off the Check tab; showing it again would replay a fade and flash a
    poster or a blank canvas. The 3D layer appears as soon as it is ready. */
@@ -5619,13 +5618,13 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
 }
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 .r360-toggle button {
-  min-width: 44px; min-height: 32px; padding: 0 8px;
+  min-width: 48px; min-height: 48px; padding: 0 12px;
   border: 0; border-radius: 999px; background: transparent;
   color: var(--c-text-3, #a9a3b8); font: inherit; font-size: var(--fs-xs, 12px);
   font-weight: var(--fw-bold, 700); letter-spacing: 0.04em; cursor: pointer;
   position: relative;
 }
-.r360-toggle button::before { content: ''; position: absolute; inset: -6px -2px; } /* 44px tap target */
+.r360-toggle button::before { content: ''; position: absolute; inset: 0; }
 .r360-toggle button[aria-pressed="true"] { background: var(--gold, #D4A62A); color: #0f0d17; }
 .rig-stage[data-r360-failed] .r360-toggle, .rig-stage[data-r360-failed] .r360-hint { display: none; }
 .r360-hint {
@@ -5660,38 +5659,36 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
 .r360-ctl:focus-within { opacity: 1; }
 
 .r360-stick-wrap {
-  position: absolute; bottom: 4px;
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-.r360-stick-orbit { left: 4px; }
-.r360-stick-pan { right: 4px; }
-.r360-stick-height { right: 4px; }
+.r360-stick-orbit { left: max(12px, env(safe-area-inset-left, 0px)); }
+.r360-stick-pan { right: max(12px, env(safe-area-inset-right, 0px)); }
+.r360-stick-height { right: max(12px, env(safe-area-inset-right, 0px)); }
 
 .r360-shoulder {
   position: relative;
-  width: 44px; min-width: 44px; height: 22px; padding: 0;
-  border-radius: 7px 7px 9px 9px;
+  width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 0;
+  border-radius: 14px;
   border: 1px solid rgba(212, 166, 42, 0.4);
   background:
     linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 28%, rgba(0,0,0,0.25) 100%),
     radial-gradient(circle at 50% 0%, #3a3a44, #14141a 70%);
   color: var(--c-text-1, #f5f1e6);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 5px rgba(0,0,0,0.4);
-  font: inherit; font-size: 14px; font-weight: 700; line-height: 20px;
+  font: inherit; font-size: 22px; font-weight: 700; line-height: 46px;
   cursor: pointer;
   touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
-.r360-shoulder::before {
-  content: ''; position: absolute; left: 0; right: 0;
-  top: 50%; height: 44px; margin-top: -22px;
-}
+.r360-shoulder::before { content: none; }
 .r360-shoulder.is-held, .r360-shoulder:active {
   background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent;
 }
 
 .r360-well {
   position: relative;
-  width: 64px; height: 64px; min-width: 64px; min-height: 64px;
+  width: 88px; height: 88px; min-width: 88px; min-height: 88px;
   border-radius: 50%;
   border: 1.5px solid rgba(212, 166, 42, 0.5);
   background: radial-gradient(circle at 32% 28%, #3f3f48, #1a1a20 52%, #0a0a0e 78%);
@@ -5705,7 +5702,7 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
 .r360-well.is-held { cursor: grabbing; }
 .r360-knob {
   position: absolute; left: 50%; top: 50%;
-  width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  width: 42px; height: 42px; margin: -21px 0 0 -21px;
   border-radius: 50%;
   border: 1px solid rgba(212, 166, 42, 0.4);
   background: radial-gradient(circle at 35% 28%, #7a7a86, #2c2c34 55%, #121216);
@@ -5718,7 +5715,13 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
   .r360-knob { transition: none; }
   .r360-ctl { transition: none; }
 }
-.r360-stick-lbl { display: none; }
+.r360-stick-lbl {
+  display: block; margin: 0; padding: 0;
+  font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--c-text-2, #d8d3e6);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+  pointer-events: none; line-height: 1;
+}
 
 /* Reset view pill at the top-left edge. Fullscreen sits under it on a
    phone (stacked, so the view tabs stay one line) and beside it on
@@ -5733,19 +5736,21 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
 .rig-stage[data-view="360"][data-r360-ready] .r360-edge { display: flex; }
 .r360-zreset {
   position: relative; left: auto; top: auto; z-index: 5;
-  display: block; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0;
+  display: block; min-height: 48px; min-width: 48px; padding: 0 16px; border-radius: 999px; border: 0;
   background: var(--gold, #D4A62A); color: #0f0d17; cursor: pointer;
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700); letter-spacing: 0.04em;
+  touch-action: manipulation;
 }
 .r360-save {
   position: absolute; left: 50%; bottom: 8px; z-index: 5;
   transform: translateX(-50%);
-  display: none; min-height: 34px; padding: 0 14px; border-radius: 999px;
+  display: none; min-height: 48px; min-width: 48px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--c-line, rgba(255,255,255,0.12));
   background: rgba(10, 9, 16, 0.8); color: var(--c-text-1, #f5f1e6);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700);
   letter-spacing: 0.04em; cursor: pointer; white-space: nowrap;
+  touch-action: manipulation;
 }
 .rig-stage[data-view="360"][data-r360-ready] .r360-save { display: block; }
 /* Leave a bar under the 3D render so Save picture sits at the bottom of
@@ -5753,7 +5758,7 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
 .rig-stage[data-view="360"][data-r360-ready] .r360-wrap,
 .rig-stage[data-view="360"][data-r360-ready] .r360-ctl,
 .rig-stage[data-view="360"][data-r360-ready] .r360-hots {
-  bottom: 50px;
+  bottom: 64px;
   height: auto; /* beat .gal-3d .r360-wrap { inset:0; height:100% } so the bar is free */
 }
 .r360-save:active { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
@@ -5768,29 +5773,29 @@ header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: n
 .rig-stage.r360-saving .r360-hot { visibility: hidden !important; pointer-events: none !important; }
 .r360-fs {
   position: relative; left: auto; top: auto; right: auto; bottom: auto; z-index: 5;
-  display: none; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0;
+  display: none; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0;
   align-items: center; justify-content: center; gap: 6px;
   border-radius: 999px; border: 1px solid var(--c-line, rgba(255,255,255,0.12));
   background: rgba(10, 9, 16, 0.72); color: var(--c-text-1, #f5f1e6);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700);
   letter-spacing: 0.04em; cursor: pointer;
-  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
-.r360-fs::before { content: ''; position: absolute; inset: -4px; }
-.r360-fs svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.r360-fs::before { content: none; }
+.r360-fs svg { width: 22px; height: 22px; flex: 0 0 auto; }
 .rig-stage[data-view="360"][data-r360-ready] .r360-fs { display: inline-flex; }
 .r360-fs:active, .r360-fs[aria-pressed="true"] { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
 .rig-stage.is-fs .r360-fs,
 .rig-stage:fullscreen .r360-fs,
 .rig-stage:-webkit-full-screen .r360-fs {
-  width: auto; min-width: 36px; padding: 0 12px;
+  width: auto; min-width: 48px; padding: 0 14px;
 }
 
 /* Leave room for the top-left Reset view pill so the view tabs stay one line. */
-.rig-stage[data-view="360"][data-r360-ready] .r360-toggle { max-width: calc(100% - 110px); }
+.rig-stage[data-view="360"][data-r360-ready] .r360-toggle { max-width: calc(100% - 140px); }
 
-.r360-hint { bottom: calc(4px + 92px); white-space: nowrap; }
+.r360-hint { bottom: calc(64px + 12px + 88px + 28px); white-space: nowrap; }
 .rig-stage[data-r360-zoomed] .r360-hint { opacity: 0 !important; }
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 
@@ -5817,31 +5822,39 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
 
 /* v82 tailgate / toolbox part buttons — under the view toggle, so they don't cover the bed */
 .r360-parts {
-  position: absolute; right: var(--s-1, 8px); top: calc(var(--s-1, 8px) + 40px); z-index: 5;
+  position: absolute; left: var(--s-1, 8px); right: var(--s-1, 8px);
+  top: calc(var(--s-1, 8px) + 56px); z-index: 5;
   transform: none;
-  display: none; gap: 6px; justify-content: center; flex-wrap: wrap;
-  max-width: calc(100% - 16px);
+  display: none; gap: 8px; justify-content: flex-start; flex-wrap: nowrap;
+  max-width: none; overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch; touch-action: pan-x;
+  scrollbar-width: none;
+  padding: 0 0 2px;
+}
+.r360-parts::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  /* FS sits under Reset view on a phone; start the parts row to its right. */
+  .r360-parts { left: calc(var(--s-1, 8px) + 48px + 8px); }
 }
 .rig-stage[data-view="360"][data-r360-ready] .r360-parts { display: flex; }
 .rig-stage[data-r360-inspect] .r360-hint { opacity: 0 !important; }
 .r360-parts button {
-  min-height: 32px; padding: 0 12px; border-radius: 999px; position: relative;
+  flex: 0 0 auto;
+  min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; position: relative;
   border: 1px solid var(--c-line, rgba(255,255,255,0.12));
   background: rgba(10, 9, 16, 0.72); color: var(--c-text-1, #f5f1e6);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700);
   letter-spacing: 0.03em; cursor: pointer; white-space: nowrap;
+  touch-action: manipulation;
 }
-.r360-parts button::before { content: ''; position: absolute; inset: -6px -2px; }
+.r360-parts button::before { content: none; }
 .r360-parts button[aria-pressed="true"] { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
 .r360-parts button[hidden] { display: none; }
-/* v135 part buttons a touch tighter so Tailgate, Toolbox, Hood, Coupler lock and Specs fit one row on a phone */
-.r360-parts { gap: 5px; }
-.r360-parts button { padding: 0 10px; }
 /* Rear: Seats | Bed cluster, next to Cabin light */
 .r360-rear {
-  display: inline-flex; align-items: center; gap: 3px;
-  padding: 2px 5px 2px 8px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  padding: 0 6px 0 12px; border-radius: 999px; min-height: 48px;
   border: 1px solid var(--c-line, rgba(255,255,255,0.12));
   background: rgba(10, 9, 16, 0.72);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -5851,7 +5864,7 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: var(--fw-bold, 700);
   letter-spacing: 0.03em; color: var(--c-text-1, #f5f1e6); white-space: nowrap;
 }
-.r360-parts .r360-rear button { min-height: 26px; padding: 0 8px; }
+.r360-parts .r360-rear button { min-height: 44px; min-width: 48px; padding: 0 12px; }
 /* v135 spec hotspots + card */
 .r360-hots { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .r360-hot {
@@ -6883,13 +6896,13 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
   border-radius: 16px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 70%, #2a2540 0%, #14121c 70%);
-  touch-action: none;
+  touch-action: pan-y;
   -webkit-user-select: none; user-select: none;
 }
 @media (min-width: 800px) {
   .gal-3d.rig-stage, #gallery-3d { height: 420px; max-height: 52vh; min-height: 360px; }
 }
-.gal-3d .r360-wrap, .gal-3d .r360-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.gal-3d .r360-wrap, .gal-3d .r360-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .gal-3d-hint { margin: 0; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); }
 .gal-facts { display: grid; grid-template-columns: 1fr; gap: 0; margin: 20px 0 8px; }
 .gal-facts div { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; padding: 15px 0; border-top: 1px solid var(--c-line, #2e2a3d); }
