@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '196';
+  var ART_V = '197';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '196';
+  var FACE_V = '197';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -161,6 +161,25 @@
       dutyTitle: 'Role',
       dutySub: 'Mark Dodge',
       calls: [{ tone: 'ok', html: 'Truck sales at Mark Dodge. No contact details are kept in the app.' }]
+    },
+    {
+      id: 'christy',
+      name: 'Christy', full: 'Christy',
+      group: 'vendor',
+      tag: 'Title and registration',
+      kick: 'Title and registration 360',
+      role: 'Title and registration - Mark Dodge',
+      short: 'Title and registration - Mark Dodge',
+      chips: ['Mark Dodge'],
+      art: 'brand/christy-360.png?v=' + ART_V, w: 768, h: 1024,
+      alt: 'Illustrated character of Christy, a blonde woman at a dealership title and registration desk.',
+      duties: [
+        { t: 'Title work', s: 'Mark Dodge', d: 'from the dealership' },
+        { t: 'Registration', s: 'Mark Dodge', d: 'from the dealership' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'Mark Dodge',
+      calls: [{ tone: 'ok', html: 'Title and registration at Mark Dodge. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
     }
   ];
 

@@ -42,7 +42,7 @@
     Object.keys(TABS).forEach(function (t) { if (document.getElementById('panel-' + t)) add('tab', TABS[t][0], 'Open section', TABS[t][1], { tab: t }); });
     add('act', 'Pre-trip checklist', 'Maintenance | check off on this phone', 'pretrip pre-trip walkaround inspection', { jump: 'mt-chk', tab: 'maint' });
     add('act', 'Broker call sheet', 'MC, DOT, insurance and equipment facts', 'call sheet broker packet mc dot coi', { call: 1 });
-    add('act', 'Team', 'Claudio Dias, Ben Smokovich, Meshach Riley, Felix Onyango, Ms. Vee, Esther, Mike Piazza, and CJ', 'team partners totni felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj mark dodge truck sales 360', { team: 1 });
+    add('act', 'Team', 'Claudio Dias, Ben Smokovich, Meshach Riley, Felix Onyango, Ms. Vee, Esther, Mike Piazza, CJ, and Christy', 'team partners totni felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy mark dodge truck sales 360', { team: 1 });
     add('act', 'Claudio Dias 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
     add('act', 'Ben Smokovich 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });
     add('act', 'Driver 360', 'Meshach Riley | loads, miles, on-time', 'driver meshach riley 360 profile', { driver: 1 });
@@ -51,6 +51,7 @@
     add('act', 'Esther 360', 'Dispatch - Totni', 'esther totni dispatch load board', { team: 'esther' });
     add('act', 'Mike Piazza 360', 'Trailer dealer | Big Tex, 25GN', 'mike piazza big tex trailer dealer gooseneck 25GN gear oil', { team: 'mike' });
     add('act', 'CJ 360', 'Truck sales - Mark Dodge', 'cj mark dodge truck sales', { team: 'cj' });
+    add('act', 'Christy 360', 'Title and registration - Mark Dodge', 'christy christie mark dodge title registration titling reg dealership', { team: 'christy' });
     add('act', 'Trailer diagram', 'Big Tex labeled diagram', 'trailer diagram big tex parts', { diagram: 1 });
     var f = A().getFeed ? A().getFeed() : null;
     ((f && f.months) || []).forEach(function (m) {
