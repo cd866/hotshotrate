@@ -5659,11 +5659,23 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 .r360-ctl:has(.is-held),
 .r360-ctl:focus-within { opacity: 1; }
 
+/* Bottom bar under the canvas holds Save plus the 72px sticks, so the
+   pads sit at the very bottom of the viewer and do not cover the truck.
+   Height is 8px top pad + 72px well + bottom inset (~8px, or the iOS
+   safe area in fullscreen). */
+.rig-stage[data-r360] {
+  --r360-bar-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  --r360-bar-h: calc(80px + var(--r360-bar-bottom));
+}
+
 .r360-stick-wrap {
   position: absolute;
-  bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  bottom: var(--r360-bar-bottom, max(8px, env(safe-area-inset-bottom, 0px)));
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
+.r360-shoulder { order: 0; }
+.r360-stick-lbl { order: 1; }
+.r360-well { order: 2; }
 .r360-stick-orbit { left: max(8px, env(safe-area-inset-left, 0px)); }
 .r360-stick-pan { right: max(8px, env(safe-area-inset-right, 0px)); }
 .r360-stick-height { right: max(8px, env(safe-area-inset-right, 0px)); }
@@ -5743,7 +5755,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
   touch-action: manipulation;
 }
 .r360-save {
-  position: absolute; left: 50%; bottom: 8px; z-index: 5;
+  position: absolute; left: 50%; bottom: var(--r360-bar-bottom, max(8px, env(safe-area-inset-bottom, 0px))); z-index: 5;
   transform: translateX(-50%);
   display: none; min-height: 48px; min-width: 48px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--c-line, rgba(255,255,255,0.12));
@@ -5754,13 +5766,17 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
   touch-action: manipulation;
 }
 .rig-stage[data-view="360"][data-r360-ready] .r360-save { display: block; }
-/* Leave a bar under the 3D render so Save picture sits at the bottom of
-   the card, not over the rig. Joysticks and hotspots stay on the canvas. */
+/* Leave a bar under the 3D render so Save picture and the joysticks sit
+   at the bottom of the card, not over the rig. Hotspots stay on the canvas.
+   .r360-ctl is left at the stage bottom so the sticks can live in the bar. */
 .rig-stage[data-view="360"][data-r360-ready] .r360-wrap,
-.rig-stage[data-view="360"][data-r360-ready] .r360-ctl,
 .rig-stage[data-view="360"][data-r360-ready] .r360-hots {
-  bottom: 64px;
+  bottom: var(--r360-bar-h, 88px);
   height: auto; /* beat .gal-3d .r360-wrap { inset:0; height:100% } so the bar is free */
+}
+.rig-stage[data-view="360"][data-r360-ready] .r360-ctl {
+  bottom: 0;
+  height: auto;
 }
 .r360-save:active { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
 .rig-stage.r360-saving .r360-save,
@@ -5796,7 +5812,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 /* Leave room for the top-left Reset view pill so the view tabs stay one line. */
 .rig-stage[data-view="360"][data-r360-ready] .r360-toggle { max-width: calc(100% - 140px); }
 
-.r360-hint { bottom: calc(64px + 8px + 72px + 28px); white-space: nowrap; }
+.r360-hint { bottom: calc(var(--r360-bar-h, 88px) + 48px + 12px); white-space: nowrap; }
 .rig-stage[data-r360-zoomed] .r360-hint { opacity: 0 !important; }
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 
