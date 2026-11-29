@@ -16,6 +16,58 @@
   function md(iso) { if (!iso) return ''; var p = String(iso || '').slice(0, 10).split('-'); return (+p[1]) + '/' + (+p[2]) + '/' + p[0].slice(2); }
   function loads() { return (st.data && st.data.loads) || []; }
   function byId(id) { id = +id; var a = loads(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  function findLoad(q) {
+    if (q == null || q === '') return null;
+    var no = '', day = '', desc = '';
+    if (typeof q === 'object') {
+      no = String(q.load_no || q.load_id || '');
+      day = String(q.date || q.pickup_date || '').slice(0, 10);
+      desc = String(q.desc || '');
+      if (q.id != null && +q.id) {
+        var hit = byId(q.id);
+        if (hit) return hit;
+      }
+    } else {
+      no = String(q);
+      if (+q) {
+        var by = byId(q);
+        if (by) return by;
+      }
+    }
+    var a = loads(), i;
+    if (no) {
+      for (i = 0; i < a.length; i++) if (String(a[i].load_no || '') === no) return a[i];
+    }
+    if (day) {
+      for (i = 0; i < a.length; i++) {
+        if (String(a[i].date || '').slice(0, 10) === day && (!desc || String(a[i].desc || '') === desc)) return a[i];
+      }
+    }
+    return null;
+  }
+  function photoFor(q) {
+    var l = findLoad(q);
+    if (!l) return null;
+    var ph = (l.photos && l.photos[0]) || null;
+    return { id: l.id, load_no: l.load_no, desc: ascii(l.desc || ''), src: ph ? ph.display : '', hasPhoto: !!ph };
+  }
+  var pendingOpen = null;
+  var readyCbs = [];
+  function flushReady() {
+    var cbs = readyCbs.splice(0);
+    for (var i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e) { /* ignore */ } }
+    if (pendingOpen != null) {
+      var q = pendingOpen;
+      pendingOpen = null;
+      var l = findLoad(q);
+      if (l) openSheet(l.id);
+    }
+  }
+  function whenReady(fn) {
+    if (st.data) { fn(); return; }
+    readyCbs.push(fn);
+    loadData();
+  }
   function hasPin() {
     try { return !!((localStorage.getItem('blackram_relay_pin_v1') || localStorage.getItem('blackram_fresh_pull_code') || '').trim()); }
     catch (e) { return false; }
@@ -56,7 +108,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { st.data = j; st.err = ''; })
       .catch(function (e) { st.err = 'Could not load delivered loads (' + (e && e.message ? e.message : 'offline') + ').'; })
-      .then(function () { st.loading = false; render(); });
+      .then(function () { st.loading = false; render(); flushReady(); });
   }
 
   function ontimeLabel(l) {
@@ -330,9 +382,20 @@
     count: function () { return loads().length || ((st.data && st.data.totals && st.data.totals.count) || 0); },
     ready: function () { return !!st.data; },
     load: loadData,
-    open: function () {
+    whenReady: whenReady,
+    find: findLoad,
+    photoFor: photoFor,
+    open: function (q) {
       var A = window.BlackRamApp;
       if (A && A.showTab) A.showTab('gallery');
+      if (q == null || q === '') return;
+      if (st.data) {
+        var l = findLoad(q);
+        if (l) openSheet(l.id);
+      } else {
+        pendingOpen = q;
+        loadData();
+      }
     }
   };
 

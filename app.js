@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v217';
+  var APP_VERSION = 'v218';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -2667,21 +2667,52 @@
     });
     var best = rows.reduce(function (a, b) { return (b.perDay || -Infinity) > (a.perDay || -Infinity) ? b : a; }, rows[0]);
     var avg = rows.reduce(function (s, r) { return s + (Number(r.perDay) || 0); }, 0) / rows.length;
+    var G = window.BlackRamGallery;
     var table = rows.map(function (r) {
       var netCls = (r.net || 0) < 0 ? 'neg' : 'pos';
-      return '<button type="button" class="rp-pr-row" data-rp-load="' + esc(r.id) + '" aria-label="' + esc(r.title + ', net ' + searchMoney(Math.round(r.net || 0)) + '. Show the load card') + '">' +
+      var photo = G && G.photoFor ? G.photoFor({ load_no: r.id, date: r.date, desc: r.title }) : null;
+      var galId = photo ? photo.id : '';
+      var media;
+      if (photo && photo.hasPhoto && photo.src) {
+        media = '<img src="' + esc(photo.src) + '" alt="' + esc(photo.desc || r.title) + '" width="1600" height="900" loading="lazy" decoding="async">';
+      } else {
+        media = '<span class="rp-pr-ph"><span>No photo</span><small>3D in Delivered loads</small></span>';
+      }
+      var picLabel = 'Open ' + (r.title || 'this load') + ' in Delivered loads';
+      return '<div class="rp-pr-row">' +
+        '<button type="button" class="rp-pr-pic" data-rp-gal="' + esc(String(galId || r.id)) + '" aria-label="' + esc(picLabel) + '">' + media + '</button>' +
+        '<button type="button" class="rp-pr-body" data-rp-load="' + esc(r.id) + '" aria-label="' + esc(r.title + ', net ' + searchMoney(Math.round(r.net || 0)) + '. Show the load card') + '">' +
         '<span class="rp-pr-t">' + esc(r.title) + '</span>' +
         '<b class="' + netCls + '">' + searchMoney(Math.round(r.net || 0)) + (r.est ? ' <span class="est">EST</span>' : '') + '</b>' +
         '<small>' + esc(r.label) + (r.lane ? ' | ' + r.lane : '') + '</small>' +
-        '<span class="rp-pr-m">' + Math.round(r.loaded) + ' ld / ' + Math.round(r.dead) + ' dh | ' + r.days + (r.days === 1 ? ' day' : ' days') + ' | ' + searchMoney(Math.round(r.perDay || 0)) + '/d' + (r.est ? ' EST' : '') + '</span></button>';
+        '<span class="rp-pr-m">' + Math.round(r.loaded) + ' ld / ' + Math.round(r.dead) + ' dh | ' + r.days + (r.days === 1 ? ' day' : ' days') + ' | ' + searchMoney(Math.round(r.perDay || 0)) + '/d' + (r.est ? ' EST' : '') + '</span></button></div>';
     }).join('');
     return '<div class="chart rp-profit" id="rp-profit">' +
       '<h3>Profit by load</h3>' +
       signedBarChart(chartRows, 'Net EST by load') +
       '<p class="chart-callout">Best per day: <strong>' + esc(best.title) + '</strong> (' + searchMoney(Math.round(best.perDay || 0)) + '/d' + (best.est ? ' EST' : '') + ') | Avg ' + searchMoney(Math.round(avg)) + '/d</p>' +
       '<div class="rp-pr-list">' + table + '</div>' +
-      '<p class="fine">Net EST is after fuel and the Totni fee. Tap a row to open that load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
+      '<p class="fine">Net EST is after fuel and the Totni fee. Tap the photo to open that load in Delivered loads. Tap the rest of the row for the load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
       '</div>';
+  }
+
+  function fillProfitPhotos(root) {
+    if (!root) return;
+    var G = window.BlackRamGallery;
+    if (!G || !G.photoFor) return;
+    root.querySelectorAll('.rp-pr-row').forEach(function (row) {
+      var body = row.querySelector('[data-rp-load]');
+      var pic = row.querySelector('.rp-pr-pic');
+      if (!body || !pic) return;
+      var photo = G.photoFor({ load_no: body.getAttribute('data-rp-load') });
+      if (!photo) return;
+      pic.setAttribute('data-rp-gal', String(photo.id));
+      if (photo.hasPhoto && photo.src) {
+        if (!pic.querySelector('img') || pic.querySelector('img').getAttribute('src') !== photo.src) {
+          pic.innerHTML = '<img src="' + esc(photo.src) + '" alt="' + esc(photo.desc || '') + '" width="1600" height="900" loading="lazy" decoding="async">';
+        }
+      }
+    });
   }
 
   function bindLoadProfit(root) {
@@ -2696,6 +2727,18 @@
         setTimeout(function () { card.classList.remove('rp-pr-hi'); }, 1600);
       });
     });
+    root.querySelectorAll('.rp-pr-pic').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var G = window.BlackRamGallery;
+        var q = btn.getAttribute('data-rp-gal');
+        if (G && G.open) G.open(q);
+      });
+    });
+    var G = window.BlackRamGallery;
+    if (G && G.whenReady) G.whenReady(function () { fillProfitPhotos(root); });
+    else fillProfitPhotos(root);
   }
 
   function renderReportsCharts(feed, month, months, all, fig) {

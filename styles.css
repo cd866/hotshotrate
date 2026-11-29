@@ -7028,19 +7028,67 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 
 
 /* v210: Reports profit-by-load chart and compact scan table */
+/* v218: delivered-load photo thumbnail on each profit card */
 .rp-profit { margin: 0 0 16px; }
 .rp-pr-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; }
 .rp-pr-row {
   width: 100%;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px;
+  align-items: stretch;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--c-line, #2e2940);
+  background: var(--c-surface-1, #1a1726);
+  color: inherit;
+  min-height: 44px;
+}
+.rp-pr-pic {
+  width: 96px;
+  height: 72px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--c-surface-2, #14111f);
+  cursor: pointer;
+  position: relative;
+  flex: none;
+}
+.rp-pr-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  image-rendering: auto;
+}
+.rp-pr-ph {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--c-text-3, #b9b3cc);
+  text-align: center;
+  padding: 6px;
+}
+.rp-pr-ph span { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.rp-pr-ph small { font-size: 10px; font-weight: 600; line-height: 1.25; color: var(--c-gold, #F2C94C); }
+.rp-pr-body {
+  min-width: 0;
   text-align: left;
   display: grid;
   grid-template-columns: 1fr auto;
   grid-template-rows: auto auto auto;
   gap: 1px 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--c-line, #2e2940);
-  background: var(--c-surface-1, #1a1726);
+  padding: 2px 4px 2px 0;
+  border: 0;
+  background: transparent;
   color: inherit;
   cursor: pointer;
   min-height: 44px;
@@ -7055,10 +7103,10 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.rp-pr-row b { font-size: 15px; font-weight: 900; white-space: nowrap; }
-.rp-pr-row b.pos { color: var(--c-gold, #F2C94C); }
-.rp-pr-row b.neg { color: #FCA5A5; }
-.rp-pr-row small {
+.rp-pr-body b { font-size: 15px; font-weight: 900; white-space: nowrap; }
+.rp-pr-body b.pos { color: var(--c-gold, #F2C94C); }
+.rp-pr-body b.neg { color: #FCA5A5; }
+.rp-pr-body small {
   grid-column: 1 / -1;
   font-size: 12px;
   font-weight: 600;
