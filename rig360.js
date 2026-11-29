@@ -175,6 +175,17 @@
      photo full-width over a tall 3D stage; cargo models are tighter
      to the load photos (corrugated containers with doors and corner
      castings, a JCB-style telehandler, slatted crates, stacked planks).
+   v188: Mega Cab interior is a full Laramie cabin: front buckets and a
+     60/40 rear bench sized to fill the door openings, with headrests
+     in the glass, quilted black leather, contrast stitch, an embossed
+     Laramie script, a Level 2 dash with a 14.4 in screen, a long
+     console, door panels, belts, and a Cabin light toggle. The 6 ft 4 in
+     box is 76.3 in on the floor (overall length about 248 in, wheelbase
+     160.4 in), with a taller DRW wheel-well gap. The gooseneck ball
+     stays just ahead of the rear axle. The gooseneck toolbox sits
+     between the neck rails and its lid opens under the neck, not out
+     past the bed. An in-bed 7-pin with a flip cap takes the trailer
+     harness; the breakaway and safety chains hook to the bed loops.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -615,9 +626,10 @@
     }
 
     // Tailgate / toolbox inspect: open the part, ease the camera, pause auto-spin.
-    var inspectKind = null; // 'tailgate' | 'toolbox' | 'hood' | 'lock' | null
+    var inspectKind = null; // 'tailgate' | 'toolbox' | 'hood' | 'lock' | 'doors' | null
+    var cabinWanted = false; // Cabin light toggle; also on when the doors are open
     var inspectFramed = false; // camera already framed on this part; later taps only toggle the part
-    var TB_OPEN = Math.PI * 70 / 180; // chest lid, ~70 deg up and toward the deck
+    var TB_OPEN = Math.PI * 48 / 180; // chest lid, 48 deg, stays under the gooseneck
     var DOOR_OPEN = Math.PI * 63 / 180; // Ram 3500 cab door swing (~63 deg) out
     var inspectOpen = 0;    // 0 closed .. 1 open (eased)
     var anim = null;
@@ -709,14 +721,14 @@
         return { look: L0.clone().lerp(L1, t), cam: C0.clone().lerp(C1, t), angle: -0.15 };
       }
       if (kind === 'doors') {
-        // Side 3/4, pulled back so a 390 px phone frames both open rear doors,
-        // the whole Mega Cab, and the mattress inside (24° fov, ~square stg).
-        return { look: worldAt(-0.8, 3.35, 0, ang), cam: worldAt(16.5, 11.2, 44.0, ang), angle: 0.22 };
+        // Passenger-side 3/4, close enough on a 390 px phone to read the
+        // Laramie seats filling both door openings, headrests in the glass.
+        return { look: worldAt(0.4, 3.9, 0, ang), cam: worldAt(3.2, 6.6, 22.0, ang), angle: 0.08 };
       }
       var tb = rig.tb;
-      // Deck-side 3/4 of the chest lid: the lid lifts toward the deck
-      // and stays clear of the gooseneck frame.
-      return { look: worldAt(tb.x - 0.2, tb.y + 0.55, tb.z, ang), cam: worldAt(tb.x - 2.4, tb.y + 3.4, tb.z - 11.5, ang), angle: 0.35 };
+      // Truck-side 3/4 of the chest: the lid lifts toward the deck and
+      // stays in the pocket under the gooseneck, no protrusion.
+      return { look: worldAt(tb.x, tb.y + 0.2, tb.z, ang), cam: worldAt(tb.x - 2.5, tb.y + 3.2, tb.z - 14.0, ang), angle: 0.12 };
     }
     function applyHeldCam() {
       if (!camHold || anim || inspectKind) return;
@@ -737,7 +749,12 @@
         var d = (inspectKind === 'doors' ? open : 0);
         rig.rearDoors.forEach(function (door) { door.g.rotation.y = door.side * d * DOOR_OPEN; });
       }
-      if (rig.domeLight) rig.domeLight.intensity = (inspectKind === 'doors' ? open : 0) * 2.6;
+      var doorAmt = (inspectKind === 'doors' ? open : 0);
+      var cabAmt = cabinWanted ? 1 : doorAmt;
+      if (rig.domeLight) rig.domeLight.intensity = cabAmt * 6.5;
+      if (rig.cabinLights) {
+        rig.cabinLights.forEach(function (L) { L.intensity = cabAmt * (L.userData.gain || 1); });
+      }
       if (rig.ballLight) rig.ballLight.intensity = (inspectKind === 'tailgate' ? open : 0) * 2.2;
       setHood(inspectKind === 'hood' ? open : 0);
       setLock(inspectKind === 'lock' ? open : 0);
@@ -801,7 +818,10 @@
       var fromLook = (inspectFramed || (inspectKind && inspectOpen > 0.2))
         ? (inspectOrbiting() || inspectFramed ? currentInspectLook() : inspectPose(inspectKind, angle).look)
         : currentLookAt();
-      if (frameCam) inspectFramed = true; // session starts as soon as the first frame begins
+      if (frameCam) {
+        inspectFramed = true; // session starts as soon as the first frame begins
+        zoom = 1; // leftover orbit zoom would shrink iDist and clip the part
+      }
       anim = {
         start: performance.now(), dur: dur, from: from, to: to, kind: inspectKind,
         fromAng: fromAng, toAng: toAng,
@@ -1486,6 +1506,7 @@
       '<button type="button" data-part="toolbox" aria-pressed="false">Toolbox</button>' +
       '<button type="button" data-part="hood" aria-pressed="false" aria-label="Open the hood">Hood</button>' +
       '<button type="button" data-part="doors" aria-pressed="false" aria-label="Open the cab doors">Doors</button>' +
+      '<button type="button" data-cabin aria-pressed="false" aria-label="Cabin lights">Cabin light</button>' +
       '<button type="button" data-part="lock" aria-pressed="false" aria-label="Coupler lock: take the S5 box off or put it back">Coupler lock</button>' +
       '<button type="button" data-specs aria-pressed="false" aria-label="Show spec dots">Specs</button>';
     if (!standalone) {
@@ -1494,6 +1515,13 @@
     partsBar.addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-part]');
       if (b) { closeCard(); toggleInspect(b.getAttribute('data-part')); return; }
+      if (ev.target.closest('button[data-cabin]')) {
+        cabinWanted = !cabinWanted;
+        applyPartPose(inspectOpen);
+        if (shown) render();
+        updatePartButtons();
+        return;
+      }
       if (ev.target.closest('button[data-specs]')) setSpecs(!specsOn, true);
     });
     function updatePartButtons() {
@@ -1511,6 +1539,11 @@
       }
       var sb = partsBar.querySelector('button[data-specs]');
       if (sb) sb.setAttribute('aria-pressed', specsOn ? 'true' : 'false');
+      var cb = partsBar.querySelector('button[data-cabin]');
+      if (cb) {
+        cb.hidden = subject === 'trailer';
+        cb.setAttribute('aria-pressed', (cabinWanted || (inspectKind === 'doors' && inspectOpen > 0.5)) ? 'true' : 'false');
+      }
     }
 
     /* v135 spec hotspots: small dots on the rig that open a compact card.
@@ -2321,7 +2354,7 @@
     return canvasTex(THREE, 512, 1024, function (g, w, h) {
       g.fillStyle = '#161618'; g.fillRect(0, 0, w, h);
       // faint rubber grain
-      g.fillStyle = 'rgba(255,255,255,0.03)';
+      g.fillStyle = 'rgba(255,255,255,0.07)';
       for (var i = 0; i < 80; i++) {
         g.fillRect(0, 12 + i * 12, w, 1);
       }
@@ -2927,8 +2960,9 @@
     }
 
     /* ---- v135: 2026 Ram 3500 Laramie Night Edition, Mega Cab 4x4, 6 ft 4 in box, DRW ----
-       Proportions from the 2026 Ram HD buyer's guide (Mega Cab 6'4" DRW): 160.4 in
-       wheelbase, 250.0 in long, 96.5 in wide, 78.9 in high, 76.3 in box floor,
+       Proportions from the 2026 Ram HD buyer's guide (Mega Cab 6'4" DRW),
+       tightened in v188 to a 76.3 in box and about 248 in overall: 160.4 in
+       wheelbase, 248.4 in long, 96.5 in wide, 78.9 in high, 76.3 in box floor,
        66.4 in box wall to wall, 20.1 in box depth, 67.7 in front / 75.9 in rear track,
        LT235/80R17 E tires (31.8 in). Night Edition: Sport Performance Hood,
        body-color grille surround and bumpers, gloss-black billet grille insert,
@@ -2967,8 +3001,8 @@
     fender.lineTo(9.0, 4.76);
     fender.quadraticCurveTo(9.3, 4.72, 9.32, 4.42);
     fender.lineTo(9.3, 2.15);
-    fender.lineTo(FX + 1.62, 1.45);
-    fender.absarc(FX, 1.45, 1.62, 0, Math.PI, false);
+    fender.lineTo(FX + 1.78, 1.50);
+    fender.absarc(FX, 1.50, 1.78, 0, Math.PI, false);
     fender.closePath();
     [-1, 1].forEach(function (s) { extrude(fender, 0.72, M.paint, s * 3.05, 0.12); });
     // Wheel-arch liners (black, open half tubes)
@@ -2978,8 +3012,8 @@
       add(m, cx, cy, (z0 + z1) / 2);
     }
     [-1, 1].forEach(function (s) {
-      archLiner(FX, 1.45, 1.58, s * 2.3, s * 3.35);
-      archLiner(RX, TR + 0.05, 1.66, s * 2.2, s * 4.0);
+      archLiner(FX, 1.50, 1.72, s * 2.3, s * 3.35);
+      archLiner(RX, TR + 0.12, 1.82, s * 2.2, s * 4.0);
     });
     // Engine bay shell: floor, inner fender aprons, firewall, cowl, radiator + fan
     box(5.3, 0.08, 5.2, M.under, 6.5, 2.05, 0);
@@ -3102,6 +3136,11 @@
     var rearDoors = [];
     var frontDoors = [];
     var doorCard = new THREE.MeshStandardMaterial({ color: 0x1a1b20, roughness: 0.72, metalness: 0.05 });
+    var leather = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.78, metalness: 0.02 });
+    var leatherSoft = new THREE.MeshStandardMaterial({ color: 0x44444c, roughness: 0.82, metalness: 0.02 });
+    var stitchMat = new THREE.MeshStandardMaterial({ color: 0xc8b89a, roughness: 0.55, metalness: 0.05 });
+    var lensMat = new THREE.MeshStandardMaterial({ color: 0xf4ead0, emissive: 0xffe4b0, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.05 });
+    var cabinLamps = [];
     function makeCabDoor(hingeX, doorL, s, dest) {
       var g = new THREE.Group();
       g.position.set(hingeX, 0, s * CAB_SIDE);
@@ -3116,6 +3155,16 @@
       box(doorL - 0.2, 3.05, 0.04, doorCard, -doorL / 2, 3.15, -s * 0.09, g); // inner card
       box(doorL - 0.16, 0.05, 0.04, M.paint, -doorL / 2, 4.25, s * 0.13, g); // character line
       box(0.5, 0.11, 0.07, M.gloss, -0.90, 4.45, s * 0.15, g);              // handle
+      // Interior door panel: armrest, speaker, stitch, courtesy lamp
+      box(doorL - 0.35, 0.16, 0.28, leatherSoft, -doorL / 2, 3.55, -s * 0.22, g);
+      box(doorL - 0.45, 0.03, 0.22, stitchMat, -doorL / 2, 3.48, -s * 0.24, g);
+      box(0.42, 0.08, 0.16, M.satin, -0.85, 3.62, -s * 0.28, g);            // switch bezel
+      box(0.06, 0.03, 0.08, M.gloss, -0.78, 3.67, -s * 0.30, g);
+      box(0.06, 0.03, 0.08, M.gloss, -0.88, 3.67, -s * 0.30, g);
+      box(0.22, 0.10, 0.08, M.satin, -0.55, 3.72, -s * 0.20, g);            // inside handle
+      var spk = cyl(0.22, 0.22, 0.06, 16, M.mesh, 'z', -doorL + 0.55, 2.15, -s * 0.14, g);
+      if (spk) spk.rotation.y = 0;
+      box(0.16, 0.06, 0.08, lensMat, -doorL / 2, 1.95, -s * 0.16, g);       // courtesy lens
       var hit = box(doorL + 0.1, 4.9, 0.28, new THREE.MeshBasicMaterial({ visible: false }), -doorL / 2, 3.9, 0, g);
       hit.userData.part = 'doors';
       dest.push({ g: g, side: s });
@@ -3129,106 +3178,234 @@
     // applyPartPose / tap / snap walk one list of all four cab doors
     rearDoors = frontDoors.concat(rearDoors);
 
-    // Cabin interior + generic rear-seat sleeper (no brand or photo of
-    // Meshach's mattress turned up in receipts, the ledger, or transcripts).
+    // Full 2026 Ram 3500 Laramie Mega Cab interior. Seats are sized to
+    // fill the door openings; headrests sit in the glass. Black leather
+    // with a quilted/perforated insert, contrast stitch, and an embossed
+    // Laramie script. No serials or personal marks.
     var carpet = new THREE.MeshStandardMaterial({ color: 0x1c1d22, roughness: 0.9, metalness: 0 });
     var headliner = new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.85, metalness: 0 });
-    var leather = new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.58, metalness: 0.08 });
-    var mattressMat = new THREE.MeshStandardMaterial({ color: 0xd8d0c4, roughness: 0.82, metalness: 0 });
-    var sheetMat = new THREE.MeshStandardMaterial({ color: 0xc9b8a0, roughness: 0.78, metalness: 0 });
-    var pillowMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d6, roughness: 0.75, metalness: 0 });
-    var blanketMat = new THREE.MeshStandardMaterial({ color: 0x3a4a62, roughness: 0.8, metalness: 0 });
+    var beltWeb = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.7, metalness: 0.05 });
+    var dashMat = new THREE.MeshStandardMaterial({ color: 0x1a1b20, roughness: 0.62, metalness: 0.08 });
+    var screenGlass = new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: 0.18, metalness: 0.35 });
+    function quiltMaps(THREE) {
+      var col = canvasTex(THREE, 512, 512, function (g, w, h) {
+        g.fillStyle = '#3a3a40'; g.fillRect(0, 0, w, h);
+        var step = 48;
+        g.fillStyle = 'rgba(0,0,0,0.35)';
+        for (var y = 0; y < h + step; y += step) {
+          for (var x = 0; x < w + step; x += step) {
+            for (var r = 0; r < 6; r++) {
+              for (var c = 0; c < 6; c++) {
+                g.beginPath();
+                g.arc(x + 10 + c * 5.2, y + 10 + r * 5.2, 0.9, 0, Math.PI * 2);
+                g.fill();
+              }
+            }
+          }
+        }
+        g.strokeStyle = 'rgba(200,184,154,0.7)';
+        g.lineWidth = 1.6;
+        for (var i = -h; i < w + h; i += step) {
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i - h, h); g.stroke();
+        }
+      });
+      var bump = canvasTex(THREE, 512, 512, function (g, w, h) {
+        g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+        var step = 36;
+        g.strokeStyle = '#b0b0b0'; g.lineWidth = 2;
+        for (var i = -h; i < w + h; i += step) {
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke();
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i - h, h); g.stroke();
+        }
+        g.fillStyle = '#5a5a5a';
+        for (var y = 0; y < h; y += 5) {
+          for (var x = 0; x < w; x += 5) g.fillRect(x, y, 1.2, 1.2);
+        }
+      });
+      col.wrapS = col.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+      col.repeat.set(2, 2); bump.repeat.set(2, 2);
+      return { map: col, bump: bump };
+    }
+    var qmap = quiltMaps(THREE);
+    var quilt = new THREE.MeshStandardMaterial({
+      map: qmap.map, bumpMap: qmap.bump, bumpScale: 0.04,
+      color: 0xffffff, metalness: 0.05, roughness: 0.58
+    });
+    var laramieEmboss = badgeMat('LARAMIE', { w: 1024, h: 128, color: '#4a4a50', font: '700 96px Georgia, "Times New Roman", serif', spread: 1.15 });
+    function addCabinLamp(x, y, z, color, dist, gain) {
+      var L = new THREE.PointLight(color || 0xfff1d6, 0, dist || 5.5, 1.6);
+      L.position.set(x, y, z);
+      L.userData.gain = gain || 1.2;
+      group.add(L);
+      cabinLamps.push(L);
+      return L;
+    }
+
     box(CAB_F - CAB_R - 0.3, 0.08, 6.0, carpet, (CAB_F + CAB_R) / 2, 1.68, 0);
     box(CAB_F - CAB_R - 0.5, 0.05, 5.9, headliner, (CAB_F + CAB_R) / 2, 6.18, 0);
     box(0.08, 4.4, 6.0, doorCard, CAB_R + 0.14, 3.9, 0); // interior rear wall
     box(0.08, 2.6, 6.0, doorCard, CAB_F - 0.16, 3.1, 0); // firewall trim
-    // B-pillars
+    // A / B / C pillar trim
     [-1, 1].forEach(function (s) {
-      box(0.16, 4.6, 0.22, M.satin, B_PILLAR, 3.95, s * 2.95);
+      box(0.14, 2.2, 0.18, M.satin, CAB_F - 0.22, 5.0, s * 2.92); // A
+      box(0.16, 4.6, 0.22, M.satin, B_PILLAR, 3.95, s * 2.95);    // B
+      box(0.14, 2.4, 0.18, M.satin, C_PILLAR + 0.08, 4.95, s * 2.92); // C
     });
-    // Front buckets: 2026 Ram 3500 Laramie, black leather, with headrests.
-    // US driver is -z. Visible through the glass and the open rear doors.
-    var seatLeather = leather;
+    // Rear-window shelf / defrost area
+    box(0.35, 0.12, 5.6, doorCard, CAB_R + 0.38, 4.82, 0);
+    box(0.20, 0.08, 5.4, M.satin, CAB_R + 0.32, 6.05, 0);
+
+    // Quilted insert slightly proud of a leather shell.
+    function quiltPad(lx, ly, lz, x, y, z, rx, ry, rz) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), quilt);
+      m.position.set(x, y, z);
+      if (rx) m.rotation.x = rx;
+      if (ry) m.rotation.y = ry;
+      if (rz) m.rotation.z = rz;
+      m.castShadow = true; m.receiveShadow = true;
+      group.add(m);
+      return m;
+    }
+    function headrestAt(x, y, z) {
+      box(0.20, 0.48, 0.72, leather, x, y, z);
+      quiltPad(0.08, 0.36, 0.52, x + 0.10, y, z);
+      box(0.04, 0.22, 0.04, M.satin, x, y - 0.32, z + 0.16);
+      box(0.04, 0.22, 0.04, M.satin, x, y - 0.32, z - 0.16);
+    }
+    function laramieScript(x, y, z, sideRot) {
+      var b = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.10), laramieEmboss);
+      b.rotation.y = Math.PI / 2 + (sideRot || 0);
+      add(b, x, y, z);
+    }
+
+    // Front buckets: fill the front-door openings, headrests in the glass.
+    // Cushion top ~19 in above the carpet (y=3.26); headrest top ~ y=5.80.
+    var CUSH_TOP = 3.26, CUSH_H = 0.50;
     [-1, 1].forEach(function (s) {
-      var z = s * 0.92;
-      box(1.28, 0.28, 1.12, seatLeather, 2.08, 2.18, z);           // cushion
-      box(1.18, 0.16, 0.12, seatLeather, 2.08, 2.34, z + 0.52);    // bolsters
-      box(1.18, 0.16, 0.12, seatLeather, 2.08, 2.34, z - 0.52);
-      var back = box(0.26, 1.42, 1.12, seatLeather, 1.44, 3.02, z); // backrest
-      back.rotation.z = 0.12; // slight recline, top toward the rear
-      box(0.14, 1.15, 0.12, seatLeather, 1.48, 3.05, z + 0.52);
-      box(0.14, 1.15, 0.12, seatLeather, 1.48, 3.05, z - 0.52);
-      box(0.16, 0.36, 0.62, seatLeather, 1.28, 3.90, z);           // headrest
-      box(0.035, 0.16, 0.035, M.satin, 1.30, 3.68, z + 0.16);
-      box(0.035, 0.16, 0.035, M.satin, 1.30, 3.68, z - 0.16);
-      box(0.95, 0.10, 0.72, M.satin, 2.08, 1.92, z);               // track
-      box(0.16, 0.26, 0.16, M.satin, 2.40, 1.84, z);
-      box(0.16, 0.26, 0.16, M.satin, 1.78, 1.84, z);
+      var z = s * 1.12;
+      var xC = 2.12;
+      box(1.72, CUSH_H, 1.90, leather, xC, CUSH_TOP - CUSH_H / 2, z);
+      box(1.58, 0.24, 0.24, leather, xC, CUSH_TOP + 0.10, z + 0.86);
+      box(1.58, 0.24, 0.24, leather, xC, CUSH_TOP + 0.10, z - 0.86);
+      quiltPad(1.32, 0.08, 1.16, xC, CUSH_TOP + 0.04, z);
+      var back = box(0.55, 2.02, 1.90, leather, 1.16, 4.20, z);
+      back.rotation.z = 0.16;
+      box(0.24, 1.78, 0.22, leather, 1.20, 4.16, z + 0.86);
+      box(0.24, 1.78, 0.22, leather, 1.20, 4.16, z - 0.86);
+      quiltPad(0.18, 1.48, 1.16, 1.38, 4.12, z, 0, 0, 0.16);
+      laramieScript(1.46, 5.00, z);
+      headrestAt(1.08, 5.64, z);
+      // Track and outboard side trim / seat controls
+      box(1.15, 0.10, 0.78, M.satin, xC, 1.92, z);
+      box(0.16, 0.26, 0.16, M.satin, xC + 0.40, 1.84, z);
+      box(0.16, 0.26, 0.16, M.satin, xC - 0.40, 1.84, z);
+      box(0.70, 0.28, 0.10, M.satin, xC + 0.10, 2.55, z + s * 0.98);
+      box(0.08, 0.04, 0.05, M.gloss, xC - 0.05, 2.58, z + s * 1.04);
+      box(0.08, 0.04, 0.05, M.gloss, xC + 0.10, 2.58, z + s * 1.04);
+      box(0.08, 0.04, 0.05, M.gloss, xC + 0.25, 2.58, z + s * 1.04);
+      // Front seatbelts, B-pillar to buckle
+      box(0.04, 2.4, 0.02, beltWeb, 0.15, 4.15, z + s * 0.95);
+      box(0.12, 0.10, 0.08, M.chrome, 2.35, 3.28, z + s * 0.35);
     });
-    // Floor console between the buckets: armrest lid, cup holders, a small faceplate.
-    box(1.85, 0.58, 0.70, seatLeather, 1.92, 2.32, 0);
-    box(0.95, 0.10, 0.66, seatLeather, 1.50, 2.66, 0);
-    box(0.58, 0.06, 0.62, M.satin, 2.50, 2.58, 0);
-    cyl(0.09, 0.09, 0.07, 16, M.satin, 'y', 2.62, 2.55, 0.16);
-    cyl(0.09, 0.09, 0.07, 16, M.satin, 'y', 2.62, 2.55, -0.16);
-    box(0.14, 0.04, 0.28, M.gloss, 2.22, 2.62, 0);
-    // Simple dash so the cabin isn't an empty box when you look forward
-    box(0.7, 0.85, 5.6, M.satin, 3.35, 3.35, 0);
-    box(0.08, 0.45, 2.4, M.gloss, 3.68, 3.55, 0); // screen
-    // Steering wheel on the US driver side, slightly raked, coming out of the dash.
+
+    // Full-length center console: armrest, cupholders, a short faceplate
+    box(2.35, 0.62, 0.78, leather, 1.85, 2.40, 0);
+    box(1.15, 0.12, 0.74, leatherSoft, 1.35, 2.78, 0); // armrest lid
+    box(0.95, 0.02, 0.02, stitchMat, 1.35, 2.85, 0.28);
+    box(0.95, 0.02, 0.02, stitchMat, 1.35, 2.85, -0.28);
+    box(0.62, 0.08, 0.70, M.satin, 2.62, 2.68, 0);
+    cyl(0.10, 0.10, 0.08, 16, M.satin, 'y', 2.72, 2.66, 0.18);
+    cyl(0.10, 0.10, 0.08, 16, M.satin, 'y', 2.72, 2.66, -0.18);
+    box(0.16, 0.05, 0.30, M.gloss, 2.40, 2.72, 0);
+    box(0.55, 0.22, 0.55, dashMat, 2.95, 2.55, 0); // console nose into the dash
+
+    // Level 2 dash and 14.4 in landscape screen (~12.2 x 7.6 in)
+    box(0.85, 1.05, 5.7, dashMat, 3.38, 3.45, 0);
+    box(0.20, 0.28, 5.5, dashMat, 3.55, 4.02, 0); // brow
+    box(0.12, 0.42, 1.15, M.satin, 3.62, 3.58, -1.85); // cluster glass
+    var scr = canvasTex(THREE, 512, 320, function (g, w, h) {
+      g.fillStyle = '#0b1220'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#152038'; g.fillRect(16, 16, w - 32, h - 32);
+      g.strokeStyle = 'rgba(180,200,230,0.25)'; g.strokeRect(16, 16, w - 32, h - 32);
+      g.fillStyle = 'rgba(200,210,230,0.35)';
+      g.font = '600 28px Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('12:00', w / 2, 70);
+      for (var i = 0; i < 6; i++) {
+        var cx = 90 + (i % 6) * 70, cy = 200;
+        g.fillStyle = 'rgba(160,180,210,0.28)';
+        g.beginPath(); g.roundRect ? g.roundRect(cx - 22, cy - 22, 44, 44, 8) : g.fillRect(cx - 22, cy - 22, 44, 44);
+        g.fill();
+      }
+    });
+    var scrMat = new THREE.MeshBasicMaterial({ map: scr });
+    var screen = new THREE.Mesh(new THREE.PlaneGeometry(14.4 / 12 * 0.85, 14.4 / 12 * 0.53), scrMat);
+    screen.rotation.y = Math.PI / 2;
+    add(screen, 3.74, 3.58, 0.55);
+    box(0.06, 0.72, 1.12, M.gloss, 3.70, 3.58, 0.55); // screen bezel edge
+    // Vents
+    [-2.2, -0.55, 1.15, 2.35].forEach(function (z) {
+      box(0.08, 0.12, 0.38, M.satin, 3.68, 4.00, z);
+    });
+
+    // Steering wheel, US driver, ~15 in rim
     (function () {
-      var wx = 3.08, wy = 3.52, wz = -0.92;
-      var rim = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.032, 16, 36), seatLeather);
+      var wx = 3.05, wy = 3.48, wz = -1.12;
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 16, 40), leather);
       rim.rotation.y = Math.PI / 2;
       rim.rotation.z = 0.28;
       add(rim, wx, wy, wz);
-      cyl(0.09, 0.09, 0.05, 16, M.satin, 'x', wx, wy, wz);
-      box(0.04, 0.28, 0.04, M.satin, wx, wy + 0.16, wz);
-      box(0.22, 0.04, 0.04, M.satin, wx, wy - 0.04, wz + 0.16);
-      box(0.22, 0.04, 0.04, M.satin, wx, wy - 0.04, wz - 0.16);
-      var col = cyl(0.05, 0.06, 0.42, 12, M.satin, 'x', wx + 0.22, wy - 0.10, wz);
+      cyl(0.10, 0.10, 0.06, 16, M.satin, 'x', wx, wy, wz);
+      box(0.04, 0.32, 0.04, M.satin, wx, wy + 0.18, wz);
+      box(0.28, 0.04, 0.04, M.satin, wx, wy - 0.04, wz + 0.18);
+      box(0.28, 0.04, 0.04, M.satin, wx, wy - 0.04, wz - 0.18);
+      var col = cyl(0.05, 0.06, 0.48, 12, M.satin, 'x', wx + 0.24, wy - 0.10, wz);
       col.rotation.z = 0.22;
     })();
-    // Rear seats folded down: cushions, then seatbacks flat on the cushions,
-    // then a generic mattress sitting flush on that stack (no gap), below
-    // the window line (~4.86). The mattress uses the Mega Cab's extra length:
-    // from just behind the front seatbacks to the rear cab wall, and the
-    // full width between the doors (clear of the B-pillars).
-    var cushH = 0.38, cushTop = 2.42, cushY = cushTop - cushH / 2;
-    var backH = 0.40, backY = cushTop + backH / 2;          // backs lie flat on the cushions
-    var stackTop = cushTop + backH;                          // 2.82
-    var mattH = 0.32, mattY = stackTop + mattH / 2;          // top 3.14, well under the belt
-    var wallInner = CAB_R + 0.18;                            // inner face of the rear wall (~ -3.92)
-    var mattRear = wallInner + 0.07;                         // small clearance, no clip
-    var mattFront = 1.20;                                    // just behind the reclined front backs
-    var seatL = mattFront - mattRear;
-    var seatX = (mattFront + mattRear) / 2;
-    // 60/40 cushions and matching folded backs, full Mega Cab length
-    [[-1.52, 2.52], [1.48, 2.48]].forEach(function (pair) {
-      var z = pair[0], w = pair[1];
-      box(seatL, cushH, w, leather, seatX, cushY, z);
-      box(seatL - 0.10, backH, w - 0.08, leather, seatX - 0.02, backY, z);
-      // thin top edge of the folded back, flush under the mattress
-      box(seatL - 0.10, 0.025, w - 0.08, M.satin, seatX - 0.02, stackTop - 0.01, z);
+
+    // Rear Mega Cab 60/40 bench, upright, three headrests, fold-down armrest.
+    // Fills the rear-door openings (B-pillar to C-pillar).
+    var rxC = -1.42;
+    // 40 percent, driver (-z)
+    box(1.58, CUSH_H, 2.22, leather, rxC, CUSH_TOP - CUSH_H / 2, -1.58);
+    quiltPad(1.28, 0.08, 1.70, rxC, CUSH_TOP + 0.02, -1.58);
+    var rb40 = box(0.48, 2.00, 2.22, leather, rxC - 0.70, 4.16, -1.58);
+    rb40.rotation.z = 0.14;
+    quiltPad(0.16, 1.42, 1.55, rxC - 0.52, 4.10, -1.58, 0, 0, 0.14);
+    laramieScript(rxC - 0.54, 5.00, -1.58);
+    // 60 percent, passenger (+z)
+    box(1.58, CUSH_H, 3.10, leather, rxC, CUSH_TOP - CUSH_H / 2, 1.14);
+    quiltPad(1.28, 0.08, 2.40, rxC, CUSH_TOP + 0.02, 1.14);
+    var rb60 = box(0.48, 2.00, 3.10, leather, rxC - 0.70, 4.16, 1.14);
+    rb60.rotation.z = 0.14;
+    quiltPad(0.16, 1.42, 2.30, rxC - 0.52, 4.10, 1.14, 0, 0, 0.14);
+    laramieScript(rxC - 0.54, 5.00, 1.55);
+    // Three headrests
+    headrestAt(rxC - 0.82, 5.62, -1.70);
+    headrestAt(rxC - 0.82, 5.62, 0.00);
+    headrestAt(rxC - 0.82, 5.62, 1.70);
+    // Fold-down center armrest (down, in the 60 next to the split)
+    box(0.85, 0.14, 0.48, leatherSoft, rxC + 0.15, CUSH_TOP + 0.28, 0.22);
+    box(0.70, 0.04, 0.36, quilt, rxC + 0.15, CUSH_TOP + 0.36, 0.22);
+    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.10);
+    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.34);
+    // Rear belts at the C / B pillars
+    [-1.7, 0, 1.7].forEach(function (z) {
+      box(0.04, 2.2, 0.02, beltWeb, C_PILLAR + 0.22, 4.05, z);
     });
-    // Front lip of the cushions (seat pan) so the stack is visible under the mattress
-    box(0.10, cushH + 0.04, 5.10, M.satin, mattFront - 0.05, cushY, 0);
-    // Mattress resting on the folded seatbacks — same footprint, no gap or clip
-    box(seatL - 0.04, mattH, 5.52, mattressMat, seatX, mattY, 0);
-    box(seatL - 0.08, 0.04, 5.46, sheetMat, seatX, mattY + mattH / 2 + 0.02, 0);
-    // Pillow at the rear wall, slightly toward the driver side
-    var pillow = box(0.55, 0.22, 1.15, pillowMat, mattRear + 0.38, mattY + mattH / 2 + 0.13, -0.7);
-    pillow.rotation.z = 0.12;
-    // Folded blanket at the passenger-side foot of the mattress
-    var blanket = box(1.15, 0.12, 1.6, blanketMat, mattFront - 0.70, mattY + mattH / 2 + 0.10, 1.15);
-    blanket.rotation.y = 0.18;
-    blanket.rotation.z = -0.05;
-    box(0.7, 0.10, 1.15, blanketMat, mattFront - 0.55, mattY + mattH / 2 + 0.16, 1.05);
-    // Dome light in the rear headliner; on when the doors are open
-    cyl(0.14, 0.14, 0.04, 16, M.head, 'y', -1.5, 6.14, 0);
-    var domeLight = new THREE.PointLight(0xfff2d6, 0, 9, 1.6);
-    domeLight.position.set(-1.5, 5.85, 0);
+
+    // Cabin lighting: dome plus footwells and a soft fill. On with the
+    // doors or the Cabin light button.
+    cyl(0.16, 0.16, 0.04, 16, lensMat, 'y', 1.6, 6.10, 0);
+    cyl(0.14, 0.14, 0.03, 16, lensMat, 'y', -1.5, 6.10, 0);
+    var domeLight = new THREE.PointLight(0xfff2d6, 0, 10, 1.6);
+    domeLight.position.set(-0.2, 5.85, 0);
     group.add(domeLight);
+    addCabinLamp(2.1, 2.15, -2.15, 0xffe3b0, 4.0, 0.9);
+    addCabinLamp(2.1, 2.15, 2.15, 0xffe3b0, 4.0, 0.9);
+    addCabinLamp(-1.4, 2.2, 0, 0xffe3b0, 4.5, 0.9);
+    addCabinLamp(0.2, 5.65, 0, 0xfff6e0, 10, 2.4);
 
     // Front: body-color grille surround, gloss-black billets, black RAM letters, LED headlamps
     box(0.3, 0.24, 4.6, M.paint, 9.22, 4.6, 0);
@@ -3317,10 +3494,11 @@
     });
     box(0.06, 0.1, 1.0, M.red, -4.05, 6.42, 0); // 3rd brake light
 
-    // Bed: 6 ft 4 in box, Mopar spray-in liner (XMF), body-color sides, tailgate
-    var BX0 = -11.0, BX1 = -4.45, BL = BX1 - BX0, BC = (BX0 + BX1) / 2;
-    var FLOOR_Y = 3.03;
-    box(BL, 0.15, 6.2, M.satin, BC, 2.95, 0);
+    // Bed: 6 ft 4 in box (76.3 in floor), Mopar spray-in liner (XMF),
+    // body-color sides, tailgate. Rail top at 57.5 in, floor 20.1 in down.
+    var BX1 = -4.45, BL = 76.3 / 12, BX0 = BX1 - BL, BC = (BX0 + BX1) / 2;
+    var RAIL_Y = 57.5 / 12, FLOOR_Y = RAIL_Y - 20.1 / 12;
+    box(BL, 0.15, 6.2, M.satin, BC, FLOOR_Y - 0.08, 0);
     var liner = new THREE.Mesh(new THREE.PlaneGeometry(BL - 0.08, 6.05, 1, 1), M.liner);
     liner.rotation.x = -Math.PI / 2;
     add(liner, BC, FLOOR_Y, 0);
@@ -3340,9 +3518,9 @@
       });
     }
     [-1, 1].forEach(function (s) {
-      box(BL, 1.9, 0.22, M.paint, BC, 3.88, s * 3.2);
-      box(BL, 0.1, 0.42, M.liner, BC, 4.88, s * 3.22); // spray-in wraps over the rail tops
-      box(BL - 0.4, 1.6, 0.04, M.liner, BC, 3.85, s * 3.08); // smooth coated inner walls
+      box(BL, 1.78, 0.22, M.paint, BC, FLOOR_Y + 0.89, s * 3.2);
+      box(BL, 0.1, 0.42, M.liner, BC, RAIL_Y, s * 3.22); // spray-in wraps over the rail tops
+      box(BL - 0.4, 1.5, 0.04, M.liner, BC, FLOOR_Y + 0.86, s * 3.08); // smooth coated inner walls
       // Rounded wheel-well humps inside the bed only (51 in between wells).
       // Quarter-pipe at the wall/floor corner so the well does not poke
       // through the exterior dually fender.
@@ -3353,58 +3531,58 @@
       well.rotation.z = Math.PI / 2;
       add(well, RX, FLOOR_Y, s * 3.06);
       // Square tie-down cutouts near the top of the front corners.
-      box(0.16, 0.16, 0.06, M.hole, BX1 - 0.35, 4.55, s * 3.05);
+      box(0.16, 0.16, 0.06, M.hole, BX1 - 0.35, RAIL_Y - 0.35, s * 3.05);
     });
-    box(0.22, 1.9, 6.62, M.paint, BX1 + 0.16, 3.88, 0);
+    box(0.22, 1.78, 6.62, M.paint, BX1 + 0.16, FLOOR_Y + 0.89, 0);
     // Coated front bulkhead with the factory waffle stampings (in front of the paint box).
     var bulk = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.7), M.linerWaffle);
     bulk.rotation.y = -Math.PI / 2; // face into the bed (−x)
     add(bulk, BX1 - 0.08, FLOOR_Y + 0.85, 0);
     add(new THREE.PointLight(0xfff4e8, 8, 5.5, 2), BX1 - 1.1, FLOOR_Y + 1.3, 0);
-    box(0.14, 0.08, 6.3, M.liner, BX1 + 0.02, 4.86, 0); // front rail top, coated
-    var TG_HINGE_Y = 2.90;
+    box(0.14, 0.08, 6.3, M.liner, BX1 + 0.02, RAIL_Y, 0); // front rail top, coated
+    var TG_HINGE_Y = FLOOR_Y - 0.13;
     var tailgate = new THREE.Group();
     tailgate.position.set(BX0, TG_HINGE_Y, 0);
     tailgate.userData.part = 'tailgate';
     group.add(tailgate);
-    box(0.22, 2.0, 6.0, M.paint, 0.12, 3.88 - TG_HINGE_Y, 0, tailgate);
-    box(0.06, 0.3, 1.6, M.gloss, -0.02, 4.55 - TG_HINGE_Y, 0, tailgate);      // handle bezel
+    box(0.22, 1.88, 6.0, M.paint, 0.12, (FLOOR_Y + 0.89) - TG_HINGE_Y, 0, tailgate);
+    box(0.06, 0.3, 1.6, M.gloss, -0.02, (RAIL_Y - 0.35) - TG_HINGE_Y, 0, tailgate);      // handle bezel
     // Inner tailgate: spray-in coat, stamped ribs, bolt dots.
-    box(0.04, 1.88, 5.85, M.liner, 0.24, 3.88 - TG_HINGE_Y, 0, tailgate);
+    box(0.04, 1.76, 5.85, M.liner, 0.24, (FLOOR_Y + 0.89) - TG_HINGE_Y, 0, tailgate);
     for (var tgz = -2.55; tgz <= 2.55; tgz += 0.32) {
-      box(0.03, 1.7, 0.14, M.liner, 0.27, 3.82 - TG_HINGE_Y, tgz, tailgate);
+      box(0.03, 1.6, 0.14, M.liner, 0.27, (FLOOR_Y + 0.83) - TG_HINGE_Y, tgz, tailgate);
     }
     [-1.8, -0.6, 0.6, 1.8].forEach(function (z) {
-      [3.35, 4.15].forEach(function (y) {
+      [FLOOR_Y + 0.32, FLOOR_Y + 1.12].forEach(function (y) {
         add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), M.satin), 0.29, y - TG_HINGE_Y, z, tailgate);
       });
     });
     var tgRam = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.62), badgeMat('R A M', { w: 1024, h: 192, color: '#3c3d44', spread: 1.2 }));
-    tgRam.rotation.y = -Math.PI / 2; add(tgRam, -0.002, 3.9 - TG_HINGE_Y, 0, tailgate);
-    var tgHit = box(0.9, 2.2, 6.8, new THREE.MeshBasicMaterial({ visible: false }), 0.15, 3.85 - TG_HINGE_Y, 0, tailgate);
+    tgRam.rotation.y = -Math.PI / 2; add(tgRam, -0.002, (FLOOR_Y + 0.91) - TG_HINGE_Y, 0, tailgate);
+    var tgHit = box(0.9, 2.05, 6.8, new THREE.MeshBasicMaterial({ visible: false }), 0.15, (FLOOR_Y + 0.86) - TG_HINGE_Y, 0, tailgate);
     tgHit.userData.part = 'tailgate';
     // Taillamps on the box corners: black bezels, dark-tinted lenses, LED bars
     [-1, 1].forEach(function (s) {
-      box(0.22, 1.3, 0.4, M.gloss, BX0 - 0.05, 3.98, s * 3.12);
-      box(0.03, 1.15, 0.33, M.tail, BX0 - 0.17, 3.98, s * 3.12);
-      [4.42, 4.24, 3.72].forEach(function (y) { box(0.02, 0.05, 0.28, M.red, BX0 - 0.19, y, s * 3.12); });
-      box(0.02, 0.22, 0.28, M.reverse, BX0 - 0.19, 3.5, s * 3.12);
-      glowPts.push([BX0 - 0.3, 4.1, s * 3.12, -1, 0, 0xff2028, 0.9]);
+      box(0.22, 1.3, 0.4, M.gloss, BX0 - 0.05, RAIL_Y - 0.80, s * 3.12);
+      box(0.03, 1.15, 0.33, M.tail, BX0 - 0.17, RAIL_Y - 0.80, s * 3.12);
+      [RAIL_Y - 0.36, RAIL_Y - 0.54, RAIL_Y - 1.06].forEach(function (y) { box(0.02, 0.05, 0.28, M.red, BX0 - 0.19, y, s * 3.12); });
+      box(0.02, 0.22, 0.28, M.reverse, BX0 - 0.19, RAIL_Y - 1.28, s * 3.12);
+      glowPts.push([BX0 - 0.3, RAIL_Y - 0.68, s * 3.12, -1, 0, 0xff2028, 0.9]);
     });
     // Rear bumper (body color) with black step pads and the receiver
-    extrude(shape([[-10.95, 1.75], [-11.25, 1.85], [-11.33, 2.2], [-11.3, 2.62], [-11.0, 2.7]]), 6.9, M.paint, 0, 0.05);
-    box(0.3, 0.03, 1.4, M.satin, -11.15, 2.735, 0);
-    [-1, 1].forEach(function (s) { box(0.3, 0.03, 0.8, M.satin, -11.15, 2.735, s * 2.6); });
-    box(0.35, 0.26, 0.26, M.satin, -11.3, 1.82, 0);
+    extrude(shape([[BX0 + 0.05, 1.75], [BX0 - 0.25, 1.85], [BX0 - 0.33, 2.2], [BX0 - 0.30, 2.62], [BX0, 2.7]]), 6.9, M.paint, 0, 0.05);
+    box(0.3, 0.03, 1.4, M.satin, BX0 - 0.15, 2.735, 0);
+    [-1, 1].forEach(function (s) { box(0.3, 0.03, 0.8, M.satin, BX0 - 0.15, 2.735, s * 2.6); });
+    box(0.35, 0.26, 0.26, M.satin, BX0 - 0.30, 1.82, 0);
     // Dually rear fenders with LED clearance lamps (amber front, red rear).
     // CCW outline so the bevel crowns outward over the outer dual, matching
     // a real Ram 3500 DRW flare (the previous clockwise winding made the
     // lip curve in and hid the outer face).
     var fl = new THREE.Shape();
-    fl.moveTo(RX - 2.35, 2.0);
-    fl.lineTo(RX - 1.72, 2.0);
-    fl.absarc(RX, TR + 0.05, 1.72, Math.PI - 0.36, 0.36, true);
-    fl.lineTo(RX + 2.35, 2.0);
+    fl.moveTo(RX - 2.50, 2.05);
+    fl.lineTo(RX - 1.88, 2.05);
+    fl.absarc(RX, TR + 0.12, 1.88, Math.PI - 0.36, 0.36, true);
+    fl.lineTo(RX + 2.50, 2.05);
     fl.lineTo(RX + 2.35, 3.7);
     fl.quadraticCurveTo(RX + 2.25, 4.75, RX + 1.0, 4.85);
     fl.lineTo(RX - 1.0, 4.85);
@@ -3536,6 +3714,28 @@
     var BA_ANCHOR = [BALL_X + 0.9, FLOOR_Y + 0.1, 1.55];
     var baEye = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 14), M.chrome);
     add(baEye, BA_ANCHOR[0], BA_ANCHOR[1], BA_ANCHOR[2]);
+    // Factory in-bed 7-pin RV socket, driver side of the gooseneck ball,
+    // short pedestal and a flip cap (open: the harness is plugged in).
+    var PIN7 = { x: BALL_X + 0.42, y: FLOOR_Y + 0.02, z: -1.15 };
+    box(0.30, 0.05, 0.24, M.satin, PIN7.x, PIN7.y + 0.03, PIN7.z);
+    cyl(0.09, 0.10, 0.14, 16, M.satin, 'y', PIN7.x, PIN7.y + 0.13, PIN7.z);
+    var pinTex = canvasTex(THREE, 128, 128, function (g, w, h) {
+      g.fillStyle = '#1a1a1c'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#3a3a3e'; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0a0a0c';
+      [[64, 36], [44, 48], [84, 48], [40, 72], [88, 72], [54, 90], [74, 90]].forEach(function (pt) {
+        g.beginPath(); g.arc(pt[0], pt[1], 6, 0, Math.PI * 2); g.fill();
+      });
+    });
+    var pinFace = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20), new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.5, metalness: 0.2 }));
+    pinFace.rotation.x = -Math.PI / 2;
+    add(pinFace, PIN7.x, PIN7.y + 0.21, PIN7.z);
+    var pinCap = new THREE.Group();
+    pinCap.position.set(PIN7.x - 0.10, PIN7.y + 0.20, PIN7.z);
+    pinCap.rotation.z = 2.15; // flipped open toward the cab
+    group.add(pinCap);
+    box(0.22, 0.04, 0.20, M.satin, 0.10, 0.02, 0, pinCap);
+    box(0.04, 0.04, 0.08, M.redGrip, 0.20, 0.04, 0, pinCap);
     var ballLight = new THREE.PointLight(0xffe6a8, 0, 14, 2);
     ballLight.position.set(BALL_X, 4.2, 0);
     group.add(ballLight);
@@ -3829,21 +4029,29 @@
     var cableHitched = coilCable([BA_SW[0] - 0.24, BA_SW[1] - 0.05, BA_SW[2] + 0.02], BA_ANCHOR, 0.5, 26);
     var cableParked = coilCable([BA_SW[0] - 0.24, BA_SW[1] - 0.05, BA_SW[2] + 0.02], [BA_SW[0] - 0.3, 4.2, BA_SW[2] + 0.1], 0.05, 12);
     cableParked.visible = false;
-    // Thicker black 7-pin umbilical, coiled next to the red breakaway.
+    // 7-pin harness: leaves the neck, coils down into the bed, and
+    // plugs into the in-bed socket. Hidden with the trailer unhitched.
+    var umbHitched;
     (function () {
-      var a = new THREE.Vector3(BA_SW[0] - 0.15, BA_SW[1] - 0.15, BA_SW[2] - 0.12);
-      var b = new THREE.Vector3(CPL_X + 0.2, 4.3, 0.55);
+      var a = new THREE.Vector3(BA_SW[0] - 0.10, BA_SW[1] - 0.20, BA_SW[2] - 0.10);
+      var b = new THREE.Vector3(PIN7.x, PIN7.y + 0.22, PIN7.z);
+      var mid = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) * 0.45, (a.z + b.z) / 2);
       var pts = [];
-      for (var i = 0; i <= 40; i++) {
-        var u = i / 40, p = a.clone().lerp(b, u);
-        p.y -= Math.sin(u * Math.PI) * 0.35;
-        var ang = u * 10 * Math.PI * 2;
-        p.z += Math.cos(ang) * 0.07; p.y += Math.sin(ang) * 0.07;
+      for (var i = 0; i <= 48; i++) {
+        var u = i / 48;
+        var p = new THREE.Vector3().lerpVectors(a, b, u);
+        // sag toward the bed, plus a loose coil in the middle
+        p.y = a.y * (1 - u) * (1 - u) + b.y * u * u + mid.y * 2 * u * (1 - u);
+        p.y -= Math.sin(u * Math.PI) * 0.15;
+        var ang = u * 8 * Math.PI * 2;
+        var coil = (u > 0.2 && u < 0.85) ? 0.16 * Math.sin((u - 0.2) / 0.65 * Math.PI) : 0;
+        p.x += Math.cos(ang) * coil;
+        p.z += Math.sin(ang) * coil;
         pts.push(p);
       }
-      var umb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.028, 6, false), M.satin);
-      umb.userData.dyn = true;
-      group.add(umb);
+      umbHitched = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.030, 6, false), M.satin);
+      umbHitched.userData.dyn = true;
+      group.add(umbHitched);
     })();
     // Side-plate face: rail is 0.3 thick, centered at z=+/-1.45, plus a
     // 0.04 bevel. Decals were previously at 1.62 (inside the bevel) and
@@ -3915,7 +4123,10 @@
     // Chest lid hinged along the deck-side (rear, -x) long top edge, lifting
     // ~70 deg toward the deck. A U-notch in the front center clears the
     // 0.7 ft neck spine so the lid does not clip the gooseneck frame.
-    var TB = { x: D0 + 0.95, y: DECK_Y + 0.55, z: 0, lx: 1.7, ly: 1.05, lz: 2.35 };
+    // Low box between the neck rails, top well under the gooseneck so
+    // the lid can lift into that cavity without poking through the neck
+    // or out past the bed sides (lz stays inside the 2.9 ft neck width).
+    var TB = { x: D0 + 0.95, y: DECK_Y + 0.36, z: 0, lx: 1.55, ly: 0.70, lz: 2.15 };
     var bodyMat = M.frame.clone();
     var toolbox = new THREE.Group();
     toolbox.position.set(TB.x, TB.y, TB.z);
@@ -4302,9 +4513,9 @@
     var trailerFront = NECK_F;
     var res = {
       deck: { d0: D0, d1: D1, dv: DV, y: DECK_Y, halfW: HALF_W },
-      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbLight: tbLight, rearDoors: rearDoors, domeLight: domeLight,
+      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbLight: tbLight, rearDoors: rearDoors, domeLight: domeLight, cabinLights: cabinLamps,
       hood: hood, struts: struts, hoodPivot: HOOD_PIVOT, lock: lock, lockY0: LOCK_Y0, lockH: LB.y, puck: puck,
-      hitchedOnly: [chainsHitched, cableHitched], parkedOnly: [chainsParked, cableParked, lock],
+      hitchedOnly: [chainsHitched, cableHitched, umbHitched], parkedOnly: [chainsParked, cableParked, lock],
       jackLegs: jackLegs, jackYDown: JACK_Y_DOWN, jackYUp: JACK_Y_UP, jackBlobs: jackBlobs,
       glows: glows, hotspots: hotspots, ballLight: ballLight, ballX: BALL_X, tb: TB,
       rigOffset: -mid, trailerOffset: -(trailerFront + back) / 2, truckOffset: -(front + BX0 - 0.4) / 2
