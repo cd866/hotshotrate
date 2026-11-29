@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '197';
+  var ART_V = '201';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '197';
+  var FACE_V = '201';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -180,6 +180,27 @@
       dutyTitle: 'Role',
       dutySub: 'Mark Dodge',
       calls: [{ tone: 'ok', html: 'Title and registration at Mark Dodge. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
+    },
+    {
+      id: 'cindy',
+      name: 'Cindy', full: 'Cindy Escobar',
+      group: 'vendor',
+      tag: 'Commercial insurance',
+      kick: 'Commercial insurance 360',
+      role: 'Senior Producer - TAP Insurance Agency',
+      short: 'Senior Producer - TAP Insurance Agency',
+      chips: ['TAP Insurance', 'TX and OK', 'Hablo español'],
+      art: 'brand/cindy-360.png?v=' + ART_V, w: 768, h: 1024,
+      alt: 'Illustrated character of Cindy Escobar in a navy blazer at an insurance office desk.',
+      duties: [
+        { t: 'Licensed', s: 'TX and OK', d: 'commercial insurance' },
+        { t: 'Our coverage', s: 'Sand Lily Pad', d: 'commercial insurance' },
+        { t: 'Languages', s: 'Hablo español', d: 'Spanish' },
+        { t: 'Office', s: 'Rhome, TX', d: 'TAP Insurance Agency' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'TAP Insurance Agency',
+      calls: [{ tone: 'ok', html: 'Senior Producer at TAP Insurance Agency. Licensed in Texas and Oklahoma. Handles Sand Lily Pad\'s commercial insurance. Hablo español. Office in Rhome, TX. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
     }
   ];
 
