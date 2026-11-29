@@ -220,6 +220,8 @@
      matching shut lines. Trailer-tow mirrors have a door sail,
      dual tubular arms, a cap-and-chin housing, a convex spotter,
      and the same GT4 marker, puddle, and utility lights.
+     Dually fender flares carry proud amber (front) and red (rear)
+     LED clearance lamps with bezels, visible from the side and ends.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -4317,10 +4319,17 @@
     [-1, 1].forEach(function (s) {
       // ~11.5 in thick, center outboard so the outer face clears the outer tire (~3.96).
       extrude(fl, 0.96, M.paint, s * 3.82, 0.14);
-      box(0.08, 0.14, 0.3, M.amber, RX + 2.47, 3.55, s * 3.95);
-      box(0.08, 0.14, 0.3, M.red, RX - 2.47, 3.55, s * 3.95);
-      glowPts.push([RX + 2.6, 3.55, s * 3.95, 1, 0, 0xffa020, 0.4]);
-      glowPts.push([RX - 2.6, 3.55, s * 3.95, -1, 0, 0xff2028, 0.4]);
+      // Proud LED clearance lamps: amber on the front of the flare, red on the rear.
+      [[RX + 2.42, M.amber, 0xffa020, 1], [RX - 2.42, M.ledRed, 0xff2028, -1]].forEach(function (L) {
+        var x = L[0], mat = L[1], col = L[2], fx = L[3];
+        // Outer flare face is at |z| ~= 4.30; sit a ~3 in jewel just proud of it
+        // so the lamp reads at the official full-rig view size.
+        box(0.22, 0.28, 0.16, M.gloss, x, 3.62, s * 4.40);
+        cyl(0.12, 0.12, 0.09, 16, mat, 'z', x, 3.62, s * 4.52);
+        cyl(0.09, 0.09, 0.07, 14, mat, 'x', x + fx * 0.13, 3.62, s * 4.40);
+        glowPts.push([x, 3.62, s * 4.75, 0, s, col, 0.75]);
+        glowPts.push([x + fx * 0.28, 3.62, s * 4.40, fx, 0, col, 0.55]);
+      });
     });
 
     // Under the truck: frame rails, axles, 12 in rear diff, driveshaft, tank, exhaust
