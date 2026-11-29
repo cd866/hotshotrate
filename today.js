@@ -1,8 +1,10 @@
-/* Black Ram Logistics - Today (v96).
-   One-glance home: truck now, what needs attention, net kept vs bills chart, readiness and
-   driver quick actions. Reads only data the app already loads in public (ledger feed, board
-   scan, maintenance.json, dot_ready.json). Money figures here are the same public ledger
-   numbers Reports and Scoreboard show; bank, partner and owed figures stay behind the PIN.
+/* Black Ram Logistics - Today.
+   One-glance home: next load, cash estimate (the word Pending only under the amount),
+   bills due this week, delivered-loads shortcut, truck now, what needs attention, net kept
+   vs bills chart, readiness and driver quick actions. Reads only data the app already loads
+   in public (ledger feed, board scan, maintenance.json, dot_ready.json). Money figures here
+   are the same public ledger numbers Reports and Scoreboard show; bank, partner and owed
+   figures stay behind the PIN. The cash tile is an estimate; its only subtitle is "Pending".
    Unknown values say "not on file". Cities only, no street addresses. Plain ASCII. */
 (function () {
   'use strict';
@@ -116,7 +118,102 @@
     }
     var T = window.BlackRamTruck, tl = T ? T.get() : null;
     var locLine = tl ? '<p class="td-now-loc" aria-label="Truck location">' + esc(ascii(tl.tag)) + '</p>' : '';
-    return '<section class="td-card td-now" aria-label="Truck now"><h2 class="td-h">Truck now</h2>' + locLine + body + '</section>';
+    return '<section class="td-card td-now" id="td-now" aria-label="Truck now"><h2 class="td-h">Truck now</h2>' + locLine + body + '</section>';
+  }
+
+  /* Live or next booked load, else the last delivered drop (for idle days). */
+  function liveLoad(f) {
+    var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
+    var live = list.filter(function (x) { return x.l.status === 'in_transit' || x.l.status === 'booked'; })
+      .sort(function (a, b) { return (a.l.date || '') < (b.l.date || '') ? -1 : 1; });
+    var done = list.filter(function (x) { return x.l.status === 'delivered'; })
+      .sort(function (a, b) { var A1 = a.l.delivered_date || a.l.delivery_date || a.l.date || '', B1 = b.l.delivered_date || b.l.delivery_date || b.l.date || ''; return A1 < B1 ? 1 : -1; });
+    return { cur: live[0] || null, last: done[0] || null };
+  }
+
+  /* Dated bills due through today+7 days, including overdue. PIN-gated. */
+  function billsThisWeek() {
+    var t = todayIso(), end = addIso(t, 7), items = [], seen = {};
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    var M = null;
+    if (BW && BW.model) { try { M = BW.model('30'); } catch (e) { M = null; } }
+    var evs = M && (M.allDated || M.ev);
+    if (evs && evs.length) {
+      evs.forEach(function (e) {
+        if (!e.date || e.date > end) return;
+        if (e.reserve) return;
+        var amt = Number(e.amount);
+        if (!isFinite(amt) || amt <= 0) return;
+        var k = (e.id || e.name || '') + '|' + e.date + '|' + amt;
+        if (seen[k]) return; seen[k] = 1;
+        items.push({ name: e.name || 'Bill', date: e.date, amount: amt, overdue: e.date < t });
+      });
+    } else if (BL && BL.decorate && window.BlackRamTargets && window.BlackRamTargets.bills) {
+      BL.decorate(window.BlackRamTargets.bills()).forEach(function (b) {
+        if (!b.due || !b.due.date || b.due.date > end) return;
+        items.push({ name: b.label || b.payee || 'Bill', date: b.due.date, amount: Number(b.amount) || 0, overdue: b.due.n < 0 });
+      });
+    }
+    items.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return items;
+  }
+
+  function glanceTile(label, big, sub, go, tone, pend) {
+    var cls = 'td-gl' + (tone ? ' td-gl-' + tone : '');
+    var subHtml = pend ? '<small class="td-gl-pend">Pending</small>' : (sub ? '<small>' + esc(sub) + '</small>' : '');
+    return '<button type="button" class="' + cls + '" data-td-q="' + go + '"><span>' + esc(label) + '</span><b>' + big + '</b>' + subHtml + '</button>';
+  }
+
+  /* Top of Today: next load, cash estimate (Pending only under the amount), bills due this week. */
+  function secGlance(f) {
+    var L = liveLoad(f), cur = L.cur, last = L.last;
+    var loadGo = cur ? 'now' : 'searches', loadTone = cur ? (cur.l.status === 'in_transit' ? 'warn' : 'info') : 'muted';
+    var loadBig, loadSub;
+    if (cur) {
+      var l = cur.l, isT = l.status === 'in_transit';
+      loadBig = esc(city(isT ? (l.drop_place || l.lane) : (l.pickup_place || l.lane)));
+      loadSub = (isT ? 'Due ' : 'Pickup ') + (md(isT ? l.delivery_date : (l.pickup_date || l.date)) || 'not on file');
+    } else {
+      var idle = null;
+      if (last) {
+        var dd = last.l.delivered_date || last.l.delivery_date || last.l.date;
+        idle = dd ? Math.max(0, daysBetween(String(dd).slice(0, 10), todayIso())) : null;
+      }
+      loadBig = 'No load';
+      loadSub = idle == null ? 'Find a load' : (idle === 0 ? 'Dropped today' : idle + ' d idle');
+    }
+    var loadTile = glanceTile(cur ? (cur.l.status === 'in_transit' ? 'Next load' : 'Next pickup') : 'Next load', loadBig, loadSub, loadGo, loadTone, false);
+
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    if (!BL || !BL.has || !BL.has()) {
+      if (BL && BL.ensure) { try { BL.ensure(null); } catch (e) { /* ignore */ } }
+    }
+    var R = null;
+    if (BW && BW.runway) { try { R = BW.runway(); } catch (e) { R = null; } }
+    var cashTile;
+    if (R && R.start != null && isFinite(R.start)) {
+      var cashCls = R.start < 0 ? 'bad' : '';
+      cashTile = glanceTile('Cash', money(R.start), 'Pending', 'bills', cashCls, true);
+    } else {
+      cashTile = glanceTile('Cash', 'PIN', 'to see', 'fin', 'muted', false);
+    }
+
+    var billsTile;
+    if (!(BL && BL.has && BL.has()) && !(R)) {
+      billsTile = glanceTile('Bills this week', 'PIN', 'to see', 'bills', 'muted', false);
+    } else {
+      var items = billsThisWeek();
+      var tot = 0, over = 0;
+      items.forEach(function (x) { tot += x.amount; if (x.overdue) over++; });
+      var n = items.length;
+      var subB;
+      if (!n) subB = 'None due';
+      else if (over === n) subB = over + (over === 1 ? ' overdue' : ' overdue');
+      else if (over) subB = over + ' overdue, ' + (n - over) + ' more';
+      else subB = n + (n === 1 ? ' due ' : ' due, next ') + (n === 1 ? md(items[0].date) : md(items[0].date));
+      billsTile = glanceTile('Bills this week', n ? money(tot) : '$0', subB, 'bills', over ? 'bad' : (n ? 'warn' : 'good'), false);
+    }
+    return '<section class="td-glance" aria-label="Today at a glance">' + loadTile + cashTile + billsTile + '</section>';
   }
 
   function alerts(f) {
@@ -493,8 +590,8 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secDelivered(f) + secBottom() + secRunway() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
-      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Tap any card for the detail.</p>';
+    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secNow(f) + secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
+      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 
@@ -550,6 +647,11 @@
     if (q === 'fuelpay') {
       var F = window.BlackRamBillWaterfall;
       if (F && F.openFuelPaydown) F.openFuelPaydown();
+      return;
+    }
+    if (q === 'now') {
+      var n = document.getElementById('td-now');
+      if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' });
       return;
     }
     goTab(q);
@@ -620,7 +722,14 @@
       '.td-deliv-btn b{font-size:var(--fs-2xl);font-weight:900;color:var(--c-gold,#F2C94C);line-height:1;font-variant-numeric:tabular-nums}' +
       '.td-deliv-btn small{font-size:11px;font-weight:800;color:var(--c-text-3);min-width:3.5em;text-align:right}' +
       '.td-deliv-btn:active{transform:scale(.99)}' +
-      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}}';
+      '.td-glance{display:grid;grid-template-columns:1.15fr .95fr .95fr;gap:var(--s-1)}' +
+      '.td-gl{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;margin:0;min-width:0;min-height:88px;padding:10px 10px 8px;border-radius:var(--radius-md);border:1px solid var(--c-line);background:var(--c-surface-1);box-shadow:var(--shadow-1);color:var(--c-text-1);font:inherit;cursor:pointer}' +
+      '.td-gl span{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.td-gl b{font-size:var(--fs-md);font-weight:900;line-height:1.15;overflow-wrap:anywhere;color:var(--c-text-1)}' +
+      '.td-gl small{font-size:10px;font-weight:700;color:var(--c-text-3);line-height:1.25}' +
+      '.td-gl-pend{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
+      '.td-gl-warn b{color:var(--c-maybe)}.td-gl-info b{color:var(--c-accent-hi)}.td-gl-bad b{color:#FCA5A5}.td-gl-good b{color:var(--c-take)}.td-gl-muted b{color:var(--c-text-2)}' +
+      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}.td-glance{grid-template-columns:repeat(3,1fr)}}';
     document.head.appendChild(s);
   }
 

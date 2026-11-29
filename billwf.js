@@ -388,7 +388,7 @@
     return { pts: pts, start: M.start, t: t, end: end, low: low, shortAt: shortAt, lastBill: lastBill, asOf: M.asOf, pending: !!((M.adj && M.adj.items && M.adj.items.length)), tbd: (M.tbd || []).filter(function (x) { return x.why !== 'after bills'; }).reduce(function (a, x) { return a + (x.amount || 0); }, 0) };
   }
   function runwayChart(R) {
-    var W = 340, H = 146, l = 8, r = 8, tp = R.pending ? 34 : 20, b = 20, d0 = Date.parse(R.t + 'T12:00:00'), d1 = Date.parse(R.end + 'T12:00:00');
+    var W = 340, H = 146, l = 8, r = 8, tp = 34, b = 20, d0 = Date.parse(R.t + 'T12:00:00'), d1 = Date.parse(R.end + 'T12:00:00');
     var hi = 0, lo = 0; R.pts.forEach(function (p) { hi = Math.max(hi, p.bal); lo = Math.min(lo, p.bal); });
     if (hi === lo) hi = lo + 1;
     function X(s) { return l + (W - l - r) * (Date.parse(s + 'T12:00:00') - d0) / Math.max(d1 - d0, 1); }
@@ -401,8 +401,8 @@
     o.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="rw-zero"/>');
     o.push('<path d="' + path + '" class="rw-line"/>');
     R.pts.forEach(function (p) { if (p.ev) o.push('<circle cx="' + X(p.date).toFixed(1) + '" cy="' + Y(p.bal).toFixed(1) + '" r="3.5" class="' + (p.bal < 0 ? 'rw-dot rw-dot-neg' : (p.ev.bill ? 'rw-dot' : 'rw-dot rw-dot-in')) + '"/>'); });
-    o.push('<text x="' + l + '" y="' + (R.pending ? tp - 19 : tp - 6) + '" class="rw-t">' + esc(mk(R.start)) + ' now</text>');
-    if (R.pending) o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t rw-t-pend">Pending</text>');
+    o.push('<text x="' + l + '" y="' + (tp - 19) + '" class="rw-t">' + esc(mk(R.start)) + ' now</text>');
+    o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t rw-t-pend">Pending</text>');
     if (R.low.date !== R.t) o.push('<text x="' + Math.max(X(R.low.date) - 9, 70).toFixed(1) + '" y="' + Math.max(Y(R.low.bal) - 7, tp + 12).toFixed(1) + '" text-anchor="end" class="rw-t rw-t-low">low ' + esc(mk(R.low.bal)) + '</text>');
     o.push('<text x="' + l + '" y="' + (H - 5) + '" class="rw-t">' + esc(md(R.t)) + '</text><text x="' + (W - r) + '" y="' + (H - 5) + '" text-anchor="end" class="rw-t">' + esc(md(R.end)) + '</text></svg>');
     return o.join('');
@@ -731,7 +731,7 @@
     var M = model(d, st.range);
     var seg = '<div class="bw-seg" role="group" aria-label="Range">' + [['30', '30 days'], ['60', '60 days'], ['mo', 'This month']].map(function (r) {
       return '<button type="button" data-bw-range="' + r[0] + '" aria-pressed="' + (st.range === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div>';
-    var tiles = '<div class="bw-tiles"><div><span>Cash now</span><b class="num-yellow">' + m0(M.start) + '</b>' + (M.adj.total ? '<small class="bw-adj">' + esc(adjNote(M.adj)) + '</small>' : '') + '</div><div><span>Bills due</span><b class="bw-neg">' + m0(billsTot(M.ev)) + '</b></div>' +
+    var tiles = '<div class="bw-tiles"><div><span>Cash now</span><b class="num-yellow">' + m0(M.start) + '</b><small>Pending</small></div><div><span>Bills due</span><b class="bw-neg">' + m0(billsTot(M.ev)) + '</b></div>' +
       '<div><span>Left ' + md(M.end) + '</span><b class="' + (M.left < 0 ? 'bw-neg' : 'bw-pos') + '">' + m0(M.left) + '</b></div></div>';
     var rows = '<div class="bw-row bw-row-h"><span>Date</span><span>Bill</span><span>Amount</span><span>Balance</span></div>' +
       '<div class="bw-row bw-row-start"><span>' + md(String(M.asOf).slice(0, 10)) + '</span><span>Bluevine cash' + (M.adj.total ? '<small>' + m2(M.cash) + ' as of the ' + md(String(M.asOf).slice(0, 10)) + ' pull</small>' : '') + '</span><span></span><span>' + m2(M.cash) + '</span></div>' +
@@ -807,7 +807,7 @@
       '.bw-seg{display:flex;gap:4px;background:var(--c-surface-2);border-radius:var(--radius-pill,999px);padding:3px;margin-bottom:10px}.bw-seg button{flex:1;min-height:var(--tap,44px);border:0;border-radius:var(--radius-pill,999px);background:transparent;color:var(--c-text-2);font-weight:800;font-size:13px}' +
       '.bw-seg button[aria-pressed=true]{background:var(--c-gold);color:var(--c-gold-ink)}' +
       '.bw-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.bw-tiles div{background:var(--c-surface-2);border-radius:var(--radius-md,12px);padding:8px}.bw-tiles span{display:block;font-size:11px;font-weight:700;color:var(--c-text-3)}.bw-tiles b{font-size:18px;font-weight:900}' +
-      '.bw-tiles small.bw-adj{display:block;font-size:10px;font-weight:700;color:var(--c-text-3);line-height:1.25;margin-top:2px}.bw-row-start>span small{display:block;color:var(--c-text-3);font-weight:700}.bw-row-pend>span:first-child{color:#FCA5A5;font-weight:800}' +
+      '.bw-tiles small{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C);line-height:1.25;margin-top:2px}.bw-tiles small.bw-adj{font-weight:700;letter-spacing:0;text-transform:none;color:var(--c-text-3)}.bw-row-start>span small{display:block;color:var(--c-text-3);font-weight:700}.bw-row-pend>span:first-child{color:#FCA5A5;font-weight:800}' +
       '.bw-neg{color:#FCA5A5}.bw-pos{color:var(--c-take)}' +
       '.bw-scroll{overflow-x:auto;margin:0 -4px}.bw-svg{width:100%;height:auto;display:block;margin:0 auto}' +
       '.bw-zero{stroke:var(--c-line-strong);stroke-width:1}.bw-link{stroke:var(--c-text-3);stroke-width:1;stroke-dasharray:2 2}' +
