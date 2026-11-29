@@ -19,7 +19,7 @@
   var CHK_KEY = 'blackram_maint_chk_v2';
   var QUEUE_KEY = 'blackram_maint_queue_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { pub: null, pubErr: '', priv: null, applog: null, error: '', loading: false, fetchedAt: 0, unit: 'all', status: '', logf: 'all', odoOpen: false, sheet: null, toast: '', toastUndo: '', flushing: false, syncMsg: '' };
+  var st = { pub: null, pubErr: '', priv: null, applog: null, error: '', loading: false, fetchedAt: 0, unit: 'all', basis: '', status: '', logf: 'all', odoOpen: false, sheet: null, toast: '', toastUndo: '', flushing: false, syncMsg: '' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n0(n) { return Math.round(n).toLocaleString('en-US'); }
@@ -451,6 +451,50 @@
       '<p class="mt-fine">To update for everyone, tell Grok Bot the dash reading and it goes in the records file (maintenance.json on the box).</p>';
     return card('mt-odo', 'Odometer', 'Tap to update', body);
   }
+  function mileClusters(rows) {
+    var miles = (rows || []).filter(function (r) { return r && r.it && r.it.int_mi && r.remMi != null; });
+    miles.sort(function (a, b) { return a.remMi - b.remMi; });
+    var seen = {}, out = [];
+    miles.forEach(function (r) {
+      var key = r.it.unit + ':' + r.dueOdo;
+      if (seen[key]) { seen[key].n += 1; return; }
+      var rec = { r: r, n: 1 };
+      seen[key] = rec;
+      out.push(rec);
+    });
+    return out;
+  }
+
+  function secOdoGlance(P, O, rows) {
+    if (!O) return '';
+    var L = P.ledger_miles || {};
+    var t = O.est ? 'EST' : 'read';
+    var sub = O.est
+      ? ('Last ' + n0(O.reading) + ' mi on ' + md(O.as_of) + ', plus ' + n0(O.since) + ' mi from ' + (L.loads || 0) + ' loads (a floor). Tap to update.')
+      : ('Read on ' + md(O.as_of) + '. Tap for details or to update.');
+    var glance = '<button type="button" class="mt-odo-gl tl-tap tl-chev" data-mt-jump="mt-odo" aria-label="Odometer ' + n0(O.cur) + ' miles ' + t + '. Open the odometer section">' +
+      '<span class="mt-odo-gl-k">Odometer ' + t + '</span>' +
+      '<b>' + n0(O.cur) + ' mi</b>' +
+      '<small>' + esc(sub) + '</small></button>';
+    var allC = mileClusters(rows);
+    var clusters = allC.slice(0, 2);
+    var oil = allC.filter(function (c) { return c.r.it.id === 't-oil' || /engine oil/i.test(c.r.it.item || ''); })[0];
+    if (oil && !clusters.some(function (c) { return c.r.it.id === oil.r.it.id; })) clusters.push(oil);
+    else clusters = allC.slice(0, 3);
+    if (!clusters.length) return glance;
+    var items = clusters.map(function (c) {
+      var r = c.r, it = r.it, tone = r.status === 'over' ? 'bad' : (r.status === 'soon' ? 'warn' : 'ok');
+      var rem = r.remMi > 0 ? n0(r.remMi) + ' mi left' : n0(-r.remMi) + ' mi over';
+      var more = c.n > 1 ? ' + ' + (c.n - 1) + ' more' : '';
+      var unit = it.unit === 'trailer' ? 'trailer' : 'truck';
+      return '<button type="button" class="mt-mi-item mt-mi-' + tone + '" data-mt-item="' + esc(it.id) + '" aria-label="' + esc(it.item + more + ': ' + rem) + '">' +
+        '<span class="mt-mi-name">' + esc(it.item) + esc(more) + '</span>' +
+        '<b>' + esc(rem) + '</b>' +
+        '<small>Due at ' + n0(r.dueOdo) + ' ' + unit + ' mi</small></button>';
+    }).join('');
+    return glance + '<div class="mt-mi-next"><div class="mt-mi-h">Next by miles</div>' + items + '</div>';
+  }
+
   function secTiles(rows) {
     var c = { over: 0, soon: 0, need: 0, ok: 0 };
     rows.forEach(function (r) { c[r.status]++; });
@@ -489,7 +533,17 @@
       var n = rows.filter(function (r) { return k === 'all' || r.it.unit === k; }).length;
       return '<button type="button" class="mt-seg' + (st.unit === k ? ' on' : '') + '" data-mt-unit="' + k + '" aria-pressed="' + (st.unit === k ? 'true' : 'false') + '">' + (k === 'all' ? 'All' : (k === 'truck' ? 'Truck' : 'Trailer')) + ' ' + n + '</button>';
     }).join('');
-    var list = rows.filter(function (r) { return (st.unit === 'all' || r.it.unit === st.unit) && (!st.status || r.status === st.status); });
+    var miN = rows.filter(function (r) { return r.it.int_mi; }).length;
+    var dateN = rows.filter(function (r) { return r.it.int_mo && !r.it.int_mi; }).length;
+    seg += '<button type="button" class="mt-seg' + (st.basis === 'mi' ? ' on' : '') + '" data-mt-basis="mi" aria-pressed="' + (st.basis === 'mi' ? 'true' : 'false') + '">Miles ' + miN + '</button>';
+    seg += '<button type="button" class="mt-seg' + (st.basis === 'date' ? ' on' : '') + '" data-mt-basis="date" aria-pressed="' + (st.basis === 'date' ? 'true' : 'false') + '">Date ' + dateN + '</button>';
+    var list = rows.filter(function (r) {
+      if (st.unit !== 'all' && r.it.unit !== st.unit) return false;
+      if (st.status && r.status !== st.status) return false;
+      if (st.basis === 'mi' && !r.it.int_mi) return false;
+      if (st.basis === 'date' && r.it.int_mi) return false;
+      return true;
+    });
     var sf = st.status ? '<p class="mt-filt">Showing ' + esc(ST_LABEL[st.status]) + ' only (' + list.length + ') <button type="button" class="mt-mini" data-mt-status="">Show all</button></p>' : '';
     return card('mt-due', 'Due next', 'Miles or date, whichever comes first',
       '<div class="mt-segs">' + seg + '</div>' + sf + '<div class="mt-dues">' + (list.length ? list.slice(0, st.dueAll ? list.length : DUE_CAP).map(rowHtml).join('') : '<p class="mt-fine">Nothing here.</p>') + '</div>' +
@@ -710,7 +764,7 @@
     el.innerHTML =
       '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div>' +
       '<div class="mt-acts"><button type="button" class="mt-btn" id="mt-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
-      toastHtml() + secTiles(rows) + secDue(rows) +
+      toastHtml() + secTiles(rows) + secOdoGlance(P, O, rows) + secDue(rows) +
       '<nav class="mt-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-mt-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
       secOdo(P, O) + secHist() + secLog(P) + secSpend(P, O) + secWarranty(P, O) + secChecks(P) + secManuals(P) + secNeed(P) + secSources(P) +
       '<p class="mt-foot">Estimates are marked EST. Not a mechanic\'s advice.' + esc(stamp) + (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? ' ' + esc(st.error) : '') + '</p>';
@@ -736,6 +790,7 @@
     });
     el.querySelectorAll('[data-mt-more]').forEach(function (b) { b.addEventListener('click', function () { st.dueAll = !st.dueAll; render(); }); });
     el.querySelectorAll('[data-mt-unit]').forEach(function (b) { b.addEventListener('click', function () { st.unit = b.getAttribute('data-mt-unit'); render(); }); });
+    el.querySelectorAll('[data-mt-basis]').forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-mt-basis') || ''; st.basis = (st.basis === k) ? '' : k; render(); }); });
     el.querySelectorAll('[data-mt-log]').forEach(function (b) { b.addEventListener('click', function () { st.logf = b.getAttribute('data-mt-log'); render(); }); });
     el.querySelectorAll('[data-mt-chk]').forEach(function (b) {
       b.addEventListener('click', function () { var s = chkState(), k = b.getAttribute('data-mt-chk'); if (chkOn(s, k)) delete s[k]; else s[k] = todayIso(); jset(CHK_KEY, s); render(); });
@@ -841,6 +896,17 @@
       '.mt-hrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1);background:var(--c-surface-2);border-radius:var(--radius-md);padding:var(--s-1) var(--s-1h)}.mt-hrow.mt-undone{opacity:.6}' +
       '.mt-hrow-m{display:flex;flex-direction:column;gap:3px;min-width:0}.mt-hrow-m b{font-size:var(--fs-sm);color:var(--c-text-1);line-height:1.3}.mt-hrow-m span{font-size:12px;color:var(--c-text-3);font-weight:600}.mt-hrow-m .mt-hnote{color:var(--c-text-2)}' +
       '.mt-chip-done{background:var(--c-take-bg);color:var(--c-take)}' +
+      '.mt-odo-gl{width:100%;text-align:left;margin:0 0 10px;padding:12px 14px;border-radius:var(--radius-lg,16px);border:1px solid var(--c-line,#2e2940);background:var(--c-surface-1,#1a1726);color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative}' +
+      '.mt-odo-gl-k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.mt-odo-gl b{font-size:28px;font-weight:900;color:var(--c-gold,#F2C94C);line-height:1.1}' +
+      '.mt-odo-gl small{font-size:12px;font-weight:600;color:var(--c-text-3);line-height:1.35}' +
+      '.mt-mi-next{margin:0 0 12px;display:flex;flex-direction:column;gap:8px}' +
+      '.mt-mi-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C);padding:0 2px}' +
+      '.mt-mi-item{width:100%;text-align:left;padding:10px 12px;border-radius:var(--radius-md,12px);border:1px solid var(--c-line,#2e2940);background:var(--c-surface-1,#1a1726);color:inherit;cursor:pointer;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:2px 10px;align-items:center}' +
+      '.mt-mi-name{font-size:14px;font-weight:800;color:var(--c-text-1);line-height:1.3;grid-column:1;grid-row:1}' +
+      '.mt-mi-item b{font-size:14px;font-weight:900;color:var(--c-gold,#F2C94C);grid-column:2;grid-row:1;white-space:nowrap}' +
+      '.mt-mi-item small{grid-column:1 / -1;font-size:12px;font-weight:600;color:var(--c-text-3)}' +
+      '.mt-mi-item.mt-mi-bad b{color:#FCA5A5}.mt-mi-item.mt-mi-warn b{color:#FDE68A}' +
       '.mt-noscroll,.mt-noscroll body{overflow:hidden}' +
       '.mt-sheet{position:fixed;inset:0;z-index:2700}.mt-sheet[hidden]{display:none}' +
       '.mt-sh-bd{position:absolute;inset:0;background:rgba(4,3,8,.66)}' +
