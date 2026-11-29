@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v209';
+  var APP_VERSION = 'v210';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -2211,6 +2211,7 @@
       (pay ? metric(owedValue, 'Still owed', pay.detail, false, ['rp', 'owed']) : '') +
       '</div>' +
       chartsHtml +
+      renderLoadProfit(entries) +
       '<p class="fine">Load net below shows EST after fuel alongside gross after Totni fee.</p>' +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
       loadTools +
@@ -2232,6 +2233,7 @@
     bindLoadRoutes(root);
     bindDeliveredActions(root);
     bindReportsFilter(root);
+    bindLoadProfit(root);
     refreshDeliverUndoToast();
   }
 
@@ -2629,6 +2631,70 @@
         text: money(gross),
         value: gross
       };
+    });
+  }
+
+  function shortMd(iso) {
+    if (!iso) return '';
+    var p = String(iso).slice(0, 10).split('-');
+    return Number(p[1]) + '/' + Number(p[2]);
+  }
+
+  function renderLoadProfit(entries) {
+    if (!entries || !entries.length) return '';
+    var rows = entries.map(function (entry) {
+      var load = entry.load;
+      var sc = scoreLedgerLoad(load, entry.pct);
+      var loaded = sc.miles || 0;
+      var dead = sc.emp && sc.emp.mi != null && isFinite(Number(sc.emp.mi)) ? Number(sc.emp.mi) : 0;
+      var lane = laneAscii(load.lane) || [load.pickup_place, load.drop_place].filter(Boolean).join(' to ');
+      return {
+        id: loadId(load),
+        title: load.desc || load.load_no || 'Load',
+        lane: lane,
+        date: load.pickup_date || load.date,
+        label: shortMd(load.pickup_date || load.date),
+        loaded: loaded,
+        dead: dead,
+        days: sc.days || 1,
+        net: sc.netVal,
+        perDay: sc.netPerDay,
+        est: !sc.usedActualFuel
+      };
+    });
+    var chartRows = rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); }).map(function (r) {
+      return { label: r.label, value: Math.round(r.net || 0), text: searchMoney(Math.round(r.net || 0)) };
+    });
+    var best = rows.reduce(function (a, b) { return (b.perDay || -Infinity) > (a.perDay || -Infinity) ? b : a; }, rows[0]);
+    var avg = rows.reduce(function (s, r) { return s + (Number(r.perDay) || 0); }, 0) / rows.length;
+    var table = rows.map(function (r) {
+      var netCls = (r.net || 0) < 0 ? 'neg' : 'pos';
+      return '<button type="button" class="rp-pr-row" data-rp-load="' + esc(r.id) + '" aria-label="' + esc(r.title + ', net ' + searchMoney(Math.round(r.net || 0)) + '. Show the load card') + '">' +
+        '<span class="rp-pr-t">' + esc(r.title) + '</span>' +
+        '<b class="' + netCls + '">' + searchMoney(Math.round(r.net || 0)) + (r.est ? ' <span class="est">EST</span>' : '') + '</b>' +
+        '<small>' + esc(r.label) + (r.lane ? ' | ' + r.lane : '') + '</small>' +
+        '<span class="rp-pr-m">' + Math.round(r.loaded) + ' ld / ' + Math.round(r.dead) + ' dh | ' + r.days + (r.days === 1 ? ' day' : ' days') + ' | ' + searchMoney(Math.round(r.perDay || 0)) + '/d' + (r.est ? ' EST' : '') + '</span></button>';
+    }).join('');
+    return '<div class="chart rp-profit" id="rp-profit">' +
+      '<h3>Profit by load</h3>' +
+      signedBarChart(chartRows, 'Net EST by load') +
+      '<p class="chart-callout">Best per day: <strong>' + esc(best.title) + '</strong> (' + searchMoney(Math.round(best.perDay || 0)) + '/d' + (best.est ? ' EST' : '') + ') | Avg ' + searchMoney(Math.round(avg)) + '/d</p>' +
+      '<div class="rp-pr-list">' + table + '</div>' +
+      '<p class="fine">Net EST is after fuel and the Totni fee. Tap a row to open that load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
+      '</div>';
+  }
+
+  function bindLoadProfit(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-rp-load]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-rp-load');
+        var card = root.querySelector('article.load[data-load-id="' + id + '"]');
+        if (!card) return;
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        card.classList.add('rp-pr-hi');
+        setTimeout(function () { card.classList.remove('rp-pr-hi'); }, 1600);
+      });
     });
   }
 
