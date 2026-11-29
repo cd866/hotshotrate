@@ -404,8 +404,13 @@
     if (fin.data && fin.data.account) {
       var fn = fin.data.projection && fin.data.projection.first_negative;
       var low = fin.data.projection && fin.data.projection.low30;
-      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: 'Bluevine cash', actual: fin.data.account.available, target: fixed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(fixed || 1, fin.data.account.available || 0),
-        value: money(fin.data.account.available), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
+      /* v184: EST cash = last pull minus payments not yet in it (same math as the runway card); the $42
+         Truckstop sits on the AmEx, so it is noted next to the bills, not added to the bottom line. */
+      var BWr = window.BlackRamBillWaterfall, rw = null; try { rw = BWr && BWr.runway ? BWr.runway() : null; } catch (e) { rw = null; }
+      var estCash = rw && rw.start != null ? rw.start : fin.data.account.available;
+      var cashNeed = (fixed || 0) + (ovl || 0);
+      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: 'Bluevine cash' + (rw && rw.pending ? ' (EST, pending)' : ''), actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
+        value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
         trend: '<span class="sb-tr">PIN-gated, as of ' + esc(String(fin.data.as_of || '').slice(5, 10).replace('-', '/')) + '</span>' });
     } else {
       finTile = '<article class="sb-t sb-lock" id="sb-fin-lock"><div class="sb-l"><span>Bluevine cash</span><span class="sb-dot">LOCKED</span></div>' +

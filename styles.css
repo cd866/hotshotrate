@@ -6727,3 +6727,5 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 }
 .rw-t-pend { fill: #FCD34D; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .bl-cost .tl-rows { margin: 4px 0 10px; }
+.rp-cost { margin: 10px 0; } .rp-cost .tl-rows { margin: 6px 0 10px; }
+.exp.exp-tot { font-weight: 900; border-top: 1px solid var(--c-line-strong, #3a3556); }

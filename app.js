@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v183';
+  var APP_VERSION = 'v184';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1948,14 +1948,30 @@
     });
   }
 
+  /* v184: Other expenses and Fuel are never a lump here: expandable lists with every line (date, vendor,
+     category, amount, oldest first) and a total that matches the tile above. */
+  function costListsHtml(list) {
+    var T = tl(); if (!T || !list || !list.length) return '';
+    function blk(title, rows) {
+      if (!rows.length) return '';
+      var tot = 0; rows.forEach(function (x) { tot += Number(x.amount) || 0; });
+      return '<details class="expenses rp-cost"><summary>' + esc(title) + ' | ' + money(Math.round(tot * 100) / 100) + ' | ' + rows.length + (rows.length === 1 ? ' line' : ' lines') + '</summary>' + T.rows(expenseTileRows(rows)) + '</details>';
+    }
+    return blk('Other expenses, every line', list.filter(function (x) { return catKey(x.category) !== 'fuel'; })) +
+      blk('Fuel, every line', list.filter(function (x) { return catKey(x.category) === 'fuel'; }));
+  }
   function expenseRows(rows) {
-    return (rows || []).map(function (row) {
+    /* v184: oldest first, with a total row that matches the Fuel + Other tiles. */
+    var tot = 0, list = (rows || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var html = list.map(function (row) {
+      tot += Number(row.amount) || 0;
       return '<div class="exp"><div>' + esc(row.vendor || 'Expense') +
         '<span>' + esc(formatDay(row.date)) + ' | ' + esc(catName(row.category || 'other')) +
         (row.deadhead_for ? ' | cancelled-load deadhead' : '') +
         (typeof row.gallons === 'number' ? ' | ' + plainNum(row.gallons, 2) + ' gal' : '') +
         '</span></div><b>' + money(row.amount) + (row.est ? ' <span class="est">EST</span>' : '') + '</b></div>';
     }).join('');
+    return html + (list.length ? '<div class="exp exp-tot"><div>Total, ' + list.length + (list.length === 1 ? ' line' : ' lines') + '</div><b>' + money(Math.round(tot * 100) / 100) + '</b></div>' : '');
   }
 
   function renderReports() {
@@ -2040,6 +2056,7 @@
       (pay ? metric(money0(pay.received), 'Collected', 'Settlements received', false, ['rp', 'collected']) : '') +
       (pay ? metric(owedValue, 'Still owed', pay.detail, false, ['rp', 'owed']) : '') +
       '</div>' +
+      costListsHtml(expenseList) +
       chartsHtml +
       '<p class="fine">Load net below shows EST after fuel alongside gross after Totni fee.</p>' +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
