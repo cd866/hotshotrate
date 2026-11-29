@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '191';
+  var ART_V = '196';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '191';
+  var FACE_V = '196';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -143,8 +143,27 @@
       dutySub: 'vendor',
       calls: [{ tone: 'ok', html: 'Trailer dealer at Big Tex who sold us the 25GN gooseneck. Very knowledgeable. No contact details are kept in the app.' }],
       tbd: ['Which maker builds the trailer axles (needed for brake and bearing intervals): TBD']
+    },
+    {
+      id: 'cj',
+      name: 'CJ', full: 'CJ',
+      group: 'vendor',
+      tag: 'Truck sales',
+      kick: 'Truck sales 360',
+      role: 'Truck sales - Mark Dodge',
+      short: 'Truck sales - Mark Dodge',
+      chips: ['Mark Dodge'],
+      art: 'brand/cj-360.png?v=' + ART_V, w: 768, h: 1024,
+      alt: 'Illustration of CJ in a red MARK polo standing in front of a black Ram 3500 dually at sunset.',
+      duties: [
+        { t: 'Truck sales', s: 'Mark Dodge', d: 'dealer sales' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'Mark Dodge',
+      calls: [{ tone: 'ok', html: 'Truck sales at Mark Dodge. No contact details are kept in the app.' }]
     }
   ];
+
 
   var st = { teamOpen: false, who: null, feed: null, feedErr: '', fin: null, finErr: '', finLoading: false, fetchedAt: 0, teamFocus: null, personFocus: null, d3watch: null };
 
