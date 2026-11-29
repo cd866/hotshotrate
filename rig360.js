@@ -217,7 +217,9 @@
      C-shaped LED DRL, and wraparound taillight signatures.
      Cab doors have visible panel gaps and body-color Night Edition
      strap handles; hood, tailgate, and the cab-to-bed joint get
-     matching shut lines.
+     matching shut lines. Trailer-tow mirrors have a door sail,
+     dual tubular arms, a cap-and-chin housing, a convex spotter,
+     and the same GT4 marker, puddle, and utility lights.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -4127,32 +4129,48 @@
     extrude(shape([[9.05, 1.25], [9.42, 1.3], [9.55, 1.7], [9.55, 2.25], [9.42, 2.62], [9.1, 2.66]]), 6.9, M.paint, 0, 0.06);
     box(0.35, 0.2, 5.6, M.satin, 9.35, 1.18, 0);
     box(0.04, 0.38, 2.5, M.mesh, 9.62, 1.95, 0);
-    // Black trailer-tow mirrors (Night Edition GT4). Lights placed from
-    // the 2026 Ram HD QSG (forward utility + rear guidance), Mopar
-    // 68620524AB / 68620525AB outboard LED, and courtesy/puddle + BSM.
+    // Black trailer-tow mirrors (Night Edition GT4). Dual tubular arms
+    // from a door sail into a cap-and-chin housing, with a convex
+    // spotter. Lights from the 2026 Ram HD QSG (forward utility + rear
+    // guidance), Mopar 68620524AB / 68620525AB outboard LED, courtesy
+    // / puddle, and BSM.
     [-1, 1].forEach(function (s) {
-      box(0.12, 0.1, 0.8, M.gloss, 3.45, 5.55, s * 3.62);
-      box(0.12, 0.1, 0.8, M.gloss, 3.45, 5.05, s * 3.62);
-      box(0.32, 1.05, 0.62, M.gloss, 3.4, 5.4, s * 4.15);
-      box(0.02, 0.9, 0.52, M.mirror, 3.235, 5.42, s * 4.15);
-      // Amber marker / turn LED along the TOP edge of the housing cap
-      // (not a vertical outboard bar, and none on the lower housing).
-      box(0.30, 0.055, 0.56, M.amber, 3.40, 5.91, s * 4.15);
-      glowPts.push([3.40, 5.98, s * 4.15, 0, s, 0xff9a00, 0.5]);
-      // Courtesy / puddle under the housing, with a short downward glow
-      cyl(0.055, 0.055, 0.03, 12, M.head, 'y', 3.40, 4.855, s * 4.15);
-      glowPts.push([3.40, 4.70, s * 4.15, 0, s, 0xf4f6ff, 0.35]);
+      // Sail / door mount just outboard of the belt
+      box(0.36, 0.72, 0.20, M.gloss, 3.52, 5.32, s * 3.32);
+      box(0.22, 0.16, 0.16, M.gloss, 3.50, 5.58, s * 3.42);
+      box(0.22, 0.16, 0.16, M.gloss, 3.50, 5.08, s * 3.42);
+      // Dual tubular arms + mid sleeves (telescoping look)
+      cyl(0.048, 0.048, 0.95, 12, M.gloss, 'z', 3.48, 5.58, s * 3.72);
+      cyl(0.048, 0.048, 0.95, 12, M.gloss, 'z', 3.48, 5.08, s * 3.72);
+      cyl(0.058, 0.058, 0.32, 12, M.satin, 'z', 3.48, 5.58, s * 3.78);
+      cyl(0.058, 0.058, 0.32, 12, M.satin, 'z', 3.48, 5.08, s * 3.78);
+      // Housing: main body, cap, lower chin
+      box(0.30, 0.78, 0.56, M.gloss, 3.40, 5.50, s * 4.18);
+      box(0.33, 0.12, 0.60, M.gloss, 3.40, 5.94, s * 4.18);
+      box(0.28, 0.20, 0.50, M.gloss, 3.38, 5.02, s * 4.16);
+      // Glass bezel + primary glass on the inboard face
+      box(0.03, 0.76, 0.50, M.satin, 3.250, 5.52, s * 4.18);
+      box(0.018, 0.70, 0.46, M.mirror, 3.232, 5.52, s * 4.18);
+      // Convex spotter in the lower inboard corner
+      cyl(0.13, 0.13, 0.03, 16, M.mirror, 'x', 3.228, 5.04, s * 4.22);
+      cyl(0.145, 0.145, 0.02, 16, M.satin, 'x', 3.240, 5.04, s * 4.22);
+      // Amber marker / turn LED along the TOP of the housing cap
+      box(0.28, 0.05, 0.54, M.amber, 3.40, 6.01, s * 4.18);
+      glowPts.push([3.40, 6.08, s * 4.18, 0, s, 0xff9a00, 0.55]);
+      // Courtesy / puddle under the chin
+      cyl(0.055, 0.055, 0.03, 12, M.head, 'y', 3.40, 4.90, s * 4.16);
+      glowPts.push([3.40, 4.74, s * 4.16, 0, s, 0xf4f6ff, 0.35]);
       var puddle = new THREE.PointLight(0xfff4e0, 0.45, 3.0, 1.8);
-      puddle.position.set(3.40, 4.68, s * 4.15);
+      puddle.position.set(3.40, 4.72, s * 4.16);
       group.add(puddle);
       // Forward utility light (front of the housing)
-      cyl(0.07, 0.07, 0.04, 12, M.fog, 'x', 3.58, 5.05, s * 4.15);
-      glowPts.push([3.70, 5.05, s * 4.15, 1, 0, 0xf4f6ff, 0.4]);
+      cyl(0.07, 0.07, 0.04, 12, M.fog, 'x', 3.58, 5.08, s * 4.18);
+      glowPts.push([3.70, 5.08, s * 4.18, 1, 0, 0xf4f6ff, 0.4]);
       // Rear guidance / reverse utility (back of the housing)
-      cyl(0.06, 0.06, 0.03, 12, M.head, 'x', 3.22, 4.98, s * 4.15);
-      glowPts.push([3.10, 4.98, s * 4.15, -1, 0, 0xf4f6ff, 0.35]);
+      cyl(0.06, 0.06, 0.03, 12, M.head, 'x', 3.22, 5.00, s * 4.16);
+      glowPts.push([3.10, 5.00, s * 4.16, -1, 0, 0xf4f6ff, 0.35]);
       // Blind-spot indicator in the upper inboard corner of the glass
-      box(0.006, 0.07, 0.10, M.amber, 3.222, 5.72, s * (4.15 - 0.16));
+      box(0.006, 0.07, 0.10, M.amber, 3.220, 5.78, s * (4.18 - 0.16));
     });
     // Badges (black): LARAMIE on the front doors, 3500 on the front fenders
     var lar = badgeMat('LARAMIE', { w: 1024, h: 128, color: '#4a4b53', font: '700 96px Georgia, "Times New Roman", serif', spread: 1.1 });
