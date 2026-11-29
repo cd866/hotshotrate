@@ -211,7 +211,8 @@
      opaque PNG on a dark purple lot backdrop so it shares cleanly
      on iPhone. The body is Diamond Black crystal-pearl clearcoat
      with studio reflections, chrome and gloss-black trim, and
-     tinted reflective glass.
+     tinted reflective glass. A tighter contact shadow and a
+     slightly stronger under-body AO plant the rig on the lot.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -426,7 +427,7 @@
       if (!o.isMesh) return;
       [].concat(o.material).forEach(function (m) { if (m && m.envMapIntensity !== undefined && m.envMapIntensity !== 1 && !m.envMap) { m.envMap = scene.environment; m.needsUpdate = true; } });
     });
-    var shadowLight = new THREE.DirectionalLight(0xffffff, 0.32);
+    var shadowLight = new THREE.DirectionalLight(0xffffff, 0.42);
     shadowLight.position.set(8, 42, 10);
     shadowLight.target.position.set(0, 0, 0);
     shadowLight.castShadow = true;
@@ -439,7 +440,7 @@
     shadowLight.shadow.normalBias = 0.04;
     turntable.add(shadowLight, shadowLight.target);
     var catcher = new THREE.Mesh(new THREE.PlaneGeometry(110, 36), new THREE.ShadowMaterial({
-      opacity: appleShadows ? 0.55 : 0.38,
+      opacity: appleShadows ? 0.64 : 0.48,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -2770,20 +2771,28 @@
 
   function blobTex(THREE) {
     return canvasTex(THREE, 256, 64, function (g, w, h) {
-      // shadowBlur (works in every Safari) instead of ctx.filter
-      g.shadowColor = 'rgba(0,0,0,0.85)';
-      g.shadowBlur = 12;
+      // Soft under-body AO: a long oval that falls off toward the sides
+      // and ends. shadowBlur works in every Safari; skip ctx.filter.
+      g.shadowColor = 'rgba(0,0,0,0.92)';
+      g.shadowBlur = 18;
       g.shadowOffsetY = -1000;
       g.fillStyle = '#000';
-      g.fillRect(w * 0.08, h * 0.24 + 1000, w * 0.84, h * 0.52);
+      g.beginPath();
+      g.ellipse(w / 2, h / 2 + 1000, w * 0.42, h * 0.28, 0, 0, Math.PI * 2);
+      g.fill();
+      g.shadowBlur = 10;
+      g.beginPath();
+      g.ellipse(w / 2, h / 2 + 1000, w * 0.32, h * 0.16, 0, 0, Math.PI * 2);
+      g.fill();
     }, false);
   }
 
   function contactTex(THREE) {
     return canvasTex(THREE, 128, 128, function (g, w, h) {
       var r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-      r.addColorStop(0, 'rgba(0,0,0,0.62)');
-      r.addColorStop(0.4, 'rgba(0,0,0,0.28)');
+      r.addColorStop(0, 'rgba(0,0,0,0.88)');
+      r.addColorStop(0.22, 'rgba(0,0,0,0.55)');
+      r.addColorStop(0.55, 'rgba(0,0,0,0.18)');
       r.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = r;
       g.fillRect(0, 0, w, h);
@@ -5080,12 +5089,12 @@
     var appleBlobs = isIosSafari();
     var softBody = new THREE.MeshBasicMaterial({
       map: blobTex(THREE), transparent: true, depthWrite: false,
-      depthTest: true, opacity: appleBlobs ? 0.42 : 0.22,
+      depthTest: true, opacity: appleBlobs ? 0.52 : 0.34,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2
     });
     var contactMat = new THREE.MeshBasicMaterial({
       map: contactTex(THREE), transparent: true, depthWrite: false,
-      depthTest: true, opacity: appleBlobs ? 0.92 : 0.78,
+      depthTest: true, opacity: appleBlobs ? 0.96 : 0.88,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4
     });
     function shadowUnder(parent, x0, x1, wz) {
@@ -5098,9 +5107,12 @@
       parent.add(m);
     }
     shadowUnder(truck, front, BX0 - 0.4, 8.2);
+    shadowUnder(truck, front - 0.5, RX + 2.4, 6.2); // tighter core under the cab and box
     shadowUnder(trailer, -12.5, back, HALF_W * 2);
-    function contactBlob(parent, x, z, size) {
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), contactMat);
+    shadowUnder(trailer, 2.4, -9.0, 4.2);          // gooseneck neck
+    shadowUnder(trailer, -3.5, back + 0.8, HALF_W * 1.25); // tighter deck core
+    function contactBlob(parent, x, z, sx, sz) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz || sx * 0.7), contactMat);
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, appleBlobs ? 0.055 : 0.028, z);
       m.renderOrder = 2;
@@ -5110,14 +5122,17 @@
       return m;
     }
     [-1, 1].forEach(function (s) {
-      contactBlob(truck, FX, s * 2.82, 1.55);
-      contactBlob(truck, RX, s * 3.58, 1.55);
-      contactBlob(truck, RX, s * 2.74, 1.5);
+      contactBlob(truck, FX, s * 2.82, 1.7, 1.2);
+      contactBlob(truck, RX, s * 3.58, 1.75, 1.28);
+      contactBlob(truck, RX, s * 2.74, 1.7, 1.22);
+      // one wider puddle under the dual pair
+      contactBlob(truck, RX, s * 3.16, 1.9, 2.35);
     });
     [AX1, AX2].forEach(function (ax) {
       [-1, 1].forEach(function (s) {
-        contactBlob(trailer, ax, s * 3.6, 1.5);
-        contactBlob(trailer, ax, s * 2.86, 1.45);
+        contactBlob(trailer, ax, s * 3.6, 1.7, 1.22);
+        contactBlob(trailer, ax, s * 2.86, 1.65, 1.18);
+        contactBlob(trailer, ax, s * 3.23, 1.85, 2.2);
       });
     });
     var jackBlobs = [];
@@ -5126,6 +5141,49 @@
       jb.visible = false; // raised in the default hitched / Rig 360 view
       jackBlobs.push(jb);
     });
+    // Transparent AO / contact planes are skipped by mergeStatic; bake
+    // the static ones into one mesh per material so the extra puddles
+    // do not add draw calls. Jack blobs stay separate so they can hide.
+    function mergeBlobMeshes(parent, mat, skip) {
+      parent.updateMatrixWorld(true);
+      var inv = new THREE.Matrix4().copy(parent.matrixWorld).invert();
+      var geos = [], remove = [];
+      parent.traverse(function (o) {
+        if (!o.isMesh || o.material !== mat) return;
+        if (skip && skip.indexOf(o) !== -1) return;
+        var g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+        geos.push(g);
+        remove.push(o);
+      });
+      if (!geos.length) return;
+      var n = 0;
+      geos.forEach(function (g) { n += g.attributes.position.count; });
+      var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), o3 = 0, o2 = 0;
+      geos.forEach(function (g) {
+        pos.set(g.attributes.position.array, o3);
+        nor.set(g.attributes.normal.array, o3);
+        if (g.attributes.uv) uv.set(g.attributes.uv.array, o2);
+        o3 += g.attributes.position.count * 3;
+        o2 += g.attributes.position.count * 2;
+        g.dispose();
+      });
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.computeBoundingSphere();
+      remove.forEach(function (o) { o.parent.remove(o); });
+      var m = new THREE.Mesh(geo, mat);
+      m.castShadow = false;
+      m.receiveShadow = false;
+      m.renderOrder = mat === contactMat ? 2 : 1;
+      parent.add(m);
+    }
+    mergeBlobMeshes(truck, softBody);
+    mergeBlobMeshes(trailer, softBody);
+    mergeBlobMeshes(truck, contactMat);
+    mergeBlobMeshes(trailer, contactMat, jackBlobs);
     // Lamp glow halos (additive sprites; faded by the view when a lamp faces away)
     var gtex = glowTex(THREE), glows = [];
     glowPts.forEach(function (p) {
