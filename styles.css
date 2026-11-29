@@ -6648,3 +6648,30 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .td-fr-warn { border-color: rgba(251, 191, 36, .55); }
 .td-fr-bad i { background: #F87171; }
 .td-fr-bad { border-color: rgba(248, 113, 113, .6); }
+/* v181 cash runway card (PIN only) */
+.rw-card { background: var(--c-surface-1, #18152a); border: 1px solid var(--c-line-strong, #3a3556); border-radius: 16px; padding: 14px; margin: 0 0 14px; cursor: pointer; }
+.rw-card.rw-bad { border-color: #F87171; }
+.rw-card.rw-ok { border-color: var(--c-take, #34D399); }
+.rw-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rw-h h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c-text-3, #a9a2c2); }
+.rw-h span { font-size: 12px; color: var(--c-text-3, #a9a2c2); }
+.rw-call { margin: 6px 0 4px; font-size: 18px; line-height: 1.25; font-weight: 700; color: var(--c-text-1, #fff); }
+.rw-call b { font-weight: 900; }
+.rw-call-bad { color: #FCA5A5; }
+.rw-call-ok { color: #6EE7B7; }
+.rw-svg { display: block; width: 100%; height: auto; }
+.rw-neg { fill: #F87171; opacity: .14; }
+.rw-zero { stroke: var(--c-line-strong, #3a3556); stroke-width: 1; stroke-dasharray: 3 3; }
+.rw-line { fill: none; stroke: #60A5FA; stroke-width: 2.5; stroke-linejoin: round; }
+.rw-dot { fill: #F59E0B; stroke: #18152a; stroke-width: 1; }
+.rw-dot-in { fill: var(--c-take, #34D399); }
+.rw-dot-neg { fill: #F87171; }
+.rw-t { font-size: 12px; font-weight: 700; fill: var(--c-text-2, #cfc9e4); font-variant-numeric: tabular-nums; }
+.rw-t-low { fill: #FCA5A5; }
+.rw-fine { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--c-text-3, #a9a2c2); }
+.rw-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--c-line-strong, #3a3556); background: transparent; color: var(--c-accent-hi, #a78bfa); font-weight: 800; font-size: 14px; }
+.rw-lock { cursor: default; }
+/* v181 offline banner on Today */
+.td-off { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; border: 1px solid #F59E0B; background: rgba(245, 158, 11, .12); }
+.td-off b { font-size: 14px; font-weight: 900; color: #FCD34D; }
+.td-off span { font-size: 13px; line-height: 1.35; color: var(--c-text-2, #cfc9e4); }

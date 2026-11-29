@@ -207,6 +207,8 @@
     if (arg === 'coc') { T.jump('ac-coc', 'acct'); return; }
     if (arg === 'be') {
       var B = window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamTargets.bills() : [];
+      if (c.ovl) B = B.map(function (b) { return /truckstop|^Other monthly/i.test(b.label || '') ? Object.assign({}, b, { amount: Math.round((b.amount - c.ovl) * 100) / 100 }) : b; })
+        .filter(function (b) { return !/truckstop|^Other monthly/i.test(b.label || '') || b.amount > 0.5; });   // v181: the Truckstop $42 is counted once, in Other costs
       var tot = B.reduce(function (a, b) { return a + b.amount; }, 0);
       // v112: next due date under each bill (PIN payload), soonest first, red overdue / amber 7 days.
       var BD = window.BlackRamBills;
@@ -214,7 +216,7 @@
       T.open({ title: 'Break-even', sub: esc(c.mLabel), body: T.hero(c.beTxt, 'Net kept ' + money(c.net) + ' vs ' + money(c.fixed) + ' monthly bills', c.net >= c.fixed ? 'good' : 'bad') +
         T.sec('Monthly bills | soonest due first') + T.rows(B.map(function (b) { return { t: esc(b.label), s: b.dueHtml || '', v: money(b.amount), vc: 'neg' }; }).concat([{ t: 'Total bills', v: money(tot || c.fixed), cls: 'tl-tot' }])) +
         T.sec('Net kept so far') + T.rows([{ t: 'Gross - Totni fee - fuel - other costs', s: c.loadsM.length + ' loads', v: money(c.net), vc: c.net < 0 ? 'neg' : 'pos' }, { t: 'Still to cover', v: money(Math.max(0, c.fixed - c.net)), cls: 'tl-tot' }]) +
-        '<div><button type="button" class="tl-go" data-bd-go="bills">Bill waterfall: what is due next</button> ' + T.btn('See the loads and costs', 'sb', 'net') + '</div>' + T.fine('Bills come from the Targets tab inputs. Meshach is paid only from profit left after these bills.') });
+        '<div><button type="button" class="tl-go" data-bd-go="bills">Bill waterfall: what is due next</button> ' + T.btn('See the loads and costs', 'sb', 'net') + '</div>' + T.fine('Bills come from the Targets tab inputs.' + (c.ovl ? ' The Truckstop $' + Math.round(c.ovl) + ' is counted once, in Other costs.' : '') + ' Meshach is paid only from profit left after these bills.') });
       return;
     }
     var o = map[arg]; if (!o) return;
@@ -337,7 +339,8 @@
     var loadsMoT = t.loadsWk * WEEKS;
     var grossT = M ? M.gross : t.loadsWk * WEEKS * t.miLoad * t.rpm;
     var netT = M ? M.loadedMo * M.contrib : null;            // plan net before fixed bills (same basis as the ledger net kept)
-    var fixed = M ? M.fixed : null;
+    var BBo = window.BlackRamBottom, ovl = BBo && BBo.overlap ? BBo.overlap(cur) : 0;   // v181: Truckstop $42 counts once (already in Other costs)
+    var fixed = M ? M.fixed - ovl : null;
     var utilT = Math.min(1, t.daysMo / dim);
     var idleT = day * (1 - utilT);
     var netDay = used > 0 ? fig.net / used : null;
@@ -481,7 +484,7 @@
     sbCtx = { pct: cur.fee_pct, loadsM: cur.loads || [], expM: cur.expenses || [], mStart: mStart, asOf: asOf, mLabel: MON[p[1] - 1] + ' 1-' + day,
       loadsW: wkSm.loads, expW: wkSm.expenses, wkStart: wkNow.start, wkEnd: wkNow.end < ref ? wkNow.end : ref, withDel: withDel,
       netDayTxt: money(netDay) + '/day', netDaySub: money(fig.net) + ' net kept / ' + used + ' loaded days | target ' + money(netDayT),
-      net: fig.net, fixed: fixed, beTxt: (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') };
+      net: fig.net, fixed: fixed, ovl: ovl, beTxt: (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') };
     root.innerHTML = '<div class="sb-h"><h2>Scoreboard</h2><span>' + esc(MON[p[1] - 1] + ' 1-' + day + ' - week of ' + md(wk0) + ' - targets from Targets tab') + '</span></div>' +
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       hero + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +

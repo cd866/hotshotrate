@@ -1,7 +1,7 @@
 /* One bottom line per month (v180). Presentation only: every number comes from the same ledger math
    the Scoreboard and Targets already use.
      Net kept     = gross - Totni fee - fuel - other ledger costs   (BlackRamApp.monthFigures)
-     Bottom line  = net kept - monthly bills (Targets model().fixed: truck note, trailer note, insurance, Truckstop)
+     Bottom line  = net kept - monthly bills (Targets model().fixed: truck note, trailer note, insurance; the Truckstop $42 is already in Other costs, so billsFor() nets it out)
    The Accounting P&L is cash basis (notes actually paid, ELD withheld) and is bridged in Accounting, PIN only. */
 (function () {
   'use strict';
@@ -44,6 +44,27 @@
     return o.join('');
   }
 
+  /* Newest dated entry in a month (load, delivery, expense, note). The feed's as_of is the books date the
+     pace math uses (11/25 for Nov); expenses can be entered after it, so the chips say "last entry". */
+  function lastEntry(m) {
+    var best = '';
+    function see(d) { d = String(d || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > best) best = d; }
+    ['loads', 'expenses', 'cancelled', 'day_notes'].forEach(function (k) { (m[k] || []).forEach(function (r) { see(r.date); see(r.delivery_date); see(r.delivered_date); }); });
+    see(m.as_of);
+    return best;
+  }
+  function mdShort(iso) { return iso ? MON[+iso.slice(5, 7) - 1] + ' ' + (+iso.slice(8, 10)) : ''; }
+
+  /* v181: the Truckstop Freight Match $42 (INV-4492445) is a ledger expense (Other costs) AND the Targets
+     "Other monthly" bill. Monthly bills for a month net out whatever of it the ledger already carries, so it
+     counts once. Targets break-even miles (no ledger) keep the $42 in the plan. */
+  function overlap(m) {
+    var t = 0;
+    ((m && m.expenses) || []).forEach(function (e) { if (/freight match|INV-4492445/i.test(String(e.vendor || ''))) t += Number(e.amount) || 0; });
+    return Math.min(42, Math.round(t * 100) / 100);
+  }
+  function billsFor(m, fixed) { return isFinite(fixed) ? Math.round((fixed - overlap(m)) * 100) / 100 : fixed; }
+
   function latestMonth() {
     var f = A().getFeed ? A().getFeed() : null;
     var ms = ((f && f.months) || []).slice().sort(function (a, b) { return a.month < b.month ? -1 : 1; });
@@ -54,7 +75,7 @@
     if (!m || !a.monthFigures) return null;
     var fig = a.monthFigures(m);
     var T = window.BlackRamTargets, mod = T && T.model ? T.model() : null;
-    var bills = mod && isFinite(mod.fixed) ? mod.fixed : null;
+    var bills = mod && isFinite(mod.fixed) ? billsFor(m, mod.fixed) : null;
     return { fig: fig, bills: bills, net: fig.net, bottom: bills != null ? fig.net - bills : fig.net, m: m };
   }
 
@@ -75,7 +96,8 @@
       steps.push({ label: 'Bottom line', amount: 0, kind: 'total' });
     }
     var neg = d.bottom < 0;
-    var asOf = m.as_of ? ' | books thru ' + MON[+m.as_of.slice(5, 7) - 1] + ' ' + (+m.as_of.slice(8, 10)) : '';
+    var le = lastEntry(m);
+    var asOf = le ? ' | last entry ' + mdShort(le) : '';
     var need = neg ? '<p class="bl-call bl-bad">Needs <b>' + esc(money(-d.bottom)) + '</b> more net to cover ' + esc(mon) + ' bills.</p>'
       : '<p class="bl-call bl-good">Past break-even by <b>' + esc(money(d.bottom)) + '</b>.</p>';
     return '<section class="bl-card" id="bl-card" aria-label="' + esc(mon) + ' bottom line">' +
@@ -85,9 +107,9 @@
       waterfall(steps, mon + ' waterfall: gross to bottom line') + need +
       '<details class="bl-how"><summary>How this adds up</summary>' +
       '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Totni 13% - fuel - other ledger costs (title and registration, DEF, parking, software and the rest).</p>' +
-      (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Synchrony note, Progressive insurance, Truckstop). Same number as the Scoreboard break-even.</p>' : '') +
+      (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Synchrony note, Progressive insurance' + (overlap(m) ? '' : ', Truckstop') + '). Same number as the Scoreboard break-even.</p>' : '') +
       '<p>The Accounting P&amp;L (PIN) is cash basis: it counts only notes actually paid this month plus ELD fees, so its net is different. Accounting shows the bridge.</p>' +
-      '<p>The $42 Truckstop charge is in both Other costs and Monthly bills, so it counts twice here.</p></details></section>';
+      (overlap(m) ? '<p>The $' + Math.round(overlap(m)) + ' Truckstop charge is counted once, in Other costs. It is not repeated in monthly bills.</p>' : '') + '</details></section>';
   }
 
   /* Accounting bridge (PIN view): ledger net kept -> cash-basis P&L net, one chart. p = accounting pl[month]. */
@@ -107,5 +129,5 @@
       '<p class="ac-fine">Net kept is the nightly report (ledger costs). The P&amp;L is cash basis: it also takes ELD fees Totni withheld and the truck and trailer notes paid this month. Today and Scoreboard go one step further and subtract the full monthly bills (including the insurance due the 30th).</p></section>';
   }
 
-  window.BlackRamBottom = { card: card, bridge: bridge, waterfall: waterfall, model: model, money: money };
+  window.BlackRamBottom = { overlap: overlap, billsFor: billsFor, lastEntry: lastEntry, card: card, bridge: bridge, waterfall: waterfall, model: model, money: money };
 })();

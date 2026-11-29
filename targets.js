@@ -384,7 +384,7 @@
       '<p class="fine">Fuel and DEF: ' + (function () { var fp = fuelPm(s); var A = app(); return fp.live && A && A.fuelUsedText ? esc(A.fuelUsedText(fp.f)) : 'no diesel price on file, fallback ' + rpm(s.loadedCost) + ' loaded, ' + rpm(s.deadheadCost) + ' empty.'; })() + ' Bills: truck ' + money(s.otherFixed) + ', trailer ' + money(s.trailer) + ', insurance ' + money(s.insurance) +
         (Number(tgt.otherMo) ? ', other ' + money(tgt.otherMo) : '') +
         ' = ' + money(s.trailer + s.insurance + s.otherFixed + Number(tgt.otherMo)) +
-        '/mo. The Truckstop $42 is billed to Totni and taken from load pay, so it stays in Totni fees, not in these bills. Meshach ' + money(tgt.driverMo) + '/mo is paid first from profit after these bills; leftover is split in thirds (his third on top of his pay). Saved on this phone. <button type="button" class="tg-reset" id="tg-reset">Reset</button></p></details>';
+        '/mo. The Truckstop $42 is in Other monthly for the plan; in the Scoreboard and bottom line it is counted once, from the ledger. Meshach ' + money(tgt.driverMo) + '/mo is paid first from profit after these bills; leftover is split in thirds (his third on top of his pay). Saved on this phone. <button type="button" class="tg-reset" id="tg-reset">Reset</button></p></details>';
 
     var cmpRows = [
       ['Stay on Totni (13%)', st.totni, 'Cheap fee, but brokers score Totni low (see below).'],

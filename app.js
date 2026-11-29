@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v180';
+  var APP_VERSION = 'v181';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5561,8 +5561,11 @@
     var dayTile = kmTile('Net / day', npd != null ? esc(searchMoney(npd)) + '/d' : 'n/a', dayTone(npd), esc(dayLabel), false);
 
     var miSub = '';
+    /* v181: net per LOADED mile (net / loaded miles) leads the caption; gross stays for the board compare. */
+    var ldMiles = Number(rowLoadedMiles(row));
+    if (netVal != null && isFinite(Number(netVal)) && ldMiles > 0) miSub = rateMoney(Number(netVal) / ldMiles, 2) + ' per loaded mi';
     if (grossMi != null && isFinite(Number(grossMi))) {
-      miSub = 'Gross ' + rateMoney(grossMi, 2);
+      miSub += (miSub ? ' | ' : '') + 'Gross ' + rateMoney(grossMi, 2);
       if (loadedMi != null && isFinite(Number(loadedMi))) {
         miSub += ' (' + rateMoney(loadedMi, 2) + ' ld)';
       }

@@ -368,6 +368,59 @@
       left: runAtEnd, owed: owed, owedTot: owedTot, owedUndatedTot: owedUndatedTot, leftIfPaid: rnd(runAtEnd + owedUndatedTot), pendingIn: acct.pending_incoming || 0 };
   }
 
+
+  /* ---------- v181 cash runway (PIN): EST Bluevine cash vs dated bills over the next 60 days ---------- */
+  function runway(d) {
+    var M = model(d, '60');
+    if (M.start == null) return null;
+    var t = M.t, end = M.planEnd, run = M.start, evs = [];
+    (M.allDated || []).forEach(function (e) { if (e.date && e.date <= end && e.amount > 0) evs.push({ date: e.date < t ? t : e.date, amt: -e.amount, name: e.name || '', bill: true }); });
+    (M.inflows || []).forEach(function (i) { if (i.date <= end) evs.push({ date: i.date < t ? t : i.date, amt: i.amount, name: i.name || 'Load pay', bill: false }); });
+    evs.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.amt - a.amt; });
+    var pts = [{ date: t, bal: run, ev: null }], low = { date: t, bal: run }, shortAt = null, lastBill = null;
+    evs.forEach(function (e) {
+      run = rnd(run + e.amt);
+      pts.push({ date: e.date, bal: run, ev: e });
+      if (run < low.bal) low = { date: e.date, bal: run };
+      if (run < -0.005 && !shortAt) shortAt = { date: e.date, short: -run, name: e.name };
+      if (e.bill) lastBill = e.date;
+    });
+    return { pts: pts, start: M.start, t: t, end: end, low: low, shortAt: shortAt, lastBill: lastBill, asOf: M.asOf, tbd: (M.tbd || []).filter(function (x) { return x.why !== 'after bills'; }).reduce(function (a, x) { return a + (x.amount || 0); }, 0) };
+  }
+  function runwayChart(R) {
+    var W = 340, H = 132, l = 8, r = 8, tp = 20, b = 20, d0 = Date.parse(R.t + 'T12:00:00'), d1 = Date.parse(R.end + 'T12:00:00');
+    var hi = 0, lo = 0; R.pts.forEach(function (p) { hi = Math.max(hi, p.bal); lo = Math.min(lo, p.bal); });
+    if (hi === lo) hi = lo + 1;
+    function X(s) { return l + (W - l - r) * (Date.parse(s + 'T12:00:00') - d0) / Math.max(d1 - d0, 1); }
+    function Y(v) { return tp + (H - tp - b) * (hi - v) / (hi - lo); }
+    var path = '', prev = null;
+    R.pts.forEach(function (p, i) { var x = X(p.date).toFixed(1); if (i === 0) path = 'M' + x + ' ' + Y(p.bal).toFixed(1); else path += 'L' + x + ' ' + Y(prev.bal).toFixed(1) + 'L' + x + ' ' + Y(p.bal).toFixed(1); prev = p; });
+    path += 'L' + (W - r) + ' ' + Y(prev.bal).toFixed(1);
+    var o = ['<svg class="rw-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Estimated cash by date for the next 60 days">'];
+    if (lo < 0) o.push('<rect x="' + l + '" y="' + Y(0).toFixed(1) + '" width="' + (W - l - r) + '" height="' + (Y(lo) - Y(0)).toFixed(1) + '" class="rw-neg"/>');
+    o.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="rw-zero"/>');
+    o.push('<path d="' + path + '" class="rw-line"/>');
+    R.pts.forEach(function (p) { if (p.ev) o.push('<circle cx="' + X(p.date).toFixed(1) + '" cy="' + Y(p.bal).toFixed(1) + '" r="3.5" class="' + (p.bal < 0 ? 'rw-dot rw-dot-neg' : (p.ev.bill ? 'rw-dot' : 'rw-dot rw-dot-in')) + '"/>'); });
+    o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t">' + esc(mk(R.start)) + ' now</text>');
+    if (R.low.date !== R.t) o.push('<text x="' + Math.max(X(R.low.date) - 9, 70).toFixed(1) + '" y="' + Math.max(Y(R.low.bal) - 7, tp + 12).toFixed(1) + '" text-anchor="end" class="rw-t rw-t-low">low ' + esc(mk(R.low.bal)) + '</text>');
+    o.push('<text x="' + l + '" y="' + (H - 5) + '" class="rw-t">' + esc(md(R.t)) + '</text><text x="' + (W - r) + '" y="' + (H - 5) + '" text-anchor="end" class="rw-t">' + esc(md(R.end)) + '</text></svg>');
+    return o.join('');
+  }
+  function runwayCard() {
+    var d = fin(), head = '<div class="rw-h"><h2>Cash runway</h2><span>next 60 days</span></div>';
+    var tag = 'role="button" tabindex="0" data-rw-go="bills"';
+    if (!d) return '<section class="rw-card rw-lock" aria-label="Cash runway, locked"><div class="rw-h"><h2>Cash runway</h2><span>locked</span></div><p class="rw-call">Enter the app PIN in Finance to see cash against bills by date.</p><button type="button" class="rw-btn" data-rw-go="fin">Open Finance</button></section>';
+    var R = null;
+    try { R = runway(d); } catch (e) { R = null; }
+    if (!R) return '<section class="rw-card" aria-label="Cash runway">' + head + '<p class="rw-call">No bank balance on file yet. Open Finance and tap Refresh Bluevine.</p><button type="button" class="rw-btn" data-rw-go="fin">Open Finance</button></section>';
+    var bad = !!R.shortAt, line = bad ? 'Short <b>' + esc(m0(R.shortAt.short)) + '</b> on ' + esc(md(R.shortAt.date)) + (R.shortAt.name ? ' | ' + esc(R.shortAt.name.replace(/\s*\(.*$/, '')) : '')
+      : 'Covers bills until <b>' + esc(md(R.lastBill || R.end)) + '</b>' + (R.low.date !== R.t ? '. Low point ' + esc(m0(R.low.bal)) + ' on ' + esc(md(R.low.date)) : '');
+    var age = R.asOf ? ' Bank pull ' + esc(md(String(R.asOf).slice(0, 10))) + '.' : '';
+    return '<section class="rw-card ' + (bad ? 'rw-bad' : 'rw-ok') + '" aria-label="Cash runway" ' + tag + '>' + head +
+      '<p class="rw-call ' + (bad ? 'rw-call-bad' : 'rw-call-ok') + '">' + line + '</p>' + runwayChart(R) +
+      '<p class="rw-fine">EST Bluevine cash (with pending items) minus dated bills and plus dated load pay.' + (R.tbd > 0.5 ? ' Not counted: ' + esc(m0(R.tbd)) + ' of bills with no date.' : '') + age + ' Tap for the Bill Waterfall.</p></section>';
+  }
+
   /* ---------- chart ---------- */
   function chart(M) {
     var bars = [{ k: 'start', lab: 'Cash', sub: md(String(M.asOf).slice(0, 10)), from: 0, to: M.start }];
@@ -1036,6 +1089,6 @@
     if (closeBtn && closeBtn.focus) try { closeBtn.focus(); } catch (e) { /* ignore */ }
   }
 
-  window.BlackRamBillWaterfall = { render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
+  window.BlackRamBillWaterfall = { runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

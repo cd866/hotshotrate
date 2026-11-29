@@ -237,7 +237,7 @@
     var m = ms[ms.length - 1], prev = ms.length > 1 ? ms[ms.length - 2] : null;
     var fig = A().monthFigures ? A().monthFigures(m) : null;
     var model = window.BlackRamTargets && window.BlackRamTargets.model ? window.BlackRamTargets.model() : null;
-    var bills = model && isFinite(model.fixed) ? model.fixed : null;
+    var BBm = window.BlackRamBottom, bills = model && isFinite(model.fixed) ? (BBm && BBm.billsFor ? BBm.billsFor(m, model.fixed) : model.fixed) : null;
     var p = m.month.split('-');
     var tIso = todayIso();
     var cur = netSeries(m);
@@ -410,10 +410,11 @@
   function secFresh(f) {
     var chips = [];
     var ms = months(f), last = ms.length ? ms[ms.length - 1] : null;
-    if (last && last.as_of) {
-      var bd = parseStamp(String(last.as_of) + ' 23:59');
+    var BB = window.BlackRamBottom, le = last && BB && BB.lastEntry ? BB.lastEntry(last) : (last && last.as_of) || '';
+    if (le) {
+      var bd = parseStamp(le + ' 23:59');
       var h = bd ? (Date.now() - bd.getTime()) / 3600000 : null;
-      if (h != null) chips.push({ k: 'Books', v: md(last.as_of) + ' | ' + ageTxt(Math.max(0, h)), tone: h <= 36 ? 'ok' : (h <= 72 ? 'warn' : 'bad'), go: 'reports' });
+      if (h != null) chips.push({ k: 'Last entry', v: md(le), tone: h <= 60 ? 'ok' : (h <= 120 ? 'warn' : 'bad'), go: 'reports' });
     }
     var S = A().getScored ? A().getScored() : null, stamp = S && (S.scanned_at || S.as_of), sd = stamp ? parseStamp(String(stamp)) : null;
     if (sd) { var hs = (Date.now() - sd.getTime()) / 3600000; chips.push({ k: 'Boards', v: ageTxt(Math.max(0, hs)) + ' old', tone: hs <= 8 ? 'ok' : (hs <= 36 ? 'warn' : 'bad'), go: 'searches' }); }
@@ -430,25 +431,38 @@
     var B = window.BlackRamBottom;
     return B && B.card ? B.card() : '';
   }
+  var rwAsked = false;
+  function secRunway() {
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    if (!BW || !BW.runwayCard) return '';
+    /* A saved PIN loads the private payload once per visit; the card re-renders when it lands. */
+    if (!rwAsked && BL && !BL.has() && BL.ensure) { rwAsked = true; try { BL.ensure(null); } catch (e) { /* ignore */ } }
+    return BW.runwayCard();
+  }
   function secQuick() {
     return '<section class="td-card" aria-label="Quick actions"><h2 class="td-h">Quick actions</h2><div class="td-qs">' + QUICK.map(function (q) {
       return '<button type="button" class="td-q" data-td-q="' + q[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + q[2] + '</g></svg><span>' + esc(q[1]) + '</span></button>';
     }).join('') + '</div></section>';
   }
 
+  /* v181 offline-first banner: say plainly that this is the copy saved on the phone, and how old it is. */
+  function secOffline(f) {
+    var off = navigator.onLine === false || !!(A().isOffline && A().isOffline());
+    if (!off) return '';
+    var g = f && f.generated_at ? Date.parse(f.generated_at) : NaN, age = '';
+    if (!isNaN(g)) age = ' Saved ' + ageTxt(Math.max(0, (Date.now() - g) / 3600000)) + ' ago.';
+    return '<div class="td-off" role="status"><b>Offline copy</b><span>Showing what this phone saved.' + age + ' Cash, bills and load boards need a connection.</span></div>';
+  }
   function render() {
     var el = root(); if (!el) return;
     var f = feed();
     var d = new Date();
-    var asOf = '';
-    var ms = months(f);
-    if (ms.length && ms[ms.length - 1].as_of) asOf = 'Books thru ' + md(ms[ms.length - 1].as_of);
-    var hdr = '<div class="td-hdr"><h1 class="td-h1">Today</h1><span>' + DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + (asOf ? ' | ' + esc(asOf) : '') + '</span></div>';
+    var hdr = '<div class="td-hdr"><h1 class="td-h1">Today</h1><span>' + DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '</span></div>';
     if (!f) {
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secFresh(f) + secBottom() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
+    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secBottom() + secRunway() + secQuick() + secNow(f) + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
       '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - other costs (ledger). Same numbers as Scoreboard. Tap any card for the detail.</p>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
@@ -576,7 +590,8 @@
   function bind() {
     var el = root(); if (!el) return;
     el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
+      var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
+      b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
       b = e.target.closest('[data-td-all]'); if (b) { st.showAll = !st.showAll; render(); return; }
@@ -584,6 +599,13 @@
     });
   }
 
+  function el0keys() {
+    var el = root(); if (!el) return;
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var b = e.target.closest && e.target.closest('section[data-rw-go]'); if (b && e.target === b) { e.preventDefault(); b.click(); }
+    });
+  }
   function init() {
     css(); bind();
     if (window.BlackRamTiles) {
@@ -602,6 +624,9 @@
     }
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'today') { warm(); render(); } });
     document.addEventListener('blackram:data', soon);
+    document.addEventListener('blackram:financials', soon);
+    window.addEventListener('online', soon); window.addEventListener('offline', soon);
+    el0keys();
     document.addEventListener('blackram:dot', soon);
     document.addEventListener('blackram:tax', soon);
     document.addEventListener('blackram:actions', soon);
