@@ -208,7 +208,10 @@
      remembered. A Save picture button frames the rig and cargo
      in a centered 3/4 (or the current angle if it already looks
      good), hides the on-screen controls, and saves a lossless
-     PNG; on iPhone it can share the file.
+     opaque PNG on a dark purple lot backdrop so it shares cleanly
+     on iPhone. The body is Diamond Black crystal-pearl clearcoat
+     with studio reflections, chrome and gloss-black trim, and
+     tinted reflective glass.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -378,7 +381,7 @@
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     // v135: soft shadow under the rig from one overhead light that turns with
     // the turntable, so the shadow map only re-renders when a part moves.
     // v150: iOS / WebKit has no VSM and PCFSoft can be a no-op, so use Basic
@@ -402,7 +405,7 @@
     var fill = new THREE.DirectionalLight(0xffffff, 0.7);
     fill.position.set(0, 12, 60);
     scene.add(fill);
-    var key = new THREE.DirectionalLight(0xffffff, 1.6);
+    var key = new THREE.DirectionalLight(0xffffff, 1.72);
     key.position.set(45, 22, 35);
     scene.add(key);
     var rim = new THREE.DirectionalLight(0xb9a6ff, 0.9);
@@ -2120,16 +2123,39 @@
       downloadBlob(blob, filename);
       return Promise.resolve();
     }
-    function canvasPngBlob() {
+    function flattenSaveCanvas() {
+      // Composite the transparent WebGL canvas onto an opaque dark
+      // purple gradient so the PNG is RGB-friendly and shares on iPhone
+      // without a checkerboard or a black hole in Messages / Photos.
+      var w = cvs.width, h = cvs.height;
+      var out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      var ctx = out.getContext('2d', { alpha: false });
+      if (!ctx) ctx = out.getContext('2d');
+      var g = ctx.createRadialGradient(
+        w * 0.5, h * 0.58, Math.min(w, h) * 0.05,
+        w * 0.5, h * 0.50, Math.max(w, h) * 0.78
+      );
+      g.addColorStop(0, '#2a2438');
+      g.addColorStop(0.38, '#161322');
+      g.addColorStop(0.78, '#0f0d17');
+      g.addColorStop(1, '#0b0a12');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(cvs, 0, 0);
+      return out;
+    }
+    function blobFromCanvas(el) {
       return new Promise(function (resolve, reject) {
-        if (cvs.toBlob) {
-          cvs.toBlob(function (b) {
+        if (el.toBlob) {
+          el.toBlob(function (b) {
             if (b) resolve(b);
             else reject(new Error('toBlob failed'));
           }, 'image/png');
         } else {
           try {
-            var u = cvs.toDataURL('image/png');
+            var u = el.toDataURL('image/png');
             var bin = atob(u.split(',')[1] || '');
             var out = new Uint8Array(bin.length);
             for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -2137,6 +2163,13 @@
           } catch (e) { reject(e); }
         }
       });
+    }
+    function canvasPngBlob() {
+      try {
+        return blobFromCanvas(flattenSaveCanvas());
+      } catch (e) {
+        return blobFromCanvas(cvs);
+      }
     }
     function applySaveCamera(look, elev, az, dist) {
       var se = Math.sin(elev), ce = Math.cos(elev);
@@ -2773,7 +2806,9 @@
 
   function studioEnv(THREE) {
     var env = new THREE.Scene();
-    var room = new THREE.Mesh(new THREE.BoxGeometry(60, 40, 60), new THREE.MeshBasicMaterial({ color: 0x24222d, side: THREE.BackSide }));
+    // Dark room with a slightly cooler, brighter ceiling so clearcoat
+    // and chrome pick up a night-studio reflection, not a flat grey box.
+    var room = new THREE.Mesh(new THREE.BoxGeometry(60, 40, 60), new THREE.MeshBasicMaterial({ color: 0x16141e, side: THREE.BackSide }));
     room.position.y = 7;
     env.add(room);
     function panel(w, h, x, y, z, ry, rx, intensity, color) {
@@ -2781,20 +2816,27 @@
       m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, 0);
       env.add(m);
     }
-    panel(40, 3.5, 0, 24, 6, 0, Math.PI / 2, 1.4);        // overhead strip
-    panel(40, 2.0, 0, 24, -8, 0, Math.PI / 2, 0.9);
-    panel(16, 9, 26, 13, 10, -Math.PI / 2, 0, 3.2);      // key softbox
-    panel(16, 9, -26, 12, -8, Math.PI / 2, 0, 2.0, 0xc8b8ff);
-    panel(30, 4, 0, 16, -28, 0, 0, 1.0);
-    panel(30, 5, 0, 16, 28, Math.PI, 0, 1.5);
-    // Horizon band: gives the black paint a soft grey reflection line on its sides.
-    var band = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 10, 40, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x8a86a0).multiplyScalar(0.8), side: THREE.BackSide }));
-    band.position.y = -3;
+    panel(40, 3.5, 0, 24, 6, 0, Math.PI / 2, 2.1);        // overhead strip
+    panel(40, 2.0, 0, 24, -8, 0, Math.PI / 2, 1.35);
+    panel(22, 14, 0, 26, 0, 0, Math.PI / 2, 0.85, 0x8a90b8); // cool ceiling wash
+    panel(16, 10, 26, 13, 10, -Math.PI / 2, 0, 3.6);      // key softbox
+    panel(10, 6, 26, 8, -4, -Math.PI / 2, 0, 2.4);        // key kick
+    panel(16, 9, -26, 12, -8, Math.PI / 2, 0, 2.6, 0xc8b8ff);
+    panel(12, 6, -26, 10, 8, Math.PI / 2, 0, 1.4, 0x9aa6d0);
+    panel(30, 4, 0, 16, -28, 0, 0, 1.35);
+    panel(30, 5, 0, 16, 28, Math.PI, 0, 1.9);
+    // Horizon band: a soft grey wrap plus a crisp highlight line for
+    // the clearcoat streak along the body sides.
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 6, 40, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6a6678).multiplyScalar(0.55), side: THREE.BackSide }));
+    band.position.y = -3.4;
     env.add(band);
-    var line = new THREE.Mesh(new THREE.CylinderGeometry(27.5, 27.5, 0.8, 40, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(2.6), side: THREE.BackSide }));
+    var line = new THREE.Mesh(new THREE.CylinderGeometry(27.5, 27.5, 0.4, 48, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(4.2), side: THREE.BackSide }));
     line.position.y = -4.2;
     env.add(line);
-    var floorM = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: 0x0a0910 }));
+    var line2 = new THREE.Mesh(new THREE.CylinderGeometry(27.4, 27.4, 0.14, 48, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xe8e4ff).multiplyScalar(2.4), side: THREE.BackSide }));
+    line2.position.y = -2.8;
+    env.add(line2);
+    var floorM = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: 0x121018 }));
     floorM.rotation.x = -Math.PI / 2; floorM.position.y = -12;
     env.add(floorM);
     return env;
@@ -3209,13 +3251,16 @@
     var group = new THREE.Group();
     var flake = flakeTex(THREE);
     var M = {
-      // Diamond Black Crystal Pearl: near-black base, metallic flake, deep clearcoat.
-      paint: new THREE.MeshPhysicalMaterial({ color: 0x010102, metalness: 0.2, roughness: 0.5, specularIntensity: 0.15, normalMap: flake, normalScale: new THREE.Vector2(0.18, 0.18), clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.4 }),
-      gloss: new THREE.MeshPhysicalMaterial({ color: 0x040405, metalness: 0.15, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2 }),
-      bchrome: new THREE.MeshStandardMaterial({ color: 0x2a2b31, metalness: 1, roughness: 0.16 }),
+      // Diamond Black Crystal Pearl: near-black base, metallic flake,
+      // wet clearcoat, and a hint of cool iridescence in the flake.
+      paint: new THREE.MeshPhysicalMaterial({ color: 0x030305, metalness: 0.26, roughness: 0.28, specularIntensity: 0.28, normalMap: flake, normalScale: new THREE.Vector2(0.2, 0.2), clearcoat: 1, clearcoatRoughness: 0.028, envMapIntensity: 0.82, iridescence: 0.12, iridescenceIOR: 1.3, iridescenceThicknessRange: [80, 240] }),
+      gloss: new THREE.MeshPhysicalMaterial({ color: 0x050506, metalness: 0.28, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.35 }),
+      bchrome: new THREE.MeshStandardMaterial({ color: 0x3a3c44, metalness: 1, roughness: 0.12, envMapIntensity: 1.25 }),
       satin: new THREE.MeshStandardMaterial({ color: 0x0f0f12, metalness: 0.2, roughness: 0.62 }),
-      glass: new THREE.MeshPhysicalMaterial({ color: 0x000000, metalness: 0, roughness: 0.04, clearcoat: 0.6, clearcoatRoughness: 0.02, envMapIntensity: 0.45 }),
-      mirror: new THREE.MeshStandardMaterial({ color: 0x8b8f99, metalness: 1, roughness: 0.04 }),
+      // Smoked glass: transparent tint + clearcoat reflections, no
+      // transmission (too heavy on phones). Cabin stays visible through it.
+      glass: new THREE.MeshPhysicalMaterial({ color: 0x0c1218, metalness: 0.12, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.45, transparent: true, opacity: 0.58, depthWrite: true }),
+      mirror: new THREE.MeshStandardMaterial({ color: 0xb0b4be, metalness: 1, roughness: 0.03, envMapIntensity: 1.5 }),
       tire: new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, roughness: 0.62, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.32 }),
       tireTruck: (function () {
         var m = sidewallMaps(THREE);
@@ -3240,7 +3285,7 @@
       red: new THREE.MeshStandardMaterial({ color: 0x9a0f14, emissive: 0xff1a22, emissiveIntensity: 1.6 }),
       tail: new THREE.MeshPhysicalMaterial({ color: 0x1a0204, emissive: 0x6a0408, emissiveIntensity: 0.9, metalness: 0.1, roughness: 0.06, clearcoat: 1 }),
       reverse: new THREE.MeshPhysicalMaterial({ color: 0x15161a, emissive: 0x30323a, emissiveIntensity: 0.5, roughness: 0.05, clearcoat: 1 }),
-      chrome: new THREE.MeshStandardMaterial({ color: 0xcfd2d8, metalness: 1, roughness: 0.12 }),
+      chrome: new THREE.MeshStandardMaterial({ color: 0xe2e4ea, metalness: 1, roughness: 0.06, envMapIntensity: 1.55 }),
       alum: new THREE.MeshStandardMaterial({ color: 0xa9adb5, metalness: 0.9, roughness: 0.35 }),
       iron: new THREE.MeshStandardMaterial({ color: 0x3a3330, metalness: 0.6, roughness: 0.65 }),
       block: new THREE.MeshStandardMaterial({ color: 0x2b2d31, metalness: 0.5, roughness: 0.5 }),
