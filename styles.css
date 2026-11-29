@@ -6990,3 +6990,38 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .tl-btns .tl-go { min-height: 44px; }
 .ec-fold .tl-sec { margin-top: 14px; }
 .ec-fold > .ec-fine { margin: 2px 0 6px; }
+
+
+/* v207: Reports load and expense search / pay and category filters */
+.rp-tools { margin: 0 0 12px; }
+.rp-tools input[type="search"] {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  background: var(--c-surface-2, #14111f);
+  border: 1px solid var(--c-line, #2e2940);
+  color: var(--c-text-1, #f2f0f7);
+  padding: 8px 12px;
+}
+.rp-tools input[type="search"]::placeholder { color: var(--c-text-3, #b9b3cc); font-weight: 600; }
+.rp-tools input[type="search"]:focus {
+  outline: 2px solid var(--c-gold, #F2C94C);
+  border-color: var(--c-gold, #F2C94C);
+}
+.rp-tools .chips { margin: 8px 0 0; }
+.rp-tools .chips button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  padding: 0 6px;
+}
+.rp-count { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--c-text-3, #b9b3cc); }
+#rp-load-list article.load[hidden],
+#rp-exp-list .exp[hidden],
+#rp-load-empty[hidden],
+#rp-exp-empty[hidden] { display: none !important; }
+#rp-expenses .rp-tools { margin-top: 10px; }

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v206';
+  var APP_VERSION = 'v207';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1889,7 +1889,19 @@
       '<span class="fit-badge neutral">Rate ' + money(gross) + '</span>' +
       '<span class="fit-badge neutral">Fee ' + money(fee) + '</span>' +
       '</div>';
-    return '<article class="load has-route ' + esc(statusCls) + esc(payCls) + '" data-load-id="' + esc(id) + '">' +
+    var payChip = (function (p) {
+      p = String(p || '').replace(/_/g, '-');
+      if (p === 'paid-short' || p === 'short') return 'short';
+      if (p === 'paid') return 'paid';
+      if (p === 'unpaid') return 'unpaid';
+      return 'other';
+    })(load.pay_status);
+    var hay = [load.desc, load.broker, load.load_no, load.lane, load.pickup_place, load.drop_place,
+      load.notes, load.pay_status, load.pay_note, load.status, load.date, load.pickup_date, load.delivery_date]
+      .filter(Boolean).join(' ').toLowerCase();
+    return '<article class="load has-route ' + esc(statusCls) + esc(payCls) + '" data-load-id="' + esc(id) +
+      '" data-pay="' + esc(payChip) + '" data-status="' + esc(String(load.status || '')) +
+      '" data-hay="' + esc(hay) + '">' +
       '<div class="card-top-bar"><div class="card-badges">' + badges + '</div></div>' +
       '<h3>' + esc(load.desc || 'Load') + '</h3>' +
       '<p class="lane">' + esc(laneAscii(load.lane) || ((load.pickup_place || '') + ' to ' + (load.drop_place || ''))) + '</p>' +
@@ -1950,12 +1962,125 @@
     });
   }
 
+  var reportsFilter = { q: '', pay: 'all', eq: '', ecat: 'all' };
+
+  function hayMatch(hay, q) {
+    var toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length) return true;
+    hay = String(hay || '');
+    return toks.every(function (tok) { return hay.indexOf(tok) !== -1; });
+  }
+
+  function applyReportsFilter(root) {
+    if (!root) return;
+    var cards = root.querySelectorAll('#rp-load-list article.load');
+    var shown = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var el = cards[i];
+      var ok = reportsFilter.pay === 'all' || el.getAttribute('data-pay') === reportsFilter.pay;
+      if (ok) ok = hayMatch(el.getAttribute('data-hay'), reportsFilter.q);
+      el.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    var lc = root.querySelector('#rp-load-count');
+    var empty = root.querySelector('#rp-load-empty');
+    if (lc) {
+      var qon = !!(reportsFilter.q || (reportsFilter.pay && reportsFilter.pay !== 'all'));
+      lc.textContent = qon
+        ? (shown + ' of ' + cards.length + (cards.length === 1 ? ' load' : ' loads'))
+        : (cards.length + (cards.length === 1 ? ' load' : ' loads'));
+    }
+    if (empty) {
+      empty.hidden = shown > 0 || !cards.length;
+      if (cards.length && !shown) empty.textContent = 'No matching loads.';
+    }
+    var rows = root.querySelectorAll('#rp-exp-list .exp:not(.exp-tot)');
+    var eshown = 0, etot = 0;
+    for (var j = 0; j < rows.length; j++) {
+      var ex = rows[j];
+      var kind = ex.getAttribute('data-kind') || '';
+      var ok2 = reportsFilter.ecat === 'all' || kind === reportsFilter.ecat;
+      if (ok2) ok2 = hayMatch(ex.getAttribute('data-hay'), reportsFilter.eq);
+      ex.hidden = !ok2;
+      if (ok2) {
+        eshown += 1;
+        etot += Number(ex.getAttribute('data-amt')) || 0;
+      }
+    }
+    var totRow = root.querySelector('#rp-exp-list .exp-tot');
+    if (totRow) {
+      var eon = !!(reportsFilter.eq || (reportsFilter.ecat && reportsFilter.ecat !== 'all'));
+      totRow.querySelector('div').textContent = (eon ? 'Matching, ' : 'Total, ') + eshown + (eshown === 1 ? ' line' : ' lines');
+      totRow.querySelector('b').textContent = money(Math.round(etot * 100) / 100);
+      totRow.hidden = rows.length === 0;
+    }
+    var ec = root.querySelector('#rp-exp-count');
+    if (ec) {
+      var eon2 = !!(reportsFilter.eq || (reportsFilter.ecat && reportsFilter.ecat !== 'all'));
+      ec.textContent = eon2
+        ? (eshown + ' of ' + rows.length + (rows.length === 1 ? ' line' : ' lines'))
+        : (rows.length + (rows.length === 1 ? ' line' : ' lines'));
+    }
+    var eempty = root.querySelector('#rp-exp-empty');
+    if (eempty) eempty.hidden = eshown > 0 || !rows.length;
+    var tools = root.querySelectorAll('#rp-load-tools [data-pay], #rp-exp-tools [data-ecat]');
+    for (var k = 0; k < tools.length; k++) {
+      var btn = tools[k];
+      var pv = btn.getAttribute('data-pay');
+      var ev = btn.getAttribute('data-ecat');
+      if (pv != null) btn.setAttribute('aria-pressed', pv === reportsFilter.pay ? 'true' : 'false');
+      if (ev != null) btn.setAttribute('aria-pressed', ev === reportsFilter.ecat ? 'true' : 'false');
+    }
+  }
+
+  function bindReportsFilter(root) {
+    if (!root) return;
+    var lq = root.querySelector('#rp-load-q');
+    if (lq) {
+      lq.addEventListener('input', function () {
+        reportsFilter.q = lq.value;
+        applyReportsFilter(root);
+      });
+    }
+    var eq = root.querySelector('#rp-exp-q');
+    if (eq) {
+      eq.addEventListener('input', function () {
+        reportsFilter.eq = eq.value;
+        applyReportsFilter(root);
+      });
+    }
+    if (!root._rpFilterBound) {
+      root.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target : (e.target && e.target.parentElement);
+        if (!t || !t.closest) return;
+        var pay = t.closest('#rp-load-tools [data-pay]');
+        var ecat = t.closest('#rp-exp-tools [data-ecat]');
+        if (pay) {
+          reportsFilter.pay = pay.getAttribute('data-pay') || 'all';
+          applyReportsFilter(root);
+        } else if (ecat) {
+          reportsFilter.ecat = ecat.getAttribute('data-ecat') || 'all';
+          applyReportsFilter(root);
+        }
+      });
+      root._rpFilterBound = true;
+    }
+    var det = root.querySelector('#rp-expenses');
+    if (det && (reportsFilter.eq || (reportsFilter.ecat && reportsFilter.ecat !== 'all'))) det.open = true;
+    applyReportsFilter(root);
+  }
+
   function expenseRows(rows) {
     /* v184: oldest first, with a total row that matches the Fuel + Other tiles. */
     var tot = 0, list = (rows || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     var html = list.map(function (row) {
       tot += Number(row.amount) || 0;
-      return '<div class="exp"><div>' + esc(row.vendor || 'Expense') +
+      var ecat = catKey(row.category || 'other');
+      var eh = [row.vendor, row.category, catName(row.category || 'other'), row.date, row.notes,
+        row.deadhead_for ? 'cancelled-load deadhead' : '', typeof row.gallons === 'number' ? plainNum(row.gallons, 2) + ' gal' : '']
+        .filter(Boolean).join(' ').toLowerCase();
+      var fuelish = (ecat === 'fuel' || ecat === 'def') ? 'fuel' : 'nonfuel';
+      return '<div class="exp" data-cat="' + esc(ecat) + '" data-kind="' + fuelish + '" data-amt="' + esc(String(Number(row.amount) || 0)) + '" data-hay="' + esc(eh) + '"><div>' + esc(row.vendor || 'Expense') +
         '<span>' + esc(formatDay(row.date)) + ' | ' + esc(catName(row.category || 'other')) +
         (row.deadhead_for ? ' | cancelled-load deadhead' : '') +
         (typeof row.gallons === 'number' ? ' | ' + plainNum(row.gallons, 2) + ' gal' : '') +
@@ -2030,6 +2155,45 @@
     var avgs = state.historyAvgs || bookedAverages(feed);
     var chartsHtml = renderReportsCharts(feed, month, months, all, fig);
     tileCtx.reports = { entries: entries, expenses: expenseList, label: all ? 'All time' : monthTitle(month.month) + ', ' + span, from: all ? fig.start : month.month + '-01', to: asOf };
+    var payN = { all: entries.length, unpaid: 0, short: 0, paid: 0, other: 0 };
+    entries.forEach(function (entry) {
+      var p = String((entry.load && entry.load.pay_status) || '').replace(/_/g, '-');
+      if (p === 'paid-short' || p === 'short') payN.short += 1;
+      else if (p === 'paid') payN.paid += 1;
+      else if (p === 'unpaid') payN.unpaid += 1;
+      else payN.other += 1;
+    });
+    var fuelN = 0, nonN = 0;
+    (expenseList || []).forEach(function (row) {
+      var ck = catKey(row.category || 'other');
+      if (ck === 'fuel' || ck === 'def') fuelN += 1;
+      else nonN += 1;
+    });
+    function rpChip(kind, val, label, n) {
+      var on = (kind === 'pay' ? reportsFilter.pay : reportsFilter.ecat) === val;
+      return '<button type="button" class="rp-' + kind + '" data-' + kind + '="' + val + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + label + (n != null ? ' ' + n : '') + '</button>';
+    }
+    var loadTools = entries.length ? (
+      '<div class="rp-tools" id="rp-load-tools">' +
+      '<label class="sr-only" for="rp-load-q">Search loads</label>' +
+      '<input id="rp-load-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Search broker, load #, city, cargo" value="' + esc(reportsFilter.q) + '" aria-controls="rp-load-list">' +
+      '<div class="chips" role="group" aria-label="Filter loads by pay">' +
+      rpChip('pay', 'all', 'All', payN.all) +
+      rpChip('pay', 'unpaid', 'Unpaid', payN.unpaid) +
+      rpChip('pay', 'short', 'Short', payN.short) +
+      rpChip('pay', 'paid', 'Paid', payN.paid) +
+      '</div><p class="rp-count" id="rp-load-count"></p></div>'
+    ) : '';
+    var expTools = expenseList.length ? (
+      '<div class="rp-tools" id="rp-exp-tools">' +
+      '<label class="sr-only" for="rp-exp-q">Search expenses</label>' +
+      '<input id="rp-exp-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Search vendor, category, date" value="' + esc(reportsFilter.eq) + '" aria-controls="rp-exp-list">' +
+      '<div class="chips" role="group" aria-label="Filter expenses">' +
+      rpChip('ecat', 'all', 'All', expenseList.length) +
+      rpChip('ecat', 'fuel', 'Fuel + DEF', fuelN) +
+      rpChip('ecat', 'nonfuel', 'Non-fuel', nonN) +
+      '</div><p class="rp-count" id="rp-exp-count"></p></div>'
+    ) : '';
     root.innerHTML = head +
       renderAvgBanner(avgs) +
       '<section class="big tl-tap tl-chev"' + tlAttrs('rp', 'gross', esc(kicker) + ' ' + money0(fig.gross) + '. Show the loads') + '><div class="kicker">' + esc(kicker) + '</div>' +
@@ -2049,17 +2213,25 @@
       chartsHtml +
       '<p class="fine">Load net below shows EST after fuel alongside gross after Totni fee.</p>' +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
-      (loads || '<p class="fine">No loads' + (all ? '.' : ' this month.') + '</p>') +
+      loadTools +
+      '<div id="rp-load-list">' + (loads || '') + '</div>' +
+      '<p class="fine" id="rp-load-empty"' + (loads ? ' hidden' : '') + '>No loads' + (all ? '.' : ' this month.') + '</p>' +
       '<h2 class="sec">Cancelled</h2>' +
       (cancelled || '<p class="fine">No cancelled loads.</p>') +
       '<h2 class="sec">Day notes</h2>' +
       (notes || '<p class="fine">No day notes.</p>') +
-      '<details class="expenses"><summary>Every expense line | ' + expenseList.length + ' lines</summary>' + expenseRows(expenseList) + '</details>';
+      '<details class="expenses" id="rp-expenses">' +
+      '<summary>Every expense line | ' + expenseList.length + ' lines</summary>' +
+      expTools +
+      '<div id="rp-exp-list">' + expenseRows(expenseList) + '</div>' +
+      '<p class="fine" id="rp-exp-empty" hidden>No matching expenses.</p>' +
+      '</details>';
     bindRefresh();
     bindMonthSwitch(root);
     bindReportChartToggle(root);
     bindLoadRoutes(root);
     bindDeliveredActions(root);
+    bindReportsFilter(root);
     refreshDeliverUndoToast();
   }
 
