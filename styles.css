@@ -6729,3 +6729,6 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .bl-cost .tl-rows { margin: 4px 0 10px; }
 .rp-cost { margin: 10px 0; } .rp-cost .tl-rows { margin: 6px 0 10px; }
 .exp.exp-tot { font-weight: 900; border-top: 1px solid var(--c-line-strong, #3a3556); }
+/* v185 other-costs breakdown inside the bottom-line waterfall */
+.bl-sub-t { font-size: 11px; fill: var(--c-text-3, #a9a2c2); }
+.bl-note { font-size: 12px; font-weight: 800; fill: var(--c-text-2, #cfc9e4); letter-spacing: .03em; }
