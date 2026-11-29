@@ -5661,12 +5661,12 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 
 .r360-stick-wrap {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  bottom: max(8px, env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-.r360-stick-orbit { left: max(12px, env(safe-area-inset-left, 0px)); }
-.r360-stick-pan { right: max(12px, env(safe-area-inset-right, 0px)); }
-.r360-stick-height { right: max(12px, env(safe-area-inset-right, 0px)); }
+.r360-stick-orbit { left: max(8px, env(safe-area-inset-left, 0px)); }
+.r360-stick-pan { right: max(8px, env(safe-area-inset-right, 0px)); }
+.r360-stick-height { right: max(8px, env(safe-area-inset-right, 0px)); }
 
 .r360-shoulder {
   position: relative;
@@ -5689,7 +5689,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 
 .r360-well {
   position: relative;
-  width: 88px; height: 88px; min-width: 88px; min-height: 88px;
+  width: 72px; height: 72px; min-width: 72px; min-height: 72px;
   border-radius: 50%;
   border: 1.5px solid rgba(212, 166, 42, 0.5);
   background: radial-gradient(circle at 32% 28%, #3f3f48, #1a1a20 52%, #0a0a0e 78%);
@@ -5703,7 +5703,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 .r360-well.is-held { cursor: grabbing; }
 .r360-knob {
   position: absolute; left: 50%; top: 50%;
-  width: 42px; height: 42px; margin: -21px 0 0 -21px;
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
   border-radius: 50%;
   border: 1px solid rgba(212, 166, 42, 0.4);
   background: radial-gradient(circle at 35% 28%, #7a7a86, #2c2c34 55%, #121216);
@@ -5796,7 +5796,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 /* Leave room for the top-left Reset view pill so the view tabs stay one line. */
 .rig-stage[data-view="360"][data-r360-ready] .r360-toggle { max-width: calc(100% - 140px); }
 
-.r360-hint { bottom: calc(64px + 12px + 88px + 28px); white-space: nowrap; }
+.r360-hint { bottom: calc(64px + 8px + 72px + 28px); white-space: nowrap; }
 .rig-stage[data-r360-zoomed] .r360-hint { opacity: 0 !important; }
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 
