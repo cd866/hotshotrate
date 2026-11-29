@@ -43,6 +43,7 @@
     Object.keys(TABS).forEach(function (t) { if (document.getElementById('panel-' + t)) add('tab', TABS[t][0], 'Open section', TABS[t][1], { tab: t }); });
     add('act', 'Pre-trip checklist', 'Maintenance | check off on this phone', 'pretrip pre-trip walkaround inspection', { jump: 'mt-chk', tab: 'maint' });
     add('act', 'Broker call sheet', 'MC, DOT, insurance and equipment facts', 'call sheet broker packet mc dot coi', { call: 1 });
+    add('act', 'About Us', 'Who we are: Black Ram Logistics, a Texas City / Houston area hotshot team', 'about us company who we are black ram logistics totni texas city houston hotshot team rig values no idle on time safety', { about: 1 });
     add('act', 'Team', 'Claudio Dias, Ben Smokovich, Meshach Riley, Felix Onyango, Ms. Vee, Esther, Mike Piazza, CJ, Christy, and Cindy Escobar', 'team partners totni felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy cindy escobar tap insurance senior producer commercial rhome spanish 360', { team: 1 });
     add('act', 'Claudio Dias 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
     add('act', 'Ben Smokovich 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });
@@ -175,6 +176,7 @@
     close();
     if (g.tab && !g.jump) { a.showTab && a.showTab(g.tab); return; }
     if (g.jump && T) { T.jump(g.jump, g.tab); return; }
+    if (g.about) { a.openAbout && a.openAbout(); return; }
     if (g.call) { a.openCallSheet && a.openCallSheet(); return; }
     if (g.team) { window.BlackRamTeam && window.BlackRamTeam.open(g.team === 1 ? null : g.team); return; }
     if (g.driver) { window.BlackRamDriver && window.BlackRamDriver.open(); return; }

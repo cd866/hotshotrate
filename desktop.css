@@ -316,7 +316,10 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html .deliver-undo-toast { left: calc(var(--side-w) + var(--s-2)); right: var(--s-2); margin: 0 auto; max-width: 560px; }
 
   /* full-screen Driver 360 and Team keep the app bar and sidebar visible and use the width */
-  html .d3-view, html .tm-view { left: var(--side-w); top: var(--appbar-h); }
+  html .d3-view, html .tm-view, html .au-view { left: var(--side-w); top: var(--appbar-h); }
+  html .au-view .au-bar { padding-top: 6px; }
+  html .au-view .au-scroll { max-width: 720px; padding-left: var(--s-3); padding-right: var(--s-3); }
+  html .au-view .au-tiles { grid-template-columns: 1fr 1fr; gap: var(--s-1h, 10px); }
   html .d3-view .d3-scroll { max-width: 1120px; padding-left: var(--s-3); padding-right: var(--s-3); }
   html .tm-view .d3-scroll { max-width: 1000px; padding-left: var(--s-3); padding-right: var(--s-3); }
   html .tm-view .tm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-1h); }

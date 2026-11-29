@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v224';
+  var APP_VERSION = 'v225';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -8573,7 +8573,7 @@
     ['tab-driver', 'Driver 360', 'driver'],
     ['tab-rig', 'Our rig', 'rig'],
     ['tab-callsheet', 'Call Sheet', 'callsheet'],
-    ['tab-about', 'About', 'about']
+    ['tab-about', 'About Us', 'about']
   ];
 
   function ensureSideBtn(id, label, iconKey) {
@@ -8609,10 +8609,13 @@
     var team = document.getElementById('tm-view');
     var person = document.getElementById('p360-view');
     var driver = document.getElementById('d3-view');
+    var about = document.getElementById('au-view');
     var teamOn = (team && !team.hidden) || (person && !person.hidden);
     var driverOn = !!(driver && !driver.hidden);
+    var aboutOn = !!(about && !about.hidden);
     var tBtn = document.getElementById('tab-team');
     var dBtn = document.getElementById('tab-driver');
+    var aBtn = document.getElementById('tab-about');
     if (tBtn) {
       tBtn.classList.toggle('is-active', !!teamOn && !driverOn);
       tBtn.setAttribute('aria-current', teamOn && !driverOn ? 'page' : 'false');
@@ -8620,6 +8623,10 @@
     if (dBtn) {
       dBtn.classList.toggle('is-active', driverOn);
       dBtn.setAttribute('aria-current', driverOn ? 'page' : 'false');
+    }
+    if (aBtn) {
+      aBtn.classList.toggle('is-active', aboutOn);
+      aBtn.setAttribute('aria-current', aboutOn ? 'page' : 'false');
     }
   }
 
@@ -8807,7 +8814,7 @@
         if (ev.target.closest('#about-open')) closeMoreSheet();
       });
     }
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeMoreSheet(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeMoreSheet(); closeAboutUs(); } });
     var home = document.getElementById('appbar-home');
     if (home) home.addEventListener('click', function () { showTab('today'); });
     var stBtn = document.getElementById('appbar-status');
@@ -8887,6 +8894,7 @@
     try { if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name); } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
     closeMoreSheet();
+    closeAboutUs(true);
     updateNavActive();
     if (name === 'reports') {
       renderReports();
@@ -9152,9 +9160,41 @@
     renderCallSheetDispatch();
   }
 
+  function isAboutHash(name) {
+    var k = String(name || '').replace(/^#/, '').toLowerCase();
+    return k === 'about' || k === 'aboutus' || k === 'about-us';
+  }
+
   function openAbout() {
-    $('about').classList.add('open');
-    document.documentElement.classList.add('sheet-open');
+    closeMoreSheet();
+    // If the first-run how-to splash is still up, dismiss it so it does not
+    // cover the company page. The splash stays a one-time intro only.
+    var splash = $('about');
+    if (splash) splash.classList.remove('open');
+    document.documentElement.classList.add('splash-seen');
+    document.documentElement.classList.remove('sheet-open');
+    try { localStorage.setItem(SPLASH_KEY, '1'); } catch (err) { /* ignore */ }
+    var el = $('au-view');
+    if (!el) return;
+    el.hidden = false;
+    document.documentElement.classList.add('au-open');
+    try { if (!isAboutHash(location.hash)) history.replaceState(null, '', '#about'); } catch (err) { /* file:// */ }
+    syncSideActive();
+    var back = $('au-close');
+    if (back) { try { back.focus({ preventScroll: true }); } catch (err) { back.focus(); } }
+  }
+
+  function closeAboutUs(fromTab) {
+    var el = $('au-view');
+    if (!el || el.hidden) return;
+    el.hidden = true;
+    document.documentElement.classList.remove('au-open');
+    if (!fromTab) {
+      try {
+        if (isAboutHash(location.hash)) history.replaceState(null, '', '#' + (state.tab || 'today'));
+      } catch (err) { /* file:// */ }
+    }
+    syncSideActive();
   }
 
   function closeAbout() {
@@ -9162,6 +9202,15 @@
     document.documentElement.classList.add('splash-seen');
     document.documentElement.classList.remove('sheet-open');
     try { localStorage.setItem(SPLASH_KEY, '1'); } catch (err) { /* ignore */ }
+  }
+
+  function openRigFromAbout() {
+    closeAboutUs();
+    showTab('check');
+    var d = document.querySelector('.rig-specs-panel');
+    if (d) d.open = true;
+    var card = document.querySelector('.rig-card');
+    if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - stickyTopOffset(), behavior: 'smooth' });
   }
 
   function setupPull() {
@@ -9428,6 +9477,8 @@
     isOffline: function () { return !!state.offline; },
     getScored: function () { return state.scoredSearches; },
     openCallSheet: function () { openCallSheet(); },
+    openAbout: openAbout,
+    closeAboutUs: closeAboutUs,
     skeleton: function (t) { return loadingSkeletonHtml(t); }
   });
 
@@ -9449,6 +9500,15 @@
     $('about-open').addEventListener('click', openAbout);
     $('about-close').addEventListener('click', closeAbout);
     $('about-done').addEventListener('click', closeAbout);
+    var auClose = $('au-close');
+    if (auClose) auClose.addEventListener('click', function () { closeAboutUs(); });
+    var auTeam = $('au-goto-team');
+    if (auTeam) auTeam.addEventListener('click', function () {
+      closeAboutUs();
+      if (window.BlackRamTeam) window.BlackRamTeam.open();
+    });
+    var auRig = $('au-goto-rig');
+    if (auRig) auRig.addEventListener('click', openRigFromAbout);
     bindCallSheet();
     bindComboJumps();
     enhanceNav();
@@ -9492,10 +9552,16 @@
     });
     syncSettingsRelayUI();
     // v96: land on Today unless the URL names a tab (#check, #dot ...).
-    var startTab = tabAlias(String(location.hash || '').replace(/^#/, ''));
+    // #about / #aboutus opens the About Us company page, not a tab panel.
+    var startHash = String(location.hash || '').replace(/^#/, '');
+    var startTab = tabAlias(startHash);
     showTab($('panel-' + startTab) ? startTab : 'today');
+    if (isAboutHash(startHash)) openAbout();
     window.addEventListener('hashchange', function () {
-      var h = tabAlias(String(location.hash || '').replace(/^#/, ''));
+      var raw = String(location.hash || '').replace(/^#/, '');
+      if (isAboutHash(raw)) { openAbout(); return; }
+      var h = tabAlias(raw);
+      closeAboutUs(true);
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);
     });
     window.addEventListener('online', function () { flushDeliveredOutbox(); });
