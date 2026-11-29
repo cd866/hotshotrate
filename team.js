@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '157';
+  var ART_V = '188';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '157';
+  var FACE_V = '188';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -85,6 +85,44 @@
       calls: [{ tone: 'warn', html: 'Sand Lily Pad is leased onto Totni. Dispatch has been in-house since Nov 1, 2026, not run by Totni.' }],
     },
     {
+      id: 'vee',
+      name: 'Vee', full: 'Ms. Vee',
+      group: 'carrier',
+      tag: 'Back office',
+      kick: 'Back office 360',
+      role: 'Back office - Totni',
+      short: 'Back office - Totni',
+      chips: ['Totni'],
+      art: 'brand/vee-360.png?v=' + ART_V, w: 320, h: 427,
+      alt: 'Photo of Ms. Vee, glasses and locs, smiling.',
+      duties: [
+        { t: 'Back office', s: 'Totni', d: 'office support' },
+        { t: 'Carrier', s: 'Totni', d: 'lease-on team' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'Totni back office',
+      calls: [{ tone: 'ok', html: 'Totni back office. No contact details are kept in the app.' }]
+    },
+    {
+      id: 'esther',
+      name: 'Esther', full: 'Esther',
+      group: 'carrier',
+      tag: 'Dispatch',
+      kick: 'Dispatch 360',
+      role: 'Dispatch - Totni',
+      short: 'Dispatch - Totni',
+      chips: ['Totni'],
+      art: 'brand/esther-360.png?v=' + ART_V, w: 768, h: 1024,
+      alt: 'Illustrated character of Esther, a dispatcher with a headset at a desk with load board screens.',
+      duties: [
+        { t: 'Dispatch', s: 'Totni', d: 'load board' },
+        { t: 'Carrier', s: 'Totni', d: 'lease-on team' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'Totni dispatch',
+      calls: [{ tone: 'ok', html: 'Totni dispatch. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
+    },
+    {
       id: 'mike',
       name: 'Mike', full: 'Mike Piazza',
       group: 'vendor',
@@ -142,7 +180,7 @@
     });
   }
   function fullFor(n) { for (var i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].name === n) return PEOPLE[i].full || n; return n; }
-  function groupLabel(p) { return p.group === 'partner' ? 'Partner' : p.group === 'carrier' ? 'Carrier' : p.group === 'vendor' ? 'Dealer' : 'Team'; }
+  function groupLabel(p) { if (p.tag) return p.tag; return p.group === 'partner' ? 'Partner' : p.group === 'carrier' ? 'Carrier' : p.group === 'vendor' ? 'Dealer' : 'Team'; }
   function isOutside(p) { return p.group && p.group !== 'partner'; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function m0(n) { if (n == null || !isFinite(n)) return '-'; var a = Math.abs(Math.round(n)).toLocaleString('en-US'); return (n <= -0.5 ? '-$' : '$') + a; }
@@ -393,7 +431,7 @@
     var h = personHost(), sc = h.querySelector('.d3-scroll'), top = sc ? sc.scrollTop : 0;
     stopOrbit(h);
     var s = st.feed ? stats() : null;
-    var jump = [['tm-role', p.group === 'carrier' ? 'Provides' : (p.group === 'vendor' ? 'Trailer' : 'Role')]];
+    var jump = [['tm-role', p.id === 'felix' ? 'Provides' : (p.group === 'vendor' ? 'Trailer' : 'Role')]];
     if (p.id === 'claudio' || p.id === 'meshach') jump.push(['tm-co', 'Loads']);
     if (p.group === 'partner') { jump.push(['tm-cap', 'Capital']); jump.push(['tm-share', 'Share']); }
     if (p.id === 'felix') jump.push(['tm-coi', 'Carrier']);
