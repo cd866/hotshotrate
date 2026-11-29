@@ -213,6 +213,8 @@
      with studio reflections, chrome and gloss-black trim, and
      tinted reflective glass. A tighter contact shadow and a
      slightly stronger under-body AO plant the rig on the lot.
+     The Ram HD fascia has a bolder grille surround, a clearer
+     C-shaped LED DRL, and wraparound taillight signatures.
    Units in the model are feet. x = length (truck front +x), y = up, z = width. */
 (function () {
   'use strict';
@@ -3203,6 +3205,27 @@
     return t;
   }
 
+  function grilleInsertTex(THREE) {
+    var t = canvasTex(THREE, 512, 256, function (g, w, h) {
+      g.fillStyle = '#050506'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#32323a'; g.lineWidth = 2;
+      for (var y = 0; y < h + 16; y += 14) {
+        for (var x = (y / 14) % 2 ? 9 : 0; x < w + 18; x += 18) {
+          g.beginPath();
+          for (var k = 0; k < 6; k++) {
+            var a = k / 6 * Math.PI * 2;
+            g.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 7);
+          }
+          g.closePath(); g.stroke();
+        }
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    t.anisotropy = 4;
+    return t;
+  }
+
   function glowTex(THREE) {
     return canvasTex(THREE, 128, 128, function (g, w, h) {
       var r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
@@ -3288,11 +3311,14 @@
       diamond: new THREE.MeshStandardMaterial({ map: diamondTex(THREE), metalness: 0.6, roughness: 0.45 }),
       tape: new THREE.MeshStandardMaterial({ map: dotTapeTex(THREE), roughness: 0.4, emissive: 0x220000, emissiveIntensity: 0.4 }),
       head: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf2ff, emissiveIntensity: 2.4 }),
-      proj: new THREE.MeshPhysicalMaterial({ color: 0x9fb4d8, emissive: 0xcfe0ff, emissiveIntensity: 0.9, metalness: 0.2, roughness: 0.05, clearcoat: 1 }),
+      drl: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 3.2 }),
+      proj: new THREE.MeshPhysicalMaterial({ color: 0x9fb4d8, emissive: 0xcfe0ff, emissiveIntensity: 1.15, metalness: 0.25, roughness: 0.04, clearcoat: 1 }),
       fog: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dc, emissiveIntensity: 1.4 }),
       amber: new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff9a00, emissiveIntensity: 1.8 }),
       red: new THREE.MeshStandardMaterial({ color: 0x9a0f14, emissive: 0xff1a22, emissiveIntensity: 1.6 }),
-      tail: new THREE.MeshPhysicalMaterial({ color: 0x1a0204, emissive: 0x6a0408, emissiveIntensity: 0.9, metalness: 0.1, roughness: 0.06, clearcoat: 1 }),
+      ledRed: new THREE.MeshStandardMaterial({ color: 0xc01018, emissive: 0xff2430, emissiveIntensity: 2.35 }),
+      tail: new THREE.MeshPhysicalMaterial({ color: 0x1a0204, emissive: 0x6a0408, emissiveIntensity: 1.05, metalness: 0.15, roughness: 0.05, clearcoat: 1 }),
+      grille: new THREE.MeshStandardMaterial({ map: grilleInsertTex(THREE), metalness: 0.55, roughness: 0.32, envMapIntensity: 0.85 }),
       reverse: new THREE.MeshPhysicalMaterial({ color: 0x15161a, emissive: 0x30323a, emissiveIntensity: 0.5, roughness: 0.05, clearcoat: 1 }),
       chrome: new THREE.MeshStandardMaterial({ color: 0xe2e4ea, metalness: 1, roughness: 0.06, envMapIntensity: 1.55 }),
       alum: new THREE.MeshStandardMaterial({ color: 0xa9adb5, metalness: 0.9, roughness: 0.35 }),
@@ -3991,26 +4017,37 @@
     addCabinLamp(-1.4, 2.2, 0, 0xffe3b0, 4.5, 0.9);
     addCabinLamp(0.2, 5.65, 0, 0xfff6e0, 10, 2.4);
 
-    // Front: body-color grille surround, gloss-black billets, black RAM letters, LED headlamps
-    box(0.3, 0.24, 4.6, M.paint, 9.22, 4.6, 0);
-    box(0.3, 0.2, 4.6, M.paint, 9.22, 2.68, 0);
-    [-1, 1].forEach(function (s) { box(0.3, 1.9, 0.18, M.paint, 9.22, 3.62, s * 2.2); });
-    var gmesh = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 1.75), M.mesh);
+    // Front: body-color grille surround, gloss-black honeycomb insert,
+    // black RAM letters on a thicker crossbar, LED headlamps with a C-DRL.
+    box(0.34, 0.30, 4.72, M.paint, 9.22, 4.66, 0);
+    box(0.34, 0.26, 4.72, M.paint, 9.22, 2.62, 0);
+    [-1, 1].forEach(function (s) { box(0.34, 2.04, 0.24, M.paint, 9.22, 3.64, s * 2.24); });
+    // slight inner lip so the surround reads as a frame
+    box(0.08, 0.06, 4.36, M.gloss, 9.38, 4.48, 0);
+    box(0.08, 0.06, 4.36, M.gloss, 9.38, 2.80, 0);
+    [-1, 1].forEach(function (s) { box(0.08, 1.68, 0.06, M.gloss, 9.38, 3.64, s * 2.12); });
+    var gmesh = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 1.75), M.grille);
     gmesh.rotation.y = Math.PI / 2; add(gmesh, 9.06, 3.62, 0);
-    box(0.22, 0.42, 4.3, M.gloss, 9.2, 3.62, 0);   // center crossbar
-    var ramBadge = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.36), badgeMat('R A M', { w: 1024, h: 128, color: '#3a3b42', spread: 1.25 }));
-    ramBadge.rotation.y = Math.PI / 2; add(ramBadge, 9.315, 3.62, 0);
-    [3.98, 4.15, 4.32, 2.95, 3.12, 3.28].forEach(function (y) { box(0.12, 0.06, 4.25, M.gloss, 9.17, y, 0); });
+    box(0.26, 0.48, 4.36, M.gloss, 9.22, 3.62, 0);   // center crossbar
+    var ramBadge = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.40), badgeMat('R A M', { w: 1024, h: 128, color: '#6a6b74', spread: 1.25 }));
+    ramBadge.rotation.y = Math.PI / 2; add(ramBadge, 9.36, 3.62, 0);
+    [4.05, 4.22, 4.38, 2.88, 3.05, 3.22].forEach(function (y) { box(0.14, 0.055, 4.28, M.gloss, 9.18, y, 0); });
     var glowPts = []; // [x, y, z, nx, nz, color, size]
     [-1, 1].forEach(function (s) {
-      box(0.3, 0.72, 0.98, M.gloss, 9.22, 4.1, s * 2.78);                 // black bezel
-      cyl(0.13, 0.13, 0.08, 16, M.proj, 'x', 9.38, 4.18, s * 2.52);         // LED projectors
-      cyl(0.13, 0.13, 0.08, 16, M.proj, 'x', 9.38, 4.18, s * 2.92);
-      box(0.04, 0.05, 0.9, M.head, 9.385, 4.42, s * 2.78);                 // C-shaped DRL
-      box(0.04, 0.62, 0.05, M.head, 9.385, 4.12, s * 3.22);
-      box(0.04, 0.05, 0.9, M.head, 9.385, 3.82, s * 2.78);
-      box(0.04, 0.05, 0.4, M.amber, 9.385, 3.9, s * 2.5);                  // turn signal
-      glowPts.push([9.5, 4.15, s * 2.78, 1, 0, 0xdfeaff, 1.5]);
+      box(0.32, 0.86, 1.12, M.gloss, 9.22, 4.12, s * 2.80);               // black bezel
+      // projector rings + LED projectors
+      cyl(0.16, 0.16, 0.04, 16, M.bchrome, 'x', 9.34, 4.18, s * 2.50);
+      cyl(0.16, 0.16, 0.04, 16, M.bchrome, 'x', 9.34, 4.18, s * 2.96);
+      cyl(0.135, 0.135, 0.09, 16, M.proj, 'x', 9.40, 4.18, s * 2.50);
+      cyl(0.135, 0.135, 0.09, 16, M.proj, 'x', 9.40, 4.18, s * 2.96);
+      // C-shaped DRL: top, outboard upright, bottom, short inboard hooks
+      box(0.05, 0.07, 1.02, M.drl, 9.40, 4.48, s * 2.80);
+      box(0.05, 0.74, 0.07, M.drl, 9.40, 4.14, s * 3.28);
+      box(0.05, 0.07, 1.02, M.drl, 9.40, 3.80, s * 2.80);
+      box(0.05, 0.16, 0.07, M.drl, 9.40, 4.38, s * 2.32);
+      box(0.05, 0.16, 0.07, M.drl, 9.40, 3.90, s * 2.32);
+      box(0.05, 0.05, 0.48, M.amber, 9.40, 3.92, s * 2.50);                // turn signal
+      glowPts.push([9.55, 4.18, s * 2.80, 1, 0, 0xe8f0ff, 1.75]);
       // Bumper fog lamps (black bezels)
       box(0.05, 0.3, 0.55, M.gloss, 9.57, 1.95, s * 2.55);
       cyl(0.1, 0.1, 0.05, 14, M.fog, 'x', 9.6, 1.95, s * 2.55);
@@ -4145,13 +4182,23 @@
     tgRam.rotation.y = -Math.PI / 2; add(tgRam, -0.002, (FLOOR_Y + 0.91) - TG_HINGE_Y, 0, tailgate);
     var tgHit = box(0.9, 2.05, 6.8, new THREE.MeshBasicMaterial({ visible: false }), 0.15, (FLOOR_Y + 0.86) - TG_HINGE_Y, 0, tailgate);
     tgHit.userData.part = 'tailgate';
-    // Taillamps on the box corners: black bezels, dark-tinted lenses, LED bars
+    // Taillamps: black bezels, dark-tinted lenses, wraparound LED C-signature
     [-1, 1].forEach(function (s) {
-      box(0.22, 1.3, 0.4, M.gloss, BX0 - 0.05, RAIL_Y - 0.80, s * 3.12);
-      box(0.03, 1.15, 0.33, M.tail, BX0 - 0.17, RAIL_Y - 0.80, s * 3.12);
-      [RAIL_Y - 0.36, RAIL_Y - 0.54, RAIL_Y - 1.06].forEach(function (y) { box(0.02, 0.05, 0.28, M.red, BX0 - 0.19, y, s * 3.12); });
-      box(0.02, 0.22, 0.28, M.reverse, BX0 - 0.19, RAIL_Y - 1.28, s * 3.12);
-      glowPts.push([BX0 - 0.3, RAIL_Y - 0.68, s * 3.12, -1, 0, 0xff2028, 0.9]);
+      box(0.24, 1.42, 0.44, M.gloss, BX0 - 0.06, RAIL_Y - 0.86, s * 3.12);
+      box(0.42, 1.42, 0.14, M.gloss, BX0 + 0.10, RAIL_Y - 0.86, s * 3.31); // side wrap housing
+      box(0.03, 1.26, 0.36, M.tail, BX0 - 0.19, RAIL_Y - 0.86, s * 3.12);
+      box(0.36, 1.26, 0.03, M.tail, BX0 + 0.08, RAIL_Y - 0.86, s * 3.38);
+      // C signature: top hook, outboard rear bar, side wrap, bottom hook
+      box(0.03, 0.08, 0.34, M.ledRed, BX0 - 0.22, RAIL_Y - 0.28, s * 3.12);
+      box(0.03, 1.28, 0.08, M.ledRed, BX0 - 0.22, RAIL_Y - 0.86, s * 3.26);
+      box(0.40, 1.28, 0.05, M.ledRed, BX0 + 0.10, RAIL_Y - 0.86, s * 3.40);
+      box(0.03, 0.08, 0.20, M.ledRed, BX0 - 0.22, RAIL_Y - 1.44, s * 3.20);
+      [RAIL_Y - 0.50, RAIL_Y - 0.68, RAIL_Y - 0.86].forEach(function (y) {
+        box(0.02, 0.05, 0.22, M.ledRed, BX0 - 0.21, y, s * 3.04);
+      });
+      box(0.02, 0.22, 0.24, M.reverse, BX0 - 0.21, RAIL_Y - 1.26, s * 3.04);
+      glowPts.push([BX0 - 0.32, RAIL_Y - 0.70, s * 3.12, -1, 0, 0xff2028, 1.05]);
+      glowPts.push([BX0 + 0.05, RAIL_Y - 0.86, s * 3.48, 0, s, 0xff2028, 0.7]);
     });
     // Rear bumper (body color) with black step pads and the receiver
     extrude(shape([[BX0 + 0.05, 1.75], [BX0 - 0.25, 1.85], [BX0 - 0.33, 2.2], [BX0 - 0.30, 2.62], [BX0, 2.7]]), 6.9, M.paint, 0, 0.05);
