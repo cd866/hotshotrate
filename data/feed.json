@@ -1419,11 +1419,10 @@
         },
         {
           "date": "2026-10-26",
-          "vendor": "Ram dealer oil change (pre-invoice EST)",
-          "amount": 265.0,
+          "vendor": "First oil change - Nottingham CDJR Bonham",
+          "amount": 265.05,
           "category": "maintenance",
-          "est": true,
-          "notes": "Estimate; final receipt not posted yet"
+          "notes": "2026-10-26, Bonham TX, 4,074 mi. LOF and 23-point multi-point inspection. Filter 68677810AA x1; oil 50045130AA 10W-30 x3. Labor, parts, shop supplies and tax. Total due $265.05. No tire rotation on this order."
         },
         {
           "date": "2026-10-26",
@@ -1488,7 +1487,7 @@
         },
         {
           "date": "2026-10-26",
-          "text": "Load 9935849 delivered Trenton TX; oil change at 4,074 mi (about $265 EST)"
+          "text": "Load 9935849 delivered Trenton TX; first oil change at Nottingham CDJR Bonham, 4,074 mi, $265.05"
         },
         {
           "date": "2026-10-28",

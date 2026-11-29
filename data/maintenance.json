@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "built_at": "2026-11-26T17:46:15-06:00",
+ "built_at": "2026-11-29T07:35:07-06:00",
  "units": [
   {
    "id": "truck",
@@ -23,7 +23,7 @@
   "unit": "truck",
   "value": 4074,
   "as_of": "2026-10-26",
-  "source": "Ram dealer oil change work order, mileage 4,074 (data.json expenses 2026-10-26 and day note 10/26)",
+  "source": "Nottingham CDJR Bonham repair order 622672/1, mileage in/out 4,074 on 2026-10-26 (first oil change).",
   "update_how": "Edit odometer.value / as_of / source in maintenance.json, or tap Update odometer in the app (saved on that phone only)."
  },
  "ledger_miles": {
@@ -123,11 +123,11 @@
    "date": "2026-10-26",
    "unit": "truck",
    "kind": "service",
-   "job": "Engine oil and filter change (10W-30) with multi-point inspection",
+   "job": "First oil change (10W-30) with 23-point multi-point inspection",
    "odo": 4074,
-   "vendor": "Ram dealer (name not on file)",
-   "note": "Cost is an estimate (final invoice not on file). Inspection results, tire rotation and filters not on file.",
-   "src": "data.json expense 2026-10-26 and day note"
+   "vendor": "Nottingham CDJR Bonham, Bonham TX",
+   "note": "First oil change at 4,074 mi in Bonham, TX. LOF (lube, oil and filter) and 23-point multi-point inspection. Filter 68677810AA x1; oil 50045130AA 10W-30 x3. No tire rotation on this order.",
+   "src": "receipts/2026-10-26-nottingham-cdjr-bonham-ro-622672-PRIVATE.png"
   },
   {
    "id": "def-1104",
@@ -802,7 +802,6 @@
  },
  "need": [
   "A photo of the truck dash odometer today (the app only has the 10/26 reading, 4,074 mi, plus an estimate from loads).",
-  "The final 10/26 oil change invoice: shop name, total, and whether tires were rotated or filters changed.",
   "11/11 trailer tire: Big Tex in Jacksonville took the flat tire and its wheel and mounted a new tire on it under TrailerGard (Claudio 11/26: nothing happened in Houston). Still need: the cost, who paid, and the TrailerGard claim number. The 11/11 date is Meshach's report, not a shop invoice.",
   "Trailer axle tag: maker (Dexter?), brake type (manual or self-adjust), and whether hubs are grease or oil bath.",
   "Annual DOT inspection reports for the truck and trailer from Totni (or book one).",
