@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '189';
+  var ART_V = '191';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '189';
+  var FACE_V = '191';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -88,20 +88,21 @@
       id: 'vee',
       name: 'Vee', full: 'Ms. Vee',
       group: 'carrier',
-      tag: 'Back office',
-      kick: 'Back office 360',
-      role: 'Back office - Totni',
-      short: 'Back office - Totni',
-      chips: ['Totni'],
+      tag: 'Compliance',
+      kick: 'Compliance 360',
+      role: 'Title, Registration and DOT Compliance - Totni',
+      short: 'Title, Reg and DOT Compliance - Totni',
+      chips: ['Totni', 'Title work', 'DOT compliance'],
       art: 'brand/vee-360.png?v=' + ART_V, w: 768, h: 1024,
-      alt: 'Illustration of Ms. Vee, glasses and locs, smiling, in a dark hoodie at sunset.',
+      alt: 'Illustration of Ms. Vee, glasses and locs, smiling, at a title and compliance office desk.',
       duties: [
-        { t: 'Back office', s: 'Totni', d: 'office support' },
-        { t: 'Carrier', s: 'Totni', d: 'lease-on team' }
+        { t: 'Title work', s: 'Titles', d: 'truck and trailer paperwork' },
+        { t: 'Registration', s: 'Vehicle + trailer', d: 'plates and renewals' },
+        { t: 'DOT compliance', s: 'Filings', d: 'permits and records' }
       ],
       dutyTitle: 'Role',
-      dutySub: 'Totni back office',
-      calls: [{ tone: 'ok', html: 'Totni back office. No contact details are kept in the app.' }]
+      dutySub: 'Totni title, registration and DOT',
+      calls: [{ tone: 'ok', html: 'Totni title work, vehicle and trailer registration, and DOT compliance. No contact details are kept in the app.' }]
     },
     {
       id: 'esther',
