@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v240';
+  var APP_VERSION = 'v241';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5059,8 +5059,27 @@
       '.boards-below{margin-top:14px;padding-top:8px;border-top:1px solid var(--line,#2e2940)}' +
       '.boards-below .boards-scan{margin:0 0 6px}' +
       '.freshness-bar.compact{margin:0 0 6px}' +
-      'article.search-card.collapsible.is-collapsed > .cs-extra{display:block!important}' +
-      'article.search-card.collapsible:not(.is-collapsed) > .cs-extra{display:none!important}' +
+      'article.search-card.collapsible.is-collapsed > .cs-extra,article.combo-card.collapsible.is-collapsed > .cs-extra{display:block!important}' +
+      'article.search-card.collapsible:not(.is-collapsed) > .cs-extra,article.combo-card.collapsible:not(.is-collapsed) > .cs-extra{display:none!important}' +
+      '.cs-why{white-space:normal!important;overflow:visible!important;text-overflow:unset!important;font-weight:800;color:#E8C36A;line-height:1.3}' +
+      '.cs-wxoff{display:block;margin-top:2px;font-size:12px;font-weight:800;color:#C4B5FD;line-height:1.3}' +
+      '.cc-extra{padding:0 12px 10px 16px}' +
+      '.cc-extra-leg{display:flex;gap:8px;align-items:flex-start;margin:6px 0 0}' +
+      '.cc-extra-body{min-width:0;flex:1}' +
+      '.cc-extra-route{font-size:13px;font-weight:800;color:var(--ink,#f2f0f7)}' +
+      '.no-fits{margin:8px 0 12px;padding:12px 14px;border-radius:16px;background:#1a1726;border:1px solid #2e2a3d}' +
+      '.nf-title{margin:0;font-family:var(--display,Oswald,sans-serif);font-size:18px;font-weight:700;color:#F2C94C}' +
+      '.nf-sub{margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--c-text-2,#d2cce4)}' +
+      '.nf-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}' +
+      '.nf-jump{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:0 10px;width:100%;text-align:left;padding:10px 12px;min-height:44px;border-radius:12px;border:1px solid #2e2a3d;background:#14111f;color:inherit}' +
+      '.nf-lane{grid-column:1;font-weight:800;font-size:14px}' +
+      '.nf-net{grid-column:2;grid-row:1/span 2;align-self:center;font-weight:900;color:#F2C94C}' +
+      '.nf-why{grid-column:1;font-size:12px;font-weight:700;color:#E8C36A}' +
+      '.bm-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--c-text-2,#d2cce4)}' +
+      '.bm-legend .bm-lg{display:inline-flex;align-items:center;gap:6px}' +
+      '.bm-legend .bm-pin{width:20px;height:20px;font-size:11px}' +
+      '.br-boards-map .leaflet-top.leaflet-left{margin-top:8px;margin-left:8px}' +
+      '.br-boards-map .leaflet-control-zoom a{width:32px;height:32px;line-height:30px;font-size:18px}' +
       '.cs-extra{padding:0 14px 10px 16px;margin-top:-4px}' +
       '.cs-extra .ld-notes{margin:2px 0 0}' +
       '.ld-mini{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:12.5px;color:var(--text,#ece9f5)}' +
@@ -5590,15 +5609,25 @@
     var npd = (net != null && days) ? net / days : null;
     row.days = days;
     row.net_per_day = npd == null ? null : Math.round(npd * 100) / 100;
+    var nonWxFlags = flags.filter(function (f) { return !isWxFlag(f); });
     var verdict;
     if (net == null) verdict = 'PASS';
     else if (hard || net < bar) verdict = 'PASS';
-    else if (flags.length) verdict = 'MAYBE';
+    else if (nonWxFlags.length) verdict = 'MAYBE';
     else verdict = 'TAKE';
     if (npd != null && npd < MIN_NET_PER_DAY) {
-      flags.push('net per day under $300');
+      if (nonWxFlags.indexOf('net per day under $300') === -1 && flags.indexOf('net per day under $300') === -1) {
+        flags.push('net per day under $300');
+        nonWxFlags.push('net per day under $300');
+      }
       if (verdict === 'TAKE') verdict = 'MAYBE';
     }
+    // uShip is not weather: keep it in the Weather-off verdict.
+    if (isUshipBid(row)) {
+      if (!flags.some(function (f) { return /^uShip:/.test(String(f)); })) flags.push('uShip: bid listing - not a booked rate');
+      if (verdict === 'TAKE') verdict = 'MAYBE';
+    }
+    row.base_verdict = verdict;
     var dropLow = row.drop_low_f;
     var tooCold = flags.some(function (f) { return String(f).indexOf('too cold at drop') !== -1; });
     var coldNote = '';
@@ -5630,11 +5659,6 @@
       if (wxNotes.some(function (f) { return /gusts 50/i.test(f); })) gust50 = true;
       if (iceSnow) pushUnique(wxNotes, 'ice or snow on route');
       if (gust50) pushUnique(wxNotes, 'gusts 50+ mph on route');
-    }
-    // v86 uShip: bid listings (no Book now price) are never better than MAYBE.
-    if (isUshipBid(row)) {
-      if (!flags.some(function (f) { return /^uShip:/.test(String(f)); })) flags.push('uShip: bid listing - not a booked rate');
-      if (verdict === 'TAKE') verdict = 'MAYBE';
     }
     row.weather_flags = wxOn ? flags.filter(isWxFlag) : wxNotes;
     row.fit_flags = flags;
@@ -5946,7 +5970,7 @@
     // v237: city level (2-decimal pin, zoom <= 9), dark base + place-name labels, truck + search start + radius.
     var tp = [Math.round(p.lat * 100) / 100, Math.round(p.lon * 100) / 100];
     truckMap = L.map(el, { scrollWheelZoom: false, attributionControl: false, zoomControl: false, tap: true, zoomSnap: 0.25 });
-    L.control.zoom({ position: 'bottomright' }).addTo(truckMap);
+    L.control.zoom({ position: 'topleft' }).addTo(truckMap);
     L.control.attribution({ prefix: false, position: 'bottomleft' }).addTo(truckMap);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 12, attribution: 'Esri'
@@ -5970,12 +5994,18 @@
       bounds.extend(L.latLng(sp[0], sp[1]).toBounds(rad * 1609.34 * 2)); void ring;
       if (!same) {
         L.marker(sp, { icon: dot('start', 'S'), keyboard: false }).addTo(truckMap)
-          .bindTooltip('Search start: ' + mapCityLabel(so.label || ''), { direction: 'right', offset: [14, 0], permanent: true, className: 'bm-tip' });
+          .bindTooltip('Start: ' + mapCityLabel(so.label || ''), { direction: 'top', offset: [0, -12], permanent: true, className: 'bm-tip' });
       }
     }
     L.marker(tp, { icon: dot('truck', 'T'), keyboard: false, zIndexOffset: 500 }).addTo(truckMap)
-      .bindTooltip('Truck: ' + mapCityLabel(p.city || p.label || ''), { direction: 'right', offset: [14, 0], permanent: true, className: 'bm-tip' });
-    truckMap.fitBounds(bounds.pad(0.1), { maxZoom: 9, paddingTopLeft: [10, 18], paddingBottomRight: [60, 10] });
+      .bindTooltip('Truck: ' + mapCityLabel(p.city || p.label || ''), { direction: 'top', offset: [0, -12], permanent: true, className: 'bm-tip' });
+    truckMap.fitBounds(bounds.pad(0.12), { maxZoom: 9, paddingTopLeft: [54, 36], paddingBottomRight: [16, 24] });
+    var legend = $('bm-legend');
+    if (legend) {
+      var bits = ['<span class="bm-lg"><span class="bm-pin truck">T</span> Truck: ' + esc(mapCityLabel(p.city || p.label || 'not set')) + '</span>'];
+      if (so && !same) bits.push('<span class="bm-lg"><span class="bm-pin start">S</span> Search start: ' + esc(mapCityLabel(so.label || '')) + '</span>');
+      legend.innerHTML = bits.join('');
+    }
     setTimeout(function () { if (truckMap) truckMap.invalidateSize(); }, 0);
   }
 
@@ -8349,7 +8379,8 @@
     var cCollapse = verd === 'pass';
     var cTitle = label + ': ' + comboLoads.map(function (r) { return whyShortLane(r); }).join(' + ');
     return '<article class="combo-card cc ' + esc(verd) + (cCollapse ? ' collapsible is-collapsed' : '') + '"' + (cid ? ' id="' + esc(cid) + '"' : '') + '>' +
-      (cCollapse ? collapsedSummaryHtml(cTitle, combo.net_est, rowNetPerDay(combo, nLegs), combo, combo.verdict, true) : '') +
+      (cCollapse ? collapsedSummaryHtml(cTitle, combo.net_est, rowNetPerDay(combo, nLegs), combo, combo.verdict, true) +
+        comboCollapsedExtraHtml(combo) : '') +
       '<div class="cc-rail" aria-hidden="true" style="background:linear-gradient(to bottom, ' +
         comboLoads.map(function (r, i) { return legColor(i) + ' ' + (100 * i / nLegs) + '%, ' + legColor(i) + ' ' + (100 * (i + 1) / nLegs) + '%'; }).join(', ') + ')"></div>' +
       '<div class="cc-head">' +
@@ -8417,6 +8448,20 @@
       if (!btn) return;
       event.preventDefault();
       jumpToCombo(btn.getAttribute('data-jump'));
+    });
+    document.addEventListener('click', function (event) {
+      var nf = event.target.closest && event.target.closest('.nf-jump');
+      if (!nf) return;
+      event.preventDefault();
+      var key = nf.getAttribute('data-nf');
+      var el = key && document.querySelector('.search-card[data-load-key="' + key.replace(/"/g, '') + '"]');
+      if (!el) return;
+      el.classList.remove('is-collapsed');
+      var sum = el.querySelector(':scope > .card-summary');
+      if (sum) sum.setAttribute('aria-expanded', 'true');
+      var offset = stickyTopOffset();
+      var top = el.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     });
   }
 
@@ -8526,6 +8571,7 @@
         !state.freshPullAutoRun && (state.freshPullBusy || !!state.freshPullStatus), renderFreshPull()) +
       toolFold('truck', 'Truck location', 'Set a place or use GPS', false, renderTruckAt()) +
       toolFold('map', 'Map', 'Truck and search area', false, '<div id="truck-at-map" class="truck-at-map br-boards-map"></div>' +
+        '<p class="bm-legend" id="bm-legend"></p>' +
         '<p class="fine map-note">City level only. Dashed ring = deadhead radius from the search start.</p>');
   }
 
@@ -8778,6 +8824,7 @@
 
     var cards = renderSearchGroups(rows, data);
     var combosHtml = renderCombos(data);
+    var noFits = noFitsBannerHtml(data, rows);
     // v237: loads first. Header + filters fit in ~200 px so the first card shows on one phone screen.
     // Best fits (TAKE / MAYBE) first, then combos, then PASS.
     var passAt = cards.search(/<(details|section) class="search-group pass-group"|<section class="search-group" id="search-group-pass"/);
@@ -8793,6 +8840,7 @@
       '</div>' +
       controlsHtml +
       '<div id="search-list">' +
+      noFits +
       cardsFit +
       combosHtml +
       renderSearchChart(rows) +
@@ -9308,21 +9356,112 @@
 
 
   // ---- v51 UI shell: design-system helpers, bottom nav + More, sticky app bar ----
-  function collapsedSummaryHtml(title, net, npd, row, verdict, isCombo) {
-    var why = '';
+  function passHeadline(row) {
+    if (!row) return '';
+    var low = whyDropLow(row);
+    var flags = ((row.fit_flags || row.flags || []).concat(row.weather_flags || []));
+    if (row.reason) flags = flags.concat([row.reason]);
+    function has(re) { return flags.some(function (f) { return re.test(String(f)); }); }
+    if (has(/too cold at drop/i) || (weatherOn() && low != null && low <= 45)) {
+      return 'Too cold at drop' + (low != null ? ' ' + low + ' F' : '');
+    }
+    if (has(/ice or snow/i)) return 'Ice or snow on route';
+    if (has(/gusts 50/i)) return 'Gusts 50+ mph on route';
+    var hard = flags.filter(function (f) { return /cannot haul/i.test(String(f)); })[0];
+    if (hard) {
+      var ht = String(hard).replace(/\.+$/, '');
+      var hm = ht.match(/^(.*cannot haul)/i);
+      return hm ? hm[1] : ht;
+    }
     try {
-      var w = collectWhy(row, isCombo ? { combo: true } : {});
-      why = (w.reasons && w.reasons[0]) || '';
-    } catch (err) { why = ''; }
+      var w = collectWhy(row, row.loads ? { combo: true } : {});
+      if (w.reasons && w.reasons[0]) return w.reasons[0];
+    } catch (err) { /* ignore */ }
+    return String(row.reason || '').replace(/\.+$/, '');
+  }
+  function wxOffHintHtml(row) {
+    if (!weatherOn() || !row) return '';
+    var base = String(row.base_verdict || '').toUpperCase();
+    var now = String(row.verdict || '').toUpperCase();
+    if (!base || base === now) return '';
+    return '<span class="cs-wxoff">Weather off: ' + esc(displayVerdict(base)) + '</span>';
+  }
+  function wxOffHintText(row) {
+    if (!weatherOn() || !row) return '';
+    var base = String(row.base_verdict || '').toUpperCase();
+    var now = String(row.verdict || '').toUpperCase();
+    if (!base || base === now) return '';
+    return 'Weather off: ' + displayVerdict(base);
+  }
+  function collapsedSummaryHtml(title, net, npd, row, verdict, isCombo) {
+    var why = passHeadline(row);
     var v = String(verdict || 'PASS').toLowerCase();
     return '<button type="button" class="card-summary" aria-expanded="false">' +
       '<span class="cs-main"><span class="cs-title">' + esc(title) + '</span>' +
-        (why ? '<span class="cs-why">' + esc(why) + '</span>' : '') + '</span>' +
+        (why ? '<span class="cs-why">' + esc(why) + '</span>' : '') +
+        wxOffHintHtml(row) + '</span>' +
       '<span class="cs-nums"><b>' + (net != null ? esc(searchMoney(net)) : 'n/a') + '</b>' +
         (npd != null ? '<small>' + esc(searchMoney(npd)) + '/d</small>' : '') + '</span>' +
       '<span class="verdict-pill ' + esc(v) + '">' + esc(displayVerdict(verdict || 'PASS')) + '</span>' +
       '<span class="cs-chev" aria-hidden="true"></span>' +
       '</button>';
+  }
+  function comboCollapsedExtraHtml(combo) {
+    var loads = (combo && combo.loads) || [];
+    if (!loads.length) return '';
+    return '<div class="cs-extra cc-extra">' + loads.map(function (row, i) {
+      var note = scrubNotes(row.notes || '');
+      return '<div class="cc-extra-leg">' +
+        '<span class="cc-legbadge">' + legLetter(i) + '</span>' +
+        '<div class="cc-extra-body">' +
+          '<div class="cc-extra-route">' + esc((row.origin || 'Origin') + ' to ' + (row.destination || 'Destination')) + '</div>' +
+          timesMiniHtml(row.pickup_window, row.drop_window) +
+          (note ? notesHtml(row.notes) : '') +
+        '</div></div>';
+    }).join('') + '</div>';
+  }
+  function noFitsBannerHtml(data, rows) {
+    rows = rows || [];
+    var take = 0, maybe = 0;
+    rows.forEach(function (r) {
+      var v = String(r.verdict || '').toUpperCase();
+      if (v === 'TAKE') take++;
+      else if (v === 'MAYBE') maybe++;
+    });
+    var fitCombo = comboPackages(data).some(function (pkg) {
+      var v = String((pkg.combo && pkg.combo.verdict) || '').toUpperCase();
+      return v === 'TAKE' || v === 'MAYBE';
+    });
+    if (take || maybe || fitCombo || !rows.length) return '';
+    if ((state.searchFilter || 'all') !== 'all' && (state.searchFilter || 'all') !== 'pass') return '';
+    var next = rows.slice().filter(function (r) { return String(r.verdict || '').toUpperCase() === 'PASS'; }).sort(function (a, b) {
+      function rank(r) {
+        var b = String(r.base_verdict || '').toUpperCase();
+        return b === 'TAKE' ? 0 : (b === 'MAYBE' ? 1 : 2);
+      }
+      var ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      return (Number(b.net_est) || -1e9) - (Number(a.net_est) || -1e9);
+    }).slice(0, 5);
+    if (!next.length) return '';
+    var wxFit = next.filter(function (r) {
+      var b = String(r.base_verdict || '').toUpperCase();
+      return b === 'TAKE' || b === 'MAYBE';
+    }).length;
+    var items = next.map(function (r) {
+      var off = wxOffHintText(r);
+      return '<li><button type="button" class="nf-jump" data-nf="' + esc(loadKey(r)) + '">' +
+        '<span class="nf-lane">' + esc((r.origin || 'Origin') + ' to ' + (r.destination || 'Destination')) + '</span>' +
+        '<span class="nf-net">' + (r.net_est != null ? esc(searchMoney(r.net_est)) : 'n/a') + '</span>' +
+        '<span class="nf-why">' + esc(passHeadline(r) + (off ? ' | ' + off : '')) + '</span>' +
+      '</button></li>';
+    }).join('');
+    return '<div class="no-fits" role="status">' +
+      '<p class="nf-title">No fits this scan</p>' +
+      '<p class="nf-sub">Take 0, Maybe 0. ' +
+        (wxFit ? wxFit + ' of the next best would be Take or Maybe with Weather off.' : 'Next best by net EST:') +
+      '</p>' +
+      '<ol class="nf-list">' + items + '</ol></div>';
   }
 
   function toolFold(id, title, sub, open, body) {
