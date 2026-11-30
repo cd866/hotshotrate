@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v249';
+  var APP_VERSION = 'v250';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5040,7 +5040,7 @@
     st.textContent = '' +
       '.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
       '.searches-hero.compact{padding:0;margin:0 0 4px;background:none;border:0;box-shadow:none}' +
-      '.searches-hero.compact .search-counts.chip-row{margin:0 0 4px!important;padding:2px 0!important;flex-wrap:nowrap!important;overflow-x:auto}' +
+      '.searches-hero.compact .search-counts.chip-row{margin:0 0 4px!important;padding:2px 0!important;flex-wrap:wrap!important;overflow-x:visible;row-gap:8px}' +
       '.searches-hero.compact .search-counts.chip-row .chip{min-height:34px;padding:0 6px 0 10px;font-size:13.5px}' +
       '.searches-hero.compact .chip .l{font-size:13.5px}.searches-hero.compact .chip .n{min-width:22px;font-size:12px}' +
       '.pull-live.plc{margin:6px 0 6px;padding:8px 10px;border-radius:12px}' +
