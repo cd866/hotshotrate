@@ -38,8 +38,14 @@
     var re = new RegExp('(?:^|[ ,])([A-Za-z.\' ]+?)[ ,]+(' + STATES + ')(?:\\s+\\d{5})?\\s*$');
     for (var i = 0; i < parts.length; i++) {
       var segs = parts[i].split(',');
+      /* "City, ST" puts the city and state in two comma parts: also try each pair joined */
+      var cands = [];
       for (var j = segs.length - 1; j >= 0; j--) {
-        var m = segs[j].trim().match(re);
+        cands.push(segs[j].trim());
+        if (j > 0) cands.push((segs[j - 1] + ',' + segs[j]).trim());
+      }
+      for (j = 0; j < cands.length; j++) {
+        var m = cands[j].match(re);
         if (m) {
           var w = m[1].trim().split(/\s+/).filter(function (x) { return !/\d/.test(x); });
           while (w.length > 1 && NOISE.test(w[0])) w.shift();

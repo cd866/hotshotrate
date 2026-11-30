@@ -138,7 +138,7 @@
     if (!f) return null;
     var all = [];
     (f.months || []).forEach(function (m) { (m.loads || []).forEach(function (l) { all.push(resolvedLoad(l)); }); });
-    var out = { live: null, drop: null, booked: null };
+    var out = { live: null, drop: null, booked: null, here: null };
     var live = all.filter(function (l) { return l.status === 'in_transit'; });
     var booked = all.filter(function (l) { return l.status === 'booked'; });
     var done = all.filter(function (l) { return l.status === 'delivered'; })
@@ -147,6 +147,12 @@
     if (live.length) { c = cityOf(live[0].drop_place || live[0].lane); if (c) out.live = { c: c }; }
     if (done.length) { c = cityOf(done[0].drop_place || done[0].lane); if (c) out.drop = { c: c, date: dropDate(done[0]) }; }
     if (booked.length) { c = cityOf(booked[0].pickup_place || booked[0].lane); if (c) out.booked = { c: c }; }
+    var tl = f.truck_location;
+    if (tl && tl.city) {
+      c = cityOf(tl.city) || splitCity(tl.city);
+      var asOf = String(tl.as_of || tl.date || '').slice(0, 10);
+      if (c && asOf) out.here = { c: c, date: asOf };
+    }
     return out;
   }
 
@@ -183,6 +189,9 @@
       }
     }
     if (p && p.live && !m) return fromCity(p.live.c, 'live', { why: 'en route: drop city of the load in transit', tag: 'Truck: ' + p.live.c.name + ', ' + p.live.c.st + ' (en route to this drop)' });
+    if (p && p.here && !(p.drop && p.drop.date > p.here.date)) {
+      return fromCity(p.here.c, 'feed', { date: p.here.date, why: 'current location as of ' + p.here.date, tag: 'Truck: ' + p.here.c.name + ', ' + p.here.c.st + ' (as of ' + md(p.here.date) + ')' });
+    }
     if (p && p.drop) return fromCity(p.drop.c, 'drop', { date: p.drop.date, why: 'last delivered drop, ' + p.drop.date, tag: 'Truck: ' + p.drop.c.name + ', ' + p.drop.c.st + ' (last drop ' + md(p.drop.date) + ')' });
     if (p && p.booked) return fromCity(p.booked.c, 'booked', { why: 'pickup city of the booked load', tag: 'Truck: ' + p.booked.c.name + ', ' + p.booked.c.st + ' (booked pickup)' });
     return mk({ name: BASE.name, st: BASE.st, lat: BASE.lat, lon: BASE.lon, src: 'home', feed: !!p, why: 'home base', tag: 'Truck: Jacksonville, FL (home)' });
