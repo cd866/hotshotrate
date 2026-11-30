@@ -93,6 +93,50 @@
   function pill(tone, txt) { return '<span class="td-pill td-' + tone + '">' + esc(txt) + '</span>'; }
   function tap(key, arg, label) { var t = T(); return t ? t.jumpAttrs('td', key + (arg != null ? ':' + arg : ''), label) : ''; }
 
+  function windowTxt(w) {
+    var s = String(w || '').replace(/\s+/g, ' ').trim();
+    return s;
+  }
+  function loadTimelineHtml(l, st) {
+    if (!l) return '';
+    var puPlace = city(l.pickup_place || l.lane) || 'Pickup';
+    var drPlace = city(l.drop_place || l.lane) || 'Drop';
+    var puWhen = md(l.pickup_date || l.date) || '';
+    var drWhen = md(l.delivery_date || l.delivered_date) || '';
+    var puWin = windowTxt(l.pickup_window);
+    var drWin = windowTxt(l.delivery_window);
+    var pu = [puPlace, puWhen, puWin].filter(Boolean).join(', ');
+    var dr = [drPlace, drWhen, drWin].filter(Boolean).join(', ');
+    var step = 1; // booked: pickup is the current step, booked is already done
+    if (st === 'en_route_pu') step = 1;
+    else if (st === 'picked_up' || st === 'in_transit') step = 2;
+    else if (st === 'delivered') step = 3;
+    function item(i, label, detail) {
+      var cls = i < step ? ' done' : (i === step ? ' cur' : '');
+      return '<li class="td-tl-i' + cls + '"><span class="td-tl-k">' + esc(label) + '</span><span class="td-tl-v">' + esc(detail) + '</span></li>';
+    }
+    return '<ol class="td-tl" aria-label="Load timeline">' +
+      item(0, 'Booked', (l.load_no ? 'Load ' + l.load_no : 'On the books')) +
+      item(1, 'Pickup', pu) +
+      item(2, 'Deliver', dr) +
+      '</ol>';
+  }
+  function loadNextHtml(l, st) {
+    if (!l) return '';
+    var pu = city(l.pickup_place || l.lane) || 'pickup';
+    var dr = city(l.drop_place || l.lane) || 'the drop';
+    var drWhen = [md(l.delivery_date), windowTxt(l.delivery_window)].filter(Boolean).join(', ');
+    var txt;
+    if (st === 'booked' || st === 'in_transit') {
+      var puDay = md(l.pickup_date || l.date) || '';
+      var isToday = String(l.pickup_date || l.date || '').slice(0, 10) === todayIso();
+      txt = 'Next: go to pickup in ' + pu + (isToday ? ' today' : (puDay ? ' ' + puDay : '')) + '.';
+    }
+    else if (st === 'en_route_pu') txt = 'Next: tap Picked up when the load is on the deck.';
+    else if (st === 'picked_up') txt = 'Next: deliver in ' + dr + (drWhen ? ' by ' + drWhen : '') + '.';
+    else return '';
+    return '<p class="td-next">' + esc(txt) + '</p>';
+  }
   function secNow(f) {
     var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
     var live = list.filter(function (x) { return A().isLiveRunStatus ? A().isLiveRunStatus(x.l.status) : (x.l.status === 'in_transit' || x.l.status === 'booked'); })
@@ -113,7 +157,9 @@
       body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
         '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div>' +
-        statusBtns;
+        loadNextHtml(l, st) +
+        statusBtns +
+        loadTimelineHtml(l, st);
     } else {
       var tagHasDrop = !!(window.BlackRamTruck && window.BlackRamTruck.get() && /last drop/i.test(String(window.BlackRamTruck.get().tag || '')));
       var lastTxt = 'No delivered load on file';
@@ -184,7 +230,7 @@
       var l = cur.l, isT = l.status === 'in_transit' || l.status === 'picked_up';
       var isEn = l.status === 'en_route_pu';
       loadBig = esc(city(isT ? (l.drop_place || l.lane) : (l.pickup_place || l.lane)));
-      loadSub = isT ? ('Due ' + (md(l.delivery_date) || 'not on file')) : (isEn ? ('On the way · PU ' + (md(l.pickup_date || l.date) || 'not on file')) : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')));
+      loadSub = isT ? ('Due ' + (md(l.delivery_date) || 'not on file')) : (isEn ? ('On the way, PU ' + (md(l.pickup_date || l.date) || 'not on file')) : ((String(l.pickup_date || l.date || '').slice(0, 10) === todayIso() ? 'Today' : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')))));
     } else {
       var idle = null;
       if (last) {
@@ -697,7 +743,18 @@
       '.td-btn.gold.btn-glow{box-shadow:0 0 14px rgba(242,201,76,.45)}' +
       '.td-status-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px}' +
       '.td-status-btns .td-btn{width:100%;flex:none;min-height:48px}' +
-      '.td-now .load-progress{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}' +
+      '.td-status-btns .td-btn.quiet{background:var(--c-surface-3);border-color:var(--c-line-strong);color:var(--c-text-1);box-shadow:none}' +
+      '.td-tl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:0;border-left:2px solid var(--c-line,#2e2a3d)}' +
+      '.td-tl-i{display:flex;flex-direction:column;padding:4px 0 4px 14px;position:relative}' +
+      '.td-tl-i:before{content:"";position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c-surface-3);border:2px solid var(--c-line-strong,#3a3550)}' +
+      '.td-tl-i.done:before{background:var(--c-accent-hi,#c4b5fd);border-color:var(--c-accent-hi,#c4b5fd)}' +
+      '.td-tl-i.cur:before{background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 0 3px rgba(242,201,76,.28)}' +
+      '.td-tl-k{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.td-tl-i.cur .td-tl-k{color:var(--c-gold,#F2C94C)}' +
+      '.td-tl-v{font-size:13px;font-weight:800;color:var(--c-text-1);line-height:1.3}' +
+      '.td-next{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.35);font-size:14px;font-weight:800;color:var(--c-gold,#F2C94C)}' +
+      '.td-now .deliver-sync-note{margin:6px 0 0;font-size:11px;font-weight:600;color:var(--c-text-3);line-height:1.35}' +
+      '.td-now .load-progress{display:none}' +
       '.td-now .load-progress span{flex:1;min-width:64px;min-height:28px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line)}' +
       '.td-now .load-progress span.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
       '.td-now .load-progress span.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +

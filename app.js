@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v241';
+  var APP_VERSION = 'v242';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1529,6 +1529,7 @@
     var purpleCls = variant === 'today' ? 'td-btn purple btn-glow' : 'btn load-status-btn load-status-btn-accent btn-glow';
     var undoCls = variant === 'today' ? 'td-btn' : 'btn load-status-btn';
     var delCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary mark-delivered-btn btn-glow';
+    var quietCls = variant === 'today' ? 'td-btn quiet' : undoCls;
     var bits = loadStatusProgressHtml(st);
     var noteHtml = '';
     var meta = loadStatusMetaText(load);
@@ -1551,13 +1552,17 @@
       bits += '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
       btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" data-load-id="' + esc(id) + '">Undo</button>';
     } else if (isLiveRunStatus(st)) {
-      if (st === 'booked' || st === 'in_transit') {
+      if (st === 'booked') {
         btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
-        btns += '<button type="button" class="' + purpleCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+        btns += '<button type="button" class="' + quietCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
       } else if (st === 'en_route_pu') {
         btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+      } else if (st === 'in_transit') {
+        // Older in-transit = already picked up. Offer Delivered as the next step.
+        btns += '<button type="button" class="' + goldCls + ' mark-delivered-btn" ' + (variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"') + '>Delivered</button>';
       }
-      if (canMarkDelivered(load)) {
+      var showDelivered = canMarkDelivered(load) && (variant !== 'today' || st === 'picked_up');
+      if (showDelivered && st !== 'in_transit') {
         var delAttr = variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
         btns += '<button type="button" class="' + delCls + ' mark-delivered-btn" ' + delAttr + '>Delivered</button>';
       }
@@ -1566,7 +1571,9 @@
         btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" ' + undoAttr + '>Undo</button>';
       }
       if (st !== 'delivered') {
-        noteHtml = '<p class="deliver-sync-note">On-the-way and picked-up are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
+        noteHtml = variant === 'today'
+          ? '<p class="deliver-sync-note">On the way and Picked up save on this phone.</p>'
+          : '<p class="deliver-sync-note">On-the-way and picked-up are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
       }
     }
     if (variant === 'today' && opts.extraToday) btns += opts.extraToday;
@@ -4841,13 +4848,12 @@
   }
 
 
-  // ---------- v233: live pull stream + Boards auto-pull ----------
+  // ---------- live pull stream (manual Refresh only) ----------
   // The box writes each board's scored loads to the relay (KV "pull_live") the moment that board
   // finishes (/workspace/bigtex/dashboard/stream_pull.py). Boards polls GET /pull-live every 3 s while a
-  // pull runs, shows per-board chips, and merges the new cards in. Opening Boards starts a fresh pull
-  // unless one is running or finished in the last 10 min (the relay enforces the same rule for every phone).
+  // pull runs, shows per-board chips, and merges the new cards in. Opening Boards only shows the last
+  // scan and its age. A new pull starts only when Refresh is tapped or the Pull fresh loads form is submitted.
   var PULL_LIVE_POLL_MS = 3000;
-  var AUTO_PULL_RECENT_MS = 10 * 60 * 1000;
   var PULL_RUN_STALE_MS = 15 * 60 * 1000;
   var BOARD_LABEL = { truckstop: 'Truckstop', direct_freight: 'Direct Freight', uship: 'uShip' };
 
@@ -5150,7 +5156,7 @@
       line.push('<strong class="plc-err">Last pull failed</strong>');
       if (last) line.push('<span>' + esc('Pulled ' + hmCt(last) + ' CT') + '</span>');
     } else {
-      line.push('<span class="plc-when">' + esc(last ? 'Pulled ' + hmCt(last) + ' CT, ' + agoText(Date.now() - last) : 'No pull yet') + '</span>');
+      line.push('<span class="plc-when">' + esc(last ? 'Pulled ' + hmCt(last) + ', ' + agoText(Date.now() - last) + ' - tap Refresh for new loads' : 'No pull yet - tap Refresh for new loads') + '</span>');
       if (L && L.state === 'live' && L.sources) (L.boards || Object.keys(L.sources)).forEach(function (b) { line.push(pullChipMini(b, L.sources[b])); });
       if (!getRelayPin()) line.push('<span class="plc-pin">PIN needed</span>');
     }
@@ -5180,20 +5186,7 @@
     else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     return true;
   }
-  function maybeAutoPull() {
-    if (!getRelayPin() || state.freshPullBusy || state.autoPullChecking) { updatePullLiveStrip(); return; }
-    if (Date.now() - (state.autoPullAt || 0) < 20000) return;
-    state.autoPullChecking = true;
-    Promise.all([fetchPullLive(), state.searchInflight || Promise.resolve()]).then(function (got) {
-      var L = got[0];
-      state.autoPullChecking = false;
-      if (L && liveActive(L)) { startPullLivePolling(); updatePullLiveStrip(); return; }
-      var last = lastPulledMs();
-      if (last && Date.now() - last < AUTO_PULL_RECENT_MS) { updatePullLiveStrip(); return; }
-      state.autoPullAt = Date.now();
-      if (!submitFreshPull('auto')) updatePullLiveStrip();
-    });
-  }
+  // v242: no auto pull on Boards open. Refresh and the Pull fresh loads form remain the only starters.
 
   function renderConnectPanel() {
     if (!state.relayConnectOpen) return '';
@@ -5469,7 +5462,7 @@
         }
         if (!isAny) destRec = d;
         var launch = searchLaunchOrigin();
-        // v237: every pull (auto on open, header Refresh, pull-retry, the form) starts from the
+        // v242: every pull (header Refresh, pull-retry, the form) starts from the
         // same place the Boards header shows (after_load drop, e.g. Cutler Bay after 397556),
         // unless Claudio typed or picked a different origin in the Pull fresh loads form.
         var useLaunch = launch && launch.label && launch.lat != null && launch.lon != null &&
@@ -9906,7 +9899,10 @@
     } else if (name === 'searches') {
       renderSearches();
       refreshSearches();
-      maybeAutoPull();
+      fetchPullLive().then(function (L) {
+        if (L && liveActive(L)) startPullLivePolling();
+        updatePullLiveStrip();
+      });
       fetchPullStatus().then(function () {
         if (shouldKeepPullStatusPolling()) startPullStatusPolling();
       });
