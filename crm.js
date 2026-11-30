@@ -445,6 +445,7 @@
   function onShow() { loadPublic(); render(); if (pin() && !st.contacts) fetchContacts(); }
 
   document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'crm') onShow(); });
+  document.addEventListener('blackram:leaflet', function () { if ((document.documentElement.getAttribute('data-tab') || '') === 'crm') onShow(); });
   document.addEventListener('blackram:financials', function () {
     var fin = finSession();
     if (fin) harvestContacts(fin);

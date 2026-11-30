@@ -676,8 +676,10 @@
     if (!el || state.map) return;
     if (!window.L) {
       el.innerHTML = '<p class="fine map-fallback">The map did not load. The stop list below still works.</p>';
+      if (window.BlackRamLoadLeaflet) window.BlackRamLoadLeaflet();
       return;
     }
+    if (el.querySelector('.map-fallback')) el.innerHTML = '';
     var B = window.BRMap;
     state.map = L.map(el, { zoomControl: false, attributionControl: false }).setView([31.8, -90.5], 5);
     L.control.zoom({ position: 'topright' }).addTo(state.map);
@@ -1016,6 +1018,9 @@
     $('stop-backdrop').addEventListener('click', closeSheet);
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && $('stop-sheet') && !$('stop-sheet').hidden) closeSheet();
+    });
+    document.addEventListener('blackram:leaflet', function () {
+      if ((document.documentElement.getAttribute('data-tab') || '') === 'stops') show();
     });
   }
 

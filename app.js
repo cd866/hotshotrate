@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v256';
+  var APP_VERSION = 'v257';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9904,6 +9904,9 @@
       refreshFeed();
     } else if (name === 'searches') {
       renderSearches();
+      if (window.BlackRamLoadLeaflet) window.BlackRamLoadLeaflet(function () {
+        observeRouteMaps($('searches-root') || $('panel-searches'));
+      });
       refreshSearches();
       fetchPullLive().then(function (L) {
         if (L && liveActive(L)) startPullLivePolling();
