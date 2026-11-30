@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v269';
+  var APP_VERSION = 'v270';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9898,11 +9898,6 @@
         if (go) { showTab(go.getAttribute('data-goto')); return; }
         var cs = ev.target.closest('#more-callsheet');
         if (cs) { closeMoreSheet(); openCallSheet(); return; }
-        var rig = ev.target.closest('#more-rig');
-        if (rig) {
-          closeMoreSheet();
-          showTab('rig');
-        }
         if (ev.target.closest('#more-team')) { closeMoreSheet(); if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open(); return; }
         if (ev.target.closest('#more-driver')) { closeMoreSheet(); if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open(); return; }
         if (ev.target.closest('#about-open')) closeMoreSheet();
