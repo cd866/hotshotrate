@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v243';
+  var APP_VERSION = 'v244';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9873,7 +9873,10 @@
     document.querySelectorAll('main > section.panel[id^="panel-"]').forEach(function (panel) {
       panel.hidden = panel.id !== 'panel-' + name;
     });
-    document.documentElement.setAttribute('data-tab', name);
+    // rig360.js (do not edit) only draws when data-tab is "check". Our rig uses
+    // that value for the 3D view and class br-ourrig so Rate Check can hide the header.
+    document.documentElement.classList.toggle('br-ourrig', name === 'rig');
+    document.documentElement.setAttribute('data-tab', name === 'rig' ? 'check' : name);
     // v96: deep links. The URL hash names the tab (#dot, #maint ...) so a shared link or a
     // home-screen reopen lands on the same section. replaceState keeps Back from cycling tabs.
     // Do not clobber #load/<id>/render (full-page delivered photo) or #about.

@@ -338,15 +338,15 @@ nav.tabbar.bnav > button.tb-side { display: none; }
    area (right of the sidebar) so the long truck + trailer has room.
    Rate Check is the form only. Under 1200px keeps the stacked layout. */
 @media (min-width: 1200px) {
-  html[data-tab="rig"] .app {
+  html.br-ourrig .app {
     display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr);
     grid-auto-rows: min-content; align-items: start;
   }
-  html[data-tab="rig"] .app > .appbar { grid-column: 1 / -1; grid-row: 1; }
-  html[data-tab="rig"] .app > header.top { grid-column: 2; grid-row: 2; margin-left: 0; padding-right: var(--s-4); }
-  html[data-tab="rig"] .app > main { grid-column: 2; grid-row: 3; margin-left: 0; padding-left: var(--s-4); min-width: 0; }
-  html[data-tab="rig"] #panel-rig { display: block; max-width: none; }
-  html[data-tab="rig"] header.top > .rig-card { max-width: none; width: 100%; }
-  html[data-tab="rig"] .rig-stage { max-height: none; width: 100%; }
-  html[data-tab="rig"] header.top .tag { margin-left: 0; }
+  html.br-ourrig .app > .appbar { grid-column: 1 / -1; grid-row: 1; }
+  html.br-ourrig .app > header.top { grid-column: 2; grid-row: 2; margin-left: 0; padding-right: var(--s-4); }
+  html.br-ourrig .app > main { grid-column: 2; grid-row: 3; margin-left: 0; padding-left: var(--s-4); min-width: 0; }
+  html.br-ourrig #panel-rig { display: block; max-width: none; }
+  html.br-ourrig header.top > .rig-card { max-width: none; width: 100%; }
+  html.br-ourrig .rig-stage { max-height: none; width: 100%; }
+  html.br-ourrig header.top .tag { margin-left: 0; }
 }

@@ -4696,7 +4696,8 @@ main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-ins
    drawing buffer when the canvas is un-rendered, and the old photo poster
    used to flash while it came back. Keep the header in the tree, sized,
    but invisible and out of flow. */
-html:not([data-tab="rig"]) header.top {
+html.br-ourrig #panel-check { display: none !important; }
+html:not(.br-ourrig) header.top {
   position: fixed;
   left: 0;
   top: 0;
