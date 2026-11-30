@@ -706,8 +706,12 @@
   }
   function openMeshach() {
     var tm = $('tm-view'); if (tm) tm.hidden = true;
-    if (window.BlackRamDriver) window.BlackRamDriver.open();
-    watchDriver();
+    function go() {
+      if (window.BlackRamDriver) window.BlackRamDriver.open();
+      watchDriver();
+    }
+    if (window.BlackRamLoadTabScripts) window.BlackRamLoadTabScripts('driver', go);
+    else go();
   }
   function watchDriver() {
     if (st.d3watch) { try { st.d3watch.disconnect(); } catch (e) { /* ignore */ } st.d3watch = null; }

@@ -178,8 +178,17 @@
     if (g.jump && T) { T.jump(g.jump, g.tab); return; }
     if (g.about) { a.openAbout && a.openAbout(); return; }
     if (g.call) { a.openCallSheet && a.openCallSheet(); return; }
-    if (g.team) { window.BlackRamTeam && window.BlackRamTeam.open(g.team === 1 ? null : g.team); return; }
-    if (g.driver) { window.BlackRamDriver && window.BlackRamDriver.open(); return; }
+    if (g.team) {
+      var who = g.team === 1 ? null : g.team;
+      if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(who);
+      else if (window.BlackRamTeam) window.BlackRamTeam.open(who);
+      return;
+    }
+    if (g.driver) {
+      if (window.BlackRamOpenDriver) window.BlackRamOpenDriver();
+      else if (window.BlackRamDriver) window.BlackRamDriver.open();
+      return;
+    }
     if (g.diagram) { a.openRigDiagram && a.openRigDiagram(); return; }
     if (g.load) { loadSheet(g.load.load, g.load.pct); return; }
     if (g.mt) { var M = window.BlackRamMaintenance; if (M) M.openItem(g.mt); return; }

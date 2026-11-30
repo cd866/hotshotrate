@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v260';
+  var APP_VERSION = 'v261';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9761,13 +9761,13 @@
         }
         if (btn.id === 'tab-team') {
           if (window.BlackRamDriver && window.BlackRamDriver.close) window.BlackRamDriver.close();
-          if (window.BlackRamTeam) window.BlackRamTeam.open();
+          if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open();
           syncSideActive();
           return;
         }
         if (btn.id === 'tab-driver') {
           if (window.BlackRamTeam && window.BlackRamTeam.close) window.BlackRamTeam.close();
-          if (window.BlackRamDriver) window.BlackRamDriver.open();
+          if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open();
           syncSideActive();
           return;
         }
@@ -9798,8 +9798,8 @@
           closeMoreSheet();
           showTab('rig');
         }
-        if (ev.target.closest('#more-team')) { closeMoreSheet(); if (window.BlackRamTeam) window.BlackRamTeam.open(); return; }
-        if (ev.target.closest('#more-driver')) { closeMoreSheet(); if (window.BlackRamDriver) window.BlackRamDriver.open(); return; }
+        if (ev.target.closest('#more-team')) { closeMoreSheet(); if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open(); return; }
+        if (ev.target.closest('#more-driver')) { closeMoreSheet(); if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open(); return; }
         if (ev.target.closest('#about-open')) closeMoreSheet();
       });
     }
@@ -10516,7 +10516,7 @@
     var auTeam = $('au-goto-team');
     if (auTeam) auTeam.addEventListener('click', function () {
       closeAboutUs();
-      if (window.BlackRamTeam) window.BlackRamTeam.open();
+      if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open();
     });
     var auRig = $('au-goto-rig');
     if (auRig) auRig.addEventListener('click', openRigFromAbout);
