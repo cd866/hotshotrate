@@ -19,8 +19,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=263" />
-  <link rel="stylesheet" href="desktop.css?v=263" />
+  <link rel="stylesheet" href="styles.css?v=264" />
+  <link rel="stylesheet" href="desktop.css?v=264" />
   <script>
     try {
       var h0 = String(location.hash || '').replace(/^#/, '');
@@ -558,7 +558,7 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v263</p>
+        <p class="app-version" id="app-version">v264</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -777,23 +777,22 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=263"></script>
-  <script defer src="tiles.js?v=263"></script>
-  <script defer src="maps.js?v=263"></script>
-  <script defer src="wxicons.js?v=263"></script>
-  <script defer src="truckloc.js?v=263"></script>
-  <script defer src="vetting.js?v=263"></script>
-  <script defer src="app.js?v=263"></script>
-  <script defer src="pullbar.js?v=263"></script>
-  <script defer src="gallery.js?v=263"></script>
-  <script defer src="targets.js?v=263"></script>
-  <script defer src="loadcosts.js?v=263"></script>
-  <script defer src="econ.js?v=263"></script>
-  <script defer src="maintenance.js?v=263"></script>
-  <script defer src="dotready.js?v=263"></script>
-  <script defer src="tax.js?v=263"></script>
-  <script defer src="actions.js?v=263"></script>
-  <script defer src="billwf.js?v=263"></script>
+  <script defer src="relaycache.js?v=264"></script>
+  <script defer src="tiles.js?v=264"></script>
+  <script defer src="wxicons.js?v=264"></script>
+  <script defer src="truckloc.js?v=264"></script>
+  <script defer src="vetting.js?v=264"></script>
+  <script defer src="app.js?v=264"></script>
+  <script defer src="pullbar.js?v=264"></script>
+  <script defer src="gallery.js?v=264"></script>
+  <script defer src="targets.js?v=264"></script>
+  <script defer src="loadcosts.js?v=264"></script>
+  <script defer src="econ.js?v=264"></script>
+  <script defer src="maintenance.js?v=264"></script>
+  <script defer src="dotready.js?v=264"></script>
+  <script defer src="tax.js?v=264"></script>
+  <script defer src="actions.js?v=264"></script>
+  <script defer src="billwf.js?v=264"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -814,11 +813,19 @@
       var s = document.createElement('script');
       s.src = 'vendor/leaflet/leaflet.js';
       s.onload = function () {
-        window.__brLeafletLoading = false;
-        var cbs = window.__brLeafletCbs || [];
-        window.__brLeafletCbs = [];
-        try { document.dispatchEvent(new CustomEvent('blackram:leaflet')); } catch (e) { /* old browser */ }
-        cbs.forEach(function (fn) { try { fn(); } catch (e2) { /* ignore */ } });
+        function done() {
+          window.__brLeafletLoading = false;
+          var cbs = window.__brLeafletCbs || [];
+          window.__brLeafletCbs = [];
+          try { document.dispatchEvent(new CustomEvent('blackram:leaflet')); } catch (e) { /* old browser */ }
+          cbs.forEach(function (fn) { try { fn(); } catch (e2) { /* ignore */ } });
+        }
+        if (window.BRMap) { done(); return; }
+        var m = document.createElement('script');
+        m.src = 'maps.js?v=264';
+        m.onload = done;
+        m.onerror = done;
+        document.body.appendChild(m);
       };
       s.onerror = function () { window.__brLeafletLoading = false; };
       document.body.appendChild(s);
@@ -839,7 +846,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=263';
+        s.src = 'rig360.js?v=264';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -850,7 +857,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '263';
+      var V = '264';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -917,11 +924,11 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=263"></script>
-  <script defer src="today.js?v=263"></script>
-  <script defer src="search.js?v=263"></script>
-  <script defer src="wxbar.js?v=263"></script>
-  <script defer src="fold.js?v=263"></script>
+  <script defer src="bottomline.js?v=264"></script>
+  <script defer src="today.js?v=264"></script>
+  <script defer src="search.js?v=264"></script>
+  <script defer src="wxbar.js?v=264"></script>
+  <script defer src="fold.js?v=264"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
