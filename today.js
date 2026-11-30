@@ -130,7 +130,8 @@
     if (st === 'booked' || st === 'in_transit') {
       var puDay = md(l.pickup_date || l.date) || '';
       var isToday = String(l.pickup_date || l.date || '').slice(0, 10) === todayIso();
-      txt = 'Next: go to pickup in ' + pu + (isToday ? ' today' : (puDay ? ' ' + puDay : '')) + '.';
+      var puWin = windowTxt(l.pickup_window);
+      txt = 'Next: go to pickup in ' + pu + (isToday ? ' today' : (puDay ? ' ' + puDay : '')) + (puWin ? ', ' + puWin : '') + '.';
     }
     else if (st === 'en_route_pu') txt = 'Next: tap Picked up when the load is on the deck.';
     else if (st === 'picked_up') txt = 'Next: deliver in ' + dr + (drWhen ? ' by ' + drWhen : '') + '.';

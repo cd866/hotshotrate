@@ -3182,7 +3182,8 @@
                 "n": 2
               }
             ]
-          }
+          },
+          "pickup_window": "7 AM-4 PM"
         }
       ],
       "expenses": [
