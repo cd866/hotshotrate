@@ -7700,12 +7700,22 @@ article.load.load-picked-up {
   letter-spacing: 0.02em;
 }
 
-/* Horizontal chip rows: hint that they scroll */
-.in-jump,
-.mt-jump {
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
-  padding-right: 18px;
+/* Section jump pills: wrap on a phone so labels never clip. */
+@media (max-width: 520px) {
+  .in-jump,
+  .mt-jump,
+  .ac-jump,
+  .ln-jump,
+  .d3-jump {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    padding-right: 0;
+    row-gap: 6px;
+    max-width: 100%;
+  }
 }
 
 /* Action filter chips: 44px target, gold selected like Stops */
