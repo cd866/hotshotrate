@@ -231,7 +231,19 @@
       var l = cur.l, isT = l.status === 'in_transit' || l.status === 'picked_up';
       var isEn = l.status === 'en_route_pu';
       loadBig = esc(city(isT ? (l.drop_place || l.lane) : (l.pickup_place || l.lane)));
-      loadSub = isT ? ('Due ' + (md(l.delivery_date) || 'not on file')) : (isEn ? ('On the way, PU ' + (md(l.pickup_date || l.date) || 'not on file')) : ((String(l.pickup_date || l.date || '').slice(0, 10) === todayIso() ? 'Today' : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')))));
+      if (isT) {
+        loadSub = 'Due ' + (md(l.delivery_date) || 'not on file');
+        var dWin = windowTxt(l.delivery_window);
+        if (dWin) loadSub += ', ' + dWin;
+      } else if (isEn) {
+        loadSub = 'On the way, PU ' + (md(l.pickup_date || l.date) || 'not on file');
+        var pWinEn = windowTxt(l.pickup_window);
+        if (pWinEn) loadSub += ', ' + pWinEn;
+      } else {
+        loadSub = (String(l.pickup_date || l.date || '').slice(0, 10) === todayIso() ? 'Today' : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')));
+        var pWin = windowTxt(l.pickup_window);
+        if (pWin) loadSub += ', ' + pWin;
+      }
     } else {
       var idle = null;
       if (last) {
