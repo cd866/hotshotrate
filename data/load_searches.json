@@ -1,19 +1,12 @@
 {
   "schema": 2,
-<<<<<<< Updated upstream
-  "as_of": "2026-11-30 01:12 CT",
-  "scanned_at": "2026-11-30 01:09 CT",
+  "as_of": "2026-11-30 01:16 CT",
+  "scanned_at": "2026-11-30 01:13 CT",
   "origin": "Cutler Bay, FL",
   "origin_coord": {
     "lat": 25.5783,
     "lon": -80.3377
   },
-=======
-  "as_of": "2026-11-30 01:16 CT",
-  "scanned_at": "2026-11-30 01:13 CT",
-  "origin": "Cutler Bay, FL",
-  "origin_coord": null,
->>>>>>> Stashed changes
   "map_stats": {
     "skipped": true,
     "reason": "fast_push first pass skips maps"
@@ -135,7 +128,7 @@
       "drop_wx_code": 3,
       "drop_gust_mph": 8,
       "route_wx": {
-        "summary": "Route: 39-79 F, rain Mon near Miami",
+        "summary": "Route: 39-79 F, rain Mon near Arcadia",
         "points": [
           {
             "place": "Miami, FL",
@@ -147,6 +140,17 @@
             "gust_mph": 17,
             "source": "forecast",
             "weather_code": 63
+          },
+          {
+            "place": "Arcadia, FL",
+            "date": "2026-11-30",
+            "high_f": 76,
+            "low_f": 69,
+            "precip": "rain",
+            "precip_chance": 30,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 53
           },
           {
             "place": "Aripeka, FL",
@@ -609,7 +613,7 @@
       "drop_wx_code": 3,
       "drop_gust_mph": 17,
       "route_wx": {
-        "summary": "Route: 66-77 F, rain Tue near Palmdale",
+        "summary": "Route: 66-78 F, rain Tue near Palmdale",
         "points": [
           {
             "place": "Palmdale, FL",
@@ -621,6 +625,17 @@
             "gust_mph": 15,
             "source": "forecast",
             "weather_code": 53
+          },
+          {
+            "place": "Arcadia, FL",
+            "date": "2026-12-01",
+            "high_f": 78,
+            "low_f": 68,
+            "precip": "rain",
+            "precip_chance": 57,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
           },
           {
             "place": "Sarasota, FL",
@@ -1669,6 +1684,17 @@
             "weather_code": 53
           },
           {
+            "place": "Fort Ogden, FL",
+            "date": "2026-12-01",
+            "high_f": 77,
+            "low_f": 68,
+            "precip": "rain",
+            "precip_chance": 55,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
             "place": "North Port, FL",
             "date": "2026-12-01",
             "high_f": 76,
@@ -1784,6 +1810,17 @@
             "gust_mph": 35,
             "source": "forecast",
             "weather_code": 51
+          },
+          {
+            "place": "New Ellenton, SC",
+            "date": "2026-12-01",
+            "high_f": 60,
+            "low_f": 43,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Marion, NC",
@@ -1906,6 +1943,17 @@
             "gust_mph": 35,
             "source": "forecast",
             "weather_code": 51
+          },
+          {
+            "place": "New Ellenton, SC",
+            "date": "2026-12-01",
+            "high_f": 60,
+            "low_f": 43,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Marion, NC",
@@ -2259,7 +2307,7 @@
       "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 934 mi (loaded+empty) = $657.54. Net EST -$396.54.",
       "fit_flags": [
         "net per day under $300",
-        "too cold at drop - normal low 38 F, would idle overnight"
+        "too cold at drop - low 40 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2282,7 +2330,7 @@
       "days_span": 2,
       "days": 2,
       "net_per_day": -198.27,
-      "reason": "too cold at drop - normal low 38 F, would idle overnight.",
+      "reason": "too cold at drop - low 40 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2297,10 +2345,12 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 38,
-      "drop_low_source": "normal",
+      "drop_low_f": 40,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Eagleville, TN",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 27,
       "route_wx": {
         "summary": "Route: 36-81 F, rain Mon near Gotha",
         "points": [
@@ -2362,7 +2412,7 @@
         ]
       },
       "weather_flags": [
-        "too cold at drop - normal low 38 F, would idle overnight"
+        "too cold at drop - low 40 F, would idle overnight"
       ]
     },
     {
@@ -2699,16 +2749,5 @@
       },
       "weather_flags": []
     }
-  ],
-  "stream": {
-    "pull_id": "pull-2026-11-30_0113",
-    "boards_done": [
-      "direct_freight",
-      "truckstop"
-    ],
-    "boards": [
-      "truckstop",
-      "direct_freight"
-    ]
-  }
+  ]
 }
