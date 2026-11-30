@@ -819,6 +819,7 @@
     }, true);
     var feedPoll = 0;
     (function wait() { var A = window.BlackRamApp; if (A && A.getFeed && A.getFeed()) { st.feed = A.getFeed(); renderTeam(); renderPerson(); } else if (feedPoll++ < 30) setTimeout(wait, 500); })();
+    if (parseTeamHash()) syncFromHash();
   }
 
   window.BlackRamTeam = {

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v247';
+  var APP_VERSION = 'v248';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9889,7 +9889,7 @@
     // Do not clobber #load/<id>/render (full-page delivered photo) or #about.
     try {
       var curHash = String(location.hash || '').replace(/^#/, '');
-      var keepHash = isAboutHash(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || (window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(curHash));
+      var keepHash = isAboutHash(curHash) || /^team(\/|$)/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || (window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(curHash));
       if (!keepHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
