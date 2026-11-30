@@ -372,9 +372,26 @@
     var afterBills = fig.net - billsMo;                                   // profit after ALL expenses incl. notes (month's full bills)
     var wcov = Math.max(0, Math.min(afterBills, wage));
     var wprev = prevFig ? Math.max(0, Math.min(prevFig.net - billsMo, wage)) : null;
-    tiles.push(tile({ attrs: TA('drv', 'Driver pay this month. Opens Accounting'), extraCls: TAP, label: 'Driver pay this month', actual: wcov, target: wage, paceTarget: wage,
-      value: money(wcov) + ' <small>of ' + money(wage) + '</small>',
-      targetText: 'Driver pay this month: ' + money(wcov) + ' of ' + money(wage) + '. Profit after all bills ' + money(afterBills) + '. A shortfall is not a debt. Leftover is split in thirds (his third on top of his pay).',
+    var D = fin.data && fin.data.accounting && fin.data.accounting.driver;
+    var paidMo = null, tgtMo = wage;
+    if (D) {
+      tgtMo = Number(D.target || D.monthly || wage) || wage;
+      var ym = cur.month, sum = 0, havePaid = false;
+      if (D.paid && D.paid.length) {
+        D.paid.forEach(function (pay) {
+          if (String(pay.date || '').slice(0, 7) === ym) { sum += Number(pay.amount) || 0; havePaid = true; }
+        });
+      }
+      if (havePaid) paidMo = sum;
+      else if (D.paid_total != null) paidMo = Number(D.paid_total) || 0;
+    }
+    tiles.push(tile({ attrs: TA('drv', 'Driver pay this month. Opens Accounting'), extraCls: TAP,
+      label: paidMo != null ? (MON[p[1] - 1] + ' driver pay paid') : 'Driver pay from profit',
+      actual: paidMo != null ? paidMo : wcov, target: tgtMo, paceTarget: tgtMo,
+      value: money(paidMo != null ? paidMo : wcov) + ' <small>of ' + money(tgtMo) + '</small>',
+      targetText: paidMo != null
+        ? ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. A shortfall is not a debt.')
+        : ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. Profit after all bills ' + money(afterBills) + '. Unlock to see amount paid. A shortfall is not a debt.'),
       trend: trend(wcov, wprev, prevLbl, money) }));
     tiles.push(tile({ attrs: TA('rpm', 'Avg dollars per loaded mile'), extraCls: TAP, label: 'Avg $/loaded mi', actual: fig.perLoaded, target: t.rpm, barMax: Math.max(t.rpm, fig.perLoaded || 0) * 1.15,
       value: rpmT(fig.perLoaded), targetText: 'Target <b>' + rpmT(t.rpm) + '</b> - ' + num(fig.loadedMi, 0) + ' loaded mi',
@@ -480,7 +497,7 @@
       loadsW: wkSm.loads, expW: wkSm.expenses, wkStart: wkNow.start, wkEnd: wkNow.end < ref ? wkNow.end : ref, withDel: withDel,
       netDayTxt: money(netDay) + '/day', netDaySub: money(fig.net) + ' net kept / ' + used + ' loaded days | target ' + money(netDayT),
       net: fig.net, fixed: fixed, ovl: ovl, beTxt: (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') };
-    root.innerHTML = '<div class="sb-h"><h2>Scoreboard</h2><span>' + esc(MON[p[1] - 1] + ' 1-' + day + ' - week of ' + md(wk0) + ' - targets from Targets tab') + '</span></div>' +
+    root.innerHTML = '<div class="sb-h"><h2>Scoreboard</h2><span>' + esc(MON[p[1] - 1] + ' 1-' + day + '  |  week of ' + md(wk0)) + '</span></div>' +
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       (window.BlackRamEcon ? window.BlackRamEcon.card() : hero) + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
