@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v236';
+  var APP_VERSION = 'v237';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -2142,7 +2142,6 @@
     };
     var routePane = '<div class="load-route" hidden>' +
       payLine(load) +
-      (load.notes ? '<p class="notes">' + esc(load.notes) + '</p>' : '') +
       emptyNote +
       routeBlock(routePayload(load), mapsHref, (load.pickup_place || 'Pickup') + ' to ' + (load.drop_place || 'Drop') + ' route map') +
       '</div>';
@@ -2182,6 +2181,7 @@
       keyMetricsGrid(ledgerRow, gridOpts) +
       milesStrip(miles, emp.mi, { loadedEst: !!load.miles_estimate, emptyEst: true, emptyFrom: emp.from }) +
       fitRow +
+      notesHtml(load.notes) +
       (window.BlackRamVet ? window.BlackRamVet.slotLedger(load) : '') +
       '<div class="search-actions">' + deliverBits +
       '<button type="button" class="call-sheet-btn">Call Sheet</button>' + toggle + '</div>' +
@@ -5026,44 +5026,110 @@
     else { txt = name + ': pulling...'; cls = 'pulling'; }
     return '<span class="pl-chip ' + cls + '">' + esc(txt) + '</span>';
   }
+
+  (function addBoardsLayoutStyle() {
+    if (document.getElementById('boards-layout-css')) return;
+    var st = document.createElement('style');
+    st.id = 'boards-layout-css';
+    st.textContent = '' +
+      '.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
+      '.searches-hero.compact{padding:0;margin:0 0 4px;background:none;border:0;box-shadow:none}' +
+      '.searches-hero.compact .search-counts.chip-row{margin:0 0 4px!important;padding:2px 0!important;flex-wrap:nowrap!important;overflow-x:auto}' +
+      '.searches-hero.compact .search-counts.chip-row .chip{min-height:34px;padding:0 6px 0 10px;font-size:13.5px}' +
+      '.searches-hero.compact .chip .l{font-size:13.5px}.searches-hero.compact .chip .n{min-width:22px;font-size:12px}' +
+      '.pull-live.plc{margin:6px 0 6px;padding:8px 10px;border-radius:12px}' +
+      '.plc-row1{display:flex;align-items:center;gap:8px}' +
+      '.plc-from{flex:1;min-width:0;font-weight:800;font-size:14px;color:var(--gold,#F2C94C);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.plc-refresh{flex:none;min-height:32px;padding:4px 14px;border-radius:999px;border:1px solid var(--purple,#a78bfa);background:var(--purple,#a78bfa);color:var(--gold-ink,#0f0d17);font:inherit;font-size:13px;font-weight:800}' +
+      '.plc-refresh:disabled{opacity:.6;background:transparent;color:var(--purple-hi,#c4b5fd)}' +
+      '.plc-row2{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;color:var(--muted,#b9b3cc);white-space:nowrap;overflow-x:auto;scrollbar-width:none}' +
+      '.plc-row2::-webkit-scrollbar{display:none}' +
+      '.plc-sep{opacity:.4}.plc-on{color:var(--gold,#F2C94C)}.plc-err{color:#F87171}.plc-pin{color:var(--purple-hi,#c4b5fd)}' +
+      '.plc-b{font-weight:700}.plc-b.done{color:#A7F3D0}.plc-b.pulling{color:var(--gold,#F2C94C)}.plc-b.failed{color:#FECACA}' +
+      '.pull-live.plc .pl-spin{width:12px;height:12px}' +
+      '.search-controls.compact{margin:0 0 8px;padding:0;background:none;border:0;box-shadow:none}' +
+      '.search-controls.compact .bx-row{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;padding:1px 0}' +
+      '.search-controls.compact .bx-row::-webkit-scrollbar{display:none}' +
+      '.search-controls.compact .bx-row>*{flex:none}' +
+      '.search-controls.compact .search-count{min-height:32px;padding:3px 10px;font-size:13px;gap:6px}' +
+      '.search-controls.compact .search-count .n{min-width:20px;padding:0 6px;font-size:12px}' +
+      '.search-controls.compact .search-filter-row button,.search-controls.compact .search-filter-row .chip{min-height:32px!important;padding:3px 11px!important;font-size:13px!important}' +
+      '#searches-root .search-group>h3,#searches-root .search-group>summary{margin-top:4px}' +
+      '.search-controls.compact .bx-sort select{min-height:30px;padding:2px 8px;font-size:12.5px;border-radius:999px}' +
+      '.boards-below{margin-top:14px;padding-top:8px;border-top:1px solid var(--line,#2e2940)}' +
+      '.boards-below .boards-scan{margin:0 0 6px}' +
+      '.freshness-bar.compact{margin:0 0 6px}' +
+      '.ld-times{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 6px}' +
+      '.ld-when{display:flex;flex-direction:column;padding:6px 9px;border-radius:10px;background:#14111f;border:1px solid var(--line,#2e2940);min-width:0}' +
+      '.ld-when-l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple-hi,#c4b5fd)}' +
+      '.ld-when-d{font-weight:800;font-size:14px;color:var(--ink,#f2f0f7)}' +
+      '.ld-when-t{font-size:12.5px;font-weight:700;color:var(--gold,#F2C94C)}.ld-when-t.tbd{color:var(--muted,#b9b3cc);font-weight:600}' +
+      '.ld-notes{margin:0 0 6px;font-size:13px;line-height:1.35;color:var(--ink,#f2f0f7);overflow-wrap:anywhere}' +
+      '.ld-notes.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;margin-bottom:0}' +
+      '.ld-notes.clamp.open{display:block;-webkit-line-clamp:unset}' +
+      '.ld-notes.empty{color:var(--muted,#b9b3cc)}' +
+      '.ld-notes-l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple-hi,#c4b5fd);margin-right:4px}' +
+      '.ld-notes-more{display:block;margin:0 0 6px;padding:2px 0;background:none;border:0;color:var(--gold,#F2C94C);font:inherit;font-size:12.5px;font-weight:800}' +
+      '.cc-leg .ld-times{margin:4px 0}' +
+      '.br-boards-map{height:240px;margin-top:4px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#2e2940);background:#1a1822}' +
+      '.br-boards-map .leaflet-control-attribution{font-size:9px;padding:0 4px;background:rgba(15,13,23,.7);color:#b9b3cc}' +
+      '.br-boards-map .leaflet-control-attribution a{color:#c4b5fd}' +
+      '.br-boards-map .leaflet-bar a{width:28px;height:28px;line-height:28px;background:#1f1a33;color:#f2f0f7;border-color:#2e2940}' +
+      '.bm-pin{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:900;font-size:13px;border:2px solid #0f0d17;box-shadow:0 0 0 2px rgba(255,255,255,.85)}' +
+      '.bm-pin.truck{background:#F2C94C;color:#0f0d17}.bm-pin.start{background:#a78bfa;color:#0f0d17}' +
+      '.bm-tip{background:#1f1a33;color:#f2f0f7;border:1px solid #2e2940;font-weight:700;font-size:11.5px;padding:2px 6px;box-shadow:none}' +
+      '.bm-tip:before{display:none}' +
+      '.map-note{margin:6px 0 0}';
+    (document.head || document.documentElement).appendChild(st);
+  }());
+
+  function boardsFromText() {
+    var launch = searchLaunchOrigin();
+    if (!launch || !launch.label) return '';
+    var md = '';
+    if (launch.date && launch.date.length >= 10) md = Number(launch.date.slice(5, 7)) + '/' + Number(launch.date.slice(8, 10));
+    return 'From ' + launch.label + (launch.load_no ? ' after ' + launch.load_no + (md ? ' ' + md : '') : (md ? ' after ' + md : ''));
+  }
+  function pullChipMini(b, x) {
+    var name = { truckstop: 'TS', direct_freight: 'DF', uship: 'uShip' }[b] || b;
+    var st = (x && x.state) || 'pulling';
+    var txt = st === 'done' ? name + ' ' + (Number(x.rows) || 0) + (Number(x.fits) ? ' (' + Number(x.fits) + ' fit)' : '')
+      : st === 'failed' ? name + ' failed' : st === 'skipped' ? name + ' skipped' : name + ' ...';
+    return '<span class="plc-b ' + (st === 'done' ? 'done' : st === 'failed' ? 'failed' : st === 'skipped' ? 'skipped' : 'pulling') + '">' + esc(txt) + '</span>';
+  }
+  // v237: one compact header - origin, last pulled + per-board status on one line, Refresh.
   function pullLiveStripHtml() {
     var L = state.pullLive;
     var active = liveActive(L) || !!state.freshPullBusy;
     var last;
     if (active) {
-      // during a pull, "last pulled" is the previous finished pull, not the partial feed now on screen
       var ll = L && L.last_live && Date.parse(L.last_live.finished_at || '');
       last = (ll && isFinite(ll)) ? ll : (state.prePullLastMs || null);
     } else {
       last = lastPulledMs();
       state.prePullLastMs = last;
     }
-    var lastTxt = last ? 'Last pulled ' + hmCt(last) + ' CT (' + agoText(Date.now() - last) + ')' : 'No pull yet';
-    var launch = searchLaunchOrigin();
-    var searchFrom = launch && launch.tag ? launch.tag : '';
-    var html = '<div class="pull-live' + (active ? ' on' : '') + '" id="pull-live-strip" aria-live="polite">';
-    if (searchFrom) html += '<p class="pl-from">' + esc(searchFrom) + '</p>';
+    var from = boardsFromText();
+    var html = '<div class="pull-live plc' + (active ? ' on' : '') + '" id="pull-live-strip" aria-live="polite">' +
+      '<div class="plc-row1"><span class="plc-from">' + esc(from || 'Load Boards') + '</span>' +
+      '<button type="button" class="plc-refresh" id="search-refresh-btn" aria-label="Pull fresh loads now"' +
+        (state.searchRefreshing || active ? ' disabled' : '') + '>Refresh</button></div>';
+    var line = [];
     if (active) {
       var t0 = L && Date.parse(L.started_at || L.requested_at || '');
       var el = isFinite(t0) && t0 ? Math.max(0, Math.floor((Date.now() - t0) / 1000)) : null;
-      html += '<div class="pl-head"><span class="pl-spin" aria-hidden="true"></span><strong>Pulling fresh loads...</strong>' +
-        (el != null ? '<span class="pl-time">' + Math.floor(el / 60) + ':' + pad2(el % 60) + '</span>' : '') + '</div>' +
-        '<p class="pl-last">' + esc(lastTxt) + (L && L.origin ? ' | from ' + esc(L.origin) : '') + '</p>';
-      var boards = L && L.boards && L.boards.length ? L.boards : ['truckstop', 'direct_freight'];
-      var chips = (!L || L.state === 'requested')
-        ? '<span class="pl-chip pulling">Waiting for the box to start...</span>'
-        : boards.map(function (b) { return pullChipHtml(b, (L.sources || {})[b]); }).join('');
-      html += '<div class="pl-chips">' + chips + '</div>';
+      line.push('<span class="pl-spin" aria-hidden="true"></span><strong class="plc-on">Pulling' + (el != null ? ' ' + Math.floor(el / 60) + ':' + pad2(el % 60) : '') + '</strong>');
+      if (!L || L.state === 'requested') line.push('<span class="plc-b pulling">starting</span>');
+      else (L.boards && L.boards.length ? L.boards : ['truckstop', 'direct_freight']).forEach(function (b) { line.push(pullChipMini(b, (L.sources || {})[b])); });
     } else if (L && L.state === 'failed' && liveFinishedMs(L) == null) {
-      html += '<div class="pl-head err"><strong>Last pull failed</strong></div><p class="pl-last">Tap Refresh to try again. ' + esc(lastTxt) + '</p>';
+      line.push('<strong class="plc-err">Last pull failed</strong>');
+      if (last) line.push('<span>' + esc('Pulled ' + hmCt(last) + ' CT') + '</span>');
     } else {
-      var fresh = last && Date.now() - last < AUTO_PULL_RECENT_MS;
-      html += '<div class="pl-head idle"><strong>' + (fresh ? 'Fresh loads' : 'Saved loads') + '</strong><span class="pl-last-inline">' + esc(lastTxt) + '</span></div>';
-      if (L && L.state === 'live' && L.sources) {
-        html += '<div class="pl-chips">' + (L.boards || Object.keys(L.sources)).map(function (b) { return pullChipHtml(b, L.sources[b]); }).join('') + '</div>';
-      }
-      if (!getRelayPin()) html += '<p class="pl-last">Tap Connect and enter your PIN so opening Boards pulls fresh loads.</p>';
+      line.push('<span class="plc-when">' + esc(last ? 'Pulled ' + hmCt(last) + ' CT, ' + agoText(Date.now() - last) : 'No pull yet') + '</span>');
+      if (L && L.state === 'live' && L.sources) (L.boards || Object.keys(L.sources)).forEach(function (b) { line.push(pullChipMini(b, L.sources[b])); });
+      if (!getRelayPin()) line.push('<span class="plc-pin">PIN needed</span>');
     }
+    html += '<div class="plc-row2">' + line.join('<span class="plc-sep" aria-hidden="true">|</span>') + '</div>';
     return html + '</div>';
   }
   function updatePullLiveStrip() {
@@ -5073,7 +5139,13 @@
     wrap.innerHTML = pullLiveStripHtml();
     if (wrap.firstChild) el.replaceWith(wrap.firstChild);
   }
-  setInterval(function () { if (state.tab === 'searches' && (liveActive(state.pullLive) || state.freshPullBusy)) updatePullLiveStrip(); }, 1000);
+  setInterval(function () {
+    if (state.tab !== 'searches') return;
+    var on = liveActive(state.pullLive) || !!state.freshPullBusy;
+    // Tick while pulling, plus one final repaint when the pull (or a declined request) ends.
+    if (on || state.stripWasOn) updatePullLiveStrip();
+    state.stripWasOn = on;
+  }, 1000);
 
   function submitFreshPull(mode) {
     var f = $('fresh-pull-form');
@@ -5305,7 +5377,7 @@
           originRec = rec;
           var inp = $('fresh-origin');
           if (inp) inp.value = rec.label || '';
-          setFreshPullStatus('Using GPS: ' + (rec.label || 'Current location'), '');
+          state.freshOriginUserSet = true; setFreshPullStatus('Using GPS: ' + (rec.label || 'Current location'), '');
         });
       }, function () {
         setFreshPullStatus('Location was not available. Type a city or ZIP.', 'err');
@@ -5372,7 +5444,12 @@
         }
         if (!isAny) destRec = d;
         var launch = searchLaunchOrigin();
-        if (mode === 'auto' && launch && launch.label && launch.lat != null && launch.lon != null) {
+        // v237: every pull (auto on open, header Refresh, pull-retry, the form) starts from the
+        // same place the Boards header shows (after_load drop, e.g. Cutler Bay after 397556),
+        // unless Claudio typed or picked a different origin in the Pull fresh loads form.
+        var useLaunch = launch && launch.label && launch.lat != null && launch.lon != null &&
+          (mode === 'auto' || mode === 'refresh' || !state.freshOriginUserSet);
+        if (useLaunch) {
           o = { label: launch.label, lat: launch.lat, lon: launch.lon };
           originRec = o;
           state.freshOriginRec = o;
@@ -5825,8 +5902,28 @@
     return pins.slice(0, 12);
   }
 
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'fresh-origin') state.freshOriginUserSet = !!String(e.target.value || '').trim();
+  }, true);
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.matches && d.matches('details.tool-fold[data-fold="map"]')) {
+      state.fold_map = d.open;
+      if (d.open) renderTruckMap(); else if (truckMap) { try { truckMap.remove(); } catch (err) { /* ignore */ } truckMap = null; }
+    }
+  }, true);
+  function cityOnly(label) {
+    var m = String(label || '').match(/([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\b(?!.*,\s*[A-Z]{2}\b)/);
+    if (m) return m[1].trim() + ', ' + m[2];
+    var parts = String(label || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length > 2) parts = parts.slice(-2);
+    if (parts.length && /\d/.test(parts[0]) && parts.length > 1) parts = parts.slice(1);
+    return parts.join(', ').replace(/\s*\d{5}(-\d{4})?$/, '');
+  }
   function renderTruckMap() {
     var el = $('truck-at-map');
+    var fold = el && el.closest ? el.closest('details') : null;
+    if (fold && !fold.open) { if (truckMap) { try { truckMap.remove(); } catch (err) { /* ignore */ } truckMap = null; } return; }
     if (truckMap) {
       try { truckMap.remove(); } catch (err) { /* ignore */ }
       truckMap = null;
@@ -5840,48 +5937,39 @@
     }
     el.hidden = false;
     el.innerHTML = '';
-    var TB = window.BRMap;
-    truckMap = L.map(el, {
-      scrollWheelZoom: false,
-      attributionControl: false,
-      tap: true
-    });
-    L.control.attribution({ prefix: false }).addTo(truckMap);
-    // CARTO now needs an API key (tiles showed 'API KEY REQUIRED'), so use the
-    // same no-key Esri base plus colored state fills as the other maps.
-    if (TB && TB.tiles) {
-      TB.tiles(truckMap, 16);
-      if (TB.addStates) TB.addStates(truckMap);
-    } else {
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 16,
-        attribution: 'Tiles (c) <a href="https://www.esri.com/">Esri</a>'
-      }).addTo(truckMap);
+    // v237: city level (2-decimal pin, zoom <= 9), dark base + place-name labels, truck + search start + radius.
+    var tp = [Math.round(p.lat * 100) / 100, Math.round(p.lon * 100) / 100];
+    truckMap = L.map(el, { scrollWheelZoom: false, attributionControl: false, zoomControl: false, tap: true });
+    L.control.zoom({ position: 'topright' }).addTo(truckMap);
+    L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(truckMap);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 12, attribution: 'Esri'
+    }).addTo(truckMap);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 12, pane: 'overlayPane'
+    }).addTo(truckMap);
+    function dot(cls, txt) {
+      return L.divIcon({ className: 'bm-pin-wrap', html: '<span class="bm-pin ' + cls + '">' + txt + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
     }
-    var truckPin = L.circleMarker([p.lat, p.lon], {
-      radius: 10,
-      color: '#fff',
-      weight: 3,
-      fillColor: '#0EA5E9',
-      fillOpacity: 1
-    }).addTo(truckMap).bindPopup(p.label || 'Truck');
-    nearbyPickupPins(p).forEach(function (pin) {
-      if (pin.mi > 150) return;
-      var m = L.circleMarker([pin.lat, pin.lon], {
-        radius: 7,
-        color: '#fff',
-        weight: 2,
-        fillColor: '#16A34A',
-        fillOpacity: 1
-      }).addTo(truckMap);
-      m.bindPopup(pin.label + (pin.mi != null ? ' | ' + Math.round(pin.mi) + ' mi' : ''));
-    });
-    if (TB) {
-      TB.legendControl(truckMap, '<div class="br-lg"><span><i class="br-dot y"></i>Truck</span><span><i class="br-dot p"></i>Pickups nearby</span></div>');
+    var bounds = L.latLngBounds([tp, tp]);
+    var launch = searchLaunchOrigin();
+    var data = viewSearches();
+    var so = launch && launch.lat != null ? { lat: launch.lat, lon: launch.lon, label: launch.label }
+      : (data && data.origin_coord ? { lat: data.origin_coord.lat, lon: data.origin_coord.lon, label: data.origin } : null);
+    var rad = Number(state.freshRadius || 150);
+    var same = so && Math.abs(so.lat - tp[0]) < 0.05 && Math.abs(so.lon - tp[1]) < 0.05;
+    if (so) {
+      var sp = [Math.round(so.lat * 100) / 100, Math.round(so.lon * 100) / 100];
+      var ring = L.circle(sp, { radius: rad * 1609.34, color: '#F2C94C', weight: 2, dashArray: '6 6', fillColor: '#F2C94C', fillOpacity: 0.06, interactive: false }).addTo(truckMap);
+      bounds.extend(L.latLng(sp[0], sp[1]).toBounds(rad * 1609.34 * 2)); void ring;
+      if (!same) {
+        L.marker(sp, { icon: dot('start', 'S'), keyboard: false }).addTo(truckMap)
+          .bindTooltip('Search start: ' + cityOnly(so.label || ''), { direction: 'top', offset: [0, -12], permanent: true, className: 'bm-tip' });
+      }
     }
-    // Stay zoomed on the truck so a street or city pin is readable. Nearby
-    // pickup dots remain on the map if he zooms out.
-    truckMap.setView([p.lat, p.lon], 13);
+    L.marker(tp, { icon: dot('truck', 'T'), keyboard: false, zIndexOffset: 500 }).addTo(truckMap)
+      .bindTooltip('Truck: ' + cityOnly(p.city || p.label || ''), { direction: 'top', offset: [0, -12], permanent: true, className: 'bm-tip' });
+    truckMap.fitBounds(bounds.pad(0.18), { maxZoom: 9 });
     setTimeout(function () { if (truckMap) truckMap.invalidateSize(); }, 0);
   }
 
@@ -5904,7 +5992,7 @@
         '<button type="button" id="truck-at-reset">Use last drop</button>' +
       '</form>' +
       '<p class="truck-at-status" id="truck-at-status">' + truckAtStatusText() + '</p>' +
-      '<div id="truck-at-map" class="truck-at-map"' + (showMap ? '' : ' hidden') + '></div>' +
+
       '<p class="truck-at-filter"><label>Max deadhead ' +
         '<select id="max-deadhead">' +
           '<option value="0"' + (maxv === '0' ? ' selected' : '') + '>Any</option>' +
@@ -7801,6 +7889,8 @@
         '<span>' + esc(wt) + '</span>' +
         '<span>' + esc(rate) + '</span>' +
       '</div>' +
+      timesRowHtml(row.pickup_window, row.drop_window) +
+      notesHtml(row.notes) +
       '</div>';
   }
 
@@ -7827,6 +7917,79 @@
     if (!(ld > 0) || !isFinite(rpmL) || !isFinite(net)) return '';
     return E.loadChips({ rpm: rpmL, net: net, totalMi: ld + em });
   }
+
+  // ---------- v237: pickup / drop windows and notes on every load card ----------
+  var WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function winSide(txt) {
+    var t = String(txt || '').trim();
+    var m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(t);
+    var tm = /(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?\s*[Mm]\.?/.exec(t) || /\b(\d{1,2}):(\d{2})\b/.exec(t);
+    var out = { date: '', time: '' };
+    if (m) {
+      var yr = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : scanYear();
+      var d = new Date(yr, Number(m[1]) - 1, Number(m[2]));
+      out.date = (isNaN(d.getTime()) ? '' : WK[d.getDay()] + ' ') + Number(m[1]) + '/' + Number(m[2]);
+    }
+    if (tm) {
+      var h = Number(tm[1]), mi = tm[2] || '00';
+      var ap = tm[3] ? tm[3].toUpperCase() + 'M' : (h >= 12 ? 'PM' : 'AM');
+      if (!tm[3]) h = h % 12 || 12;
+      out.time = h + (mi === '00' ? '' : ':' + mi) + ' ' + ap;
+    }
+    return out;
+  }
+  function fmtWindow(w) {
+    var raw = String(w || '').replace(/^\s*(ships|pickup|pick up|pu|deliver(y|s)?|drop(off)?)\s*:?\s*/i, '').trim();
+    if (!raw) return null;
+    var parts = raw.split(/\s+(?:-|to|\u2013)\s+/);
+    var a = winSide(parts[0]), b = parts[1] ? winSide(parts[1]) : { date: '', time: '' };
+    if (!a.date && !a.time) return { date: raw.slice(0, 24), time: 'time TBD', tbd: true };
+    var date = a.date || b.date;
+    var time = '';
+    if (a.time && b.time) time = a.time + ' - ' + (b.date && b.date !== a.date ? b.date + ' ' : '') + b.time;
+    else if (a.time) time = a.time;
+    else if (b.time) time = 'by ' + b.time;
+    if (!a.time && b.date && b.date !== a.date) date = a.date + ' - ' + b.date;
+    return { date: date, time: time || 'time TBD', tbd: !time };
+  }
+  function timesRowHtml(pu, dr) {
+    function cell(lbl, w) {
+      var f = fmtWindow(w);
+      return '<div class="ld-when"><span class="ld-when-l">' + lbl + '</span>' +
+        '<span class="ld-when-d">' + esc(f ? f.date : 'Date not listed') + '</span>' +
+        '<span class="ld-when-t' + (!f || f.tbd ? ' tbd' : '') + '">' + esc(f ? f.time : 'time TBD') + '</span></div>';
+    }
+    return '<div class="ld-times">' + cell('Pickup', pu) + cell('Drop-off', dr) + '</div>';
+  }
+  // Public app rule: no phone numbers or emails in shown notes.
+  function scrubNotes(t) {
+    return String(t || '')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email hidden]')
+      .replace(/(?:\+?1[\s.-]*)?\(?\b\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}\b(?:\s*(?:x|ext\.?)\s*\d{1,5})?/gi, '[phone hidden]')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function notesHtml(t) {
+    var n = scrubNotes(t);
+    if (!n) return '<div class="ld-notes empty"><span class="ld-notes-l">Notes</span> No notes</div>';
+    var long = n.length > 110;
+    return '<div class="ld-notes' + (long ? ' clamp' : '') + '"' + (long ? ' role="button" tabindex="0" aria-expanded="false"' : '') + '>' +
+      '<span class="ld-notes-l">Notes</span> ' + esc(n) + '</div>' +
+      (long ? '<button type="button" class="ld-notes-more" aria-label="Show all notes">More</button>' : '');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var nb = t && t.closest ? (t.closest('.ld-notes-more') || t.closest('.ld-notes.clamp')) : null;
+    if (!nb) return;
+    var box = nb.classList.contains('ld-notes') ? nb : nb.previousElementSibling;
+    if (!box || !box.classList.contains('ld-notes')) return;
+    var open = !box.classList.contains('open');
+    box.classList.toggle('open', open);
+    box.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var more = box.nextElementSibling;
+    if (more && more.classList.contains('ld-notes-more')) more.textContent = open ? 'Less' : 'More';
+    e.stopPropagation();
+  });
+
   function renderSearchCard(row, data) {
     var verd = String(row.verdict || 'PASS').toLowerCase();
     var origin = row.origin || 'Origin';
@@ -7861,7 +8024,6 @@
 
     var badges = (row.board ? '<span class="board-chip' + (row.board === 'uShip' ? ' uship-chip' : '') + '">' + esc(row.board) + '</span>' : '') +
       ushipPriceChip(row) +
-      (pu && pu !== 'date not listed' ? '<span class="pu-chip">PU ' + esc(pu) + '</span>' : '') +
       (postedAge ? '<span class="board-chip">Posted ' + esc(postedAge) + '</span>' : '') +
       (isNew ? '<span class="new-badge">New</span>' : '');
     var collapse = verd === 'pass';
@@ -7885,6 +8047,8 @@
         '<div class="lane">' + esc(origin) + ' to ' + esc(dest) + '</div>' +
         '<span class="verdict-pill ' + esc(verd) + '">' + esc(displayVerdict(row.verdict || 'PASS')) + '</span>' +
       '</div>' +
+      timesRowHtml(row.pickup_window, row.drop_window) +
+      notesHtml(row.notes) +
       netBlock(row.net_est, perHourValue(row), netPerMileValue(row), '', row) +
       milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
         { emptyFrom: searchOriginLabel() }) +
@@ -8106,6 +8270,8 @@
         '<div class="cc-leg-body">' +
           '<div class="cc-leg-route">' + esc((row.origin || 'Origin') + ' to ' + (row.destination || 'Destination')) + '</div>' +
           '<div class="cc-leg-meta">' + esc(meta.join(' | ')) + '</div>' +
+          timesRowHtml(row.pickup_window, row.drop_window) +
+          notesHtml(row.notes) +
           vetSlot(row) +
         '</div>' +
         '<span class="cc-rate">' + (row.posted_rate != null ? esc(money(row.posted_rate)) : 'n/a') + '</span>' +
@@ -8331,23 +8497,24 @@
           '<button type="button" class="btn btn-ghost btn-sm relay-gear-btn' + (connected ? ' connected' : '') + '" id="relay-gear-btn" aria-expanded="' + (state.relayConnectOpen ? 'true' : 'false') + '" aria-controls="relay-connect-panel">' +
             (connected ? 'Connected' : 'Connect') +
           '</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" id="search-refresh-btn"' +
-            (state.searchRefreshing ? ' disabled' : '') + ' aria-label="Reload the latest saved scan">Refresh</button>' +
+
         '</div>' +
       '</div>' +
       renderConnectPanel() +
       toolFold('pull', 'Pull fresh loads', getRelayPin() ? 'New board scan from GPS or a city' : 'PIN needed',
         !state.freshPullAutoRun && (state.freshPullBusy || !!state.freshPullStatus), renderFreshPull()) +
-      toolFold('truck', 'Truck location', 'Set a place or use GPS',
-        !!(state.truckAt && state.truckAt.lat != null && state.truckAt.src === 'manual'), renderTruckAt());
+      toolFold('truck', 'Truck location', 'Set a place or use GPS', false, renderTruckAt()) +
+      toolFold('map', 'Map', 'Truck and search area', false, '<div id="truck-at-map" class="truck-at-map br-boards-map"></div>' +
+        '<p class="fine map-note">City level only. Dashed ring = deadhead radius from the search start.</p>');
   }
 
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#search-refresh-btn') : null;
+    if (!b || b.disabled) return;
+    refreshSearches();
+    if (getRelayPin()) submitFreshPull('refresh'); else fetchPullLive();
+  });
   function bindSearchRefresh() {
-    var btn = $('search-refresh-btn');
-    if (btn) btn.addEventListener('click', function () {
-      refreshSearches();
-      if (getRelayPin()) submitFreshPull('manual'); else fetchPullLive();
-    });
     bindConnectPanel();
     bindTruckAt();
     bindFreshPull();
@@ -8566,14 +8733,19 @@
       return '<option value="' + pair[0] + '"' + ((state.searchSort || 'default') === pair[0] ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
     }).join('');
 
-    var controlsHtml = '<div class="search-controls">' +
-      '<div class="search-filter-row" role="group" aria-label="Filter loads">' +
+    var countsRow = '<div class="search-counts chip-row" role="group" aria-label="Filter load boards by verdict">' +
+        countTile('all', 'All', counts.total || 0) +
+        countTile('take', 'Take', counts.take || 0) +
+        countTile('maybe', 'Maybe', counts.maybe || 0) +
+        countTile('pass', 'Pass', counts.pass || 0) +
+        countTile('combos', 'Combos', comboPackages(data).length) +
+      '</div>';
+    var controlsHtml = '<div class="search-controls compact">' +
+      '<div class="search-filter-row bx-row" role="group" aria-label="Filter loads">' +
         filterRow +
         '<button type="button" id="toggle-hide-pass" aria-pressed="' + (state.hidePass ? 'true' : 'false') + '">Hide PASS</button>' +
         '<button type="button" id="toggle-fits-only" aria-pressed="' + (state.fitsOnly ? 'true' : 'false') + '">Fits only</button>' +
-      '</div>' +
-      '<div class="search-sort-row">' +
-        '<label class="search-sort-label">Sort <select id="search-sort-select">' + sortOpts + '</select></label>' +
+        '<label class="search-sort-label bx-sort"><span class="sr-only">Sort</span><select id="search-sort-select" aria-label="Sort loads">' + sortOpts + '</select></label>' +
       '</div>' +
       '</div>';
 
@@ -8585,25 +8757,32 @@
 
     var cards = renderSearchGroups(rows, data);
     var combosHtml = renderCombos(data);
+    // v237: loads first. Header + filters fit in ~200 px so the first card shows on one phone screen.
+    // Best fits (TAKE / MAYBE) first, then combos, then PASS.
+    var passAt = cards.search(/<(details|section) class="search-group pass-group"|<section class="search-group" id="search-group-pass"/);
+    var cardsFit = passAt >= 0 ? cards.slice(0, passAt) + combosHtml + cards.slice(passAt) : cards + combosHtml;
+    combosHtml = '';
     root.innerHTML =
-      '<div class="searches-hero">' +
-        '<div class="hero-title-row"><h2>Load Boards</h2>' +
-        '<p class="hero-meta">' + (scanStamp ? 'Scan ' + esc(formatScanLabel(scanStamp)) : 'Latest saved scan') +
-          (data.origin && deadheadFromTruck() ? ' / ' + esc(data.origin) : '') +
-          (state.searchOffline ? ' / offline copy' : '') + '</p></div>' +
+      '<div class="searches-hero compact">' +
+        '<h2 class="sr-only">Load Boards</h2>' +
         pullLiveStripHtml() +
-        freshnessBar +
+        countsRow +
+        (newCount > 0 ? '<div class="freshness-bar compact"><span class="new-badge">' + newCount + ' new since last scan</span><button type="button" class="mark-seen-btn" id="mark-seen-btn">Mark all seen</button></div>' : '') +
+      '</div>' +
+      controlsHtml +
+      '<div id="search-list">' +
+      cardsFit +
+      combosHtml +
+      renderSearchChart(rows) +
+      '</div>' +
+      '<div class="boards-below">' +
+        '<p class="fine boards-scan">' + (scanStamp ? 'Scan ' + esc(formatScanLabel(scanStamp)) : 'Latest saved scan') +
+          (data.origin ? ' from ' + esc(data.origin) : '') + (state.searchOffline ? ' / offline copy' : '') +
+          ' <span class="' + fresh.cls + '" id="load-fresh-pill"' + (fresh.text ? '' : ' hidden') + '>' + esc(fresh.text) + '</span></p>' +
         '<p class="truck-loc-line" id="truck-loc-line"><strong>' + esc(truckTagText()) + '</strong>' +
           '<span>' + (deadheadFromTruck()
             ? ' | next load, deadhead and combos start here' + (truckIsScanOrigin() ? '' : ' (miles redone from the truck)')
-            : ' | scan miles start at ' + esc(scanOriginName()) + '. Pull fresh loads to start from the truck.') + '</span></p>' +
-        '<div class="search-counts chip-row" role="group" aria-label="Filter load boards by verdict">' +
-          countTile('all', 'All', counts.total || 0) +
-          countTile('take', 'Take', counts.take || 0) +
-          countTile('maybe', 'Maybe', counts.maybe || 0) +
-          countTile('pass', 'Pass', counts.pass || 0) +
-          countTile('combos', 'Combos', comboPackages(data).length) +
-        '</div>' +
+            : ' | scan miles start at ' + esc(scanOriginName()) + '.') + '</span></p>' +
         '<p class="wx-hint">' + (weatherOn()
           ? 'Weather ON: drops at 45 F or colder are PASS; snow, ice or 50+ mph gusts turn TAKE into MAYBE.'
           : 'Weather OFF: verdicts ignore weather; cold and storm warnings show as amber notes.') + '</p>' +
@@ -8615,13 +8794,7 @@
           '<p class="fine">' + esc(formula) + '. ' + esc(bar) + '</p>' +
           rateLegend() +
         '</details>' +
-      '</div>' +
-      head +
-      controlsHtml +
-      '<div id="search-list">' +
-      combosHtml +
-      renderSearchChart(rows) +
-      cards +
+        head +
       '</div>';
     bindSearchRefresh();
     updateAppbar();
