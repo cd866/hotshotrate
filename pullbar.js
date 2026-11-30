@@ -39,7 +39,7 @@
     } catch (e) { guess += 6 * 3600000; }
     return guess;
   }
-  function isActive(s) { var t = s && s.state; return t === 'queued' || t === 'truckstop' || t === 'direct_freight' || t === 'uship' || t === 'scoring'; }
+  function isActive(s) { var t = s && s.state; return t === 'queued' || t === 'truckstop' || t === 'direct_freight' || t === 'uship' || t === 'scoring' || t === 'running'; }
   function n(v) { v = Number(v); return isFinite(v) ? v : 0; }
 
   /* ---------- styles ---------- */
@@ -134,6 +134,13 @@
       else if (st === 'truckstop') label = 'Truckstop...' + (ts ? ' ' + ts + ' load' + (ts === 1 ? '' : 's') : '');
       else if (st === 'direct_freight') label = 'Direct Freight...' + (df ? ' ' + df : (ts ? ' (Truckstop ' + ts + ' in)' : ''));
       else if (st === 'uship') label = 'uShip...' + (us ? ' ' + us : '');
+      else if (st === 'running') {
+        // v233 stream: per-board progress from the relay
+        var bl = { truckstop: 'Truckstop', direct_freight: 'DF', uship: 'uShip' }, parts = [];
+        (s.boards || []).forEach(function (b) { var x = (s.sources || {})[b] || {}; parts.push(bl[b] + ' ' + (x.state === 'done' ? (n(x.rows) + ' in') : (x.state === 'pulling' || !x.state ? '...' : x.state))); });
+        label = 'Pulling fresh loads...';
+        return { kind: 'run', pct: n(s.pct), label: label, sub: parts.concat(origin ? [origin] : []).concat([elapsed]).join(' | ') };
+      }
       else label = 'Scoring...' + ((ts + df + us) ? ' ' + (ts + df + us) + ' loads' : '');
       return { kind: 'run', pct: n(s.pct), label: label, sub: countsLine.concat([elapsed]).join(' | ') };
     }
@@ -183,6 +190,14 @@
       return r.json();
     }).then(function (data) {
       if (!data || typeof data !== 'object') return;
+      // v233: a stream status from the relay is newer than the Pages file; keep it.
+      if (server && server.stream && (ctMs(data.updated_at) || 0) <= (server.updated_ms || 0) + 60000) { render(); return; }
+      handle(data);
+    }).catch(function () { /* keep the last status; stall logic still runs */ render(); });
+  }
+
+  function handle(data) {
+    {
       var prev = server; server = data;
       var seen = ''; try { seen = localStorage.getItem(KEY + '_seen') || ''; } catch (e) { /* ignore */ }
       if (!local && isActive(data)) {
@@ -195,13 +210,17 @@
         if (!local.liveSeen) {
           local.liveSeen = true; save();
           document.dispatchEvent(new CustomEvent('blackram:pull-live'));
-          fetchTake();
+          if (data.stream && data.take != null) { local.take = n(data.take); save(); } else fetchTake();
         }
       }
       if (local && local.adopted && !isActive(data) && data.state !== 'live' && data.state !== 'failed') { local = null; save(); }
       render();
-    }).catch(function () { /* keep the last status; stall logic still runs */ render(); });
+    }
   }
+  document.addEventListener('blackram:pull-stream', function (e) {
+    var st = e && e.detail && e.detail.status;
+    if (st && typeof st === 'object') handle(st);
+  });
 
   function start() {
     if (timer) return;
@@ -221,6 +240,8 @@
       start(); render(); poll();
     } else if (d.phase === 'error' && local) {
       local.err = d.message || 'Could not start the search.'; save(); render();
+    } else if (d.phase === 'cancel') {
+      local = null; maxPct = 0; save(); stop(); render();
     } else if (d.phase === 'ok' && local) {
       local.accepted = Date.now(); delete local.err; save(); render();
     }

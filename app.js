@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v234';
+  var APP_VERSION = 'v235';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -3370,6 +3370,10 @@
       });
     }).then(function (pack) {
       if (!pack.data || !pack.data.loads) throw new Error('Load Boards feed has no loads');
+      if (state.searchesFromStream && state.searches && state.searches.as_of && pack.data.as_of &&
+          String(pack.data.as_of) < String(state.searches.as_of)) {
+        return; // v233: Pages has not caught up with the streamed pull yet; keep the newer loads
+      }
       if (pack.fromCache) {
         var prev = recallSearches();
         applySearches(pack.data, { offline: true, savedAt: prev && prev.savedAt });
@@ -4511,6 +4515,7 @@
     direct_freight: 'Searching Direct Freight',
     uship: 'Searching uShip',
     scoring: 'Scoring loads',
+    running: 'Pulling fresh loads',
     live: 'Live',
     failed: 'Search failed',
     idle: 'Idle'
@@ -4519,7 +4524,7 @@
   function pullIsActive(st) {
     if (!st) return false;
     var s = st.state;
-    return s === 'queued' || s === 'truckstop' || s === 'direct_freight' || s === 'uship' || s === 'scoring';
+    return s === 'queued' || s === 'truckstop' || s === 'direct_freight' || s === 'uship' || s === 'scoring' || s === 'running';
   }
 
   function parsePullTime(stamp) {
@@ -4683,6 +4688,11 @@
     }).then(function (data) {
       if (!data || typeof data !== 'object') throw new Error('bad status');
       var prev = state.pullStatus;
+      // v233: the relay stream (KV pull_live) is newer than the Pages file during and right after a pull.
+      if (prev && prev.stream) {
+        var pagesAt = parsePullTime(data.updated_at);
+        if (!pagesAt || pagesAt.getTime() <= (prev.updated_ms || 0) + 60000) { fetchPullLive(); return prev; }
+      }
       state.pullStatus = data;
       state.pullStatusError = '';
       updatePullProgressDom();
@@ -4752,6 +4762,261 @@
         }
       });
     }, 20000);
+  }
+
+
+  // ---------- v233: live pull stream + Boards auto-pull ----------
+  // The box writes each board's scored loads to the relay (KV "pull_live") the moment that board
+  // finishes (/workspace/bigtex/dashboard/stream_pull.py). Boards polls GET /pull-live every 3 s while a
+  // pull runs, shows per-board chips, and merges the new cards in. Opening Boards starts a fresh pull
+  // unless one is running or finished in the last 10 min (the relay enforces the same rule for every phone).
+  var PULL_LIVE_POLL_MS = 3000;
+  var AUTO_PULL_RECENT_MS = 10 * 60 * 1000;
+  var PULL_RUN_STALE_MS = 15 * 60 * 1000;
+  var BOARD_LABEL = { truckstop: 'Truckstop', direct_freight: 'Direct Freight', uship: 'uShip' };
+
+
+  (function addPullLiveStyle() {
+    if (document.getElementById('pull-live-css')) return;
+    var st = document.createElement('style');
+    st.id = 'pull-live-css';
+    st.textContent = '' +
+      '.pull-live{margin:10px 0 8px;padding:10px 12px;border:1px solid var(--line,#2e2940);border-radius:14px;background:var(--surface,#1a1726)}' +
+      '.pull-live.on{border-color:var(--gold,#F2C94C);box-shadow:0 0 0 1px rgba(242,201,76,.25),0 6px 18px rgba(242,201,76,.10)}' +
+      '.pull-live .pl-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--ink,#f2f0f7)}' +
+      '.pull-live.on .pl-head strong{color:var(--gold,#F2C94C)}' +
+      '.pull-live .pl-head.idle strong{color:var(--purple-hi,#c4b5fd);font-size:14px}' +
+      '.pull-live .pl-head.err strong{color:#F87171}' +
+      '.pull-live .pl-time{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted,#b9b3cc);font-size:13px}' +
+      '.pull-live .pl-last,.pull-live .pl-last-inline{margin:4px 0 0;color:var(--muted,#b9b3cc);font-size:12.5px}' +
+      '.pull-live .pl-last-inline{margin:0}' +
+      '.pull-live .pl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
+      '.pull-live .pl-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid var(--line,#2e2940);background:#14111f;color:var(--ink,#f2f0f7)}' +
+      '.pull-live .pl-chip.done{border-color:#34D399;color:#A7F3D0;background:rgba(6,95,70,.35)}' +
+      '.pull-live .pl-chip.pulling{border-color:var(--gold,#F2C94C);color:var(--gold,#F2C94C)}' +
+      '.pull-live .pl-chip.pulling:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold,#F2C94C);animation:plPulse 1s ease-in-out infinite}' +
+      '.pull-live .pl-chip.failed{border-color:#F87171;color:#FECACA;background:rgba(159,18,57,.3)}' +
+      '.pull-live .pl-chip.skipped{color:var(--muted,#b9b3cc)}' +
+      '.pull-live .pl-spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(242,201,76,.3);border-top-color:var(--gold,#F2C94C);animation:plSpin .8s linear infinite}' +
+      '@keyframes plSpin{to{transform:rotate(360deg)}}@keyframes plPulse{50%{opacity:.25}}' +
+      'html[data-tab="searches"] #br-dock .br-pull{display:none}' +
+      '@media (prefers-reduced-motion:reduce){.pull-live .pl-spin,.pull-live .pl-chip.pulling:before{animation:none}}';
+    (document.head || document.documentElement).appendChild(st);
+  }());
+
+  function isoToCt(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return '';
+    var p = chicagoNowParts(d);
+    return p.year + '-' + pad2(p.month) + '-' + pad2(p.day) + ' ' + pad2(p.hour) + ':' + pad2(p.minute) + ' CT';
+  }
+  function liveActive(L) {
+    if (!L || (L.state !== 'requested' && L.state !== 'running')) return false;
+    var t = Date.parse(L.updated_at || L.requested_at || '');
+    return isFinite(t) && Date.now() - t < PULL_RUN_STALE_MS;
+  }
+  function liveFinishedMs(L) {
+    if (!L) return null;
+    var t = NaN;
+    if (L.state === 'live') t = Date.parse(L.finished_at || L.updated_at || '');
+    else if (L.last_live && L.last_live.finished_at) t = Date.parse(L.last_live.finished_at);
+    return isFinite(t) ? t : null;
+  }
+  function lastPulledMs() {
+    var a = liveFinishedMs(state.pullLive) || 0;
+    var sd = parsePullTime(state.searches && state.searches.as_of ? state.searches.as_of : currentScanStamp());
+    var b = sd ? sd.getTime() : 0;
+    return Math.max(a, b) || null;
+  }
+  function hmCt(ms) {
+    var p = chicagoNowParts(new Date(ms));
+    var h = p.hour % 12 || 12;
+    return h + ':' + pad2(p.minute) + ' ' + (p.hour >= 12 ? 'PM' : 'AM');
+  }
+  function agoText(ms) {
+    if (ms == null || !isFinite(ms)) return '';
+    var m = Math.floor(Math.max(0, ms) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ago';
+    return Math.floor(h / 24) + ' d ago';
+  }
+  function liveToStatus(L) {
+    var src = L.sources || {};
+    var boards = (L.boards && L.boards.length) ? L.boards : Object.keys(src);
+    var done = 0, c = { truckstop: 0, df: 0, uship: 0, fits: 0 };
+    boards.forEach(function (b) {
+      var x = src[b] || {};
+      if (x.state && x.state !== 'pulling') done++;
+      var r = Number(x.rows) || 0;
+      if (b === 'truckstop') c.truckstop = r; else if (b === 'direct_freight') c.df = r; else if (b === 'uship') c.uship = r;
+      c.fits += Number(x.fits) || 0;
+    });
+    var st = L.state === 'requested' ? 'queued' : L.state;
+    var pct = st === 'live' ? 100 : (st === 'queued' ? 5 : Math.round(10 + 80 * (boards.length ? done / boards.length : 0)));
+    var upd = Date.parse(L.updated_at || '');
+    return {
+      state: st, pct: pct, origin: L.origin || '',
+      started_at: isoToCt(L.started_at || L.requested_at), updated_at: isoToCt(L.updated_at),
+      counts: c, message: st === 'failed' ? 'Board search failed' : (st === 'live' ? 'Loads are live' : 'Pulling fresh loads'),
+      sources: src, boards: boards, stream: true, updated_ms: isFinite(upd) ? upd : 0,
+      take: (L.feed && L.feed.counts) ? Number(L.feed.counts.take || 0)
+        : ((state.searches && state.searches.stream && state.searches.stream.pull_id === L.pull_id && state.searches.counts) ? Number(state.searches.counts.take || 0) : null)
+    };
+  }
+  function applyStreamFeed(feed) {
+    state.searchesFromStream = true;
+    applySearches(feed, { offline: false, savedAt: rememberSearches(feed) });
+    if (state.tab === 'searches') {
+      var y = window.scrollY || 0;
+      renderSearches();
+      try { window.scrollTo(0, y); } catch (e) { /* ignore */ }
+    }
+    try { document.dispatchEvent(new CustomEvent('blackram:data', { detail: { kind: 'searches' } })); } catch (err) { /* old browser */ }
+  }
+  function onPullLive(L, full) {
+    var prev = state.pullLive;
+    var wasActive = liveActive(prev);
+    state.pullLive = L;
+    var st = liveToStatus(L);
+    var cur = state.pullStatus;
+    var curAt = cur ? (cur.stream ? cur.updated_ms : ((parsePullTime(cur.updated_at) || { getTime: function () { return 0; } }).getTime())) : 0;
+    if (liveActive(L) || !cur || st.updated_ms + 60000 >= curAt) {
+      state.pullStatus = st;
+      updatePullProgressDom();
+      updateAppbar();
+      try { document.dispatchEvent(new CustomEvent('blackram:pull-stream', { detail: { status: st } })); } catch (err) { /* old browser */ }
+    }
+    var f = full ? L.feed : null;
+    if (f && f.loads && (L.state === 'running' || L.state === 'live')) {
+      var curAsOf = state.searches && state.searches.as_of ? String(state.searches.as_of) : '';
+      var sameFeed = state.searches && state.searches.stream && f.stream &&
+        state.searches.stream.pull_id === f.stream.pull_id &&
+        String((state.searches.stream.boards_done || []).join(',')) === String((f.stream.boards_done || []).join(',')) &&
+        curAsOf === String(f.as_of || '');
+      if (!sameFeed && (!curAsOf || String(f.as_of || '') >= curAsOf || (prev && prev.pull_id === L.pull_id))) applyStreamFeed(f);
+    }
+    if (wasActive && !liveActive(L)) {
+      if (L.state === 'live') {
+        var fits = st.counts.fits;
+        setFreshPullStatus('Loads are live - ' + fits + ' fit' + (fits === 1 ? '' : 's'), 'ok');
+        stopFreshPullPolling();
+      } else if (L.state === 'failed') setFreshPullStatus('Board search failed. Tap Refresh to try again.', 'err');
+    }
+    if (liveActive(L)) startPullLivePolling(); else stopPullLivePolling();
+    updatePullLiveStrip();
+  }
+  function fetchPullLive() {
+    if (state.pullLiveInflight) return state.pullLiveInflight;
+    var L0 = state.pullLive;
+    var url = RELAY_URL + '/pull-live' + (L0 && L0.seq && state.searches ? '?since=' + encodeURIComponent(L0.seq) : '');
+    state.pullLiveInflight = fetchTimed(url, { cache: 'no-store' }, 8000).then(function (r) {
+      if (!r.ok) throw new Error('pull-live ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.ok || !j.data) return null;
+      onPullLive(j.data, !j.same);
+      return j.data;
+    }).catch(function () { return null; }).then(function (x) { state.pullLiveInflight = null; return x; });
+    return state.pullLiveInflight;
+  }
+  function startPullLivePolling() {
+    state.pullLivePollEnd = Date.now() + 20 * 60 * 1000;
+    if (state.pullLiveTimer) return;
+    state.pullLiveTimer = setInterval(function () {
+      if (Date.now() > state.pullLivePollEnd) { stopPullLivePolling(); return; }
+      if (document.visibilityState === 'hidden') return;
+      fetchPullLive();
+      updatePullLiveStrip();
+    }, PULL_LIVE_POLL_MS);
+  }
+  function stopPullLivePolling() {
+    if (state.pullLiveTimer) { clearInterval(state.pullLiveTimer); state.pullLiveTimer = null; }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && (state.tab === 'searches' || liveActive(state.pullLive))) fetchPullLive();
+  });
+
+  function pullChipHtml(b, x) {
+    var name = BOARD_LABEL[b] || b;
+    var st = (x && x.state) || 'pulling';
+    var txt, cls = st;
+    if (st === 'done') {
+      var r = Number(x.rows) || 0, f = Number(x.fits) || 0;
+      txt = name + ': done ' + r + ' load' + (r === 1 ? '' : 's') + (f ? ', ' + f + ' fit' + (f === 1 ? '' : 's') : '');
+    } else if (st === 'failed') txt = name + ': failed' + (x.message ? ' (' + x.message + ')' : '');
+    else if (st === 'skipped') txt = name + ': skipped';
+    else { txt = name + ': pulling...'; cls = 'pulling'; }
+    return '<span class="pl-chip ' + cls + '">' + esc(txt) + '</span>';
+  }
+  function pullLiveStripHtml() {
+    var L = state.pullLive;
+    var active = liveActive(L) || !!state.freshPullBusy;
+    var last;
+    if (active) {
+      // during a pull, "last pulled" is the previous finished pull, not the partial feed now on screen
+      var ll = L && L.last_live && Date.parse(L.last_live.finished_at || '');
+      last = (ll && isFinite(ll)) ? ll : (state.prePullLastMs || null);
+    } else {
+      last = lastPulledMs();
+      state.prePullLastMs = last;
+    }
+    var lastTxt = last ? 'Last pulled ' + hmCt(last) + ' CT (' + agoText(Date.now() - last) + ')' : 'No pull yet';
+    var html = '<div class="pull-live' + (active ? ' on' : '') + '" id="pull-live-strip" aria-live="polite">';
+    if (active) {
+      var t0 = L && Date.parse(L.started_at || L.requested_at || '');
+      var el = isFinite(t0) && t0 ? Math.max(0, Math.floor((Date.now() - t0) / 1000)) : null;
+      html += '<div class="pl-head"><span class="pl-spin" aria-hidden="true"></span><strong>Pulling fresh loads...</strong>' +
+        (el != null ? '<span class="pl-time">' + Math.floor(el / 60) + ':' + pad2(el % 60) + '</span>' : '') + '</div>' +
+        '<p class="pl-last">' + esc(lastTxt) + (L && L.origin ? ' | from ' + esc(L.origin) : '') + '</p>';
+      var boards = L && L.boards && L.boards.length ? L.boards : ['truckstop', 'direct_freight'];
+      var chips = (!L || L.state === 'requested')
+        ? '<span class="pl-chip pulling">Waiting for the box to start...</span>'
+        : boards.map(function (b) { return pullChipHtml(b, (L.sources || {})[b]); }).join('');
+      html += '<div class="pl-chips">' + chips + '</div>';
+    } else if (L && L.state === 'failed' && liveFinishedMs(L) == null) {
+      html += '<div class="pl-head err"><strong>Last pull failed</strong></div><p class="pl-last">Tap Refresh to try again. ' + esc(lastTxt) + '</p>';
+    } else {
+      var fresh = last && Date.now() - last < AUTO_PULL_RECENT_MS;
+      html += '<div class="pl-head idle"><strong>' + (fresh ? 'Fresh loads' : 'Saved loads') + '</strong><span class="pl-last-inline">' + esc(lastTxt) + '</span></div>';
+      if (L && L.state === 'live' && L.sources) {
+        html += '<div class="pl-chips">' + (L.boards || Object.keys(L.sources)).map(function (b) { return pullChipHtml(b, L.sources[b]); }).join('') + '</div>';
+      }
+      if (!getRelayPin()) html += '<p class="pl-last">Tap Connect and enter your PIN so opening Boards pulls fresh loads.</p>';
+    }
+    return html + '</div>';
+  }
+  function updatePullLiveStrip() {
+    var el = $('pull-live-strip');
+    if (!el) return;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = pullLiveStripHtml();
+    if (wrap.firstChild) el.replaceWith(wrap.firstChild);
+  }
+  setInterval(function () { if (state.tab === 'searches' && (liveActive(state.pullLive) || state.freshPullBusy)) updatePullLiveStrip(); }, 1000);
+
+  function submitFreshPull(mode) {
+    var f = $('fresh-pull-form');
+    if (!f) return false;
+    state.freshPullMode = mode;
+    if (typeof f.requestSubmit === 'function') f.requestSubmit();
+    else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    return true;
+  }
+  function maybeAutoPull() {
+    if (!getRelayPin() || state.freshPullBusy || state.autoPullChecking) { updatePullLiveStrip(); return; }
+    if (Date.now() - (state.autoPullAt || 0) < 20000) return;
+    state.autoPullChecking = true;
+    Promise.all([fetchPullLive(), state.searchInflight || Promise.resolve()]).then(function (got) {
+      var L = got[0];
+      state.autoPullChecking = false;
+      if (L && liveActive(L)) { startPullLivePolling(); updatePullLiveStrip(); return; }
+      var last = lastPulledMs();
+      if (last && Date.now() - last < AUTO_PULL_RECENT_MS) { updatePullLiveStrip(); return; }
+      state.autoPullAt = Date.now();
+      if (!submitFreshPull('auto')) updatePullLiveStrip();
+    });
   }
 
   function renderConnectPanel() {
@@ -4980,7 +5245,15 @@
         if (pinInput) pinInput.focus();
         return;
       }
+      var mode = state.freshPullMode || 'manual';
+      state.freshPullMode = '';
+      state.freshPullAutoRun = mode === 'auto';
       var cooldownLeft = state.freshPullLastOkAt ? Math.ceil((120000 - (Date.now() - state.freshPullLastOkAt)) / 1000) : 0;
+      if (liveActive(state.pullLive)) {
+        setFreshPullStatus('A pull is already running - loads appear below as each board finishes.', 'ok');
+        startPullLivePolling();
+        return;
+      }
       if (cooldownLeft > 0) {
         setFreshPullStatus('Search already running - wait ' + cooldownLeft + 's before starting another.', 'err');
         return;
@@ -4988,7 +5261,8 @@
       state.freshPullBusy = true;
       var goBtn = $('fresh-pull-go');
       if (goBtn) { goBtn.disabled = true; goBtn.textContent = 'Starting search...'; }
-      setFreshPullStatus('Sending request to Grok Bot...', '');
+      setFreshPullStatus(mode === 'auto' ? 'Pulling fresh loads...' : 'Sending request to Grok Bot...', '');
+      updatePullLiveStrip();
       pullEvt('start');
 
       var originEl = $('fresh-origin');
@@ -5022,16 +5296,27 @@
           origin: o,
           destination: isAny ? 'anywhere' : d,
           radius_mi: rad,
-          max_weight_lb: 19999
+          max_weight_lb: 19999,
+          auto: mode === 'auto',
+          force: mode !== 'auto'
         };
         return postRelayRequest('fresh_pull', payload).then(function (res) {
           state.freshPullBusy = false;
           if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
           if (res.ok) {
+            var already = res.data && res.data.already;
+            if (already === 'recent') {
+              setFreshPullStatus('Loads were pulled in the last 10 min - showing them.', 'ok');
+              pullEvt('cancel');
+              fetchPullLive();
+              return;
+            }
             state.freshPullLastOkAt = Date.now();
-            setFreshPullStatus('Search started - loads arrive in a few minutes', 'ok');
+            setFreshPullStatus(already === 'running' ? 'A pull is already running - loads appear below as each board finishes.'
+              : 'Pulling fresh loads - they show up as each board finishes.', 'ok');
             pullEvt('ok');
             startFreshPullPolling();
+            fetchPullLive().then(function () { startPullLivePolling(); updatePullLiveStrip(); });
             return;
           }
           if (res.wrongPin) {
@@ -7964,14 +8249,17 @@
       '</div>' +
       renderConnectPanel() +
       toolFold('pull', 'Pull fresh loads', getRelayPin() ? 'New board scan from GPS or a city' : 'PIN needed',
-        state.freshPullBusy || !!state.freshPullStatus || pullIsActive(state.pullStatus || {}), renderFreshPull()) +
+        !state.freshPullAutoRun && (state.freshPullBusy || !!state.freshPullStatus), renderFreshPull()) +
       toolFold('truck', 'Truck location', 'Set a place or use GPS',
         !!(state.truckAt && state.truckAt.lat != null && state.truckAt.src === 'manual'), renderTruckAt());
   }
 
   function bindSearchRefresh() {
     var btn = $('search-refresh-btn');
-    if (btn) btn.addEventListener('click', function () { refreshSearches(); });
+    if (btn) btn.addEventListener('click', function () {
+      refreshSearches();
+      if (getRelayPin()) submitFreshPull('manual'); else fetchPullLive();
+    });
     bindConnectPanel();
     bindTruckAt();
     bindFreshPull();
@@ -8132,13 +8420,13 @@
     var data = viewSearches();
     var head = searchToolbar();
     if (state.searchError && !state.searches) {
-      root.innerHTML = head + '<p class="warn">' + esc(state.searchError) + '</p>';
+      root.innerHTML = pullLiveStripHtml() + head + '<p class="warn">' + esc(state.searchError) + '</p>';
       bindSearchRefresh();
       updateCompareBar();
       return;
     }
     if (!data) {
-      root.innerHTML = head + loadingSkeletonHtml('Loading the latest saved scan...');
+      root.innerHTML = pullLiveStripHtml() + head + loadingSkeletonHtml('Loading the latest saved scan...');
       bindSearchRefresh();
       updateCompareBar();
       return;
@@ -8215,6 +8503,7 @@
         '<p class="hero-meta">' + (scanStamp ? 'Scan ' + esc(formatScanLabel(scanStamp)) : 'Latest saved scan') +
           (data.origin && deadheadFromTruck() ? ' / ' + esc(data.origin) : '') +
           (state.searchOffline ? ' / offline copy' : '') + '</p></div>' +
+        pullLiveStripHtml() +
         freshnessBar +
         '<p class="truck-loc-line" id="truck-loc-line"><strong>' + esc(truckTagText()) + '</strong>' +
           '<span>' + (deadheadFromTruck()
@@ -9190,6 +9479,7 @@
     } else if (name === 'searches') {
       renderSearches();
       refreshSearches();
+      maybeAutoPull();
       fetchPullStatus().then(function () {
         if (shouldKeepPullStatusPolling()) startPullStatusPolling();
       });
