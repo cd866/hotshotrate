@@ -368,14 +368,14 @@
     return card('Cash on cash', 'Target 20%', body, 'ac-coc');
   }
   function secDriver(A) {
-    var d = A.driver, tgt = d.target || d.monthly, cov = d.covered_from_profit || 0;
+    var d = A.driver, tgt = d.target || d.monthly, cov = d.covered_from_profit || 0, paidTot = d.paid_total || 0;
     var months = (d.months || []).map(function (a) {
       return '<div class="ac-xr"><span class="ac-xd">' + esc(monShort(a.month)) + '</span><span class="ac-xv">Covered from profit<small>Driver pay this month: ' + m2(a.covered_from_profit) + ' of ' + m2(a.target) + '</small></span><b>' + m2(a.covered_from_profit) + '</b></div>';
     }).join('');
     var paid = (d.paid || []).map(function (p) { return '<div class="ac-xr rep"><span class="ac-xd">' + day(p.date) + '</span><span class="ac-xv">Paid to Meshach<small>' + esc(p.source) + '</small></span><b>' + m2(p.amount) + '</b></div>'; }).join('');
     return card('Driver pay - Meshach', '$' + d.monthly.toLocaleString('en-US') + '/mo from profit after bills',
-      '<div class="ac-tot"><div><span>This month</span><b>' + m0(cov) + ' of ' + m0(tgt) + '</b></div><div><span>Paid out</span><b>' + m0(d.paid_total) + '</b></div></div>' +
-      call('ok', 'Driver pay this month: <b>' + m2(cov) + '</b> of ' + m0(tgt) + '. Paid only from actual profit after all bills and expenses. A shortfall is not a debt.') +
+      '<div class="ac-tot"><div><span>Paid this month</span><b>' + m0(paidTot) + ' of ' + m0(tgt) + '</b></div><div><span>Covered from profit</span><b>' + m0(cov) + ' of ' + m0(tgt) + '</b></div></div>' +
+      call('ok', 'Paid this month: <b>' + m2(paidTot) + '</b> of ' + m0(tgt) + '. Covered from profit: ' + m2(cov) + ' of ' + m0(tgt) + '. Paid only from actual profit after all bills and expenses is the rule. A shortfall is not a debt.') +
       months + paid + '<p class="ac-fine">' + esc(d.rule) + ' ' + esc(d.assumption || '') + ' ' + esc(d.note || '') + '</p>', 'ac-driver');
   }
 
@@ -486,7 +486,7 @@
     var tot = A.partners.reduce(function (s, p) { return s + p.capital_total; }, 0);
     var cards = A.partners.map(function (p) {
       var items = p.capital.map(function (i) { return '<div class="ac-xr"><span class="ac-xd">' + day(i.date) + '</span><span class="ac-xv">' + esc(i.label) + '</span><b>' + m2(i.amount) + '</b></div>'; }).join('');
-      var wg = p.wage ? '<div class="ac-sub">Driver pay from profit</div><div class="ac-xr rep"><span class="ac-xd">This month</span><span class="ac-xv">Driver pay this month: ' + m2(p.wage.covered_from_profit || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '<small>$' + p.wage.monthly.toLocaleString('en-US') + '/mo only from profit after all bills. A shortfall is not a debt.</small></span><b>' + m2(p.wage.covered_from_profit || 0) + '</b></div>' : '';
+      var wg = p.wage ? '<div class="ac-sub">Driver pay</div><div class="ac-xr rep"><span class="ac-xd">This month</span><span class="ac-xv">Paid ' + m2(p.wage.paid || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '<small>Covered from profit ' + m2(p.wage.covered_from_profit || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '. $' + p.wage.monthly.toLocaleString('en-US') + '/mo only from profit after all bills. A shortfall is not a debt.</small></span><b>' + m2(p.wage.paid || 0) + '</b></div>' : '';
       var rep = p.repaid.map(function (i) { return '<div class="ac-xr rep"><span class="ac-xd">' + day(i.date) + '</span><span class="ac-xv">' + esc(i.note) + '</span><b>' + m2(i.amount) + '</b></div>'; }).join('');
       return '<div class="ac-pt"><div class="ac-pt-h"><b>' + esc(p.name) + '</b><span>' + esc(p.share) + ' owner</span><strong>' + m0(p.capital_total) + '</strong></div>' +
         '<div class="ac-pt-bar"><i style="width:' + (tot ? (p.capital_total / tot * 100).toFixed(1) : 0) + '%"></i></div>' + items +
