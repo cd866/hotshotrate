@@ -19,8 +19,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=259" />
-  <link rel="stylesheet" href="desktop.css?v=259" />
+  <link rel="stylesheet" href="styles.css?v=260" />
+  <link rel="stylesheet" href="desktop.css?v=260" />
   <script>
     try {
       var h0 = String(location.hash || '').replace(/^#/, '');
@@ -558,7 +558,7 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v259</p>
+        <p class="app-version" id="app-version">v260</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -777,31 +777,25 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=259"></script>
-  <script defer src="tiles.js?v=259"></script>
-  <script defer src="maps.js?v=259"></script>
-  <script defer src="wxicons.js?v=259"></script>
-  <script defer src="truckloc.js?v=259"></script>
-  <script defer src="tripplan.js?v=259"></script>
-  <script defer src="vetting.js?v=259"></script>
-  <script defer src="app.js?v=259"></script>
-  <script defer src="pullbar.js?v=259"></script>
-  <script defer src="stops.js?v=259"></script>
-  <script defer src="crm.js?v=259"></script>
-  <script defer src="gallery.js?v=259"></script>
-  <script defer src="targets.js?v=259"></script>
-  <script defer src="loadcosts.js?v=259"></script>
-  <script defer src="reports.js?v=259"></script>
-  <script defer src="econ.js?v=259"></script>
-  <script defer src="scoreboard.js?v=259"></script>
-  <script defer src="accounting.js?v=259"></script>
-  <script defer src="insurance.js?v=259"></script>
-  <script defer src="maintenance.js?v=259"></script>
-  <script defer src="dotready.js?v=259"></script>
-  <script defer src="tax.js?v=259"></script>
-  <script defer src="actions.js?v=259"></script>
-  <script defer src="loans.js?v=259"></script>
-  <script defer src="billwf.js?v=259"></script>
+  <script defer src="relaycache.js?v=260"></script>
+  <script defer src="tiles.js?v=260"></script>
+  <script defer src="maps.js?v=260"></script>
+  <script defer src="wxicons.js?v=260"></script>
+  <script defer src="truckloc.js?v=260"></script>
+  <script defer src="tripplan.js?v=260"></script>
+  <script defer src="vetting.js?v=260"></script>
+  <script defer src="app.js?v=260"></script>
+  <script defer src="pullbar.js?v=260"></script>
+  <script defer src="stops.js?v=260"></script>
+  <script defer src="gallery.js?v=260"></script>
+  <script defer src="targets.js?v=260"></script>
+  <script defer src="loadcosts.js?v=260"></script>
+  <script defer src="econ.js?v=260"></script>
+  <script defer src="maintenance.js?v=260"></script>
+  <script defer src="dotready.js?v=260"></script>
+  <script defer src="tax.js?v=260"></script>
+  <script defer src="actions.js?v=260"></script>
+  <script defer src="billwf.js?v=260"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -847,7 +841,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=259';
+        s.src = 'rig360.js?v=260';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -855,14 +849,61 @@
       });
       if (document.documentElement.getAttribute('data-tab') === 'rig') load();
     })();
+
+    // Tab-only scripts stay off the Today first paint and are cached on first use.
+    (function () {
+      var V = '260';
+      var TAB_JS = {
+        acct: ['accounting.js'],
+        ins: ['insurance.js'],
+        loans: ['loans.js'],
+        reports: ['reports.js'],
+        pdfs: ['reports.js'],
+        kpis: ['scoreboard.js'],
+        crm: ['crm.js']
+      };
+      window.BlackRamLoadScript = function (src, cb) {
+        window.__brScr = window.__brScr || {};
+        var rec = window.__brScr[src];
+        if (rec === true) { if (cb) cb(); return; }
+        if (Array.isArray(rec)) { if (cb) rec.push(cb); return; }
+        window.__brScr[src] = cb ? [cb] : [];
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = function () {
+          var cbs = window.__brScr[src] || [];
+          window.__brScr[src] = true;
+          cbs.forEach(function (fn) { try { fn(); } catch (e2) { /* ignore */ } });
+        };
+        s.onerror = function () { window.__brScr[src] = []; };
+        document.body.appendChild(s);
+      };
+      window.BlackRamLoadTabScripts = function (tab, cb) {
+        var list = TAB_JS[tab] || [];
+        var i = 0;
+        function next() {
+          if (i >= list.length) { if (cb) cb(); return; }
+          var name = list[i++];
+          window.BlackRamLoadScript(name + '?v=' + V, next);
+        }
+        next();
+      };
+      document.addEventListener('blackram:tab', function (e) {
+        if (e && e.detail && e.detail.tab) window.BlackRamLoadTabScripts(e.detail.tab);
+      });
+      var hash = String(location.hash || '').replace(/^#/, '').split('/')[0];
+      var bootTab = document.documentElement.getAttribute('data-tab') || '';
+      if (TAB_JS[hash]) window.BlackRamLoadTabScripts(hash);
+      else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
+    })();
   </script>
-  <script defer src="driver360.js?v=259"></script>
-  <script defer src="team.js?v=259"></script>
-  <script defer src="bottomline.js?v=259"></script>
-  <script defer src="today.js?v=259"></script>
-  <script defer src="search.js?v=259"></script>
-  <script defer src="wxbar.js?v=259"></script>
-  <script defer src="fold.js?v=259"></script>
+  <script defer src="driver360.js?v=260"></script>
+  <script defer src="team.js?v=260"></script>
+  <script defer src="bottomline.js?v=260"></script>
+  <script defer src="today.js?v=260"></script>
+  <script defer src="search.js?v=260"></script>
+  <script defer src="wxbar.js?v=260"></script>
+  <script defer src="fold.js?v=260"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
