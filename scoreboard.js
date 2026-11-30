@@ -88,6 +88,7 @@
       '.sb-calls p:last-child{margin:0}',
       '.sb-calls b{color:var(--gold-hi,#F5D76A)}',
       '.sb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+      '.sb-top{margin:0 0 12px}',
       '.sb-t{position:relative;background:var(--c-surface-1,#1a1726);border:1px solid var(--c-line,#2e2940);border-radius:var(--radius-lg,16px);padding:12px 12px 10px;overflow:hidden;min-width:0}',
       '.sb-t::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#5a5d80}',
       '.sb-t.g::before{background:var(--c-take,#34D399)}.sb-t.a::before{background:var(--c-maybe,#FBBF24)}.sb-t.r::before{background:#F87171}',
@@ -102,6 +103,7 @@
       '.sb-bar{position:relative;height:8px;border-radius:99px;background:#2a2440;margin:0 0 6px}',
       '.sb-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#8b8fb0}',
       '.g .sb-bar i{background:var(--c-take,#34D399)}.a .sb-bar i{background:var(--c-maybe,#FBBF24)}.r .sb-bar i{background:#F87171}',
+      '.sb-paid .sb-bar i{background:var(--c-gold,#F2C94C)}',
       '.sb-bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--c-text-1,#f2f0f7);border-radius:2px}',
       '.sb-f{display:flex;justify-content:space-between;align-items:flex-end;gap:6px}',
       '.sb-tr{font-size:12px;font-weight:700;color:var(--c-text-3,#b9b3cc);line-height:1.25}',
@@ -178,7 +180,7 @@
     var mark = o.paceTarget != null ? o.paceTarget : o.target;
     var markPct = mark == null ? null : Math.max(0, Math.min(100, mark / barMax * 100));
     return '<article class="sb-t ' + cls + (o.wide ? ' wide' : '') + (o.extraCls ? ' ' + o.extraCls : '') + '"' + (o.attrs || '') + '>' +
-      '<div class="sb-l"><span>' + esc(o.label) + '</span><span class="sb-dot">' + SLABEL[cls] + '</span></div>' +
+      '<div class="sb-l"><span>' + esc(o.label) + '</span><span class="sb-dot">' + esc(o.badge || SLABEL[cls]) + '</span></div>' +
       '<div class="sb-v">' + o.value + '</div>' +
       '<p class="sb-tg">' + o.targetText + '</p>' +
       (o.noBar ? '' : '<div class="sb-bar" aria-hidden="true"><i style="width:' + fill.toFixed(1) + '%"></i>' +
@@ -385,14 +387,26 @@
       if (havePaid) paidMo = sum;
       else if (D.paid_total != null) paidMo = Number(D.paid_total) || 0;
     }
-    tiles.push(tile({ attrs: TA('drv', 'Driver pay this month. Opens Accounting'), extraCls: TAP,
+    var paidPrev = null;
+    if (D && D.paid && D.paid.length && prevM && prevM.month) {
+      var prevSum = 0, prevHave = false;
+      D.paid.forEach(function (pay) {
+        if (String(pay.date || '').slice(0, 7) === prevM.month) { prevSum += Number(pay.amount) || 0; prevHave = true; }
+      });
+      if (prevHave) paidPrev = prevSum;
+    }
+    var drvTile = tile({ attrs: TA('drv', 'Driver pay this month. Opens Accounting'), extraCls: TAP + (paidMo != null ? ' sb-paid' : ''),
       label: paidMo != null ? (MON[p[1] - 1] + ' driver pay paid') : 'Driver pay from profit',
       actual: paidMo != null ? paidMo : wcov, target: tgtMo, paceTarget: tgtMo,
+      cls: paidMo != null ? '' : status(wcov, tgtMo),
+      badge: paidMo != null ? ((tgtMo ? Math.round(100 * paidMo / tgtMo) : 0) + '%') : undefined,
       value: money(paidMo != null ? paidMo : wcov) + ' <small>of ' + money(tgtMo) + '</small>',
       targetText: paidMo != null
-        ? ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. A shortfall is not a debt.')
-        : ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. Profit after all bills ' + money(afterBills) + '. Unlock to see amount paid. A shortfall is not a debt.'),
-      trend: trend(wcov, wprev, prevLbl, money) }));
+        ? ('Covered from profit ' + money(wcov) + '. A shortfall is not a debt.')
+        : ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. Unlock to see amount paid. A shortfall is not a debt.'),
+      trend: paidMo != null
+        ? (paidPrev != null ? trend(paidMo, paidPrev, prevLbl, money) : '<span class="sb-tr"></span>')
+        : trend(wcov, wprev, prevLbl, money) });
     tiles.push(tile({ attrs: TA('rpm', 'Avg dollars per loaded mile'), extraCls: TAP, label: 'Avg $/loaded mi', actual: fig.perLoaded, target: t.rpm, barMax: Math.max(t.rpm, fig.perLoaded || 0) * 1.15,
       value: rpmT(fig.perLoaded), targetText: 'Target <b>' + rpmT(t.rpm) + '</b> - ' + num(fig.loadedMi, 0) + ' loaded mi',
       trend: trend(fig.perLoaded, prevFig && prevFig.perLoaded, prevLbl, rpmT), spark: spark(col('rpm')) }));
@@ -423,7 +437,7 @@
       finTile = '<article class="sb-t sb-lock" id="sb-fin-lock"><div class="sb-l"><span>Bluevine cash</span><span class="sb-dot">LOCKED</span></div>' +
         '<div class="sb-v"><small>Enter PIN in Finance</small></div><p class="sb-tg">Bank figures stay behind the app PIN.</p></article>';
     }
-    tiles.push(finTile);
+    // Cash and driver pay sit in the top glance, not this grid.
 
     // Cash-on-cash: PIN-gated. After Meshach uses pay actually paid from profit only.
     var coc = fin.data && fin.data.accounting && fin.data.accounting.coc;
@@ -498,6 +512,7 @@
       netDayTxt: money(netDay) + '/day', netDaySub: money(fig.net) + ' net kept / ' + used + ' loaded days | target ' + money(netDayT),
       net: fig.net, fixed: fixed, ovl: ovl, beTxt: (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') };
     root.innerHTML = '<div class="sb-h"><h2>Scoreboard</h2><span>' + esc(MON[p[1] - 1] + ' 1-' + day + '  |  week of ' + md(wk0)) + '</span></div>' +
+      '<div class="sb-grid sb-top">' + drvTile + finTile + '</div>' +
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       (window.BlackRamEcon ? window.BlackRamEcon.card() : hero) + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
