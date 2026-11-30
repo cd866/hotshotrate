@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v251';
+  var APP_VERSION = 'v252';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5163,9 +5163,9 @@
     } else {
       var after = boardsAfterText();
       var when = last ? 'Pulled ' + hmCt(last) + ', ' + agoText(Date.now() - last) + ' - tap Refresh for new loads' : 'No pull yet - tap Refresh for new loads';
-      line.push('<span class="plc-when">' + esc(after ? after + '. ' + when : when) + '</span>');
+      line.push('<span class="plc-when">' + esc(after ? after + '. ' + when : when) +
+        (!getRelayPin() ? ' - <span class="plc-pin">PIN needed</span>' : '') + '</span>');
       if (L && L.state === 'live' && L.sources) (L.boards || Object.keys(L.sources)).forEach(function (b) { line.push(pullChipMini(b, L.sources[b])); });
-      if (!getRelayPin()) line.push('<span class="plc-pin">PIN needed</span>');
     }
     html += '<div class="plc-row2">' + line.join('<span class="plc-sep" aria-hidden="true">|</span>') + '</div>';
     return html + '</div>';
