@@ -452,7 +452,6 @@
     var p = root(); if (p && document.documentElement.getAttribute('data-tab') === 'crm') render();
   });
   if (document.documentElement.getAttribute('data-tab') === 'crm') onShow();
-  else loadPublic();
 
   window.BlackRamCrm = { open: function (id) { st.openId = id || ''; if (window.BlackRamApp && window.BlackRamApp.showTab) window.BlackRamApp.showTab('crm'); else onShow(); } };
 })();
