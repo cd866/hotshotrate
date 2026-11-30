@@ -7908,7 +7908,7 @@ button.btn,
 .gal-facts { padding: 0 16px; }
 
 
-/* v268: Direct Freight live strip (Boards). Live DF loads only, not saved. */
+/* v268/v269: Direct Freight live strip (Boards). Live DF loads only, not saved. */
 .df-live { margin: 0 0 6px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line, #2e2940); background: var(--surface, #1a1726); }
 .df-live-row { display: flex; align-items: center; gap: 8px; }
 .df-tag { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; background: var(--purple, #a78bfa); color: var(--gold-ink, #0f0d17); }
