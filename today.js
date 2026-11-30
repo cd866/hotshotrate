@@ -156,8 +156,10 @@
       var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
       var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));
       body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
+        '<div class="td-money" role="button" tabindex="0" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '" aria-label="Load ' + esc(l.load_no || '') + '. Show the money">' +
         '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
-        '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div>' +
+        '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
+        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
         loadNextHtml(l, st) +
         statusBtns +
         loadTimelineHtml(l, st);
@@ -260,7 +262,7 @@
   /* Top of Today: next load, cash estimate (Pending only under the amount), bills due this week. */
   function secGlance(f) {
     var L = liveLoad(f), cur = L.cur, last = L.last;
-    var loadGo = cur ? 'now' : 'searches', loadTone = cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'warn' : 'info') : 'muted';
+    var loadGo = cur ? 'money' : 'searches', loadTone = cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'warn' : 'info') : 'muted';
     var loadBig, loadSub;
     if (cur) {
       var l = cur.l, isT = l.status === 'in_transit' || l.status === 'picked_up';
@@ -761,6 +763,7 @@
       if (F && F.openFuelPaydown) F.openFuelPaydown();
       return;
     }
+    if (q === 'money') { if (window.BlackRamLoadMoney) window.BlackRamLoadMoney.open(''); return; }
     if (q === 'now') {
       var n = document.getElementById('td-now');
       if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' });
@@ -871,6 +874,7 @@
     var el = root(); if (!el) return;
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
+      b = e.target.closest('[data-td-money]'); if (b && window.BlackRamLoadMoney) { window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || ''); return; }
       b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
@@ -887,6 +891,11 @@
     el.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       var b = e.target.closest && e.target.closest('section[data-rw-go]'); if (b && e.target === b) { e.preventDefault(); b.click(); }
+      b = e.target.closest && e.target.closest('[data-td-money]');
+      if (b && e.target === b && !/^(BUTTON|A|INPUT)$/.test(e.target.tagName)) {
+        e.preventDefault();
+        if (window.BlackRamLoadMoney) window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || '');
+      }
     });
   }
   function init() {
