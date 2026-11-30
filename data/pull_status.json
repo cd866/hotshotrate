@@ -2,13 +2,20 @@
   "state": "live",
   "pct": 100,
   "origin": "Cutler Bay, FL",
+<<<<<<< Updated upstream
   "started_at": "2026-11-30 01:09 CT",
   "updated_at": "2026-11-30 01:12 CT",
   "counts": {
     "truckstop": 0,
+=======
+  "started_at": "2026-11-30 01:13 CT",
+  "updated_at": "2026-11-30 01:16 CT",
+  "counts": {
+    "truckstop": 22,
+>>>>>>> Stashed changes
     "df": 4,
     "uship": 0,
-    "fits": 0
+    "fits": 1
   },
   "message": "Loads are live"
 }
