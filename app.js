@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v231';
+  var APP_VERSION = 'v232';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -922,6 +922,37 @@
     return da < db ? 1 : -1;
   }
 
+  /* Newest first: delivery date, else pickup date, else load date. Stable on ties. */
+  function loadSortDate(load) {
+    if (!load) return '';
+    var delivery = String(load.delivered_date || load.delivery_date || '').slice(0, 10);
+    var pickup = String(load.pickup_date || '').slice(0, 10);
+    var dated = String(load.date || '').slice(0, 10);
+    return delivery || pickup || dated;
+  }
+
+  function byLoadNewest(a, b) {
+    var da = loadSortDate(a), db = loadSortDate(b);
+    if (da !== db) return da < db ? 1 : (da > db ? -1 : 0);
+    var pa = String((a && (a.pickup_date || a.date)) || '').slice(0, 10);
+    var pb = String((b && (b.pickup_date || b.date)) || '').slice(0, 10);
+    if (pa !== pb) return pa < pb ? 1 : -1;
+    var la = String((a && a.date) || '').slice(0, 10);
+    var lb = String((b && b.date) || '').slice(0, 10);
+    if (la !== lb) return la < lb ? 1 : -1;
+    var na = String((a && (a.load_no || a.load_id || a.desc)) || '');
+    var nb = String((b && (b.load_no || b.load_id || b.desc)) || '');
+    if (na !== nb) return na < nb ? 1 : (na > nb ? -1 : 0);
+    return 0;
+  }
+
+  function sortEntriesNewest(entries) {
+    return (entries || []).map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) {
+      var c = byLoadNewest(a.e.load, b.e.load);
+      return c !== 0 ? c : (a.i - b.i);
+    }).map(function (x) { return x.e; });
+  }
+
   function chicagoNowParts(date) {
     var d = date || new Date();
     var fmt = new Intl.DateTimeFormat('en-US', {
@@ -1628,7 +1659,7 @@
       (month.day_notes || []).forEach(function (row) { notes.push(row); });
     });
     if (!sawLoads) deadKnown = false;
-    entries.sort(function (a, b) { return byDateDesc(a.load, b.load); });
+    entries.sort(function (a, b) { return byLoadNewest(a.load, b.load); });
     expenses.sort(byDateDesc);
     cancelled.sort(byDateDesc);
     notes.sort(byDateDesc);
@@ -2312,9 +2343,10 @@
     var all = viewingAll(feed);
     var month = all ? null : activeMonth(feed);
     var fig = all ? allTimeFigures(months) : monthFigures(month);
-    var entries = all ? fig.entries : (month.loads || []).map(function (load) {
+    var entries = all ? fig.entries.slice() : (month.loads || []).map(function (load) {
       return { load: load, pct: fig.feePct };
     });
+    entries = sortEntriesNewest(entries);
     var cancelledRows = all ? fig.cancelled : (month.cancelled || []);
     var noteRows = all ? fig.notes : (month.day_notes || []);
     var expenseList = all ? fig.expenses : (month.expenses || []);
@@ -2411,7 +2443,7 @@
       metric(money0(fig.other), 'Non-fuel costs', breakout || 'None logged', false, ['rp', 'other']) +
       metric(money0(fig.net), 'Net kept', 'Before bills | gross - fee - fuel - non-fuel', false, ['rp', 'net']) +
       metric(fig.perLoaded == null ? '--' : rpm(fig.perLoaded), '$ / loaded mile', plainNum(fig.loadedMi, 2) + ' loaded mi', false, loadCount ? ['rp', 'rpm'] : null) +
-      metric(String(loadCount), 'Loads hauled', all ? 'Newest load first' : 'Cancelled loads are listed below', false, loadCount ? ['rp-jump', 'rp-loads'] : null) +
+      metric(String(loadCount), 'Loads hauled', 'Newest first' + (all ? '' : ' | cancelled loads are listed below'), false, loadCount ? ['rp-jump', 'rp-loads'] : null) +
       (pay ? metric(money0(pay.received), 'Collected', 'Settlements received', false, ['rp', 'collected']) : '') +
       (pay ? metric(owedValue, 'Still owed', pay.detail, false, ['rp', 'owed']) : '') +
       '</div>' +
@@ -9509,7 +9541,7 @@
   // opts: { title, sub, entries: [{load, pct}], expenses: [], mode, from, to }
   function openLoadsSheet(opts) {
     var T = tl(); if (!T) return;
-    var entries = (opts.entries || []).slice().sort(function (a, b) { return byDateDesc(a.load, b.load); });
+    var entries = sortEntriesNewest(opts.entries || []);
     var exps = opts.expenses || [];
     var mode = opts.mode || 'loads';
     var body = '', tot = 0, list = [];

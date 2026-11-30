@@ -15,6 +15,29 @@
   function rpm(n) { return (n == null || !isFinite(n)) ? '-' : '$' + Number(n).toFixed(2) + '/mi'; }
   function md(iso) { if (!iso) return ''; var p = String(iso || '').slice(0, 10).split('-'); return (+p[1]) + '/' + (+p[2]) + '/' + p[0].slice(2); }
   function loads() { return (st.data && st.data.loads) || []; }
+  function loadSortDate(l) {
+    if (!l) return '';
+    var delivery = String(l.delivered_date || l.delivery_date || '').slice(0, 10);
+    var pickup = String(l.pickup_date || '').slice(0, 10);
+    var dated = String(l.date || '').slice(0, 10);
+    return delivery || pickup || dated;
+  }
+  function sortLoadsNewest(list) {
+    return (list || []).map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) {
+      var da = loadSortDate(a.l), db = loadSortDate(b.l);
+      if (da !== db) return da < db ? 1 : -1;
+      var pa = String((a.l && (a.l.pickup_date || a.l.date)) || '').slice(0, 10);
+      var pb = String((b.l && (b.l.pickup_date || b.l.date)) || '').slice(0, 10);
+      if (pa !== pb) return pa < pb ? 1 : -1;
+      var la = String((a.l && a.l.date) || '').slice(0, 10);
+      var lb = String((b.l && b.l.date) || '').slice(0, 10);
+      if (la !== lb) return la < lb ? 1 : -1;
+      var na = String((a.l && (a.l.load_no || a.l.id || a.l.desc)) || '');
+      var nb = String((b.l && (b.l.load_no || b.l.id || b.l.desc)) || '');
+      if (na !== nb) return na < nb ? 1 : (na > nb ? -1 : 0);
+      return a.i - b.i;
+    }).map(function (x) { return x.l; });
+  }
   function byId(id) { id = +id; var a = loads(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function findLoad(q) {
     if (q == null || q === '') return null;
@@ -170,7 +193,12 @@
     if (!el) return;
     if (st.loading && !st.data) { el.innerHTML = '<p class="gal-msg">Loading loads...</p>'; return; }
     if (st.err && !st.data) { el.innerHTML = '<p class="gal-msg">' + esc(st.err) + '</p>'; return; }
-    var items = loads();
+    var items = sortLoadsNewest(loads());
+    var chartItems = loads().slice().map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) {
+      var da = loadSortDate(a.l), db = loadSortDate(b.l);
+      if (da !== db) return da < db ? -1 : 1;
+      return a.i - b.i;
+    }).map(function (x) { return x.l; });
     var tot = (st.data && st.data.totals) || { count: items.length, gross: 0 };
     el.innerHTML =
       '<header class="gal-head">' +
@@ -179,8 +207,8 @@
           '<div><b>' + tot.count + '</b><span>Loads</span></div>' +
           '<div><b>' + money(tot.gross) + '</b><span>Gross</span></div>' +
         '</div>' +
-        barChart(items) +
-        '<p class="gal-head-note">Rate per load, oldest first. Tap a card for the photo and 3D rig.</p>' +
+        barChart(chartItems) +
+        '<p class="gal-head-note">Newest first. Tap a card for the photo and 3D rig.</p>' +
       '</header>' +
       '<div class="gal-grid">' + items.map(card).join('') + '</div>';
   }
