@@ -5531,8 +5531,9 @@ html.rig-zoom-open .appbar {
    v145: a compact stage so the page can scroll on a phone. Phone is
    ~48vh, max 420px; desktop ~60vh, max 620px. Gutters stay around the
    canvas.
-   Joysticks and (after a tap, or in fullscreen) one-finger drag orbit.
-   A vertical swipe on the unarmed canvas scrolls the page (touch-action: pan-y).
+   Direct canvas gestures: one-finger drag orbits, pinch zooms, two-finger
+   drag pans. The canvas uses touch-action: none; the stage is a compact
+   card (not full-viewport height) so the page still scrolls outside it.
    v151+: the real rig photo is gone. The stage keeps its size from first
    paint (gradient + floor placeholder) so opening Rate Check cannot flash
    a poster, including when header.top is un-hidden from display:none.
@@ -5563,29 +5564,16 @@ header.top .rig-stage[data-r360] {
     max-height: 620px;
   }
 }
-header.top .rig-stage[data-r360][data-view="360"] { touch-action: pan-y; }
-header.top .rig-stage[data-r360][data-view="360"] .r360-canvas { touch-action: pan-y; }
-/* Armed orbit or fullscreen: the viewer owns the gesture. */
-header.top .rig-stage[data-r360][data-view="360"].is-orbit,
-header.top .rig-stage[data-r360][data-view="360"].is-fs,
-header.top .rig-stage[data-r360][data-view="360"]:fullscreen,
-header.top .rig-stage[data-r360][data-view="360"]:-webkit-full-screen {
-  touch-action: none;
-}
-header.top .rig-stage[data-r360][data-view="360"].is-orbit .r360-canvas,
-header.top .rig-stage[data-r360][data-view="360"].is-fs .r360-canvas,
-header.top .rig-stage[data-r360][data-view="360"]:fullscreen .r360-canvas,
-header.top .rig-stage[data-r360][data-view="360"]:-webkit-full-screen .r360-canvas {
+header.top .rig-stage[data-r360][data-view="360"],
+header.top .rig-stage[data-r360][data-view="360"] .r360-canvas,
+header.top .rig-stage[data-r360][data-view="360"] .r360-wrap {
   touch-action: none;
 }
 header.top .rig-stage[data-r360] {
   -webkit-touch-callout: none;
   overscroll-behavior: auto;
 }
-header.top .rig-stage[data-r360].is-orbit,
-header.top .rig-stage[data-r360].is-fs,
-header.top .rig-stage[data-r360]:fullscreen,
-header.top .rig-stage[data-r360]:-webkit-full-screen {
+header.top .rig-stage[data-r360][data-view="360"] {
   overscroll-behavior: contain;
 }
 header.top .rig-stage[data-r360] img,
@@ -5665,7 +5653,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
    safe area in fullscreen). */
 .rig-stage[data-r360] {
   --r360-bar-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-  --r360-bar-h: calc(80px + var(--r360-bar-bottom));
+  --r360-bar-h: calc(56px + var(--r360-bar-bottom));
 }
 
 .r360-stick-wrap {
@@ -5766,18 +5754,15 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
   touch-action: manipulation;
 }
 .rig-stage[data-view="360"][data-r360-ready] .r360-save { display: block; }
-/* Leave a bar under the 3D render so Save picture and the joysticks sit
-   at the bottom of the card, not over the rig. Hotspots stay on the canvas.
-   .r360-ctl is left at the stage bottom so the sticks can live in the bar. */
+/* Leave a bar under the 3D render so Save picture sits at the bottom of
+   the card, not over the rig. Joystick pads are gone; the canvas uses
+   the freed space. Hotspots stay on the canvas. */
 .rig-stage[data-view="360"][data-r360-ready] .r360-wrap,
 .rig-stage[data-view="360"][data-r360-ready] .r360-hots {
-  bottom: var(--r360-bar-h, 88px);
+  bottom: var(--r360-bar-h, 64px);
   height: auto; /* beat .gal-3d .r360-wrap { inset:0; height:100% } so the bar is free */
 }
-.rig-stage[data-view="360"][data-r360-ready] .r360-ctl {
-  bottom: 0;
-  height: auto;
-}
+.r360-ctl { display: none !important; }
 .r360-save:active { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
 .rig-stage.r360-saving .r360-save,
 .rig-stage.r360-saving .r360-edge,
@@ -5812,7 +5797,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 /* Leave room for the top-left Reset view pill so the view tabs stay one line. */
 .rig-stage[data-view="360"][data-r360-ready] .r360-toggle { max-width: calc(100% - 140px); }
 
-.r360-hint { bottom: calc(var(--r360-bar-h, 88px) + 48px + 12px); white-space: nowrap; }
+.r360-hint { bottom: calc(var(--r360-bar-h, 64px) + 12px); white-space: nowrap; }
 .rig-stage[data-r360-zoomed] .r360-hint { opacity: 0 !important; }
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 
@@ -6913,13 +6898,14 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
   border-radius: 16px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 70%, #2a2540 0%, #14121c 70%);
-  touch-action: pan-y;
+  touch-action: none;
   -webkit-user-select: none; user-select: none;
 }
 @media (min-width: 800px) {
   .gal-3d.rig-stage, #gallery-3d { height: 420px; max-height: 52vh; min-height: 360px; }
 }
-.gal-3d .r360-wrap, .gal-3d .r360-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.gal-3d.rig-stage, .gal-3d .r360-wrap, .gal-3d .r360-canvas { touch-action: none; }
+.gal-3d .r360-wrap, .gal-3d .r360-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gal-3d-hint { margin: 0; font-size: 12px; font-weight: 600; color: var(--c-text-3, #9b94b0); }
 .gal-facts { display: grid; grid-template-columns: 1fr; gap: 0; margin: 20px 0 8px; }
 .gal-facts div { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; padding: 15px 0; border-top: 1px solid var(--c-line, #2e2a3d); }

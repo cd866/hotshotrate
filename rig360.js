@@ -308,7 +308,7 @@
 
     hint = document.createElement('div');
     hint.className = 'r360-hint';
-    hint.textContent = 'Use the sticks, or tap then drag · pinch to zoom';
+    hint.textContent = 'Drag to orbit · pinch to zoom · two fingers to move';
     stage.appendChild(hint);
 
     var saved = null;
@@ -1284,14 +1284,16 @@
       }
     }
 
-    // v145: a single finger on the cvs scrolls the page. Orbit needs two
-    // fingers, a tap to arm the cvs first, or fullscreen (where one-finger
-    // orbit and pinch zoom always work). Mouse drag still orbits. Double-tap
-    // or Reset view returns to the default framing.
+    // Direct canvas gestures, like a normal 3D viewer: one-finger drag
+    // orbits immediately (no tap-to-arm), pinch zooms, two-finger drag
+    // pans. Mouse: drag orbits, wheel zooms, right / middle / shift-drag
+    // pans. Double-tap or Reset view returns to the default framing.
+    // The canvas uses touch-action:none so the viewer owns the gesture;
+    // the stage is a compact card (not full-viewport height) so the page
+    // still scrolls by swiping outside the canvas.
     var pts = {};
     var pinch = null;
     var lastTap = 0, lastTapX = 0, lastTapY = 0;
-    var orbitArmed = false;
     function count() { return Object.keys(pts).length; }
     function pinchState() {
       var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]];
@@ -1301,23 +1303,10 @@
       return stg.classList.contains('is-fs')
         || !!(document.fullscreenElement || document.webkitFullscreenElement);
     }
-    function touchOrbitOn() {
-      /* Inline: joysticks orbit; a tap arms one-finger drag. Fullscreen
-         always allows one-finger orbit. This keeps a vertical swipe on
-         the canvas from fighting page scroll. */
-      return isFullscreenView() || orbitArmed;
-    }
     function setOrbitArmed(on) {
-      orbitArmed = !!on;
-      stg.classList.toggle('is-orbit', orbitArmed);
-      var hintEl = stg.querySelector('.r360-hint');
-      if (hintEl) hintEl.textContent = orbitArmed
-        ? 'Drag to orbit · pinch to zoom'
-        : 'Use the sticks, or tap then drag · pinch to zoom';
-      if (orbitArmed) {
-        stg.setAttribute('data-r360-touched', '1');
-        try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
-      }
+      /* Orbit is always on; this only records that the user touched the
+         viewer so the hint can hide. resetView still calls it. */
+      if (on) stg.setAttribute('data-r360-touched', '1');
     }
     var panDrag = false; // mouse right / middle / shift drag pans instead of orbiting
     // v130: the toggle and part buttons cover a big part of the small stg,
@@ -1332,34 +1321,9 @@
         ctlPending[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
         return;
       }
-      var isTouch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
-      if (isTouch && !touchOrbitOn()) {
-        pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY, pending: true };
-        if (count() >= 2) {
-          Object.keys(pts).forEach(function (id) { if (pts[id]) pts[id].pending = false; });
-          dragging = false;
-          var ps = pinchState();
-          pinch = { d: ps.d, zoom: zoom, x: ps.x, y: ps.y };
-          stg._r360dn = 0; lastTap = 0;
-          stg.classList.remove('r360-grab');
-          lastInput = performance.now();
-          update();
-        }
-        return;
-      }
-      if (ev.pointerType === 'mouse') {
-        try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
-      }
+      try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
       begin(ev);
     }
-    document.addEventListener('pointerdown', function (ev) {
-      if (!orbitArmed || touchOrbitOn() && stg.classList.contains('is-fs')) {
-        if (stg.classList.contains('is-fs')) return;
-      }
-      if (!orbitArmed) return;
-      if (stg.contains(ev.target)) return;
-      setOrbitArmed(false);
-    });
     function begin(ev) {
       if (ev.cancelable) ev.preventDefault();
       panDrag = ev.pointerType === 'mouse' && (ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey);
@@ -1391,17 +1355,10 @@
       var cp = ctlPending[ev.pointerId];
       if (cp && !pts[ev.pointerId]) {
         if (Math.hypot(ev.clientX - cp.x, ev.clientY - cp.y) < 8) return;
-        // Unarmed touch: don't steal a page-scroll that started on a button.
-        if ((ev.pointerType === 'touch' || ev.pointerType === 'pen') && !touchOrbitOn()) return;
         delete ctlPending[ev.pointerId];
         stg._r360noClick = performance.now() + 600;
         ev.cancelable && ev.preventDefault();
         begin({ pointerId: ev.pointerId, pointerType: ev.pointerType, button: ev.button, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, clientX: cp.x, clientY: cp.y, target: stg, cancelable: false });
-      }
-      if (pts[ev.pointerId] && pts[ev.pointerId].pending && count() < 2) {
-        pts[ev.pointerId].x = ev.clientX;
-        pts[ev.pointerId].y = ev.clientY;
-        return;
       }
       if (!pts[ev.pointerId]) return;
       pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
@@ -1460,14 +1417,7 @@
     function up(ev) {
       delete ctlPending[ev.pointerId];
       if (!pts[ev.pointerId]) return;
-      var wasPending = !!pts[ev.pointerId].pending;
-      var sx = pts[ev.pointerId].x, sy = pts[ev.pointerId].y;
       delete pts[ev.pointerId];
-      if (wasPending) {
-        if (count() < 1 && pinch) pinch = null;
-        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) setOrbitArmed(true);
-        return;
-      }
       try { stg.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
       lastInput = performance.now();
       if (pinch) {
@@ -1530,7 +1480,8 @@
     });
     stg.addEventListener('touchmove', function (ev) {
       if (mode !== '360' || !ev.cancelable) return;
-      if (touchOrbitOn() || dragging || pinch || (ev.touches && ev.touches.length >= 2)) ev.preventDefault();
+      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
+      ev.preventDefault();
     }, { passive: false, capture: true });
     stg.addEventListener('click', function (ev) {
       if (stg._r360noClick && performance.now() < stg._r360noClick) { ev.preventDefault(); ev.stopPropagation(); stg._r360noClick = 0; }
@@ -1740,137 +1691,17 @@
     var ROT = 1.85, TILT = THREE.MathUtils.degToRad(36); // per second while held
     var STEP = { left: [-0.26, 0], right: [0.26, 0], up: [0, THREE.MathUtils.degToRad(6)], down: [0, -THREE.MathUtils.degToRad(6)] };
     var ZOOM_LN = 0.9; // zoom *= exp(ZOOM_LN * dt) while a shoulder is held
-    // Compact DualSense-style sticks: left orbits the camera around a
-    // static rig (yaw + pitch, clamped above the ground); right pans
-    // / moves the view. Shoulder pills zoom (unchanged: − left, + right).
-    // Reset view and fullscreen live in edgeBar.
-    // Dark glossy with gold accents; no brand names or logos.
-    var PAN_RATE = 12; // ft/s at full right-stick deflection
+    // Keyboard arrows still move the camera (tap eases one step; hold
+    // keeps going). On-screen joystick pads were removed; orbit, pan
+    // and zoom are direct gestures on the canvas.
     var ctlAxes = { ox: 0, oy: 0, px: 0, py: 0, hy: 0, z: 0, key: null };
     function syncHeld() {
-      // Left-stick yaw is inverted vs the original sign: pushing the
-      // stick right now turns the view the opposite way. Pitch (oy),
-      // the right stick, and touch-drag are unchanged.
       var da = ctlAxes.ox * ROT, de = -ctlAxes.oy * TILT, dp = -ctlAxes.hy * PED_RATE, dz = ctlAxes.z;
-      var dpx = ctlAxes.px * PAN_RATE, dpy = -ctlAxes.py * PAN_RATE;
       if (ctlAxes.key) {
         da += ctlAxes.key.da; de += ctlAxes.key.de; dp += ctlAxes.key.dp;
       }
-      held = (da || de || dp || dz || dpx || dpy) ? { da: da, de: de, dp: dp, dz: dz, dpx: dpx, dpy: dpy } : null;
+      held = (da || de || dp || dz) ? { da: da, de: de, dp: dp, dz: dz, dpx: 0, dpy: 0 } : null;
     }
-    var ctl = document.createElement('div');
-    ctl.className = 'r360-ctl';
-    ctl.setAttribute('aria-label', 'View controls');
-    function stickHtml(kind, label, z) {
-      var zLbl = z === 'out' ? 'Zoom out' : 'Zoom in';
-      var zTxt = z === 'out' ? '−' : '+';
-      var short = kind === 'orbit' ? 'Orbit' : 'Move';
-      return '<div class="r360-stick-wrap r360-stick-' + kind + '">' +
-        '<button type="button" class="r360-shoulder" data-z="' + z + '" aria-label="' + zLbl + '">' + zTxt + '</button>' +
-        '<div class="r360-well" data-stick="' + kind + '" role="slider" aria-label="' + label + '" tabindex="0">' +
-          '<div class="r360-knob" aria-hidden="true"></div>' +
-        '</div>' +
-        '<span class="r360-stick-lbl">' + short + '</span>' +
-      '</div>';
-    }
-    ctl.innerHTML = stickHtml('orbit', 'Orbit around the rig', 'out') + stickHtml('pan', 'Move view', 'in');
-    stg.appendChild(ctl);
-    function bindStick(well, axis) {
-      var knob = well.querySelector('.r360-knob');
-      var pid = null;
-      function place(nx, ny) {
-        var max = well.clientWidth * 0.30;
-        knob.style.transform = 'translate(' + (nx * max) + 'px,' + (ny * max) + 'px)';
-      }
-      function apply(nx, ny) {
-        function axis(v) {
-          var dead = 0.08, a = Math.abs(v);
-          if (a < dead) return 0;
-          return Math.sign(v) * (a - dead) / (1 - dead);
-        }
-        var ax = axis(nx);
-        var ay = axis(ny);
-        if (axis === 'orbit') { ctlAxes.ox = ax; ctlAxes.oy = ay; }
-        else if (axis === 'pan') { ctlAxes.px = ax; ctlAxes.py = ay; }
-        else { ctlAxes.hy = ay; }
-        syncHeld();
-        lastInput = performance.now();
-        update();
-      }
-      well.addEventListener('pointerdown', function (ev) {
-        if (mode !== '360') return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        pid = ev.pointerId;
-        try { well.setPointerCapture(pid); } catch (e) { /* ignore */ }
-        well.classList.add('is-held');
-        stg.setAttribute('data-r360-touched', '1');
-        move(ev);
-      });
-      function move(ev) {
-        if (pid == null || ev.pointerId !== pid) return;
-        ev.preventDefault();
-        var r = well.getBoundingClientRect();
-        var dx = ev.clientX - (r.left + r.width / 2);
-        var dy = ev.clientY - (r.top + r.height / 2);
-        var max = Math.max(16, r.width * 0.32);
-        var len = Math.hypot(dx, dy) || 1;
-        if (len > max) { dx *= max / len; dy *= max / len; }
-        var nx = dx / max, ny = dy / max;
-        place(nx, ny);
-        apply(nx, ny);
-      }
-      well.addEventListener('pointermove', move);
-      function end(ev) {
-        if (pid == null || (ev && ev.pointerId !== pid && ev.type !== 'lostpointercapture')) return;
-        pid = null;
-        well.classList.remove('is-held');
-        knob.style.transform = '';
-        apply(0, 0);
-      }
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { well.addEventListener(t, end); });
-      well.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
-    }
-    ctl.querySelectorAll('.r360-well').forEach(function (well) {
-      bindStick(well, well.getAttribute('data-stick') || 'orbit');
-    });
-    ctl.querySelectorAll('.r360-shoulder').forEach(function (btn) {
-      var pid = null;
-      function setZ(on) {
-        var z = btn.getAttribute('data-z');
-        ctlAxes.z = on ? (z === 'in' ? ZOOM_LN : -ZOOM_LN) : (Math.abs(ctlAxes.z) && ((ctlAxes.z > 0) === (z === 'in')) ? 0 : ctlAxes.z);
-        if (!on && ((z === 'in' && ctlAxes.z > 0) || (z === 'out' && ctlAxes.z < 0))) ctlAxes.z = 0;
-        if (!on) { /* keep other shoulder if somehow */ }
-        syncHeld();
-        lastInput = performance.now();
-        update();
-      }
-      btn.addEventListener('pointerdown', function (ev) {
-        if (mode !== '360') return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        pid = ev.pointerId;
-        try { btn.setPointerCapture(pid); } catch (e) { /* ignore */ }
-        btn.classList.add('is-held');
-        stg.setAttribute('data-r360-touched', '1');
-        var z = btn.getAttribute('data-z');
-        zoomAt(zoom * (z === 'in' ? 1.18 : 1 / 1.18)); // immediate nudge
-        ctlAxes.z = z === 'in' ? ZOOM_LN : -ZOOM_LN;
-        syncHeld();
-        update();
-      });
-      function end(ev) {
-        if (pid == null || (ev && ev.pointerId !== pid && ev.type !== 'lostpointercapture')) return;
-        pid = null;
-        btn.classList.remove('is-held');
-        var z = btn.getAttribute('data-z');
-        if ((z === 'in' && ctlAxes.z > 0) || (z === 'out' && ctlAxes.z < 0)) ctlAxes.z = 0;
-        syncHeld();
-        lastInput = performance.now();
-        update();
-      }
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { btn.addEventListener(t, end); });
-    });
     function rate(d) {
       return {
         da: d === 'left' ? ROT : d === 'right' ? -ROT : 0,
@@ -5546,7 +5377,7 @@
     if (!el.querySelector('.r360-hint')) {
       var h = document.createElement('div');
       h.className = 'r360-hint';
-      h.textContent = 'Use the sticks, or tap then drag · pinch to zoom';
+      h.textContent = 'Drag to orbit · pinch to zoom · two fingers to move';
       el.appendChild(h);
     }
     function start(THREE) {
