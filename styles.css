@@ -7907,3 +7907,18 @@ button.btn,
 }
 .gal-facts { padding: 0 16px; }
 
+
+/* v268: Direct Freight live strip (Boards). Live DF loads only, not saved. */
+.df-live { margin: 0 0 6px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line, #2e2940); background: var(--surface, #1a1726); }
+.df-live-row { display: flex; align-items: center; gap: 8px; }
+.df-tag { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; background: var(--purple, #a78bfa); color: var(--gold-ink, #0f0d17); }
+.df-live-text { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; color: var(--muted, #b9b3cc); overflow-wrap: break-word; }
+.df-ok .df-live-text { color: var(--good-ink, #A7F3D0); }
+.df-err .df-live-text { color: #F87171; }
+.df-busy .df-live-text { color: var(--gold, #F2C94C); }
+.df-live .pl-spin { width: 12px; height: 12px; flex: none; }
+.df-live-btn { flex: none; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--purple, #a78bfa); background: transparent; color: var(--purple-hi, #c4b5fd); font: inherit; font-size: 12.5px; font-weight: 800; }
+.df-connect-form { display: grid; gap: 8px; margin-top: 8px; }
+.df-connect-form input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line, #2e2940); background: var(--bg, #0f0d17); color: var(--ink, #f2f0f7); font: inherit; font-size: 16px; }
+.df-connect-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.df-connect-actions .btn { min-height: 44px; }

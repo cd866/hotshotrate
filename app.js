@@ -1,8 +1,9 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v267';
+  var APP_VERSION = 'v268';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
+  var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
   var SETTINGS_KEY = 'blackram_settings_v4';
@@ -1264,6 +1265,156 @@
       return { ok: false, status: 0, offline: true, error: 'Network error - check connection and try again.' };
     });
   }
+
+
+  // v268: Direct Freight live search through the blackram-df worker (PIN-gated, app origin only).
+  // Direct Freight API rules: one live search per Refresh / Pull fresh loads tap, on Claudio's own
+  // DF login token, nothing cached. Results live only in memory (state.dfLive): never saved to this
+  // phone, never committed, dropped on the next tap, on reload, or after 30 min.
+  var DF_TOKEN_KEY = 'blackram_df_user_token';
+  var DF_LIVE_MAX_AGE = 30 * 60000;
+  function getDfToken() { try { return localStorage.getItem(DF_TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setDfToken(t) {
+    try { if (t) localStorage.setItem(DF_TOKEN_KEY, t); else localStorage.removeItem(DF_TOKEN_KEY); } catch (e) { /* private mode */ }
+  }
+  function dfPost(path, body) {
+    body.pin = getRelayPin();
+    return fetch(DF_URL + path, {
+      method: 'POST', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (resp) {
+      return resp.text().then(function (txt) {
+        var d = null;
+        try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
+        return { status: resp.status, data: d || { ok: false, error: 'Direct Freight request failed (' + resp.status + ')' } };
+      });
+    }).catch(function () {
+      return { status: 0, data: { ok: false, error: 'Network error - Direct Freight not reached.' } };
+    });
+  }
+  function dfLiveRows() {
+    var L = state.dfLive;
+    if (!L || !L.loads) return [];
+    if (Date.now() - L.at > DF_LIVE_MAX_AGE) { state.dfLive = null; return []; }
+    return L.loads;
+  }
+  function dfRescore() {
+    if (state.searches) refreshDeadheads();
+    else updateDfStrip();
+  }
+  function dfSetStatus(kind, text) {
+    state.dfLiveStatus = { kind: kind, text: text };
+    updateDfStrip();
+  }
+  function dfLiveSearch(payload) {
+    var had = !!state.dfLive;
+    state.dfLive = null; // the last tap's DF loads are gone; only this new live search shows
+    if (had) dfRescore();
+    if (!getRelayPin()) return;
+    var tok = getDfToken();
+    if (!tok) {
+      dfSetStatus('connect', 'Direct Freight not connected - connect once to add DF loads on Refresh.');
+      return;
+    }
+    dfSetStatus('busy', 'Searching Direct Freight (live)...');
+    var body = {
+      token: tok,
+      origin: payload.origin,
+      destination: payload.destination,
+      radius_mi: payload.radius_mi,
+      max_weight_lb: payload.max_weight_lb
+    };
+    if (payload.origin_date) body.origin_date = payload.origin_date;
+    dfPost('/df/search', body).then(function (res) {
+      var d = res.data || {};
+      if (d.ok) {
+        state.dfLive = { at: Date.now(), loads: d.loads || [], from: d.pickup_from, to: d.pickup_to, origin: d.origin, radius: d.radius_mi, total: d.total_items };
+        var n = (d.loads || []).length;
+        dfSetStatus('ok', 'Direct Freight live: ' + n + ' load' + (n === 1 ? '' : 's') + ' at ' + hmCt(Date.now()) + ' CT, pickup ' +
+          md(d.pickup_from) + '-' + md(d.pickup_to) + '. Not saved - gone on next Refresh.');
+      } else if (d.relogin) {
+        setDfToken('');
+        dfSetStatus('connect', d.error || 'Direct Freight sign-in expired - connect again.');
+      } else if (res.status === 401) {
+        dfSetStatus('err', 'Direct Freight: wrong app PIN - fix it in Connect.');
+      } else {
+        dfSetStatus('err', 'Direct Freight: ' + (d.error || 'search failed'));
+      }
+      dfRescore();
+    });
+    function md(iso) { var m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? (Number(m[1]) + '/' + Number(m[2])) : ''; }
+  }
+  function dfLiveStripHtml() {
+    if (!getRelayPin()) return '';
+    var st = state.dfLiveStatus;
+    var connected = !!getDfToken();
+    var kind = st ? st.kind : (connected ? 'idle' : 'connect');
+    var text = st ? st.text : (connected ? 'Direct Freight connected - live DF loads show here after Refresh.' : 'Direct Freight not connected - connect once to add DF loads on Refresh.');
+    var html = '<div class="df-live df-' + esc(kind) + '" id="df-live-strip" aria-live="polite">' +
+      '<div class="df-live-row"><span class="df-tag">DF</span>' +
+      (kind === 'busy' ? '<span class="pl-spin" aria-hidden="true"></span>' : '') +
+      '<span class="df-live-text">' + esc(text) + '</span>' +
+      '<button type="button" class="df-live-btn" id="df-connect-toggle">' + (connected ? 'DF login' : 'Connect DF') + '</button></div>';
+    if (state.dfConnectOpen) {
+      html += '<form class="df-connect-form" id="df-connect-form" action="#" autocomplete="off">' +
+        '<p class="fine">Your Direct Freight login goes straight to Direct Freight to start a session. The password is not saved anywhere; only the DF session key stays on this phone.</p>' +
+        '<input type="text" id="df-login" autocomplete="username" placeholder="DF email or username" autocapitalize="off" spellcheck="false">' +
+        '<input type="password" id="df-secret" autocomplete="current-password" placeholder="DF password">' +
+        '<div class="df-connect-actions"><button type="submit" class="btn primary" id="df-connect-go">Connect</button>' +
+        (connected ? '<button type="button" class="btn" id="df-disconnect">Disconnect</button>' : '') +
+        '<button type="button" class="btn" id="df-connect-cancel">Close</button></div>' +
+        (state.dfConnectMsg ? '<p class="relay-connect-status' + (state.dfConnectErr ? ' err' : ' ok') + '">' + esc(state.dfConnectMsg) + '</p>' : '') +
+        '</form>';
+    }
+    return html + '</div>';
+  }
+  function updateDfStrip() {
+    var el = $('df-live-strip');
+    if (!el) return;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = dfLiveStripHtml();
+    if (wrap.firstChild) el.replaceWith(wrap.firstChild); else el.remove();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#df-connect-toggle, #df-connect-cancel, #df-disconnect') : null;
+    if (!t) return;
+    if (t.id === 'df-connect-toggle') { state.dfConnectOpen = !state.dfConnectOpen; state.dfConnectMsg = ''; updateDfStrip(); var li = $('df-login'); if (li) li.focus(); }
+    else if (t.id === 'df-connect-cancel') { state.dfConnectOpen = false; updateDfStrip(); }
+    else if (t.id === 'df-disconnect') {
+      var old = getDfToken();
+      setDfToken('');
+      state.dfLive = null;
+      state.dfConnectOpen = false;
+      state.dfLiveStatus = null;
+      if (old) dfPost('/df/logout', { token: old });
+      dfRescore();
+    }
+  });
+  document.addEventListener('submit', function (e) {
+    if (!e.target || e.target.id !== 'df-connect-form') return;
+    e.preventDefault();
+    var login = ($('df-login') && $('df-login').value || '').trim();
+    var secretEl = $('df-secret');
+    var secret = secretEl ? secretEl.value : '';
+    if (!login || !secret) { state.dfConnectMsg = 'Enter your DF email (or username) and password.'; state.dfConnectErr = true; updateDfStrip(); return; }
+    var go = $('df-connect-go');
+    if (go) { go.disabled = true; go.textContent = 'Connecting...'; }
+    dfPost('/df/login', { login: login, secret: secret }).then(function (res) {
+      if (secretEl) secretEl.value = '';
+      var d = res.data || {};
+      if (d.ok && d.token) {
+        setDfToken(d.token);
+        state.dfConnectOpen = false;
+        state.dfConnectMsg = '';
+        dfSetStatus('idle', 'Direct Freight connected - tap Refresh for live DF loads.');
+      } else {
+        state.dfConnectMsg = res.status === 401 && /PIN/i.test(d.error || '') ? 'Wrong app PIN - fix it in Connect.' : (d.error || 'Direct Freight login failed.');
+        state.dfConnectErr = true;
+        updateDfStrip();
+      }
+    });
+  });
 
   function flushDeliveredOutbox() {
     var list = readDeliveredOutbox();
@@ -5490,6 +5641,8 @@
         };
         if (launch && launch.date) payload.origin_date = launch.date;
         if (launch && launch.load_no) payload.after_load = String(launch.load_no);
+        // v268: one live Direct Freight search per user tap (never on auto).
+        if (mode !== 'auto') dfLiveSearch(payload);
         return postRelayRequest('fresh_pull', payload).then(function (res) {
           state.freshPullBusy = false;
           if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
@@ -5813,6 +5966,12 @@
   }
 
   function applyLocalScoring(data) {
+    // v268: live Direct Freight rows from this session's last tap replace any saved DF rows.
+    var dfRows = dfLiveRows();
+    if (dfRows.length && data) {
+      data.loads = (data.loads || []).filter(function (r) { return r.board !== 'Direct Freight'; })
+        .concat(JSON.parse(JSON.stringify(dfRows)));
+    }
     stripHiddenHeavy(data);
     var loads = data.loads || [];
     loads.forEach(function (row) { scoreSearchLoad(row); });
@@ -8835,6 +8994,7 @@
       '<div class="searches-hero compact">' +
         '<h2 class="sr-only">Load Boards</h2>' +
         pullLiveStripHtml() +
+        dfLiveStripHtml() +
         countsRow +
         (newCount > 0 ? '<div class="freshness-bar compact"><span class="new-badge">' + newCount + ' new since last scan</span><button type="button" class="mark-seen-btn" id="mark-seen-btn">Mark all seen</button></div>' : '') +
       '</div>' +
