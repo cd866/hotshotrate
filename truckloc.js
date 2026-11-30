@@ -34,7 +34,7 @@
     'pooler, ga': [32.12, -81.25], 'chattanooga, tn': [35.05, -85.31], 'memphis, tn': [35.15, -90.05],
     'southaven, ms': [34.99, -90.01], 'springfield, mo': [37.21, -93.29], 'kansas city, mo': [39.10, -94.58],
     'trenton, tx': [33.43, -96.34], 'houston, tx': [29.76, -95.37], 'orlando, fl': [28.54, -81.38],
-    'tampa, fl': [27.95, -82.46], 'miami, fl': [25.76, -80.19], 'savannah, ga': [32.08, -81.09],
+    'tampa, fl': [27.95, -82.46], 'miami, fl': [25.76, -80.19], 'cutler bay, fl': [25.58, -80.34], 'savannah, ga': [32.08, -81.09],
     'atlanta, ga': [33.75, -84.39], 'dallas, tx': [32.78, -96.80], 'birmingham, al': [33.52, -86.80],
     'mobile, al': [30.69, -88.04], 'new orleans, la': [29.95, -90.07], 'nashville, tn': [36.16, -86.78]
   };

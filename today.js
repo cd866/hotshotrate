@@ -106,7 +106,7 @@
       var isTransit = st === 'in_transit' || st === 'picked_up';
       var isEnroute = st === 'en_route_pu';
       var pillTone = isTransit ? 'warn' : (isEnroute ? 'info' : 'info');
-      var pillText = (A().loadStatusLabel ? A().loadStatusLabel(st) : st).toUpperCase();
+      var pillText = st === 'booked' ? 'AWAITING PICKUP' : (A().loadStatusLabel ? A().loadStatusLabel(st) : st).toUpperCase();
       var whenTxt = isTransit ? ('Due ' + esc(md(l.delivery_date) || 'not on file')) : ('Pickup ' + esc(md(l.pickup_date || l.date)));
       var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
       var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));

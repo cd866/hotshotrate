@@ -7741,3 +7741,13 @@ button.btn,
 .ai-list p {
   overflow-wrap: break-word;
 }
+
+
+/* Searching-from line on the Boards pull strip */
+.pull-live .pl-from {
+  margin: 0 0 var(--s-1, 8px);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 700;
+  color: var(--c-gold, #F2C94C);
+  line-height: 1.35;
+}

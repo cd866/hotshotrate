@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v235';
+  var APP_VERSION = 'v236';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1095,19 +1095,27 @@
     return nowNum >= nextNum;
   }
 
+  function normalizeRunStatus(raw) {
+    var st = String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (st === 'cancelled' || st.indexOf('cancel') === 0) return 'cancelled';
+    if (st === 'delivered') return 'delivered';
+    if (st === 'picked_up' || st === 'pickedup') return 'picked_up';
+    if (st === 'in_transit' || st === 'intransit') return 'in_transit';
+    if (st === 'en_route_pu' || st === 'en_route' || st === 'enroute_pu' || st === 'enroute') return 'en_route_pu';
+    if (st === 'booked' || st === 'upcoming') return 'booked';
+    return '';
+  }
+
   function resolveRunStatus(load, nowParts) {
     nowParts = nowParts || chicagoNowParts();
     if (isCancelledLoad(load)) return 'cancelled';
+    /* Paid or past-delivery loads stay delivered. Do not infer in-transit or
+       delivered from pickup time alone: a booked load is awaiting pickup until
+       Picked up is tapped, or the feed/ledger already says picked up / in transit. */
     if (hasPayment(load, nowParts) || pastDelivery(load, nowParts)) return 'delivered';
-    var pickup = parseYmd((load && (load.pickup_date || load.date)) || '');
-    if (pickup) {
-      var pu = pickup.year * 10000 + pickup.month * 100 + pickup.day;
-      if (chicagoDayNum(nowParts) >= pu) return 'in_transit';
-      return 'booked';
-    }
-    var st = String((load && load.status) || '').trim().toUpperCase();
-    if (st === 'BOOKED') return 'booked';
-    return 'in_transit';
+    var named = normalizeRunStatus(load && load.status);
+    if (named === 'picked_up' || named === 'in_transit' || named === 'en_route_pu') return named;
+    return 'booked';
   }
 
   function resolvePayStatus(load, runStatus, nowParts) {
@@ -4063,6 +4071,74 @@
   }
 
 
+  function cityLabelFromLoad(place, lane, which) {
+    var s = String(place || '').trim();
+    if (s) return s.replace(/\s+/g, ' ');
+    var laneS = String(lane || '');
+    var parts = laneS.split(/\s+to\s+/i);
+    if (which === 'drop' && parts.length > 1) return parts[parts.length - 1].trim();
+    return (parts[0] || laneS).trim();
+  }
+
+  function currentRollingLoad() {
+    var feed = state.feed;
+    if (!feed) return null;
+    var live = [];
+    (feed.months || []).forEach(function (m) {
+      (m.loads || []).forEach(function (raw) {
+        var l = withResolvedStatus(raw);
+        if (isCancelledLoad(l)) return;
+        if (isLiveRunStatus(l.status)) live.push(l);
+      });
+    });
+    live.sort(function (a, b) {
+      var da = String(a.delivery_date || a.pickup_date || a.date || '');
+      var db = String(b.delivery_date || b.pickup_date || b.date || '');
+      if (da !== db) return da < db ? -1 : 1;
+      return String(a.load_no || '') < String(b.load_no || '') ? -1 : 1;
+    });
+    return live[0] || null;
+  }
+
+  function searchLaunchOrigin() {
+    var load = currentRollingLoad();
+    if (load) {
+      var label = cityLabelFromLoad(load.drop_place, load.lane, 'drop');
+      var date = String(load.delivery_date || '').slice(0, 10);
+      var coord = load.drop_coord || null;
+      var mdShort = '';
+      if (date && date.length >= 10) mdShort = (Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)));
+      var no = load.load_no || load.load_id || '';
+      var note = no && mdShort
+        ? ('after load ' + no + ' delivers ' + mdShort)
+        : (no ? ('after load ' + no + ' delivers') : (mdShort ? ('after delivery ' + mdShort) : ''));
+      return {
+        label: label,
+        lat: coord && coord.lat != null ? Number(coord.lat) : null,
+        lon: coord && coord.lon != null ? Number(coord.lon) : null,
+        date: date || '',
+        load_no: no ? String(no) : '',
+        source: 'after_load',
+        note: note,
+        tag: label ? ('Searching from ' + label + (note ? ' (' + note + ')' : '')) : ''
+      };
+    }
+    var truck = currentTruckPoint && currentTruckPoint();
+    if (truck && (truck.label || truck.city)) {
+      return {
+        label: truck.label || truck.city,
+        lat: truck.lat != null ? Number(truck.lat) : null,
+        lon: truck.lon != null ? Number(truck.lon) : null,
+        date: '',
+        load_no: '',
+        source: 'truck',
+        note: '',
+        tag: 'Searching from ' + (truck.label || truck.city)
+      };
+    }
+    return null;
+  }
+
   var FRESH_PULL_FLAG = 'blackram_fresh_pull_v1';
   var FRESH_PULL_CODE_KEY = 'blackram_fresh_pull_code';
   var FRESH_PULL_URL_KEY = 'blackram_fresh_pull_webhook';
@@ -4963,7 +5039,10 @@
       state.prePullLastMs = last;
     }
     var lastTxt = last ? 'Last pulled ' + hmCt(last) + ' CT (' + agoText(Date.now() - last) + ')' : 'No pull yet';
+    var launch = searchLaunchOrigin();
+    var searchFrom = launch && launch.tag ? launch.tag : '';
     var html = '<div class="pull-live' + (active ? ' on' : '') + '" id="pull-live-strip" aria-live="polite">';
+    if (searchFrom) html += '<p class="pl-from">' + esc(searchFrom) + '</p>';
     if (active) {
       var t0 = L && Date.parse(L.started_at || L.requested_at || '');
       var el = isFinite(t0) && t0 ? Math.max(0, Math.floor((Date.now() - t0) / 1000)) : null;
@@ -5037,7 +5116,7 @@
   }
 
   function renderFreshPull() {
-    var origin = state.freshOriginRec || currentTruckPoint() || {};
+    var origin = state.freshOriginRec || searchLaunchOrigin() || currentTruckPoint() || {};
     var originLabel = state.freshOriginText != null ? state.freshOriginText : (origin.label || '');
     var destLabel = state.freshDestText || '';
     var anyChecked = state.freshAnywhere !== false;
@@ -5193,7 +5272,7 @@
     var form = $('fresh-pull-form');
     if (!form || form._bound) return;
     form._bound = true;
-    var originRec = state.freshOriginRec || (currentTruckPoint() ? { label: currentTruckPoint().label, lat: currentTruckPoint().lat, lon: currentTruckPoint().lon } : null);
+    var originRec = state.freshOriginRec || searchLaunchOrigin() || (currentTruckPoint() ? { label: currentTruckPoint().label, lat: currentTruckPoint().lat, lon: currentTruckPoint().lon } : null);
     var destRec = state.freshDestRec || null;
     var originInp = $('fresh-origin');
     var destInp = $('fresh-dest');
@@ -5292,6 +5371,13 @@
           return;
         }
         if (!isAny) destRec = d;
+        var launch = searchLaunchOrigin();
+        if (mode === 'auto' && launch && launch.label && launch.lat != null && launch.lon != null) {
+          o = { label: launch.label, lat: launch.lat, lon: launch.lon };
+          originRec = o;
+          state.freshOriginRec = o;
+          state.freshOriginText = o.label;
+        }
         var payload = {
           origin: o,
           destination: isAny ? 'anywhere' : d,
@@ -5300,6 +5386,8 @@
           auto: mode === 'auto',
           force: mode !== 'auto'
         };
+        if (launch && launch.date) payload.origin_date = launch.date;
+        if (launch && launch.load_no) payload.after_load = String(launch.load_no);
         return postRelayRequest('fresh_pull', payload).then(function (res) {
           state.freshPullBusy = false;
           if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
@@ -10045,6 +10133,8 @@
     fuelUsedText: fuelUsedText,
     monthlyBills: monthlyBills,
     withResolvedStatus: withResolvedStatus,
+    searchLaunchOrigin: searchLaunchOrigin,
+    currentRollingLoad: currentRollingLoad,
     scoreLedgerLoad: function (l, pct) { return scoreLedgerLoad(l, pct); },
     openDeliverSheet: openDeliverSheet,
     canMarkDelivered: function (l) { return canMarkDelivered(l); },

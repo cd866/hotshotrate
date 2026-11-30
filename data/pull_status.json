@@ -1,16 +1,12 @@
 {
   "state": "live",
   "pct": 100,
-  "origin": "Jacksonville, FL",
-  "started_at": "2026-11-27 03:43 CT",
+  "origin": "Cutler Bay, FL",
+  "started_at": "2026-11-30 01:09 CT",
   "updated_at": "2026-11-30 01:12 CT",
   "counts": {
     "truckstop": 0,
-<<<<<<< Updated upstream
-    "df": 14,
-=======
     "df": 4,
->>>>>>> Stashed changes
     "uship": 0,
     "fits": 0
   },
