@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v244';
+  var APP_VERSION = 'v245';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5045,16 +5045,16 @@
       '.searches-hero.compact .chip .l{font-size:13.5px}.searches-hero.compact .chip .n{min-width:22px;font-size:12px}' +
       '.pull-live.plc{margin:6px 0 6px;padding:8px 10px;border-radius:12px}' +
       '.plc-row1{display:flex;align-items:center;gap:8px}' +
-      '.plc-from{flex:1;min-width:0;font-weight:800;font-size:14px;color:var(--gold,#F2C94C);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.plc-from{flex:1;min-width:0;font-weight:800;font-size:14px;color:var(--gold,#F2C94C);line-height:1.25;white-space:normal}' +
       '.plc-refresh{flex:none;min-height:32px;padding:4px 14px;border-radius:999px;border:1px solid var(--purple,#a78bfa);background:var(--purple,#a78bfa);color:var(--gold-ink,#0f0d17);font:inherit;font-size:13px;font-weight:800}' +
       '.plc-refresh:disabled{opacity:.6;background:transparent;color:var(--purple-hi,#c4b5fd)}' +
-      '.plc-row2{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;color:var(--muted,#b9b3cc);white-space:nowrap;overflow-x:auto;scrollbar-width:none}' +
+      '.plc-row2{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 6px;margin-top:4px;font-size:12.5px;color:var(--muted,#b9b3cc);white-space:normal;line-height:1.35}' +
       '.plc-row2::-webkit-scrollbar{display:none}' +
       '.plc-sep{opacity:.4}.plc-on{color:var(--gold,#F2C94C)}.plc-err{color:#F87171}.plc-pin{color:var(--purple-hi,#c4b5fd)}' +
       '.plc-b{font-weight:700}.plc-b.done{color:#A7F3D0}.plc-b.pulling{color:var(--gold,#F2C94C)}.plc-b.failed{color:#FECACA}' +
       '.pull-live.plc .pl-spin{width:12px;height:12px}' +
       '.search-controls.compact{margin:0 0 8px;padding:0;background:none;border:0;box-shadow:none}' +
-      '.search-controls.compact .bx-row{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;padding:1px 0}' +
+      '.search-controls.compact .bx-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:1px 0}' +
       '.search-controls.compact .bx-row::-webkit-scrollbar{display:none}' +
       '.search-controls.compact .bx-row>*{flex:none}' +
       '.search-controls.compact .search-count{min-height:32px;padding:3px 10px;font-size:13px;gap:6px}' +
@@ -5117,9 +5117,14 @@
   function boardsFromText() {
     var launch = searchLaunchOrigin();
     if (!launch || !launch.label) return '';
+    return 'From ' + launch.label;
+  }
+  function boardsAfterText() {
+    var launch = searchLaunchOrigin();
+    if (!launch || !launch.load_no) return '';
     var md = '';
     if (launch.date && launch.date.length >= 10) md = Number(launch.date.slice(5, 7)) + '/' + Number(launch.date.slice(8, 10));
-    return 'From ' + launch.label + (launch.load_no ? ' after ' + launch.load_no + (md ? ' ' + md : '') : (md ? ' after ' + md : ''));
+    return 'After ' + launch.load_no + (md ? ' delivers ' + md : '');
   }
   function pullChipMini(b, x) {
     var name = { truckstop: 'TS', direct_freight: 'DF', uship: 'uShip' }[b] || b;
@@ -5156,7 +5161,9 @@
       line.push('<strong class="plc-err">Last pull failed</strong>');
       if (last) line.push('<span>' + esc('Pulled ' + hmCt(last) + ' CT') + '</span>');
     } else {
-      line.push('<span class="plc-when">' + esc(last ? 'Pulled ' + hmCt(last) + ', ' + agoText(Date.now() - last) + ' - tap Refresh for new loads' : 'No pull yet - tap Refresh for new loads') + '</span>');
+      var after = boardsAfterText();
+      var when = last ? 'Pulled ' + hmCt(last) + ', ' + agoText(Date.now() - last) + ' - tap Refresh for new loads' : 'No pull yet - tap Refresh for new loads';
+      line.push('<span class="plc-when">' + esc(after ? after + '. ' + when : when) + '</span>');
       if (L && L.state === 'live' && L.sources) (L.boards || Object.keys(L.sources)).forEach(function (b) { line.push(pullChipMini(b, L.sources[b])); });
       if (!getRelayPin()) line.push('<span class="plc-pin">PIN needed</span>');
     }
