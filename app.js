@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v239';
+  var APP_VERSION = 'v240';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9748,7 +9748,12 @@
     document.documentElement.setAttribute('data-tab', name);
     // v96: deep links. The URL hash names the tab (#dot, #maint ...) so a shared link or a
     // home-screen reopen lands on the same section. replaceState keeps Back from cycling tabs.
-    try { if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name); } catch (err) { /* file:// */ }
+    // Do not clobber #load/<id>/render (full-page delivered photo) or #about.
+    try {
+      var curHash = String(location.hash || '').replace(/^#/, '');
+      var keepHash = isAboutHash(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash));
+      if (!keepHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
     closeMoreSheet();
     closeAboutUs(true);
@@ -10420,12 +10425,23 @@
     // v96: land on Today unless the URL names a tab (#check, #dot ...).
     // #about / #aboutus opens the About Us company page, not a tab panel.
     var startHash = String(location.hash || '').replace(/^#/, '');
-    var startTab = tabAlias(startHash);
+    var startRender = window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(startHash);
+    var startTab = startRender ? 'gallery' : tabAlias(startHash);
     showTab($('panel-' + startTab) ? startTab : 'today');
     if (isAboutHash(startHash)) openAbout();
+    if (startRender && window.BlackRamGallery && window.BlackRamGallery.syncFromHash) {
+      window.BlackRamGallery.syncFromHash();
+    }
     window.addEventListener('hashchange', function () {
       var raw = String(location.hash || '').replace(/^#/, '');
       if (isAboutHash(raw)) { openAbout(); return; }
+      var G = window.BlackRamGallery;
+      if (G && G.parseHash && G.parseHash(raw)) {
+        closeAboutUs(true);
+        if (G.syncFromHash) G.syncFromHash();
+        return;
+      }
+      if (G && G.isOpen && G.isOpen()) G.close({ fromHash: true });
       var h = tabAlias(raw);
       closeAboutUs(true);
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);

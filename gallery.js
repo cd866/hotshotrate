@@ -101,7 +101,7 @@
       var q = pendingOpen;
       pendingOpen = null;
       var l = findLoad(q);
-      if (l) openSheet(l.id);
+      if (l) openPage(l.id, { hashAlready: true, photoI: st.photoI || 0 });
     }
   }
   function whenReady(fn) {
@@ -175,7 +175,7 @@
     var ot = ontimeLabel(l);
     var media;
     if (photo) {
-      media = '<img class="gal-photo" src="' + esc(photo.display) + '" alt="' + esc(ascii(l.desc)) + '" width="1600" height="900" loading="lazy">';
+      media = '<img class="gal-photo" src="' + esc(photo.display) + '" alt="' + esc(ascii(l.desc)) + '" loading="lazy">';
     } else {
       media = '<div class="gal-nophoto"><span>No photo on file</span><small>3D render of the cargo</small></div>';
     }
@@ -226,26 +226,11 @@
           '<div><b>' + money(tot.gross) + '</b><span>Gross</span></div>' +
         '</div>' +
         barChart(chartItems) +
-        '<p class="gal-head-note">Newest first. Tap a card for the photo and 3D rig.</p>' +
+        '<p class="gal-head-note">Newest first. Tap a card for the full-page photo and 3D rig.</p>' +
       '</header>' +
       '<div class="gal-grid">' + items.map(card).join('') + '</div>';
   }
 
-  function closeSheet() {
-    disposeViewer();
-    st.openId = 0;
-    st.photoI = 0;
-    var sh = $('gallery-sheet');
-    if (sh) {
-      sh.hidden = true;
-      sh.setAttribute('aria-hidden', 'true');
-    }
-    var body = $('gallery-sheet-body');
-    if (body) body.innerHTML = '';
-  }
-
-  /* Default 360 framing: passenger-side 3/4 looking at the cargo on the
-     deck, zoomed so the load fills a tall stage. */
   function cargoCam(l) {
     var t = (l && l.cargo && l.cargo.type) || '';
     /* angle 0 = model aligned (no leftover 3/4 turntable yaw).
@@ -324,78 +309,344 @@
     });
   }
 
-  function openSheet(id) {
-    var l = byId(id);
-    if (!l) return;
-    st.openId = l.id;
-    st.photoI = 0;
-    var sh = $('gallery-sheet');
-    var body = $('gallery-sheet-body');
-    var title = $('gallery-sheet-title');
-    var sub = $('gallery-sheet-sub');
-    if (!sh || !body) return;
-    if (title) title.textContent = 'Load ' + l.id + '  ' + ascii(l.desc);
-    if (sub) sub.textContent = ascii(l.pickup) + ' to ' + ascii(l.drop);
-    body.innerHTML = sheetHtml(l);
-    sh.hidden = false;
-    sh.setAttribute('aria-hidden', 'false');
-    try { var closeBtn = $('gallery-sheet-close'); if (closeBtn) closeBtn.focus(); } catch (e) { /* ignore */ }
-    mountViewer(l);
-    bindSheet(l);
+
+  function parseRenderHash(raw) {
+    var m = String(raw == null ? (location.hash || '') : raw).replace(/^#/, '').match(/^load\/(\d+)\/render(?:\/(\d+))?$/i);
+    if (!m) return null;
+    return { id: +m[1], photoI: m[2] ? Math.max(0, parseInt(m[2], 10) - 1) : 0 };
+  }
+  function renderHashFor(id, photoI) {
+    var h = '#load/' + id + '/render';
+    if (photoI > 0) h += '/' + (photoI + 1);
+    return h;
+  }
+  function photoSrc(ph) {
+    if (!ph) return '';
+    return ph.full || ph.display || '';
   }
 
-  function sheetHtml(l) {
+  function closePage(opts) {
+    opts = opts || {};
+    disposeViewer();
+    unbindPhotoView();
+    st.openId = 0;
+    st.photoI = 0;
+    var page = $('load-render-page');
+    if (page) {
+      page.hidden = true;
+      page.setAttribute('aria-hidden', 'true');
+    }
+    var body = $('load-render-body');
+    if (body) body.innerHTML = '';
+    document.documentElement.classList.remove('lr-open');
+    if (opts.fromHash) {
+      st.pushed = false;
+      return;
+    }
+    if (st.pushed) {
+      st.pushed = false;
+      try { history.back(); return; } catch (e) { /* ignore */ }
+    }
+    try { history.replaceState(null, '', '#gallery'); } catch (e) { /* file:// */ }
+    var A = window.BlackRamApp || window.BlackRam;
+    if (A && A.showTab) A.showTab('gallery');
+  }
+  /* Keep the old name so any leftover Close hook is safe. */
+  function closeSheet() { closePage(); }
+
+  function openPage(id, opts) {
+    opts = opts || {};
+    var l = byId(id);
+    if (!l) return;
+    if (opts.photoI != null && isFinite(+opts.photoI)) {
+      st.photoI = Math.max(0, +opts.photoI);
+    } else if (st.openId !== l.id) {
+      st.photoI = 0;
+    }
+    var photos = l.photos || [];
+    if (st.photoI >= photos.length) st.photoI = 0;
+    st.openId = l.id;
+    var want = renderHashFor(l.id, st.photoI);
+    if (location.hash !== want) {
+      try {
+        if (opts.hashAlready || opts.replace) history.replaceState({ lr: true }, '', want);
+        else { history.pushState({ lr: true }, '', want); st.pushed = true; }
+      } catch (e) { /* file:// */ }
+    }
+    var page = $('load-render-page');
+    var body = $('load-render-body');
+    var title = $('load-render-title');
+    var sub = $('load-render-sub');
+    if (!page || !body) return;
+    if (title) title.textContent = 'Load ' + l.id + '  ' + ascii(l.desc);
+    if (sub) sub.textContent = ascii(l.pickup) + ' to ' + ascii(l.drop);
+    body.innerHTML = pageHtml(l);
+    page.hidden = false;
+    page.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('lr-open');
+    try { var back = $('load-render-back'); if (back) back.focus(); } catch (e) { /* ignore */ }
+    mountViewer(l);
+    bindPage(l);
+    layoutPhoto();
+  }
+  function openSheet(id) { openPage(id); }
+
+  function pageHtml(l) {
     var ot = ontimeLabel(l);
     var photos = l.photos || [];
     var p = photos[st.photoI] || photos[0];
     var photoBlock;
     if (p) {
-      var thumbs = photos.length > 1 ? '<div class="gal-thumbs">' + photos.map(function (ph, i) {
-        return '<button type="button" class="gal-thumb' + (i === st.photoI ? ' is-on' : '') + '" data-ph="' + i + '" aria-label="Photo ' + (i + 1) + '">' +
-          '<img src="' + esc(ph.display) + '" alt=""></button>';
-      }).join('') + '</div>' : '';
+      var n = photos.length;
+      var arrows = n > 1 ? (
+        '<button type="button" class="lr-nav lr-prev" data-lr-nav="-1" aria-label="Previous photo">Prev</button>' +
+        '<button type="button" class="lr-nav lr-next" data-lr-nav="1" aria-label="Next photo">Next</button>' +
+        '<p class="lr-count">' + (st.photoI + 1) + ' of ' + n + '</p>'
+      ) : '';
       photoBlock =
-        '<figure class="gal-fig">' +
-          '<a class="gal-full" href="' + esc(p.full) + '" target="_blank" rel="noopener">' +
-            '<img src="' + esc(p.display) + '" alt="' + esc(ascii(p.caption || l.desc)) + '">' +
-          '</a>' +
-          '<figcaption>' + esc(ascii(p.caption || '')) + '. Tap the photo for full size.</figcaption>' +
-        '</figure>' + thumbs;
+        '<div class="lr-photo">' +
+          '<div class="lr-stage" id="lr-stage">' +
+            '<img id="lr-img" src="' + esc(photoSrc(p)) + '" alt="' + esc(ascii(p.caption || l.desc)) + '" draggable="false">' +
+            arrows +
+          '</div>' +
+          (p.caption ? '<p class="lr-cap">' + esc(ascii(p.caption)) + '</p>' : '') +
+          '<p class="lr-hint">Fit to the screen width. Tap the photo to view at 100% and pan, or pinch to zoom.</p>' +
+        '</div>';
     } else {
       photoBlock = '<div class="gal-nophoto gal-nophoto-lg"><span>No photo on file</span><small>The 3D view is built from the rate-con cargo description.</small></div>';
     }
     var dates = 'Picked up ' + md(l.date) + (l.delivery_date ? '  Delivered ' + md(l.delivered_date || l.delivery_date) : '');
-    return '<div class="gal-sheet-grid">' +
-      '<div class="gal-sheet-photo">' + photoBlock + '</div>' +
-      '<div class="gal-sheet-3dwrap">' +
-        '<div id="gallery-3d" class="gal-3d rig-stage" role="img" aria-label="3D view of this load on our rig"></div>' +
-        '<p class="gal-3d-hint">Drag to orbit  ·  pinch to zoom  ·  two fingers to pan  ·  double-tap to reset</p>' +
+    return photoBlock +
+      '<div class="lr-3dwrap">' +
+        '<h2 class="lr-h2">3D rig</h2>' +
+        '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
+        '<p class="gal-3d-hint">Drag to orbit. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
       '</div>' +
-    '</div>' +
-    '<dl class="gal-facts">' +
-      '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
-      '<div><dt>Dates</dt><dd>' + esc(dates) + '</dd></div>' +
-      '<div><dt>Broker</dt><dd>' + esc(ascii(l.broker)) + '</dd></div>' +
-      '<div><dt>Load no.</dt><dd>' + esc(ascii(l.load_no)) + '</dd></div>' +
-      '<div><dt>Rate</dt><dd>' + money(l.gross) + '</dd></div>' +
-      '<div><dt>$ / loaded mi</dt><dd>' + rpm(l.rate_per_mi) + (l.loaded_mi ? '  (' + Math.round(l.loaded_mi) + ' mi)' : '') + '</dd></div>' +
-      '<div><dt>Weight</dt><dd>' + (l.weight_lb ? Number(l.weight_lb).toLocaleString('en-US') + ' lb' : '-') + '</dd></div>' +
-      '<div><dt>Status</dt><dd><span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></dd></div>' +
-    '</dl>';
+      '<dl class="gal-facts">' +
+        '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
+        '<div><dt>Dates</dt><dd>' + esc(dates) + '</dd></div>' +
+        '<div><dt>Broker</dt><dd>' + esc(ascii(l.broker)) + '</dd></div>' +
+        '<div><dt>Load no.</dt><dd>' + esc(ascii(l.load_no)) + '</dd></div>' +
+        '<div><dt>Rate</dt><dd>' + money(l.gross) + '</dd></div>' +
+        '<div><dt>$ / loaded mi</dt><dd>' + rpm(l.rate_per_mi) + (l.loaded_mi ? '  (' + Math.round(l.loaded_mi) + ' mi)' : '') + '</dd></div>' +
+        '<div><dt>Weight</dt><dd>' + (l.weight_lb ? Number(l.weight_lb).toLocaleString('en-US') + ' lb' : '-') + '</dd></div>' +
+        '<div><dt>Status</dt><dd><span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></dd></div>' +
+      '</dl>';
   }
 
-  function bindSheet(l) {
-    var body = $('gallery-sheet-body');
+  var photoView = null;
+  function unbindPhotoView() {
+    if (photoView && photoView.destroy) photoView.destroy();
+    photoView = null;
+  }
+  function layoutPhoto() {
+    var stage = $('lr-stage');
+    var img = $('lr-img');
+    if (!stage || !img) return;
+    unbindPhotoView();
+    photoView = bindPhotoView(stage, img);
+  }
+
+  function bindPhotoView(stage, img) {
+    var scale = 1, tx = 0, ty = 0;
+    var pts = [];
+    var lastTap = 0;
+    var moved = false;
+    var pinch0 = null;
+    var swipe0 = null;
+    var raf = 0;
+    function actualScale() {
+      var w = stage.clientWidth || 1;
+      return Math.max(1, (img.naturalWidth || w) / w);
+    }
+    function fitH() {
+      var w = stage.clientWidth || 1;
+      var nw = img.naturalWidth || w, nh = img.naturalHeight || 1;
+      return Math.max(160, Math.round(nh / nw * w));
+    }
+    function clamp() {
+      var max = Math.max(actualScale(), 3);
+      if (scale < 1) scale = 1;
+      if (scale > max) scale = max;
+      var sw = stage.clientWidth, sh = stage.clientHeight;
+      var w = sw * scale, h = fitH() * scale;
+      var minTx = Math.min(0, sw - w), minTy = Math.min(0, sh - h);
+      if (w <= sw) tx = (sw - w) / 2;
+      else tx = Math.min(0, Math.max(minTx, tx));
+      if (h <= sh) ty = (sh - h) / 2;
+      else ty = Math.min(0, Math.max(minTy, ty));
+    }
+    function apply() {
+      clamp();
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+      stage.classList.toggle('is-zoomed', scale > 1.02);
+      stage.setAttribute('data-zoom', scale > 1.02 ? 'actual' : 'fit');
+    }
+    function setFit() { scale = 1; tx = 0; ty = 0; apply(); }
+    function setActual(cx, cy) {
+      var next = actualScale();
+      var rect = stage.getBoundingClientRect();
+      var px = (cx != null ? cx - rect.left : stage.clientWidth / 2) - tx;
+      var py = (cy != null ? cy - rect.top : stage.clientHeight / 2) - ty;
+      var k = next / (scale || 1);
+      tx = tx - px * (k - 1);
+      ty = ty - py * (k - 1);
+      scale = next;
+      apply();
+    }
+    function sizeStage() {
+      stage.style.height = fitH() + 'px';
+      img.style.width = '100%';
+      img.style.height = 'auto';
+      img.style.transformOrigin = '0 0';
+      apply();
+    }
+    function onLoad() { sizeStage(); }
+    function toggle(cx, cy) {
+      if (scale > 1.05) setFit();
+      else setActual(cx, cy);
+    }
+    function dist(a, b) {
+      var dx = a.x - b.x, dy = a.y - b.y;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function onDown(ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('[data-lr-nav], .lr-nav, .lr-count')) return;
+      if (ev.button != null && ev.button !== 0) return;
+      stage.setPointerCapture && ev.pointerId != null && stage.setPointerCapture(ev.pointerId);
+      pts.push({ id: ev.pointerId, x: ev.clientX, y: ev.clientY });
+      moved = false;
+      if (pts.length === 2) {
+        pinch0 = { d: dist(pts[0], pts[1]), s: scale, tx: tx, ty: ty, midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2 };
+        swipe0 = null;
+      } else if (pts.length === 1) {
+        swipe0 = { x: ev.clientX, y: ev.clientY, tx: tx, ty: ty, t: Date.now() };
+      }
+      ev.preventDefault();
+    }
+    function onMove(ev) {
+      var i, p;
+      for (i = 0; i < pts.length; i++) if (pts[i].id === ev.pointerId) { pts[i].x = ev.clientX; pts[i].y = ev.clientY; p = pts[i]; }
+      if (!p) return;
+      if (pts.length === 2 && pinch0) {
+        var d = dist(pts[0], pts[1]);
+        var next = pinch0.s * (d / (pinch0.d || 1));
+        var rect = stage.getBoundingClientRect();
+        var mx = (pts[0].x + pts[1].x) / 2;
+        var my = (pts[0].y + pts[1].y) / 2;
+        var px = (pinch0.midX - rect.left) - pinch0.tx;
+        var py = (pinch0.midY - rect.top) - pinch0.ty;
+        var k = next / (pinch0.s || 1);
+        scale = next;
+        tx = pinch0.tx - px * (k - 1) + (mx - pinch0.midX);
+        ty = pinch0.ty - py * (k - 1) + (my - pinch0.midY);
+        moved = true;
+        apply();
+        ev.preventDefault();
+        return;
+      }
+      if (pts.length === 1 && swipe0) {
+        var dx = ev.clientX - swipe0.x, dy = ev.clientY - swipe0.y;
+        if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+        if (scale > 1.02) {
+          tx = swipe0.tx + dx;
+          ty = swipe0.ty + dy;
+          apply();
+        }
+        ev.preventDefault();
+      }
+    }
+    function onUp(ev) {
+      var i;
+      for (i = pts.length - 1; i >= 0; i--) if (pts[i].id === ev.pointerId) pts.splice(i, 1);
+      if (pts.length < 2) pinch0 = null;
+      if (pts.length === 0) {
+        if (!moved) {
+          var now = Date.now();
+          toggle(ev.clientX, ev.clientY);
+          lastTap = now;
+        } else if (scale <= 1.02 && swipe0) {
+          var dx = ev.clientX - swipe0.x, dy = ev.clientY - swipe0.y;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            var dir = dx < 0 ? 1 : -1;
+            var btn = stage.querySelector(dir > 0 ? '[data-lr-nav="1"]' : '[data-lr-nav="-1"]');
+            if (btn) btn.click();
+          }
+        }
+        swipe0 = null;
+      }
+    }
+    function onWheel(ev) {
+      ev.preventDefault();
+      var next = scale * (ev.deltaY < 0 ? 1.12 : 1 / 1.12);
+      var rect = stage.getBoundingClientRect();
+      var px = ev.clientX - rect.left - tx;
+      var py = ev.clientY - rect.top - ty;
+      var k = next / (scale || 1);
+      tx = tx - px * (k - 1);
+      ty = ty - py * (k - 1);
+      scale = next;
+      apply();
+    }
+    function onResize() { sizeStage(); }
+    img.addEventListener('load', onLoad);
+    img.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    stage.addEventListener('pointerdown', onDown);
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerup', onUp);
+    stage.addEventListener('pointercancel', onUp);
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', onResize);
+    if (img.complete && img.naturalWidth) sizeStage();
+    return {
+      destroy: function () {
+        img.removeEventListener('load', onLoad);
+        stage.removeEventListener('pointerdown', onDown);
+        stage.removeEventListener('pointermove', onMove);
+        stage.removeEventListener('pointerup', onUp);
+        stage.removeEventListener('pointercancel', onUp);
+        stage.removeEventListener('wheel', onWheel);
+        window.removeEventListener('resize', onResize);
+      }
+    };
+  }
+
+  function showPhoto(l, i) {
+    var photos = l.photos || [];
+    if (!photos.length) return;
+    st.photoI = (i + photos.length) % photos.length;
+    var want = renderHashFor(l.id, st.photoI);
+    try { history.replaceState({ lr: true }, '', want); } catch (e) { /* file:// */ }
+    var body = $('load-render-body');
+    if (!body) return;
+    disposeViewer();
+    body.innerHTML = pageHtml(l);
+    mountViewer(l);
+    bindPage(l);
+    layoutPhoto();
+  }
+
+  function bindPage(l) {
+    var body = $('load-render-body');
     if (!body) return;
     body.onclick = function (ev) {
-      var t = ev.target.closest && ev.target.closest('[data-ph]');
+      var t = ev.target.closest && ev.target.closest('[data-lr-nav]');
       if (!t) return;
-      st.photoI = +t.getAttribute('data-ph') || 0;
-      body.innerHTML = sheetHtml(l);
-      bindSheet(l);
-      /* Keep the 3D viewer: it was wiped. Remount. */
-      mountViewer(l);
+      ev.preventDefault();
+      ev.stopPropagation();
+      showPhoto(l, st.photoI + (+t.getAttribute('data-lr-nav') || 0));
     };
+  }
+
+  function syncFromHash() {
+    var lr = parseRenderHash();
+    if (lr) {
+      if (st.data) openPage(lr.id, { hashAlready: true, photoI: lr.photoI });
+      else { pendingOpen = lr.id; st.photoI = lr.photoI; loadData(); }
+      return true;
+    }
+    if (st.openId) closePage({ fromHash: true });
+    return false;
   }
 
   function onReady() {
@@ -404,24 +655,31 @@
     if (root) {
       root.addEventListener('click', function (ev) {
         var btn = ev.target.closest && ev.target.closest('[data-gal]');
-        if (btn) openSheet(btn.getAttribute('data-gal'));
+        if (!btn) return;
+        ev.preventDefault();
+        openPage(btn.getAttribute('data-gal'));
       });
     }
-    var close = $('gallery-sheet-close');
-    if (close) close.addEventListener('click', closeSheet);
-    var sh = $('gallery-sheet');
-    if (sh) {
-      sh.addEventListener('click', function (ev) { if (ev.target === sh) closeSheet(); });
-    }
+    var back = $('load-render-back');
+    if (back) back.addEventListener('click', function () { closePage(); });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && st.openId) closeSheet();
+      if (!st.openId) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); closePage(); }
+      else if (ev.key === 'ArrowLeft') {
+        var l = byId(st.openId);
+        if (l && (l.photos || []).length > 1) showPhoto(l, st.photoI - 1);
+      } else if (ev.key === 'ArrowRight') {
+        var l2 = byId(st.openId);
+        if (l2 && (l2.photos || []).length > 1) showPhoto(l2, st.photoI + 1);
+      }
     });
     document.addEventListener('blackram:tab', function (ev) {
       var d = ev && ev.detail;
       var tab = (d && d.tab) || document.documentElement.getAttribute('data-tab') || '';
       if (tab === 'gallery') loadData();
-      else closeSheet();
+      else if (!parseRenderHash()) closePage({ fromHash: true });
     });
+    if (parseRenderHash()) syncFromHash();
   }
 
   window.BlackRamGallery = {
@@ -431,18 +689,25 @@
     whenReady: whenReady,
     find: findLoad,
     photoFor: photoFor,
-    open: function (q) {
-      var A = window.BlackRamApp;
+    parseHash: parseRenderHash,
+    isOpen: function () { return !!st.openId; },
+    close: closePage,
+    open: function (q, opts) {
+      opts = opts || {};
+      var A = window.BlackRamApp || window.BlackRam;
       if (A && A.showTab) A.showTab('gallery');
       if (q == null || q === '') return;
+      var photoI = opts.photoI;
       if (st.data) {
         var l = findLoad(q);
-        if (l) openSheet(l.id);
+        if (l) openPage(l.id, { hashAlready: !!opts.hashAlready, replace: !!opts.replace, photoI: photoI });
       } else {
         pendingOpen = q;
+        if (photoI != null) st.photoI = photoI;
         loadData();
       }
-    }
+    },
+    syncFromHash: syncFromHash
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady);
