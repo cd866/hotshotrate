@@ -268,6 +268,50 @@
   function fullFor(n) { for (var i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].name === n) return PEOPLE[i].full || n; return n; }
   function groupLabel(p) { if (p.tag) return p.tag; return p.group === 'partner' ? 'Partner' : p.group === 'carrier' ? 'Carrier' : p.group === 'vendor' ? 'Dealer' : 'Team'; }
   function isOutside(p) { return p.group && p.group !== 'partner'; }
+  function rosterList() {
+    return PEOPLE.filter(function (p) { return p.group === 'partner'; }).concat(PEOPLE.filter(isOutside));
+  }
+  function rosterIndex(id) {
+    var list = rosterList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
+    return -1;
+  }
+  function parseTeamHash(raw) {
+    var h = String(raw == null ? (typeof location !== 'undefined' ? location.hash : '') : raw).replace(/^#/, '').toLowerCase();
+    if (h === 'team') return { list: true };
+    var m = /^team\/([a-z0-9-]+)$/.exec(h);
+    if (!m) return null;
+    return person(m[1]) ? { id: m[1] } : { list: true };
+  }
+  var skipTeamHash = false;
+  function writeTeamHash(path, mode) {
+    var want = '#' + path;
+    if (String(location.hash || '') === want) return;
+    skipTeamHash = true;
+    try {
+      if (mode === 'replace') history.replaceState(null, '', want);
+      else history.pushState({ brTeam: 1 }, '', want);
+    } catch (e) { /* file:// */ }
+    setTimeout(function () { skipTeamHash = false; }, 0);
+  }
+  function syncFromHash() {
+    if (skipTeamHash) return;
+    var rec = parseTeamHash();
+    if (!rec) {
+      if (st.teamOpen || st.who) closeTeam({ fromHash: true });
+      return;
+    }
+    if (rec.id) openPerson(rec.id, { stay: true, fromHash: true });
+    else { if (st.who) closePerson(); openTeam({ fromHash: true }); }
+  }
+  function goPerson(delta) {
+    var list = rosterList();
+    if (!list.length) return;
+    var i = rosterIndex(st.who);
+    if (i < 0) i = 0;
+    var n = list[(i + delta + list.length) % list.length];
+    if (n) openPerson(n.id, { stay: true });
+  }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function m0(n) { if (n == null || !isFinite(n)) return '-'; var a = Math.abs(Math.round(n)).toLocaleString('en-US'); return (n <= -0.5 ? '-$' : '$') + a; }
   function m2(n) { if (n == null || !isFinite(n)) return '-'; var a = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (n < -0.004 ? '-$' : '$') + a; }
@@ -514,7 +558,7 @@
   /* ---------- Person 360 ---------- */
   function renderPerson() {
     if (!st.who) return;
-    var p = person(st.who); if (!p || p.driver360) return;
+    var p = person(st.who); if (!p) return;
     var h = personHost(), sc = h.querySelector('.d3-scroll'), top = sc ? sc.scrollTop : 0;
     stopOrbit(h);
     var s = st.feed ? stats() : null;
@@ -523,11 +567,22 @@
     if (p.group === 'partner') { jump.push(['tm-cap', 'Capital']); jump.push(['tm-share', 'Share']); }
     if (p.id === 'felix') jump.push(['tm-coi', 'Carrier']);
     var body = secHero(p, s) +
+      (p.driver360 ? '<p class="d3-call d3-ok"><button type="button" class="btn primary" data-tm-driver="1">Open Driver 360</button></p>' : '') +
       '<nav class="d3-jump">' + jump.map(function (j) { return '<a href="#' + j[0] + '" data-tm-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
       secDuties(p) + secCompany(p) + secCap(p) + secShare(p) + secCoi(p) +
       '<p class="d3-fine d3-foot">No contact, license or address details are kept in the app. Money figures need the PIN.</p>';
-    h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-p360-close="1" aria-label="Back to Team">Back</button><b>' + esc(p.kick) + '</b><span>' + esc(fullName(p)) + '</span></div><div class="d3-scroll">' + body + '</div>';
-    var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = top;
+    var list = rosterList();
+    var idx = rosterIndex(p.id);
+    var pos = (idx >= 0 ? (idx + 1) : 1) + ' / ' + list.length;
+    var chevL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5L8 12l7 7"/></svg>';
+    var chevR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>';
+    h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-p360-close="1" aria-label="Back to Team">Back</button><b>' + esc(p.name) + '</b><span class="p360-pos" aria-live="polite">' + esc(pos) + '</span></div>' +
+      '<button type="button" class="p360-prev" data-p360-prev="1" aria-label="Previous teammate">' + chevL + '</button>' +
+      '<button type="button" class="p360-next" data-p360-next="1" aria-label="Next teammate">' + chevR + '</button>' +
+      '<div class="d3-scroll">' + body + '</div>';
+    var same = h.getAttribute('data-who') === p.id;
+    h.setAttribute('data-who', p.id);
+    var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = same ? top : 0;
     bindFlips(h);
     bindFaceFallbacks(h);
     h.querySelectorAll('[data-tm-jump]').forEach(function (a) {
@@ -539,6 +594,36 @@
     var f = h && h.querySelector('.d3-hero');
     if (f && f._orb && f._orb.raf) { cancelAnimationFrame(f._orb.raf); f._orb.raf = 0; }
   }
+  function bindPersonSwipe(h) {
+    if (!h || h._swipeBound) return;
+    h._swipeBound = true;
+    var x0 = 0, y0 = 0, on = false, axis = 0;
+    h.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { on = false; return; }
+      if (e.target.closest('input, textarea, button, a, select, [data-p360-prev], [data-p360-next], [data-p360-close]')) return;
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+      on = true;
+      axis = 0;
+    }, { passive: true });
+    h.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (!axis) {
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        axis = Math.abs(dx) > Math.abs(dy) ? 1 : -1;
+      }
+      if (axis === 1 && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    h.addEventListener('touchend', function (e) {
+      if (!on) return;
+      on = false;
+      if (axis !== 1) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (dx > 56) goPerson(-1);
+      else if (dx < -56) goPerson(1);
+    });
+  }
   function personHost() {
     var h = $('p360-view');
     if (h) return h;
@@ -546,8 +631,12 @@
     h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true'); h.setAttribute('aria-label', 'Partner 360');
     document.body.appendChild(h);
     h.addEventListener('click', function (e) {
-      if (e.target.closest('[data-p360-close]')) { closePerson(); return; }
+      if (e.target.closest('[data-p360-close]')) { closePerson(); writeTeamHash('team', 'replace'); return; }
+      if (e.target.closest('[data-p360-prev]')) { goPerson(-1); return; }
+      if (e.target.closest('[data-p360-next]')) { goPerson(1); return; }
+      if (e.target.closest('[data-tm-driver]')) { openMeshach(); return; }
     });
+    bindPersonSwipe(h);
     h.addEventListener('submit', function (e) {
       var f = e.target.closest('[data-tm-pin]'); if (!f) return;
       e.preventDefault();
@@ -570,37 +659,48 @@
     h.hidden = false;
     document.documentElement.classList.add('tm-noscroll');
   }
-  function openTeam() {
+  function openTeam(opts) {
     st.teamOpen = true;
-    st.teamFocus = document.activeElement;
+    if (!(opts && opts.fromHash)) st.teamFocus = document.activeElement;
     loadFeed(); loadFin(false);
     showTeamLayer();
     renderTeam();
-    var b = teamHost().querySelector('.d3-back'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    if (!(opts && (opts.fromHash || opts.silentHash)) && !parseTeamHash()) writeTeamHash('team', 'push');
+    if (!(opts && opts.silentHash)) {
+      var b = teamHost().querySelector('.d3-back'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    }
   }
-  function closeTeam() {
+  function closeTeam(opts) {
     if (st.who) closePerson();
     if (!st.teamOpen) return;
     st.teamOpen = false;
     var h = $('tm-view'); if (h) { h.hidden = true; h.innerHTML = ''; }
     document.documentElement.classList.remove('tm-noscroll');
+    if (!(opts && opts.fromHash) && parseTeamHash()) {
+      var name = document.documentElement.getAttribute('data-tab') || 'today';
+      if (name === 'check' && document.documentElement.classList.contains('br-ourrig')) name = 'today';
+      writeTeamHash(name, 'replace');
+    }
     if (st.teamFocus && st.teamFocus.focus && document.contains(st.teamFocus)) { try { st.teamFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
-  function openPerson(id) {
+  function openPerson(id, opts) {
     var p = person(id); if (!p) return;
-    if (!st.teamOpen) openTeam();
-    if (p.driver360) { openMeshach(); return; }
+    if (!st.teamOpen) openTeam({ silentHash: true, fromHash: !!(opts && opts.fromHash) });
+    if (p.driver360 && !(opts && (opts.stay || opts.fromHash))) { openMeshach(); return; }
     st.who = p.id;
-    st.personFocus = document.activeElement;
+    if (!(opts && opts.fromHash)) st.personFocus = document.activeElement;
     loadFeed(); loadFin(false);
     var h = personHost(); h.hidden = false; renderPerson();
     document.documentElement.classList.add('tm-noscroll');
-    var b = h.querySelector('.d3-back'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    if (!(opts && (opts.fromHash || opts.stay))) {
+      var b = h.querySelector('.d3-back'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    }
+    if (!(opts && opts.fromHash)) writeTeamHash('team/' + p.id, 'push');
   }
   function closePerson() {
     if (!st.who) return;
     st.who = null;
-    var h = $('p360-view'); if (h) { stopOrbit(h); h.hidden = true; h.innerHTML = ''; }
+    var h = $('p360-view'); if (h) { stopOrbit(h); h.hidden = true; h.innerHTML = ''; h.removeAttribute('data-who'); }
     if (st.teamOpen) showTeamLayer();
     if (st.personFocus && st.personFocus.focus && document.contains(st.personFocus)) { try { st.personFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
@@ -665,7 +765,12 @@
     s.textContent =
       'html.tm-noscroll,html.tm-noscroll body{overflow:hidden}' +
       '.tm-view{position:fixed;inset:0;z-index:2645;background:var(--c-bg);display:flex;flex-direction:column;color:var(--c-text-1)}' +
-      '.p360-view{z-index:2660}' +
+      '.p360-view{z-index:2660;touch-action:pan-y}' +
+      '.p360-pos{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;color:var(--c-gold,#F2C94C);min-width:48px;text-align:right;letter-spacing:.02em}' +
+      '.p360-prev,.p360-next{position:absolute;top:30%;z-index:5;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--c-line-strong,#3a3550);background:rgba(20,17,31,.9);color:var(--c-accent-hi,#c4b5fd);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}' +
+      '.p360-prev{left:8px}.p360-next{right:8px}' +
+      '.p360-prev svg,.p360-next svg{width:22px;height:22px;display:block}' +
+      '.p360-prev:focus-visible,.p360-next:focus-visible{outline:2px solid var(--c-gold,#F2C94C);outline-offset:2px}' +
       '.tm-intro{display:flex;flex-direction:column;gap:2px;padding:4px 2px 2px}' +
       '.tm-intro>b{font-size:28px;font-weight:900;line-height:1.05;letter-spacing:.01em}' +
       '.tm-cochips{margin-top:10px}' +
@@ -697,6 +802,13 @@
     document.addEventListener('blackram:financials', function () { var c = finCache(); if (c) { st.fin = c; st.finErr = ''; st.fetchedAt = Date.now(); } if (st.teamOpen || st.who) { renderTeam(); renderPerson(); } });
     document.addEventListener('blackram:feed', function () { st.feed = null; loadFeed(); });
     document.addEventListener('keydown', function (e) {
+      if (st.who && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        var tag = (e.target && e.target.tagName) || '';
+        if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+        e.preventDefault();
+        goPerson(e.key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
       if (e.key !== 'Escape') return;
       var tl = $('tl-sheet'), dr = $('dr-sheet'), d3 = $('d3-view');
       if (tl && !tl.hidden) return;
@@ -710,10 +822,13 @@
   }
 
   window.BlackRamTeam = {
-    open: function (who) { if (who && who !== true && who !== 1) { openTeam(); openPerson(who); } else openTeam(); },
+    open: function (who) { if (who && who !== true && who !== 1) { openTeam({ silentHash: true }); openPerson(who); } else openTeam(); },
     close: closeTeam,
     openPerson: openPerson,
-    closePerson: closePerson
+    closePerson: closePerson,
+    parseHash: parseTeamHash,
+    syncFromHash: syncFromHash,
+    isOpen: function () { return !!(st.teamOpen || st.who); }
   };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { team: window.BlackRamTeam });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
