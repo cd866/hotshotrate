@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v238';
+  var APP_VERSION = 'v239';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5059,6 +5059,12 @@
       '.boards-below{margin-top:14px;padding-top:8px;border-top:1px solid var(--line,#2e2940)}' +
       '.boards-below .boards-scan{margin:0 0 6px}' +
       '.freshness-bar.compact{margin:0 0 6px}' +
+      'article.search-card.collapsible.is-collapsed > .cs-extra{display:block!important}' +
+      'article.search-card.collapsible:not(.is-collapsed) > .cs-extra{display:none!important}' +
+      '.cs-extra{padding:0 14px 10px 16px;margin-top:-4px}' +
+      '.cs-extra .ld-notes{margin:2px 0 0}' +
+      '.ld-mini{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:12.5px;color:var(--text,#ece9f5)}' +
+      '.ld-mini b{color:var(--purple-hi,#c4b5fd);font-weight:800;font-size:11px;letter-spacing:.04em}' +
       '.ld-times{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 6px}' +
       '.ld-when{display:flex;flex-direction:column;padding:6px 9px;border-radius:10px;background:#14111f;border:1px solid var(--line,#2e2940);min-width:0}' +
       '.ld-when-l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple-hi,#c4b5fd)}' +
@@ -7945,11 +7951,16 @@
     var a = winSide(parts[0]), b = parts[1] ? winSide(parts[1]) : { date: '', time: '' };
     if (!a.date && !a.time) return { date: raw.slice(0, 24), time: 'time TBD', tbd: true };
     var date = a.date || b.date;
+    var multi = !!(a.date && b.date && b.date !== a.date);
+    if (multi) date = a.date + ' - ' + b.date;
     var time = '';
-    if (a.time && b.time) time = a.time + ' - ' + (b.date && b.date !== a.date ? b.date + ' ' : '') + b.time;
-    else if (a.time) time = a.time;
+    var midnight = /^12(:00)? AM$/, eod = /^11:59 PM$/;
+    if (a.time && b.time) {
+      if (midnight.test(a.time) && eod.test(b.time)) time = multi ? 'Any time' : 'All day';
+      else if (a.time === b.time && !multi) time = a.time;
+      else time = a.time + ' - ' + b.time;
+    } else if (a.time) time = a.time;
     else if (b.time) time = 'by ' + b.time;
-    if (!a.time && b.date && b.date !== a.date) date = a.date + ' - ' + b.date;
     return { date: date, time: time || 'time TBD', tbd: !time };
   }
   function timesRowHtml(pu, dr) {
@@ -7960,6 +7971,15 @@
         '<span class="ld-when-t' + (!f || f.tbd ? ' tbd' : '') + '">' + esc(f ? f.time : 'time TBD') + '</span></div>';
     }
     return '<div class="ld-times">' + cell('Pickup', pu) + cell('Drop-off', dr) + '</div>';
+  }
+  // v238: one-line pickup / drop-off for collapsed (PASS) tiles, so times + notes show without a tap.
+  function timesMiniHtml(pu, dr) {
+    function part(lbl, w) {
+      var f = fmtWindow(w);
+      return '<span class="ld-mini-p"><b>' + lbl + '</b> ' + esc(f ? f.date : 'Date not listed') +
+        ' <span class="ld-when-t' + (!f || f.tbd ? ' tbd' : '') + '">' + esc(f ? f.time : 'time TBD') + '</span></span>';
+    }
+    return '<div class="ld-mini">' + part('PU', pu) + part('DO', dr) + '</div>';
   }
   // Public app rule: no phone numbers or emails in shown notes.
   function scrubNotes(t) {
@@ -8037,7 +8057,8 @@
       '</div>';
 
     return '<article class="search-card ' + esc(verd) + (isNew ? ' is-new' : '') + (collapse ? ' collapsible is-collapsed' : '') + '" data-load-key="' + esc(key) + '">' +
-      (collapse ? collapsedSummaryHtml(origin + ' to ' + dest, row.net_est, rowNetPerDay(row, 1), row, row.verdict) : '') +
+      (collapse ? collapsedSummaryHtml(origin + ' to ' + dest, row.net_est, rowNetPerDay(row, 1), row, row.verdict) +
+        '<div class="cs-extra">' + timesMiniHtml(row.pickup_window, row.drop_window) + notesHtml(row.notes) + '</div>' : '') +
       '<div class="card-top-bar">' +
         '<div class="card-badges">' + badges + '</div>' +
         '<div class="card-tools">' + tools + '</div>' +
@@ -8760,7 +8781,8 @@
     // v237: loads first. Header + filters fit in ~200 px so the first card shows on one phone screen.
     // Best fits (TAKE / MAYBE) first, then combos, then PASS.
     var passAt = cards.search(/<(details|section) class="search-group pass-group"|<section class="search-group" id="search-group-pass"/);
-    var cardsFit = passAt >= 0 ? cards.slice(0, passAt) + combosHtml + cards.slice(passAt) : cards + combosHtml;
+    var noCombos = !comboPackages(data).length;
+    var cardsFit = passAt >= 0 && !noCombos ? cards.slice(0, passAt) + combosHtml + cards.slice(passAt) : cards + combosHtml;
     combosHtml = '';
     root.innerHTML =
       '<div class="searches-hero compact">' +
