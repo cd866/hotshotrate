@@ -399,7 +399,7 @@
       var BWr = window.BlackRamBillWaterfall, rw = null; try { rw = BWr && BWr.runway ? BWr.runway() : null; } catch (e) { rw = null; }
       var estCash = rw && rw.start != null ? rw.start : fin.data.account.available;
       var cashNeed = (fixed || 0) + (ovl || 0);
-      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: 'Bluevine cash' + (rw && rw.pending ? ' (EST, pending)' : ''), actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
+      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: 'Bluevine cash', actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
         value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
         trend: '<span class="sb-tr">PIN-gated, as of ' + esc(String(fin.data.as_of || '').slice(5, 10).replace('-', '/')) + '</span>' });
     } else {

@@ -4691,12 +4691,12 @@ main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-ins
 }
 .appbar-icon svg { width: 22px; height: 22px; }
 
-/* brand hero + 360 viewer only on the Check tab.
-   Do not use display:none — WebKit (iPhone Safari / PWA) drops the WebGL
+/* brand hero + 360 viewer only on the Our rig tab, not Rate Check.
+   Do not use display:none - WebKit (iPhone Safari / PWA) drops the WebGL
    drawing buffer when the canvas is un-rendered, and the old photo poster
    used to flash while it came back. Keep the header in the tree, sized,
    but invisible and out of flow. */
-html:not([data-tab="check"]) header.top {
+html:not([data-tab="rig"]) header.top {
   position: fixed;
   left: 0;
   top: 0;

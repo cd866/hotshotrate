@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v242';
+  var APP_VERSION = 'v243';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -9767,11 +9767,7 @@
         if (btn.id === 'tab-callsheet') { openCallSheet(); return; }
         if (btn.id === 'tab-about') { openAbout(); return; }
         if (btn.id === 'tab-rig') {
-          showTab('check');
-          var d = document.querySelector('.rig-specs-panel');
-          if (d) d.open = true;
-          var card = document.querySelector('.rig-card');
-          if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - stickyTopOffset(), behavior: 'smooth' });
+          showTab('rig');
           return;
         }
         var tab = btn.getAttribute('data-tab');
@@ -9792,11 +9788,8 @@
         if (cs) { closeMoreSheet(); openCallSheet(); return; }
         var rig = ev.target.closest('#more-rig');
         if (rig) {
-          showTab('check');
-          var d = document.querySelector('.rig-specs-panel');
-          if (d) { d.open = true; }
-          var card = document.querySelector('.rig-card');
-          if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - stickyTopOffset(), behavior: 'smooth' });
+          closeMoreSheet();
+          showTab('rig');
         }
         if (ev.target.closest('#more-team')) { closeMoreSheet(); if (window.BlackRamTeam) window.BlackRamTeam.open(); return; }
         if (ev.target.closest('#more-driver')) { closeMoreSheet(); if (window.BlackRamDriver) window.BlackRamDriver.open(); return; }
@@ -9852,7 +9845,10 @@
     'delivered-loads': 'gallery',
     deliveredloads: 'gallery',
     'load-gallery': 'gallery',
-    loadgallery: 'gallery'
+    loadgallery: 'gallery',
+    'our-rig': 'rig',
+    ourrig: 'rig',
+    rig360: 'rig'
   };
   function tabAlias(name) {
     var k = String(name || '').replace(/^#/, '').toLowerCase();
@@ -10204,11 +10200,7 @@
 
   function openRigFromAbout() {
     closeAboutUs();
-    showTab('check');
-    var d = document.querySelector('.rig-specs-panel');
-    if (d) d.open = true;
-    var card = document.querySelector('.rig-card');
-    if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.pageYOffset - stickyTopOffset(), behavior: 'smooth' });
+    showTab('rig');
   }
 
   function setupPull() {
