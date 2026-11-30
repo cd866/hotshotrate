@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v237';
+  var APP_VERSION = 'v238';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -5912,7 +5912,7 @@
       if (d.open) renderTruckMap(); else if (truckMap) { try { truckMap.remove(); } catch (err) { /* ignore */ } truckMap = null; }
     }
   }, true);
-  function cityOnly(label) {
+  function mapCityLabel(label) {
     var m = String(label || '').match(/([A-Za-z][A-Za-z .'-]*?),\s*([A-Z]{2})\b(?!.*,\s*[A-Z]{2}\b)/);
     if (m) return m[1].trim() + ', ' + m[2];
     var parts = String(label || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -5939,9 +5939,9 @@
     el.innerHTML = '';
     // v237: city level (2-decimal pin, zoom <= 9), dark base + place-name labels, truck + search start + radius.
     var tp = [Math.round(p.lat * 100) / 100, Math.round(p.lon * 100) / 100];
-    truckMap = L.map(el, { scrollWheelZoom: false, attributionControl: false, zoomControl: false, tap: true });
-    L.control.zoom({ position: 'topright' }).addTo(truckMap);
-    L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(truckMap);
+    truckMap = L.map(el, { scrollWheelZoom: false, attributionControl: false, zoomControl: false, tap: true, zoomSnap: 0.25 });
+    L.control.zoom({ position: 'bottomright' }).addTo(truckMap);
+    L.control.attribution({ prefix: false, position: 'bottomleft' }).addTo(truckMap);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 12, attribution: 'Esri'
     }).addTo(truckMap);
@@ -5964,12 +5964,12 @@
       bounds.extend(L.latLng(sp[0], sp[1]).toBounds(rad * 1609.34 * 2)); void ring;
       if (!same) {
         L.marker(sp, { icon: dot('start', 'S'), keyboard: false }).addTo(truckMap)
-          .bindTooltip('Search start: ' + cityOnly(so.label || ''), { direction: 'top', offset: [0, -12], permanent: true, className: 'bm-tip' });
+          .bindTooltip('Search start: ' + mapCityLabel(so.label || ''), { direction: 'right', offset: [14, 0], permanent: true, className: 'bm-tip' });
       }
     }
     L.marker(tp, { icon: dot('truck', 'T'), keyboard: false, zIndexOffset: 500 }).addTo(truckMap)
-      .bindTooltip('Truck: ' + cityOnly(p.city || p.label || ''), { direction: 'top', offset: [0, -12], permanent: true, className: 'bm-tip' });
-    truckMap.fitBounds(bounds.pad(0.18), { maxZoom: 9 });
+      .bindTooltip('Truck: ' + mapCityLabel(p.city || p.label || ''), { direction: 'right', offset: [14, 0], permanent: true, className: 'bm-tip' });
+    truckMap.fitBounds(bounds.pad(0.1), { maxZoom: 9, paddingTopLeft: [10, 18], paddingBottomRight: [60, 10] });
     setTimeout(function () { if (truckMap) truckMap.invalidateSize(); }, 0);
   }
 
