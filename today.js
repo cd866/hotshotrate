@@ -1,6 +1,6 @@
 /* Black Ram Logistics - Today.
-   One-glance home: next load, cash estimate (the word Pending only under the amount),
-   bills due this week, delivered-loads shortcut, truck now, what needs attention, net kept
+   Morning brief: next pickup, cash estimate (the word Pending only under the amount),
+   Nov driver pay vs target from the PIN session cache, bills due this week, delivered-loads shortcut, truck now, what needs attention, net kept
    vs bills chart, readiness and driver quick actions. Reads only data the app already loads
    in public (ledger feed, board scan, maintenance.json, dot_ready.json). Money figures here
    are the same public ledger numbers Reports and Scoreboard show; bank, partner and owed
@@ -216,10 +216,45 @@
     return items;
   }
 
-  function glanceTile(label, big, sub, go, tone, pend) {
+  function glanceTile(label, big, sub, go, tone, pend, meter) {
     var cls = 'td-gl' + (tone ? ' td-gl-' + tone : '');
     var subHtml = pend ? '<small class="td-gl-pend">Pending</small>' : (sub ? '<small>' + esc(sub) + '</small>' : '');
-    return '<button type="button" class="' + cls + '" data-td-q="' + go + '"><span>' + esc(label) + '</span><b>' + big + '</b>' + subHtml + '</button>';
+    var pct = (meter != null && isFinite(meter)) ? Math.max(0, Math.min(100, Math.round(meter))) : null;
+    var meterHtml = pct != null ? '<span class="td-gl-meter" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '';
+    return '<button type="button" class="' + cls + '" data-td-q="' + go + '"><span>' + esc(label) + '</span><b>' + big + '</b>' + subHtml + meterHtml + '</button>';
+  }
+
+  /* PIN-gated driver pay from the session financials cache only. Today never POSTs /financials. */
+  function finCache() {
+    try {
+      var c = sessionStorage.getItem('blackram_fin_session_v1');
+      if (!c) return null;
+      var j = JSON.parse(c);
+      return j && j.accounting ? j : null;
+    } catch (e) { return null; }
+  }
+  function driverPayBrief() {
+    var fin = finCache();
+    var D = fin && fin.accounting && fin.accounting.driver;
+    if (!D) return null;
+    var ym = todayIso().slice(0, 7);
+    var paid = 0, have = false;
+    if (D.paid && D.paid.length) {
+      D.paid.forEach(function (p) {
+        if (String(p.date || '').slice(0, 7) === ym) { paid += Number(p.amount) || 0; have = true; }
+      });
+    }
+    if (!have) {
+      var mon = (D.months || []).filter(function (m) { return String(m.month || '') === ym; })[0];
+      if (mon && (mon.paid != null || mon.driver_pay != null || mon.covered_from_profit != null)) {
+        paid = Number(mon.paid != null ? mon.paid : (mon.driver_pay != null ? mon.driver_pay : mon.covered_from_profit)) || 0;
+        have = true;
+      }
+    }
+    if (!have && D.paid_total != null) paid = Number(D.paid_total) || 0;
+    var tgt = Number(D.target || D.monthly) || 0;
+    if (!tgt) return null;
+    return { paid: paid, tgt: tgt, mon: MON[(+ym.slice(5, 7) || 1) - 1] || '' };
   }
 
   /* Top of Today: next load, cash estimate (Pending only under the amount), bills due this week. */
@@ -284,7 +319,13 @@
       else subB = n + (n === 1 ? ' due ' : ' due, next ') + (n === 1 ? md(items[0].date) : md(items[0].date));
       billsTile = glanceTile('Bills this week', n ? money(tot) : '$0', subB, 'bills', over ? 'bad' : (n ? 'warn' : 'good'), false);
     }
-    return '<section class="td-glance" aria-label="Today at a glance">' + loadTile + cashTile + billsTile + '</section>';
+    var pay = driverPayBrief(), payTile;
+    if (pay) {
+      payTile = glanceTile((pay.mon ? pay.mon + ' ' : '') + 'driver pay', money(pay.paid), 'of ' + money(pay.tgt), 'acct', pay.paid >= pay.tgt ? 'good' : 'info', false, pay.tgt ? (pay.paid / pay.tgt) * 100 : 0);
+    } else {
+      payTile = glanceTile((MON[new Date().getMonth()] || '') + ' driver pay', 'PIN', 'to see', 'acct', 'muted', false);
+    }
+    return '<section class="td-glance" aria-label="This morning">' + loadTile + cashTile + payTile + billsTile + '</section>';
   }
 
   function alerts(f) {
@@ -813,14 +854,16 @@
       '.td-deliv-btn b{font-size:var(--fs-2xl);font-weight:900;color:var(--c-gold,#F2C94C);line-height:1;font-variant-numeric:tabular-nums}' +
       '.td-deliv-btn small{font-size:11px;font-weight:800;color:var(--c-text-3);min-width:3.5em;text-align:right}' +
       '.td-deliv-btn:active{transform:scale(.99)}' +
-      '.td-glance{display:grid;grid-template-columns:1.15fr .95fr .95fr;gap:var(--s-1)}' +
-      '.td-gl{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;margin:0;min-width:0;min-height:88px;padding:10px 10px 8px;border-radius:var(--radius-md);border:1px solid var(--c-line);background:var(--c-surface-1);box-shadow:var(--shadow-1);color:var(--c-text-1);font:inherit;cursor:pointer}' +
+      '.td-glance{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-1)}' +
+      '.td-gl{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;margin:0;min-width:0;min-height:96px;padding:10px 10px 8px;border-radius:var(--radius-md);border:1px solid var(--c-line);background:var(--c-surface-1);box-shadow:var(--shadow-1);color:var(--c-text-1);font:inherit;cursor:pointer}' +
       '.td-gl span{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
       '.td-gl b{font-size:var(--fs-md);font-weight:900;line-height:1.15;overflow-wrap:anywhere;color:var(--c-text-1)}' +
       '.td-gl small{font-size:10px;font-weight:700;color:var(--c-text-3);line-height:1.25}' +
       '.td-gl-pend{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
+      '.td-gl-meter{display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:var(--c-surface-3);overflow:hidden}' +
+      '.td-gl-meter i{display:block;height:100%;background:var(--c-gold,#F2C94C);border-radius:99px;min-width:2px}' +
       '.td-gl-warn b{color:var(--c-maybe)}.td-gl-info b{color:var(--c-accent-hi)}.td-gl-bad b{color:#FCA5A5}.td-gl-good b{color:var(--c-take)}.td-gl-muted b{color:var(--c-text-2)}' +
-      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}.td-glance{grid-template-columns:repeat(3,1fr)}}';
+      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}.td-glance{grid-template-columns:repeat(4,1fr)}}';
     document.head.appendChild(s);
   }
 
