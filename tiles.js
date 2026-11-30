@@ -203,7 +203,7 @@
       '.tl-k{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-md);padding:12px 14px;min-width:0}.tl-k.wide{grid-column:1/-1}' +
       '.tl-k span{display:block;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}.tl-k b{display:block;font-size:var(--fs-md);font-weight:900;color:var(--c-text-1);overflow-wrap:anywhere}' +
       '.tl-fine{margin:8px 0 0;font-size:12px;color:var(--c-text-3);line-height:1.5}' +
-      '.tl-go{align-self:flex-start;min-height:40px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--c-accent);background:transparent;color:var(--c-accent-hi);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}' +
+      '.tl-go{align-self:flex-start;min-height:44px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--c-accent);background:transparent;color:var(--c-accent-hi);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}' +
       '.tl-hint{font-size:11px;font-weight:700;color:var(--c-text-3)}';
     document.head.appendChild(s);
   }
