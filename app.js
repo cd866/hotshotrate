@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v230';
+  var APP_VERSION = 'v231';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -1059,7 +1059,7 @@
       if (due != null && isFinite(due) && rec + 0.004 < due) return 'paid_short';
       return 'paid';
     }
-    if (runStatus === 'in_transit' || runStatus === 'booked') return 'in_transit';
+    if (runStatus === 'in_transit' || runStatus === 'booked' || runStatus === 'en_route_pu' || runStatus === 'picked_up') return 'in_transit';
     return 'unpaid';
   }
 
@@ -1286,11 +1286,232 @@
     return mon + ' ' + p.day + ', ' + h + ':' + pad2(p.minute) + ' ' + ap + ' CT';
   }
 
+  var LOAD_STATUS_KEY = 'blackram_load_status_v1';
+  var LOAD_STATUS_STEPS = ['booked', 'en_route_pu', 'picked_up', 'delivered'];
+  var LOAD_STATUS_LABELS = {
+    booked: 'Booked',
+    en_route_pu: 'En route to PU',
+    picked_up: 'Picked up',
+    in_transit: 'In transit',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
+  };
+
+  function isLiveRunStatus(status) {
+    return status === 'booked' || status === 'en_route_pu' || status === 'picked_up' || status === 'in_transit';
+  }
+
+  function readLoadStatusMap() {
+    var map = readJsonKey(LOAD_STATUS_KEY, {});
+    return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+  }
+
+  function writeLoadStatusMap(map) {
+    writeJsonKey(LOAD_STATUS_KEY, map || {});
+  }
+
+  function localLoadStatus(loadOrId) {
+    var id = typeof loadOrId === 'string' ? loadOrId : loadId(loadOrId);
+    if (!id) return null;
+    var rec = readLoadStatusMap()[id];
+    return rec && rec.status ? rec : null;
+  }
+
+  function statusStepIndex(status) {
+    if (status === 'in_transit') status = 'picked_up';
+    var i = LOAD_STATUS_STEPS.indexOf(status);
+    return i < 0 ? 0 : i;
+  }
+
+  function nowChicagoStamp() {
+    return chicagoStampFromLocalInput(chicagoDateTimeLocal());
+  }
+
+  function notifyLoadStatusChanged() {
+    if (state.tab === 'reports') renderReports();
+    else if (state.tab === 'kpis') renderKpis();
+    try { document.dispatchEvent(new CustomEvent('blackram:data', { detail: { kind: 'load-status' } })); } catch (err) { /* old browser */ }
+    try { document.dispatchEvent(new CustomEvent('blackram:truckloc', { detail: { kind: 'load-status' } })); } catch (err) { /* old browser */ }
+    if (window.BlackRamToday && typeof window.BlackRamToday.render === 'function') {
+      try { window.BlackRamToday.render(); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function writeLoadStatusRecord(id, status, at, opts) {
+    opts = opts || {};
+    var map = readLoadStatusMap();
+    var prev = map[String(id)] || { load_id: String(id), history: [] };
+    var hist = Array.isArray(prev.history) ? prev.history.slice() : [];
+    hist.push({ status: status, at: at });
+    map[String(id)] = {
+      load_id: String(id),
+      status: status,
+      at: at,
+      note: String(opts.note || prev.note || ''),
+      history: hist
+    };
+    writeLoadStatusMap(map);
+    return map[String(id)];
+  }
+
+  function clearLoadStatusRecord(id) {
+    var map = readLoadStatusMap();
+    delete map[String(id)];
+    writeLoadStatusMap(map);
+  }
+
+  function setLoadStatus(id, status, at, opts) {
+    opts = opts || {};
+    if (!id) return false;
+    var load = findFeedLoad(id);
+    if (!load || isCancelledLoad(load)) return false;
+    var resolved = withResolvedStatus(load);
+    if (resolved.status === 'delivered' && !localDelivery(load) && status !== 'delivered') return false;
+    var stamp = at || nowChicagoStamp();
+    if (status === 'delivered') {
+      writeLoadStatusRecord(id, 'delivered', stamp, opts);
+      return markLoadDelivered(id, stamp, opts.note || '');
+    }
+    if (status !== 'en_route_pu' && status !== 'picked_up') return false;
+    if (localDelivery(id)) undoLocalDelivery(id, { silent: true });
+    writeLoadStatusRecord(id, status, stamp, opts);
+    state.deliverUndoId = String(id);
+    state.deliverUndoUntil = Date.now() + 10000;
+    refreshDeliverUndoToast();
+    notifyLoadStatusChanged();
+    return true;
+  }
+
+  function undoLoadStatus(id) {
+    if (!id) return;
+    var sid = String(id);
+    if (localDelivery(sid)) {
+      var map = readLoadStatusMap();
+      var rec = map[sid];
+      var hist = rec && Array.isArray(rec.history) ? rec.history.slice() : [];
+      while (hist.length && hist[hist.length - 1].status === 'delivered') hist.pop();
+      undoLocalDelivery(sid, { silent: true });
+      if (hist.length) {
+        var last = hist[hist.length - 1];
+        map = readLoadStatusMap();
+        map[sid] = { load_id: sid, status: last.status, at: last.at, note: (rec && rec.note) || '', history: hist };
+        writeLoadStatusMap(map);
+      } else {
+        clearLoadStatusRecord(sid);
+      }
+      notifyLoadStatusChanged();
+      refreshDeliverUndoToast();
+      return;
+    }
+    var map2 = readLoadStatusMap();
+    var rec2 = map2[sid];
+    if (!rec2) return;
+    var hist2 = Array.isArray(rec2.history) ? rec2.history.slice() : [];
+    hist2.pop();
+    if (!hist2.length) {
+      clearLoadStatusRecord(sid);
+    } else {
+      var prev = hist2[hist2.length - 1];
+      map2[sid] = { load_id: sid, status: prev.status, at: prev.at, note: rec2.note || '', history: hist2 };
+      writeLoadStatusMap(map2);
+    }
+    if (state.deliverUndoId === sid) {
+      state.deliverUndoId = '';
+      state.deliverUndoUntil = 0;
+    }
+    notifyLoadStatusChanged();
+    refreshDeliverUndoToast();
+  }
+
+  function loadStatusProgressHtml(status) {
+    var cur = statusStepIndex(status);
+    var labels = ['Booked', 'En route to PU', 'Picked up', 'Delivered'];
+    var keys = ['booked', 'en_route_pu', 'picked_up', 'delivered'];
+    var bits = labels.map(function (lab, i) {
+      var cls = i < cur ? 'done' : (i === cur ? 'cur' : '');
+      return '<span class="' + cls + '" role="listitem">' + esc(lab) + '</span>';
+    }).join('');
+    return '<div class="load-progress" role="list" aria-label="Load progress: ' + esc(LOAD_STATUS_LABELS[status] || status) + '">' + bits + '</div>';
+  }
+
+  function loadStatusMetaText(load) {
+    var rec = localLoadStatus(load);
+    var local = localDelivery(load);
+    if (local && local.delivered_at) return 'Delivered ' + formatDeliveredAt(local.delivered_at);
+    if (rec && rec.at && rec.status && rec.status !== 'booked') {
+      return (LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + formatDeliveredAt(rec.at);
+    }
+    return '';
+  }
+
+  function loadStatusButtonsHtml(load, opts) {
+    opts = opts || {};
+    var variant = opts.variant || 'card';
+    var resolved = withResolvedStatus(load);
+    var id = loadId(load);
+    if (!id || isCancelledLoad(load) || resolved.status === 'cancelled') return '';
+    var local = localDelivery(load);
+    var rec = localLoadStatus(load);
+    var st = resolved.status;
+    var autoDelivered = st === 'delivered' && !local && !(rec && rec.status === 'delivered');
+    if (autoDelivered) {
+      return loadStatusProgressHtml(st);
+    }
+    var goldCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary load-status-btn btn-glow';
+    var purpleCls = variant === 'today' ? 'td-btn purple btn-glow' : 'btn load-status-btn load-status-btn-accent btn-glow';
+    var undoCls = variant === 'today' ? 'td-btn' : 'btn load-status-btn';
+    var delCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary mark-delivered-btn btn-glow';
+    var bits = loadStatusProgressHtml(st);
+    var meta = loadStatusMetaText(load);
+    if (meta) bits += '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
+    var btns = '';
+    if (st === 'delivered' && (local || (rec && rec.status === 'delivered'))) {
+      var inOutbox = readDeliveredOutbox().some(function (r) { return r && String(r.load_id) === String(id); });
+      var syncInfo = readDeliveredSyncMap()[String(id)] || null;
+      var syncText = 'Queued on this phone - will send to Grok Bot';
+      var syncCls = '';
+      if (!inOutbox && syncInfo && syncInfo.status === 'sent') {
+        syncText = 'Sent to Grok Bot';
+        syncCls = ' ok';
+      } else if (syncInfo && syncInfo.status === 'error') {
+        syncText = 'Sync paused: ' + syncInfo.error;
+        syncCls = ' err';
+      } else if (!getRelayPin()) {
+        syncText = 'Saved on this phone - enter PIN in Connect to send to Grok Bot';
+      }
+      bits += '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
+      btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" data-load-id="' + esc(id) + '">Undo</button>';
+    } else if (isLiveRunStatus(st)) {
+      if (st === 'booked' || st === 'in_transit') {
+        btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
+        btns += '<button type="button" class="' + purpleCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+      } else if (st === 'en_route_pu') {
+        btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+      }
+      if (canMarkDelivered(load)) {
+        var delAttr = variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
+        btns += '<button type="button" class="' + delCls + ' mark-delivered-btn" ' + delAttr + '>Delivered</button>';
+      }
+      if (rec || local) {
+        var undoAttr = variant === 'today' ? 'data-td-status-undo="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
+        btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" ' + undoAttr + '>Undo</button>';
+      }
+      if (st !== 'delivered') {
+        bits += '<p class="deliver-sync-note">On-the-way and picked-up are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
+      }
+    }
+    if (variant === 'today' && opts.extraToday) btns += opts.extraToday;
+    if (!btns) return bits;
+    var wrapCls = variant === 'today' ? 'td-status-btns' : 'load-status-btns';
+    return bits + '<div class="' + wrapCls + '">' + btns + '</div>';
+  }
+
+
   function canMarkDelivered(load) {
     if (!load || isCancelledLoad(load)) return false;
     if (localDelivery(load)) return false;
-    var status = resolveRunStatus(load, chicagoNowParts());
-    return status === 'booked' || status === 'in_transit';
+    var status = withResolvedStatus(load).status;
+    return isLiveRunStatus(status);
   }
 
   function findFeedLoad(id) {
@@ -1308,9 +1529,15 @@
   function withResolvedStatus(load) {
     var nowParts = chicagoNowParts();
     var rec = localDelivery(load);
+    var stRec = localLoadStatus(load);
     var src = load || {};
     var run = resolveRunStatus(src, nowParts);
-    if (rec && !isCancelledLoad(src)) run = 'delivered';
+    if (!isCancelledLoad(src)) {
+      if (rec || (stRec && stRec.status === 'delivered')) run = 'delivered';
+      else if (stRec && (stRec.status === 'en_route_pu' || stRec.status === 'picked_up') && run !== 'delivered') {
+        run = stRec.status;
+      }
+    }
     var pay = resolvePayStatus(src, run, nowParts);
     var out = {};
     Object.keys(src).forEach(function (key) { out[key] = src[key]; });
@@ -1320,6 +1547,7 @@
       var day = rec.delivered_at ? String(rec.delivered_at).slice(0, 10) : '';
       if (day) out.delivered_date = day;
     }
+    if (stRec && !isCancelledLoad(src)) out._local_status = stRec;
     out.status = run;
     out.pay_status = pay;
     return out;
@@ -1674,6 +1902,8 @@
     var runLabels = {
       delivered: 'Delivered',
       in_transit: 'In transit',
+      picked_up: 'Picked up',
+      en_route_pu: 'En route to PU',
       booked: 'Booked'
     };
     if (runLabels[load.status]) {
@@ -1850,35 +2080,10 @@
     var toggle = '<button type="button" class="details-toggle-btn load-toggle" aria-expanded="false">' +
       (canMap ? 'Details &amp; route' : 'Details &amp; notes') + '</button>';
     var id = loadId(load);
-    var local = localDelivery(load);
-    var markable = canMarkDelivered(load);
     load = withResolvedStatus(load);
     var statusCls = 'load-' + String(load.status || '').replace(/_/g, '-');
     var payCls = load.pay_status ? ' load-pay-' + String(load.pay_status).replace(/_/g, '-') : '';
-    var deliverBits = '';
-    if (local) {
-      deliverBits += '<p class="delivered-meta">Delivered ' + esc(formatDeliveredAt(local.delivered_at)) +
-        (local.note ? ' | ' + esc(local.note) : '') + '</p>';
-      var inOutbox = readDeliveredOutbox().some(function (r) { return r && String(r.load_id) === String(id); });
-      var syncInfo = readDeliveredSyncMap()[String(id)] || null;
-      var syncText = 'Queued on this phone - will send to Grok Bot';
-      var syncCls = '';
-      if (!inOutbox && syncInfo && syncInfo.status === 'sent') {
-        syncText = 'Sent to Grok Bot';
-        syncCls = ' ok';
-      } else if (syncInfo && syncInfo.status === 'error') {
-        syncText = 'Sync paused: ' + syncInfo.error;
-        syncCls = ' err';
-      } else if (!getRelayPin()) {
-        syncText = 'Saved on this phone - enter PIN in Connect to send to Grok Bot';
-      }
-      deliverBits += '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
-      deliverBits += '<button type="button" class="btn undo-delivered-btn" data-load-id="' + esc(id) +
-        '">Undo</button>';
-    } else if (markable) {
-      deliverBits += '<button type="button" class="btn primary mark-delivered-btn" data-load-id="' +
-        esc(id) + '">Mark delivered</button>';
-    }
+    var deliverBits = loadStatusButtonsHtml(load, { variant: 'card' });
     var badges = payBadge(load) +
       '<span class="pu-chip">' + esc(when) + '</span>' +
       (load.broker ? '<span class="board-chip">' + esc(load.broker) + '</span>' : '') +
@@ -2292,17 +2497,21 @@
     writeDeliveredMap(map);
     queueDeliveredOutbox(rec);
     setDeliveredSyncState(rec.load_id, 'queued', '');
+    var stRec = localLoadStatus(rec.load_id);
+    if (!stRec || stRec.status !== 'delivered') {
+      writeLoadStatusRecord(rec.load_id, 'delivered', rec.delivered_at, { note: rec.note || '' });
+    }
     state.deliverUndoId = rec.load_id;
     state.deliverUndoUntil = Date.now() + 10000;
-    if (state.tab === 'reports') renderReports();
-    else if (state.tab === 'kpis') renderKpis();
     refreshDeliverUndoToast();
+    notifyLoadStatusChanged();
     flushDeliveredOutbox();
     return true;
   }
 
-  function undoLocalDelivery(id) {
+  function undoLocalDelivery(id, opts) {
     if (!id) return;
+    opts = opts || {};
     var map = readDeliveredMap();
     delete map[String(id)];
     writeDeliveredMap(map);
@@ -2314,8 +2523,11 @@
       state.deliverUndoId = '';
       state.deliverUndoUntil = 0;
     }
-    if (state.tab === 'reports') renderReports();
-    else if (state.tab === 'kpis') renderKpis();
+    if (!opts.silent) {
+      // Full undo goes through undoLoadStatus so earlier steps (picked up / on the way) come back.
+      undoLoadStatus(id);
+      return;
+    }
     refreshDeliverUndoToast();
   }
 
@@ -2325,7 +2537,7 @@
     var id = state.deliverUndoId;
     var until = state.deliverUndoUntil || 0;
     var left = until - Date.now();
-    if (!id || left <= 0 || !localDelivery(id)) {
+    if (!id || left <= 0 || !(localDelivery(id) || localLoadStatus(id))) {
       toast.hidden = true;
       if (state.deliverUndoTimer) {
         clearTimeout(state.deliverUndoTimer);
@@ -2335,7 +2547,11 @@
     }
     toast.hidden = false;
     var text = $('deliver-undo-text');
-    if (text) text.textContent = 'Marked delivered.';
+    if (text) {
+      var stRec = localLoadStatus(id);
+      var st = (stRec && stRec.status) || (localDelivery(id) ? 'delivered' : '');
+      text.textContent = st === 'en_route_pu' ? 'On the way to pick up.' : (st === 'picked_up' ? 'Marked picked up.' : 'Marked delivered.');
+    }
     if (state.deliverUndoTimer) clearTimeout(state.deliverUndoTimer);
     state.deliverUndoTimer = setTimeout(function () {
       state.deliverUndoId = '';
@@ -2359,7 +2575,14 @@
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        undoLocalDelivery(btn.getAttribute('data-load-id') || '');
+        undoLoadStatus(btn.getAttribute('data-load-id') || '');
+      });
+    });
+    scope.querySelectorAll('[data-load-status]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setLoadStatus(btn.getAttribute('data-load-id') || '', btn.getAttribute('data-load-status') || '');
       });
     });
   }
@@ -2385,7 +2608,7 @@
     }
     if (undoBtn) {
       undoBtn.addEventListener('click', function () {
-        undoLocalDelivery(state.deliverUndoId || '');
+        undoLoadStatus(state.deliverUndoId || '');
       });
     }
     document.addEventListener('keydown', function (e) {
@@ -9473,6 +9696,12 @@
     scoreLedgerLoad: function (l, pct) { return scoreLedgerLoad(l, pct); },
     openDeliverSheet: openDeliverSheet,
     canMarkDelivered: function (l) { return canMarkDelivered(l); },
+    setLoadStatus: setLoadStatus,
+    undoLoadStatus: undoLoadStatus,
+    localLoadStatus: localLoadStatus,
+    isLiveRunStatus: isLiveRunStatus,
+    loadStatusButtonsHtml: loadStatusButtonsHtml,
+    loadStatusLabel: function (s) { return LOAD_STATUS_LABELS[s] || s; },
     loadId: loadId,
     isOffline: function () { return !!state.offline; },
     getScored: function () { return state.scoredSearches; },

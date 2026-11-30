@@ -7443,3 +7443,95 @@ button.au-tile:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .au-tile, .au-hero { transition: none; }
 }
+
+
+/* v230+ load status buttons: On the way / Picked up / Delivered / Undo */
+.pay-en_route_pu {
+  background: #a78bfa;
+  color: #140c22;
+}
+.pay-picked_up {
+  background: #F2C94C;
+  color: #1a1204;
+}
+article.load.load-en-route-pu,
+article.load.load-picked-up {
+  border-left-color: var(--stripe-maybe, #B45309);
+}
+.load-progress {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+}
+.load-progress span {
+  flex: 1;
+  min-width: 64px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--c-text-3, #8A8AA3);
+  border: 1px solid rgba(167, 139, 250, 0.18);
+}
+.load-progress span.done {
+  color: var(--c-accent-hi, #c4b5fd);
+  border-color: rgba(167, 139, 250, 0.55);
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.25);
+}
+.load-progress span.cur {
+  color: #1a1204;
+  background: #F2C94C;
+  border-color: #F2C94C;
+  box-shadow: 0 0 12px rgba(242, 201, 76, 0.45);
+}
+.load-status-meta {
+  margin: 8px 0 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--c-accent-hi, #c4b5fd);
+}
+.load-status-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+.load-status-btns .btn,
+.load-status-btn,
+.mark-delivered-btn,
+.undo-delivered-btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+}
+.load-status-btn-accent {
+  background: rgba(167, 139, 250, 0.16);
+  border: 2px solid var(--c-accent, #a78bfa);
+  color: var(--c-accent-hi, #c4b5fd);
+  box-shadow: 0 0 14px rgba(167, 139, 250, 0.35);
+}
+.load-status-btn-accent:active,
+.load-status-btns .btn.primary:active,
+.load-status-btns .btn-glow:active {
+  transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+  .load-status-btn-accent,
+  .load-progress span.cur,
+  .load-progress span.done,
+  .td-btn.purple,
+  .td-btn.gold.btn-glow {
+    box-shadow: none;
+  }
+}

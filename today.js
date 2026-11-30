@@ -95,20 +95,25 @@
 
   function secNow(f) {
     var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
-    var live = list.filter(function (x) { return x.l.status === 'in_transit' || x.l.status === 'booked'; })
+    var live = list.filter(function (x) { return A().isLiveRunStatus ? A().isLiveRunStatus(x.l.status) : (x.l.status === 'in_transit' || x.l.status === 'booked'); })
       .sort(function (a, b) { return (a.l.date || '') < (b.l.date || '') ? -1 : 1; });
     var done = list.filter(function (x) { return x.l.status === 'delivered'; })
       .sort(function (a, b) { var A1 = a.l.delivered_date || a.l.delivery_date || a.l.date || '', B1 = b.l.delivered_date || b.l.delivery_date || b.l.date || ''; return A1 < B1 ? 1 : -1; });
     var cur = live[0], last = done[0];
     var body;
     if (cur) {
-      var l = cur.l, isT = l.status === 'in_transit';
-      var canDel = A().canMarkDelivered && A().canMarkDelivered(l);
-      body = '<div class="td-now-top">' + pill(isT ? 'warn' : 'info', isT ? 'IN TRANSIT' : 'BOOKED') + '<span class="td-now-when">' + (isT ? 'Due ' + esc(md(l.delivery_date) || 'not on file') : 'Pickup ' + esc(md(l.pickup_date || l.date))) + '</span></div>' +
+      var l = cur.l, st = l.status || 'booked';
+      var isTransit = st === 'in_transit' || st === 'picked_up';
+      var isEnroute = st === 'en_route_pu';
+      var pillTone = isTransit ? 'warn' : (isEnroute ? 'info' : 'info');
+      var pillText = (A().loadStatusLabel ? A().loadStatusLabel(st) : st).toUpperCase();
+      var whenTxt = isTransit ? ('Due ' + esc(md(l.delivery_date) || 'not on file')) : ('Pickup ' + esc(md(l.pickup_date || l.date)));
+      var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
+      var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));
+      body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
         '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div>' +
-        '<div class="td-btns">' + (canDel ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Mark delivered</button>' : '') +
-        '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button></div>';
+        statusBtns;
     } else {
       var tagHasDrop = !!(window.BlackRamTruck && window.BlackRamTruck.get() && /last drop/i.test(String(window.BlackRamTruck.get().tag || '')));
       var lastTxt = 'No delivered load on file';
@@ -130,7 +135,7 @@
   /* Live or next booked load, else the last delivered drop (for idle days). */
   function liveLoad(f) {
     var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
-    var live = list.filter(function (x) { return x.l.status === 'in_transit' || x.l.status === 'booked'; })
+    var live = list.filter(function (x) { return A().isLiveRunStatus ? A().isLiveRunStatus(x.l.status) : (x.l.status === 'in_transit' || x.l.status === 'booked'); })
       .sort(function (a, b) { return (a.l.date || '') < (b.l.date || '') ? -1 : 1; });
     var done = list.filter(function (x) { return x.l.status === 'delivered'; })
       .sort(function (a, b) { var A1 = a.l.delivered_date || a.l.delivery_date || a.l.date || '', B1 = b.l.delivered_date || b.l.delivery_date || b.l.date || ''; return A1 < B1 ? 1 : -1; });
@@ -173,12 +178,13 @@
   /* Top of Today: next load, cash estimate (Pending only under the amount), bills due this week. */
   function secGlance(f) {
     var L = liveLoad(f), cur = L.cur, last = L.last;
-    var loadGo = cur ? 'now' : 'searches', loadTone = cur ? (cur.l.status === 'in_transit' ? 'warn' : 'info') : 'muted';
+    var loadGo = cur ? 'now' : 'searches', loadTone = cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'warn' : 'info') : 'muted';
     var loadBig, loadSub;
     if (cur) {
-      var l = cur.l, isT = l.status === 'in_transit';
+      var l = cur.l, isT = l.status === 'in_transit' || l.status === 'picked_up';
+      var isEn = l.status === 'en_route_pu';
       loadBig = esc(city(isT ? (l.drop_place || l.lane) : (l.pickup_place || l.lane)));
-      loadSub = (isT ? 'Due ' : 'Pickup ') + (md(isT ? l.delivery_date : (l.pickup_date || l.date)) || 'not on file');
+      loadSub = isT ? ('Due ' + (md(l.delivery_date) || 'not on file')) : (isEn ? ('On the way · PU ' + (md(l.pickup_date || l.date) || 'not on file')) : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')));
     } else {
       var idle = null;
       if (last) {
@@ -188,7 +194,7 @@
       loadBig = 'No load';
       loadSub = idle == null ? 'Find a load' : (idle === 0 ? 'Dropped today' : idle + ' d idle');
     }
-    var loadTile = glanceTile(cur ? (cur.l.status === 'in_transit' ? 'Next load' : 'Next pickup') : 'Next load', loadBig, loadSub, loadGo, loadTone, false);
+    var loadTile = glanceTile(cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'Next load' : (cur.l.status === 'en_route_pu' ? 'On the way to PU' : 'Next pickup')) : 'Next load', loadBig, loadSub, loadGo, loadTone, false);
 
     var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
     if (!BL || !BL.has || !BL.has()) {
@@ -409,7 +415,7 @@
     var tIso = todayIso(), cur = mondayOf(tIso), counts = {}, first = null;
     allLoads(f).forEach(function (e) {
       var l = resolved(e.load);
-      if (l.status !== 'delivered' && l.status !== 'in_transit' && l.status !== 'booked') return;
+      if (l.status !== 'delivered' && l.status !== 'in_transit' && l.status !== 'booked' && l.status !== 'en_route_pu' && l.status !== 'picked_up') return;
       var d = String(l.date || '').slice(0, 10);
       if (d.length !== 10) return;
       var w = mondayOf(d);
@@ -687,6 +693,15 @@
       '.td-ac{display:flex;align-items:center;gap:14px;margin-bottom:8px}.td-ac-d{flex:none}.td-ac-k{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm);color:var(--c-text-3);font-weight:700}.td-ac-k b{font-size:var(--fs-lg);font-weight:900;margin-right:4px}' +
       '.td-btn{flex:1;min-height:var(--tap);padding:0 var(--s-2);border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-3);color:var(--c-text-1);font:inherit;font-size:var(--fs-md);font-weight:800;cursor:pointer}' +
       '.td-btn.gold{background:var(--c-gold);border-color:var(--c-gold);color:var(--c-gold-ink)}' +
+      '.td-btn.purple{background:rgba(167,139,250,.16);border-color:var(--c-accent-hi,#c4b5fd);color:var(--c-accent-hi,#c4b5fd);box-shadow:0 0 12px rgba(167,139,250,.4)}' +
+      '.td-btn.gold.btn-glow{box-shadow:0 0 14px rgba(242,201,76,.45)}' +
+      '.td-status-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px}' +
+      '.td-status-btns .td-btn{width:100%;flex:none;min-height:48px}' +
+      '.td-now .load-progress{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 0}' +
+      '.td-now .load-progress span{flex:1;min-width:64px;min-height:28px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line)}' +
+      '.td-now .load-progress span.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
+      '.td-now .load-progress span.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
+      '.td-now .load-status-meta{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--c-text-2)}' +
       '.td-btn:active,.td-q:active,.td-more:active{transform:scale(.98)}' +
       '.td-als,.td-bds{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +
       '.td-al,.td-bd{display:flex;align-items:center;gap:var(--s-1);padding:10px var(--s-1h);border-bottom:1px solid var(--c-line);background:var(--c-surface-2);min-height:var(--tap)}.td-al:last-child,.td-bd:last-child{border-bottom:0}' +
@@ -747,7 +762,10 @@
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
       b = e.target.closest('[data-td-all]'); if (b) { st.showAll = !st.showAll; render(); return; }
-      b = e.target.closest('[data-td-deliver]'); if (b && A().openDeliverSheet) { A().openDeliverSheet(b.getAttribute('data-td-deliver')); }
+      b = e.target.closest('[data-td-deliver]'); if (b && A().openDeliverSheet) { A().openDeliverSheet(b.getAttribute('data-td-deliver')); return; }
+      b = e.target.closest('[data-load-status]'); if (b && A().setLoadStatus) { A().setLoadStatus(b.getAttribute('data-load-id') || '', b.getAttribute('data-load-status') || ''); return; }
+      b = e.target.closest('[data-td-status-undo]'); if (b && A().undoLoadStatus) { A().undoLoadStatus(b.getAttribute('data-td-status-undo') || ''); return; }
+      b = e.target.closest('.undo-delivered-btn'); if (b && A().undoLoadStatus) { A().undoLoadStatus(b.getAttribute('data-load-id') || ''); return; }
     });
   }
 

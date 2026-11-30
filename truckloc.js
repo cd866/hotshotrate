@@ -138,13 +138,15 @@
     if (!f) return null;
     var all = [];
     (f.months || []).forEach(function (m) { (m.loads || []).forEach(function (l) { all.push(resolvedLoad(l)); }); });
-    var out = { live: null, drop: null, booked: null, here: null };
-    var live = all.filter(function (l) { return l.status === 'in_transit'; });
+    var out = { live: null, drop: null, booked: null, here: null, enroute: null };
+    var live = all.filter(function (l) { return l.status === 'in_transit' || l.status === 'picked_up'; });
+    var enroute = all.filter(function (l) { return l.status === 'en_route_pu'; });
     var booked = all.filter(function (l) { return l.status === 'booked'; });
     var done = all.filter(function (l) { return l.status === 'delivered'; })
       .sort(function (a, b) { return dropDate(a) < dropDate(b) ? 1 : -1; });
     var c;
     if (live.length) { c = cityOf(live[0].drop_place || live[0].lane); if (c) out.live = { c: c }; }
+    if (enroute.length) { c = cityOf(enroute[0].pickup_place || enroute[0].lane); if (c) out.enroute = { c: c }; }
     if (done.length) { c = cityOf(done[0].drop_place || done[0].lane); if (c) out.drop = { c: c, date: dropDate(done[0]) }; }
     if (booked.length) { c = cityOf(booked[0].pickup_place || booked[0].lane); if (c) out.booked = { c: c }; }
     var tl = f.truck_location;
@@ -189,6 +191,7 @@
       }
     }
     if (p && p.live && !m) return fromCity(p.live.c, 'live', { why: 'en route: drop city of the load in transit', tag: 'Truck: ' + p.live.c.name + ', ' + p.live.c.st + ' (en route to this drop)' });
+    if (p && p.enroute && !m) return fromCity(p.enroute.c, 'enroute', { why: 'on the way to pick up', tag: 'Truck: ' + p.enroute.c.name + ', ' + p.enroute.c.st + ' (on the way to pick up)' });
     if (p && p.here && !(p.drop && p.drop.date > p.here.date)) {
       return fromCity(p.here.c, 'feed', { date: p.here.date, why: 'current location as of ' + p.here.date, tag: 'Truck: ' + p.here.c.name + ', ' + p.here.c.st + ' (as of ' + md(p.here.date) + ')' });
     }
