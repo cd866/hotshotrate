@@ -715,9 +715,13 @@
 
   /* ---------- render ---------- */
   function lockView(msg) {
-    return '<section class="bw-card bw-lock"><h3>Bill Waterfall is locked</h3><p class="bw-fine">' + esc(msg) + '</p>' +
+    return '<header class="page-head"><h1 class="page-h1">Bill Waterfall</h1><p class="page-sub">Private. Unlocked with the app PIN.</p></header>' +
+      '<section class="bw-card bw-lock pin-lock">' +
+      '<div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
+      '<h3>Bill Waterfall is locked</h3><p class="bw-fine">' + esc(msg) + '</p>' +
       '<form id="bw-pin-form" class="bw-pin" autocomplete="off"><input id="bw-pin" type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN" />' +
-      '<button type="submit" class="btn primary">Unlock</button></form></section>';
+      '<button type="submit" class="btn primary">Unlock</button></form>' +
+      '<p class="pin-lock-note">One PIN unlocks Finance, Accounting, Daily PDFs, receipts and dispatch contact on this phone.</p></section>';
   }
   function root() { return document.getElementById('bw-root'); }
   function render() {

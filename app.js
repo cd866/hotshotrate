@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v232';
+  var APP_VERSION = 'v233';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -809,6 +809,35 @@
     });
   }
 
+  /* Friendly date for board scans such as "2026-11-27 03:43 CT" or ISO. */
+  function formatScanLabel(s) {
+    if (!s) return '';
+    var raw = String(s).trim();
+    var zone = '';
+    var zm = raw.match(/\s+(CT|ET|PT|MT|UTC|GMT)\s*$/i);
+    if (zm) { zone = zm[1].toUpperCase(); raw = raw.slice(0, zm.index).trim(); }
+    var pretty = formatStamp(raw);
+    if (pretty && pretty !== raw && pretty.indexOf('NaN') < 0 && !/^\d{4}-\d{2}-\d{2}/.test(pretty)) {
+      return pretty + (zone ? ' ' + zone : '');
+    }
+    var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?:\s*(CT|ET|PT|MT))?/i);
+    if (m) {
+      var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+      var out = d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      var z = m[6] ? m[6].toUpperCase() : zone;
+      return out + (z ? ' ' + z : '');
+    }
+    return String(s);
+  }
+
+  function formatStampShort(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return formatStamp(iso);
+    var opts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return d.toLocaleString('en-US', opts).replace(' PM', '\u00a0PM').replace(' AM', '\u00a0AM');
+  }
+
   function weekStart(iso) {
     var d = parseISO(iso);
     var day = d.getUTCDay();
@@ -1493,6 +1522,7 @@
     var undoCls = variant === 'today' ? 'td-btn' : 'btn load-status-btn';
     var delCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary mark-delivered-btn btn-glow';
     var bits = loadStatusProgressHtml(st);
+    var noteHtml = '';
     var meta = loadStatusMetaText(load);
     if (meta) bits += '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
     var btns = '';
@@ -1528,13 +1558,13 @@
         btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" ' + undoAttr + '>Undo</button>';
       }
       if (st !== 'delivered') {
-        bits += '<p class="deliver-sync-note">On-the-way and picked-up are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
+        noteHtml = '<p class="deliver-sync-note">On-the-way and picked-up are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
       }
     }
     if (variant === 'today' && opts.extraToday) btns += opts.extraToday;
-    if (!btns) return bits;
+    if (!btns && !noteHtml) return bits;
     var wrapCls = variant === 'today' ? 'td-status-btns' : 'load-status-btns';
-    return bits + '<div class="' + wrapCls + '">' + btns + '</div>';
+    return bits + (btns ? '<div class="' + wrapCls + '">' + btns + '</div>' : '') + (noteHtml || '');
   }
 
 
@@ -1856,7 +1886,7 @@
 
   function statusLine(feed) {
     var when = feed && feed.generated_at ? formatStamp(feed.generated_at) : (state.savedAt ? formatStamp(state.savedAt) : '');
-    var text = when ? 'Last updated ' + when : 'Last updated -';
+    var text = when ? 'Updated ' + formatStampShort(feed && feed.generated_at ? feed.generated_at : state.savedAt) : 'Last updated -';
     var gen = feed && feed.generated_at ? new Date(feed.generated_at).getTime() : 0;
     if (gen && isFinite(gen)) {
       var hrs = (Date.now() - gen) / 3600000;
@@ -8182,7 +8212,7 @@
     root.innerHTML =
       '<div class="searches-hero">' +
         '<div class="hero-title-row"><h2>Load Boards</h2>' +
-        '<p class="hero-meta">' + (scanStamp ? 'Scan ' + esc(scanStamp) : 'Latest saved scan') +
+        '<p class="hero-meta">' + (scanStamp ? 'Scan ' + esc(formatScanLabel(scanStamp)) : 'Latest saved scan') +
           (data.origin && deadheadFromTruck() ? ' / ' + esc(data.origin) : '') +
           (state.searchOffline ? ' / offline copy' : '') + '</p></div>' +
         freshnessBar +

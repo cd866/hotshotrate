@@ -13,7 +13,25 @@
   function $(id) { return document.getElementById(id); }
   function money(n) { if (n == null || !isFinite(n)) return '-'; var r = Math.round(n); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('en-US'); }
   function rpm(n) { return (n == null || !isFinite(n)) ? '-' : '$' + Number(n).toFixed(2) + '/mi'; }
-  function md(iso) { if (!iso) return ''; var p = String(iso || '').slice(0, 10).split('-'); return (+p[1]) + '/' + (+p[2]) + '/' + p[0].slice(2); }
+  var MD_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function md(iso) {
+    if (!iso) return '';
+    var p = String(iso || '').slice(0, 10).split('-');
+    if (p.length < 3 || !p[0]) return String(iso);
+    var mon = MD_MON[(+p[1]) - 1];
+    if (!mon) return String(iso);
+    return mon + ' ' + (+p[2]) + ', ' + p[0];
+  }
+  function mdRange(a, b) {
+    if (!a) return md(b);
+    if (!b || a === b) return md(a);
+    var pa = String(a).slice(0, 10).split('-'), pb = String(b).slice(0, 10).split('-');
+    var ma = MD_MON[(+pa[1]) - 1], mb = MD_MON[(+pb[1]) - 1];
+    if (!ma || !mb) return md(a) + ' - ' + md(b);
+    if (pa[0] === pb[0] && pa[1] === pb[1]) return ma + ' ' + (+pa[2]) + '-' + (+pb[2]) + ', ' + pa[0];
+    if (pa[0] === pb[0]) return ma + ' ' + (+pa[2]) + ' - ' + mb + ' ' + (+pb[2]) + ', ' + pa[0];
+    return md(a) + ' - ' + md(b);
+  }
   function loads() { return (st.data && st.data.loads) || []; }
   function loadSortDate(l) {
     if (!l) return '';
@@ -161,7 +179,7 @@
     } else {
       media = '<div class="gal-nophoto"><span>No photo on file</span><small>3D render of the cargo</small></div>';
     }
-    var dates = md(l.date) + (l.delivery_date && l.delivery_date !== l.date ? ' - ' + md(l.delivery_date) : '');
+    var dates = mdRange(l.date, (l.delivery_date && l.delivery_date !== l.date) ? l.delivery_date : '');
     var pinRow;
     if (hasPin()) {
       var sc = netFor(l), d = daysSpanned(l);

@@ -197,10 +197,13 @@
       '<p class="ln-fine">' + esc(O.note) + ' Source: ' + esc(O.source) + '.</p></section>';
   }
   function lockView(msg) {
-    return '<section class="ln-card ln-lock"><svg viewBox="0 0 24 24" class="ln-lock-ico" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg>' +
+    return '<header class="page-head"><h1 class="page-h1">Loans and Schedules</h1><p class="page-sub">Private. Unlocked with the app PIN.</p></header>' +
+      '<section class="ln-card ln-lock pin-lock">' +
+      '<div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
       '<h3>Loans and Schedules is locked</h3><p class="ln-fine">' + esc(msg) + '</p>' +
       '<form id="ln-pin-form" class="ln-pin" autocomplete="off"><input id="ln-pin" type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN" />' +
-      '<button type="submit" class="btn primary">Unlock</button></form></section>';
+      '<button type="submit" class="btn primary">Unlock</button></form>' +
+      '<p class="pin-lock-note">One PIN unlocks Finance, Accounting, Daily PDFs, receipts and dispatch contact on this phone.</p></section>';
   }
   function root() { return document.getElementById('ln-root'); }
   function render() {

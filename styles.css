@@ -355,11 +355,12 @@ details.settings .fields { margin-top: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   margin-top: 8px;
+  flex-wrap: wrap;
 }
-.status p { margin: 0; color: var(--muted); font-size: 13px; }
-.status .btn { min-height: 44px; flex: 0 0 auto; }
+.status p { margin: 0; color: var(--muted); font-size: 13px; flex: 1 1 200px; min-width: 0; line-height: 1.4; }
+.status .btn { min-height: var(--tap, 44px); flex: 0 0 auto; margin-left: auto; }
 .offline {
   margin-top: 8px;
   background: var(--surface);
@@ -4608,7 +4609,7 @@ html { scroll-padding-top: calc(var(--appbar-h) + 12px); -webkit-text-size-adjus
 body { font-family: var(--body); font-size: var(--fs-base); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
 button, a, summary, select, input { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--c-accent-hi); outline-offset: 2px; }
-main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-3) + env(safe-area-inset-bottom)); }
+main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-inset-bottom)); }
 .pad { height: calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
 
 /* ---- sticky compact app bar ---- */
@@ -5329,7 +5330,7 @@ header.top .rig-specs-toggle {
    period chips and tap targets on the v51 tokens.
    ===================================================================== */
 .page-head { margin: var(--s-2) 0 var(--s-1h); }
-.page-h1 { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-black); line-height: 1.15; color: var(--c-text-1); letter-spacing: -0.01em; font-family: var(--body); text-transform: none; }
+.page-h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 600; line-height: 1.15; color: var(--c-text-1); letter-spacing: 0.02em; font-family: var(--font-display, Oswald, "Nunito Sans", sans-serif); text-transform: none; }
 .page-sub { margin: var(--s-h) 0 0; font-size: var(--fs-sm); color: var(--c-text-3); }
 
 /* one look for every PIN gate (Finance, Daily PDFs; Accounting already matches) */
@@ -5544,10 +5545,10 @@ header.top .rig-stage,
 header.top .rig-stage[data-r360] {
   aspect-ratio: auto;
   width: 100%;
-  height: 48vh;
-  height: 48dvh;
-  min-height: 200px;
-  max-height: 420px;
+  height: 32vh;
+  height: 32dvh;
+  min-height: 190px;
+  max-height: 280px;
   box-sizing: border-box;
   display: flex; flex-direction: column; justify-content: flex-start;
   padding-top: 0;
@@ -5614,7 +5615,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
   position: relative;
 }
 .r360-toggle button::before { content: ''; position: absolute; inset: 0; }
-.r360-toggle button[aria-pressed="true"] { background: var(--gold, #D4A62A); color: #0f0d17; }
+.r360-toggle button[aria-pressed="true"] { background: var(--c-gold, #F2C94C); color: var(--c-gold-ink, #17120a); }
 .rig-stage[data-r360-failed] .r360-toggle, .rig-stage[data-r360-failed] .r360-hint { display: none; }
 .r360-hint {
   position: absolute; left: 50%; bottom: var(--s-1, 8px); z-index: 4;
@@ -5831,7 +5832,9 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
   max-width: none; overflow-x: auto; overflow-y: hidden;
   -webkit-overflow-scrolling: touch; touch-action: pan-x;
   scrollbar-width: none;
-  padding: 0 0 2px;
+  padding: 0 28px 2px 0;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
 }
 .r360-parts::-webkit-scrollbar { display: none; }
 @media (max-width: 767px) {
@@ -5851,7 +5854,7 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
   touch-action: manipulation;
 }
 .r360-parts button::before { content: none; }
-.r360-parts button[aria-pressed="true"] { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
+.r360-parts button[aria-pressed="true"] { background: var(--c-gold, #F2C94C); color: var(--c-gold-ink, #17120a); border-color: transparent; }
 .r360-parts button[hidden] { display: none; }
 /* Rear: Seats | Bed cluster, next to Cabin light */
 .r360-rear {
@@ -7534,4 +7537,207 @@ article.load.load-picked-up {
   .td-btn.gold.btn-glow {
     box-shadow: none;
   }
+}
+
+
+/* ==============================================================   v233 COHESION PASS
+   Oswald for page titles and figures, Nunito Sans for body copy.
+   Shared page headers, PIN lock cards, chips, and scroll hints.
+   ===================================================================== */
+:root {
+  --font-display: Oswald, "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Page titles */
+.page-h1,
+.td-h1,
+.gal-h1,
+.rc-h1,
+.crm-hdr h1,
+.searches-hero h2,
+.dr-top h2,
+.ac-top h2,
+.in-top h2,
+.mt-top h2,
+.tx-top h2,
+.bw-top h2,
+.ln-top h2,
+.sb-h h2,
+.au-sheet .au-name,
+.pin-lock h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.dr-kicker,
+.ac-kicker,
+.in-kicker,
+.mt-kicker,
+.tx-kicker,
+.bw-k,
+.ln-kick,
+.gal-kicker {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+
+/* Figures and headline values */
+.num-yellow,
+.big .n,
+.km-val,
+.km-v51 .km-hero .km-val,
+.km-v51 .km-second .km-val,
+.gal-pay b,
+.gal-stats b,
+.sb-big,
+.sb-hero .sb-big,
+.ac-coc-big,
+.in-big,
+.mt-odometer,
+.td-num,
+.phrase {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scoreboard uses the same stacked title + sub as other pages */
+.sb-h {
+  display: block;
+  margin: var(--s-2) 0 var(--s-1h);
+}
+.sb-h h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--c-text-1);
+  line-height: 1.15;
+}
+.sb-h span {
+  display: block;
+  margin-top: var(--s-h);
+  font-size: var(--fs-sm);
+  color: var(--c-text-3);
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* PIN lock cards share one layout */
+.ac-lock,
+.bw-lock,
+.ln-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--s-1h);
+  padding: var(--s-4) var(--s-2) var(--s-3);
+}
+.ac-lock .pin-lock-ico,
+.bw-lock .pin-lock-ico,
+.ln-lock .pin-lock-ico,
+.ln-lock-ico,
+.ac-lock-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--c-surface-3);
+  color: var(--c-accent-hi);
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+.ac-lock .pin-lock-ico svg,
+.bw-lock .pin-lock-ico svg,
+.ln-lock .pin-lock-ico svg,
+.ln-lock-ico,
+.ac-lock-ico svg {
+  width: 28px;
+  height: 28px;
+}
+.ln-lock-ico { width: 56px; height: 56px; display: grid; place-items: center; }
+.ac-lock form,
+.bw-lock form,
+.ln-lock form {
+  display: flex;
+  gap: var(--s-1);
+  width: 100%;
+  max-width: 340px;
+  margin-top: var(--s-h);
+}
+.ac-lock input,
+.bw-lock input,
+.ln-lock input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+}
+.ac-lock h3,
+.bw-lock h3,
+.ln-lock h3 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--c-text-1);
+  font-family: var(--font-display);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+/* Horizontal chip rows: hint that they scroll */
+.in-jump,
+.mt-jump {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  padding-right: 18px;
+}
+
+/* Action filter chips: 44px target, gold selected like Stops */
+.ai-fb {
+  min-height: var(--tap) !important;
+}
+.ai-fb.on {
+  background: var(--c-gold) !important;
+  border-color: var(--c-gold) !important;
+  color: var(--c-gold-ink) !important;
+}
+
+/* Buttons meet the tap target */
+.btn,
+button.btn,
+.td-btn,
+.dr-btn,
+.bw-btn,
+.ln-btn,
+.in-top button,
+.mt-top button {
+  min-height: var(--tap);
+}
+
+/* Section labels stay lavender; values stay gold unless a state color applies */
+.rc-lbl,
+.td-lbl,
+.km-label,
+.gal-stats span {
+  color: var(--c-accent-hi);
+}
+
+/* Keep long words from blowing a column */
+.gal-title,
+.gal-lane,
+.crm-hdr p,
+.page-sub,
+.td-now p,
+.ai-list p {
+  overflow-wrap: break-word;
 }

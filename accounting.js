@@ -637,10 +637,13 @@
 
   /* ---------- render ---------- */
   function lockView(msg) {
-    return '<section class="ac-card ac-lock"><div class="ac-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
+    return '<header class="page-head"><h1 class="page-h1">Accounting</h1><p class="page-sub">Private. Unlocked with the app PIN.</p></header>' +
+      '<section class="ac-card ac-lock pin-lock">' +
+      '<div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
       '<h3>Accounting is locked</h3><p class="ac-fine">' + esc(msg) + '</p>' +
       '<form id="ac-pin-form" class="ac-pin" autocomplete="off"><input id="ac-pin" type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN" />' +
-      '<button type="submit" class="btn primary">Unlock</button></form></section>';
+      '<button type="submit" class="btn primary">Unlock</button></form>' +
+      '<p class="pin-lock-note">One PIN unlocks Finance, Accounting, Daily PDFs, receipts and dispatch contact on this phone.</p></section>';
   }
   function render() {
     var el = root(); if (!el) return;
@@ -697,7 +700,7 @@
       '#acct-root{display:flex;flex-direction:column;gap:var(--s-1h);padding-bottom:var(--s-3)}' +
       '.ac-top{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-1)}' +
       '.ac-top h2{margin:0;font-size:var(--fs-2xl);font-weight:var(--fw-black);color:var(--c-text-1);letter-spacing:-.01em}' +
-      '.ac-kicker{font-size:var(--fs-xs);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-accent-hi)}' +
+      '.ac-kicker{font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--c-gold);font-family:var(--font-display,Oswald,sans-serif)}' +
       '.ac-acts{display:flex;gap:var(--s-1)}' +
       '.ac-btn{min-height:36px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-weight:800;font-size:var(--fs-sm);cursor:pointer}' +
       '#ac-csv{background:var(--c-gold);color:var(--c-gold-ink);border-color:var(--c-gold)}' +

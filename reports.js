@@ -120,7 +120,8 @@
     var head = '<div class="dr-head"><h2>Daily PDF reports</h2><span>' +
       (st.idx ? esc(st.idx.reports.length + ' reports') : 'PIN protected') + '</span></div>';
     if (!pin() || st.error === 'wrongpin') {
-      root.innerHTML = '<section class="dr-card dr-lock pin-lock"><div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
+      root.innerHTML = '<header class="page-head"><h1 class="page-h1">Daily PDFs</h1><p class="page-sub">Private. Unlocked with the app PIN.</p></header>' +
+        '<section class="dr-card dr-lock pin-lock"><div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
         '<h3>Daily PDFs are locked</h3>' +
         '<p' + (st.error === 'wrongpin' ? ' class="dr-err"' : '') + '>' +
         (st.error === 'wrongpin' ? 'Wrong PIN. Try again.' : 'The nightly reports include partner capital, loans and bank figures. Enter the app PIN to see them.') + '</p>' +
