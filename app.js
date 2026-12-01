@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v271';
+  var APP_VERSION = 'v272';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -10555,7 +10555,7 @@
       var received = i.status === 'received' || i.status === 'paid';
       T.open({ title: i.payer, sub: 'Net via ' + esc(i.via), body: T.hero('+' + finMoney(i.amount, true), esc(String(i.status || '').toUpperCase()), 'good') +
         T.kv([['Delivered', finDay(i.delivered) + (since != null ? ' (' + since + 'd ago)' : '')], received ? ['Received', i.received ? finDay(i.received) : (i.expected ? finDay(i.expected) : '--')] : ['Expected', i.expected ? finDay(i.expected) : 'date?']]) +
-        T.fine(received ? ('Received ' + (i.received ? finDay(i.received) : '') + ' via ' + esc(i.via) + '.') : ('Owed by Totni after the 13% fee. Lands in Bluevine through ' + esc(i.via) + '.')) });
+        T.fine(received ? ('Received ' + (i.received ? finDay(i.received) : '') + ' via ' + esc(i.via) + '.') : (i.detail ? esc(i.detail) : ('Owed by Totni after the 13% fee. Lands in Bluevine through ' + esc(i.via) + '.'))) });
     }
   }
   function finEventsRows(d, until) {
