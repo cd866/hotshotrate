@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "as_of": "2026-12-01 11:44 CT",
-  "scanned_at": "2026-12-01 11:43 CT",
+  "as_of": "2026-12-01 12:11 CT",
+  "scanned_at": "2026-12-01 12:09 CT",
   "origin": "Cutler Bay, FL",
   "origin_coord": {
     "lat": 25.5783,
@@ -42,10 +42,10 @@
   },
   "hidden_heavy": 0,
   "counts": {
-    "total": 39,
+    "total": 42,
     "take": 0,
     "maybe": 3,
-    "pass": 36,
+    "pass": 39,
     "hidden_heavy": 0
   },
   "combo_counts": {
@@ -55,8 +55,8 @@
   "sources": [
     {
       "board": "Truckstop",
-      "file": "scan_2026-12-01_1143_truckstop.csv",
-      "rows": 48
+      "file": "scan_2026-12-01_1209_truckstop.csv",
+      "rows": 54
     }
   ],
   "loads": [
@@ -2723,6 +2723,142 @@
     },
     {
       "board": "Truckstop",
+      "origin": "Boynton Beach, FL",
+      "origin_dh_mi": 78,
+      "destination": "Southport, NC",
+      "trip_mi": 694,
+      "pickup_window": "12/4 00:00-12/4 23:59",
+      "drop_window": "12/7 00:00-12/7 23:59",
+      "equipment": "HS",
+      "mode": "FULL",
+      "weight_lb": 3000,
+      "length_ft": 40.0,
+      "width_ft": null,
+      "posted_rate": 900.0,
+      "rate_per_mi": 1.3,
+      "net_est": 239.51,
+      "math": "Rate $900.00 x 0.87 = $783.00 after the 13% Totni fee ($117.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 772 mi (loaded+empty) = $543.49. Net EST $239.51.",
+      "fit_flags": [
+        "net per day under $300"
+      ],
+      "verdict": "PASS",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 772,
+      "broker": "TOTAL QUALITY LOGISTICS",
+      "broker_mc": "322572",
+      "broker_dot": "2223295",
+      "load_number": "",
+      "notes": "Post ID: 9234685. Flatbed Hotshot",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "tqlpostings@tql.com",
+      "broker_phone": "8005803101",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 17.44,
+      "per_hour": 13.73,
+      "net_per_mile": 0.31,
+      "gross_per_mile": 1.17,
+      "days_span": 4,
+      "days": 4,
+      "net_per_day": 59.88,
+      "reason": "Net EST is under the $500 bar.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "Net EST is under the $500 bar.",
+      "drop_low_f": 50,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-07",
+      "drop_low_place": "Southport, NC",
+      "drop_wx_code": 55,
+      "drop_gust_mph": 41,
+      "route_wx": {
+        "summary": "Route: 64-83 F, heavy rain Fri near Boynton Beach",
+        "points": [
+          {
+            "place": "Boynton Beach, FL",
+            "date": "2026-12-04",
+            "high_f": 83,
+            "low_f": 79,
+            "precip": "rain",
+            "precip_chance": 13,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 95,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Orlando, FL",
+            "date": "2026-12-04",
+            "high_f": 80,
+            "low_f": 79,
+            "precip": "rain",
+            "precip_chance": 40,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 95,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Port Orange, FL",
+            "date": "2026-12-04",
+            "high_f": 78,
+            "low_f": 76,
+            "precip": "rain",
+            "precip_chance": 58,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 95,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Mc Clellanville, SC",
+            "date": "2026-12-04",
+            "high_f": 77,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 77,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Southport, NC",
+            "date": "2026-12-05",
+            "high_f": 74,
+            "low_f": 64,
+            "precip": "rain",
+            "precip_chance": 51,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 55
+          }
+        ],
+        "hazards": [
+          "heavy rain"
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
       "origin": "Pompano Beach, FL",
       "origin_dh_mi": 61,
       "destination": "Fulda, MN",
@@ -2992,6 +3128,130 @@
             "gust_mph": 6,
             "source": "forecast",
             "weather_code": 0
+          }
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
+      "origin": "Fort Lauderdale, FL",
+      "origin_dh_mi": 51,
+      "destination": "Pensacola, FL",
+      "trip_mi": 659,
+      "pickup_window": "12/2 07:00-12/2 23:59",
+      "drop_window": "12/3 08:00-12/3 23:59",
+      "equipment": "HS",
+      "mode": "PARTIAL",
+      "weight_lb": 1700,
+      "length_ft": 6.0,
+      "width_ft": null,
+      "posted_rate": 600.0,
+      "rate_per_mi": 0.91,
+      "net_est": 22.16,
+      "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 710 mi (loaded+empty) = $499.84. Net EST $22.16.",
+      "fit_flags": [
+        "net per day under $300"
+      ],
+      "verdict": "PASS",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 710,
+      "broker": "CORE LOGISTICS BROKERAGE",
+      "broker_mc": "789253",
+      "broker_dot": "2317142",
+      "load_number": "85484614",
+      "notes": "READY NOW PICK BY 4PM DROP 8-4PM FCFS (1) MAST LIFT | STRAPS N GO PPE REQ #31460-67984",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "carriersales@shipwithcore.com",
+      "broker_phone": "9542893024",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 16.2,
+      "per_hour": 1.37,
+      "net_per_mile": 0.03,
+      "gross_per_mile": 0.85,
+      "days_span": 2,
+      "days": 2,
+      "net_per_day": 11.08,
+      "reason": "Net EST is under the $500 bar.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "Net EST is under the $500 bar.",
+      "drop_low_f": 60,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-03",
+      "drop_low_place": "Pensacola, FL",
+      "drop_wx_code": 51,
+      "drop_gust_mph": 28,
+      "route_wx": {
+        "summary": "Route: 60-80 F, rain Wed near Fort Lauderdale",
+        "points": [
+          {
+            "place": "Fort Lauderdale, FL",
+            "date": "2026-12-02",
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 20,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Nocatee, FL",
+            "date": "2026-12-02",
+            "high_f": 78,
+            "low_f": 68,
+            "precip": "",
+            "precip_chance": 4,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Clearwater Beach, FL",
+            "date": "2026-12-02",
+            "high_f": 70,
+            "low_f": 68,
+            "precip": "",
+            "precip_chance": 4,
+            "gust_mph": 21,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Port Saint Joe, FL",
+            "date": "2026-12-02",
+            "high_f": 66,
+            "low_f": 62,
+            "precip": "",
+            "precip_chance": 6,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Pensacola, FL",
+            "date": "2026-12-03",
+            "high_f": 71,
+            "low_f": 60,
+            "precip": "rain",
+            "precip_chance": 22,
+            "gust_mph": 28,
+            "source": "forecast",
+            "weather_code": 51
           }
         ]
       },
@@ -5006,6 +5266,117 @@
     },
     {
       "board": "Truckstop",
+      "origin": "Port Saint Lucie, FL",
+      "origin_dh_mi": 136,
+      "destination": "Indiantown, FL",
+      "trip_mi": 34,
+      "pickup_window": "12/2 00:00-12/2 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "FULL",
+      "weight_lb": 40,
+      "length_ft": 17.0,
+      "width_ft": null,
+      "posted_rate": null,
+      "rate_per_mi": null,
+      "net_est": null,
+      "math": "",
+      "fit_flags": [],
+      "verdict": "PASS",
+      "same_day": true,
+      "bar": 300.0,
+      "total_mi": 170,
+      "broker": "C H ROBINSON WORLDWIDE",
+      "broker_mc": "131029",
+      "broker_dot": "2211804",
+      "load_number": "577410705",
+      "notes": "Straps:1,Chains:1,PPE:Y",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "inboundflatbed@chrobinson.com",
+      "broker_phone": "8667851992",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 5.4,
+      "per_hour": null,
+      "net_per_mile": null,
+      "gross_per_mile": null,
+      "days_span": 1,
+      "days": 1,
+      "net_per_day": null,
+      "reason": "No posted rate or miles, so net cannot be figured.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "No posted rate or miles, so net cannot be figured.",
+      "drop_low_f": 72,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-03",
+      "drop_low_place": "Indiantown, FL",
+      "drop_wx_code": 53,
+      "drop_gust_mph": 18,
+      "route_wx": {
+        "summary": "Route: 70-78 F",
+        "points": [
+          {
+            "place": "Port Saint Lucie, FL",
+            "date": "2026-12-02",
+            "high_f": 76,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 19,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Palm City, FL",
+            "date": "2026-12-02",
+            "high_f": 78,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 15,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Indiantown, FL",
+            "date": "2026-12-02",
+            "high_f": 78,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 15,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Indiantown, FL",
+            "date": "2026-12-02",
+            "high_f": 78,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 15,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          }
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
       "origin": "Coral Springs, FL",
       "origin_dh_mi": 66,
       "destination": "Upland, CA",
@@ -5150,7 +5521,7 @@
     }
   ],
   "stream": {
-    "pull_id": "pull-2026-12-01_1143",
+    "pull_id": "pull-2026-12-01_1209",
     "boards_done": [
       "truckstop"
     ],
