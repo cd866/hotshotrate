@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "as_of": "2026-12-01 08:27 CT",
-  "scanned_at": "2026-12-01 08:27 CT",
+  "as_of": "2026-12-01 08:58 CT",
+  "scanned_at": "2026-12-01 08:52 CT",
   "origin": "Cutler Bay, FL",
   "origin_coord": {
     "lat": 25.5783,
@@ -42,10 +42,10 @@
   },
   "hidden_heavy": 0,
   "counts": {
-    "total": 35,
+    "total": 36,
     "take": 0,
-    "maybe": 1,
-    "pass": 34,
+    "maybe": 3,
+    "pass": 33,
     "hidden_heavy": 0
   },
   "combo_counts": {
@@ -55,18 +55,436 @@
   "sources": [
     {
       "board": "Truckstop",
-      "file": "scan_2026-12-01_0827_truckstop.csv",
+      "file": "scan_2026-12-01_0852_truckstop.csv",
       "rows": 44
     }
   ],
   "loads": [
     {
       "board": "Truckstop",
+      "origin": "Medley, FL",
+      "origin_dh_mi": 20,
+      "destination": "Memphis, TN",
+      "trip_mi": 995,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "FULL",
+      "weight_lb": 11000,
+      "length_ft": 40.0,
+      "width_ft": null,
+      "posted_rate": 1800.0,
+      "rate_per_mi": 1.81,
+      "net_est": 851.44,
+      "math": "Rate $1,800.00 x 0.87 = $1,566.00 after the 13% Totni fee ($234.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,015 mi (loaded+empty) = $714.56. Net EST $851.44.",
+      "fit_flags": [
+        "net per day under $300"
+      ],
+      "verdict": "MAYBE",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 1015,
+      "broker": "LANDSTAR RANGER INC BRC",
+      "broker_mc": "178439",
+      "broker_dot": "2212928",
+      "load_number": "",
+      "notes": "Empty 40' container",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "eddie.hardinger@landstarmail.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 22.3,
+      "per_hour": 38.18,
+      "net_per_mile": 0.84,
+      "gross_per_mile": 1.77,
+      "days_span": 3,
+      "days": 3,
+      "net_per_day": 283.81,
+      "reason": "Clears the net bar, but net per day is under $300.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "MAYBE",
+      "base_reason": "Clears the net bar, but net per day is under $300.",
+      "drop_low_f": 50,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-03",
+      "drop_low_place": "Memphis, TN",
+      "drop_wx_code": 82,
+      "drop_gust_mph": 33,
+      "route_wx": {
+        "summary": "Route: 38-82 F, heavy rain Tue near Wimauma",
+        "points": [
+          {
+            "place": "Medley, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Wimauma, FL",
+            "date": "2026-12-01",
+            "high_f": 72,
+            "low_f": 68,
+            "precip": "rain",
+            "precip_chance": 38,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 63,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Panacea, FL",
+            "date": "2026-12-01",
+            "high_f": 66,
+            "low_f": 62,
+            "precip": "",
+            "precip_chance": 2,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Elba, AL",
+            "date": "2026-12-02",
+            "high_f": 68,
+            "low_f": 38,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Carrollton, AL",
+            "date": "2026-12-02",
+            "high_f": 62,
+            "low_f": 38,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Memphis, TN",
+            "date": "2026-12-02",
+            "high_f": 63,
+            "low_f": 43,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 3
+          }
+        ],
+        "hazards": [
+          "heavy rain"
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
+      "origin": "Miami, FL",
+      "origin_dh_mi": 19,
+      "destination": "Hillsborough, NC",
+      "trip_mi": 841,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "12/4 08:00-23:59",
+      "equipment": "HS",
+      "mode": "FULL",
+      "weight_lb": 15260,
+      "length_ft": null,
+      "width_ft": null,
+      "posted_rate": 1900.0,
+      "rate_per_mi": 2.26,
+      "net_est": 1047.56,
+      "math": "Rate $1,900.00 x 0.87 = $1,653.00 after the 13% Totni fee ($247.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 860 mi (loaded+empty) = $605.44. Net EST $1,047.56.",
+      "fit_flags": [
+        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles",
+        "net per day under $300"
+      ],
+      "verdict": "MAYBE",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 860,
+      "broker": "ATS LOGISTICS SERVICES INC / ANDERSON TRUCKING SERV",
+      "broker_mc": "186013",
+      "broker_dot": "795696",
+      "load_number": "10661459A",
+      "notes": "Tarps; 1 pick 2 drops (29625, 27278); ask for Shesh",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "sheshch@ats-inc.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": true,
+      "hours": 19.2,
+      "per_hour": 54.56,
+      "net_per_mile": 1.22,
+      "gross_per_mile": 2.21,
+      "days_span": 4,
+      "days": 4,
+      "net_per_day": 261.89,
+      "reason": "Clears the net bar, but net per day is under $300.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "MAYBE",
+      "base_reason": "Clears the net bar, but net per day is under $300.",
+      "drop_low_f": 49,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-04",
+      "drop_low_place": "Hillsborough, NC",
+      "drop_wx_code": 81,
+      "drop_gust_mph": 26,
+      "route_wx": {
+        "summary": "Route: 34-81 F, rain Tue near Miami",
+        "points": [
+          {
+            "place": "Miami, FL",
+            "date": "2026-12-01",
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Winter Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 78,
+            "low_f": 75,
+            "precip": "rain",
+            "precip_chance": 49,
+            "gust_mph": 21,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Port Orange, FL",
+            "date": "2026-12-01",
+            "high_f": 77,
+            "low_f": 72,
+            "precip": "",
+            "precip_chance": 23,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Folly Beach, SC",
+            "date": "2026-12-01",
+            "high_f": 70,
+            "low_f": 65,
+            "precip": "",
+            "precip_chance": 1,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Centenary, SC",
+            "date": "2026-12-02",
+            "high_f": 65,
+            "low_f": 44,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Hillsborough, NC",
+            "date": "2026-12-02",
+            "high_f": 57,
+            "low_f": 34,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 6,
+            "source": "forecast",
+            "weather_code": 1
+          }
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
+      "origin": "Coconut Creek, FL",
+      "origin_dh_mi": 61,
+      "destination": "Queen Creek, AZ",
+      "trip_mi": 2297,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "PARTIAL",
+      "weight_lb": 6500,
+      "length_ft": 33.0,
+      "width_ft": 7.0,
+      "posted_rate": 2500.0,
+      "rate_per_mi": 1.09,
+      "net_est": 514.97,
+      "math": "Rate $2,500.00 x 0.87 = $2,175.00 after the 13% Totni fee ($325.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,358 mi (loaded+empty) = $1,660.03. Net EST $514.97.",
+      "fit_flags": [
+        "net per day under $300"
+      ],
+      "verdict": "MAYBE",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 2358,
+      "broker": "Go&transit Logistics Dc Llc",
+      "broker_mc": "1815086",
+      "broker_dot": "4565119",
+      "load_number": "SM-2 Items",
+      "notes": "1990 454 SS single cab and trailer with 2 jet skis; COD cash or Zelle",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "support@gontransitlogisticsdc.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 49.16,
+      "per_hour": 10.48,
+      "net_per_mile": 0.22,
+      "gross_per_mile": 1.06,
+      "days_span": 5,
+      "days": 5,
+      "net_per_day": 102.99,
+      "reason": "Clears the net bar, but net per day is under $300.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "MAYBE",
+      "base_reason": "Clears the net bar, but net per day is under $300.",
+      "drop_low_f": 49,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-06",
+      "drop_low_place": "Queen Creek, AZ",
+      "drop_wx_code": 0,
+      "drop_gust_mph": 5,
+      "route_wx": {
+        "summary": "Route: 45-82 F, gusts 48 mph Thu near Doss",
+        "points": [
+          {
+            "place": "Coconut Creek, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 45,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Port Saint Joe, FL",
+            "date": "2026-12-01",
+            "high_f": 73,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 3,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Grand Chenier, LA",
+            "date": "2026-12-02",
+            "high_f": 71,
+            "low_f": 64,
+            "precip": "",
+            "precip_chance": 2,
+            "gust_mph": 25,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Doss, TX",
+            "date": "2026-12-03",
+            "high_f": 75,
+            "low_f": 58,
+            "precip": "rain",
+            "precip_chance": 55,
+            "gust_mph": 48,
+            "source": "forecast",
+            "weather_code": 51,
+            "hazards": [
+              "gusts"
+            ]
+          },
+          {
+            "place": "Dell City, TX",
+            "date": "2026-12-04",
+            "high_f": 62,
+            "low_f": 45,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Queen Creek, AZ",
+            "date": "2026-12-05",
+            "high_f": 60,
+            "low_f": 50,
+            "precip": "",
+            "precip_chance": 64,
+            "gust_mph": 8,
+            "source": "forecast",
+            "weather_code": 3
+          }
+        ],
+        "hazards": [
+          "gusts"
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
       "origin": "Miami, FL",
       "origin_dh_mi": 20,
       "destination": "Opp, AL",
       "trip_mi": 657,
-      "pickup_window": "11/30, 12:00 AM - 12/18, 11:59 PM",
+      "pickup_window": "11/30 00:00-12/18 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "FULL",
@@ -78,9 +496,10 @@
       "net_est": 828.39,
       "math": "Rate $1,500.00 x 0.87 = $1,305.00 after the 13% Totni fee ($195.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 677 mi (loaded+empty) = $476.61. Net EST $828.39.",
       "fit_flags": [
-        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles"
+        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles",
+        "too cold at drop - low 38 F, would idle overnight"
       ],
-      "verdict": "MAYBE",
+      "verdict": "PASS",
       "same_day": false,
       "bar": 500.0,
       "total_mi": 677,
@@ -88,7 +507,7 @@
       "broker_mc": "80730164",
       "broker_dot": "8323949",
       "load_number": "J119 MA",
-      "notes": "Tilt Bed With Winch Needed For Container Transport; multiple containers; round trip contract possible",
+      "notes": "Tilt bed with winch needed for container transport; multiple containers available; round trip contract possible;; pieces 1",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "management@cmllogistics.us",
       "broker_phone": "",
@@ -101,7 +520,7 @@
       "days_span": 2,
       "days": 2,
       "net_per_day": 414.19,
-      "reason": "Clears the net bar, but weight is 12,501-15,300 lb (scale check, load centered just ahead of trailer axles).",
+      "reason": "too cold at drop - low 38 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -116,36 +535,75 @@
       },
       "base_verdict": "MAYBE",
       "base_reason": "Clears the net bar, but weight is 12,501-15,300 lb (scale check, load centered just ahead of trailer axles).",
-      "drop_low_f": 47,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-02",
+      "drop_low_f": 38,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-08",
       "drop_low_place": "Opp, AL",
+      "drop_wx_code": 1,
+      "drop_gust_mph": 24,
       "route_wx": {
-        "summary": "Route: 47-67 F (normal highs/lows)",
+        "summary": "Route: 39-81 F, rain Tue near Miami",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Arcadia, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 42,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 61
+          },
+          {
+            "place": "Aripeka, FL",
+            "date": "2026-12-01",
+            "high_f": 68,
+            "low_f": 64,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 5,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Carrabelle, FL",
+            "date": "2026-12-01",
+            "high_f": 66,
+            "low_f": 46,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 11,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Opp, AL",
             "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 47,
+            "high_f": 67,
+            "low_f": 39,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
           }
         ]
       },
-      "weather_flags": []
+      "weather_flags": [
+        "too cold at drop - low 38 F, would idle overnight"
+      ]
     },
     {
       "board": "Truckstop",
@@ -153,10 +611,10 @@
       "origin_dh_mi": 148,
       "destination": "Osseo, MN",
       "trip_mi": 1729,
-      "pickup_window": "12/2, 12:00 AM - 12/2, 11:59 PM",
+      "pickup_window": "12/2 00:00-12/2 23:59",
       "drop_window": "",
       "equipment": "HS",
-      "mode": "TL",
+      "mode": "FULL",
       "weight_lb": 16000,
       "length_ft": 40.0,
       "width_ft": 8.0,
@@ -166,7 +624,7 @@
       "math": "Rate $3,300.00 x 0.87 = $2,871.00 after the 13% Totni fee ($429.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,877 mi (loaded+empty) = $1,321.41. Net EST $1,549.59.",
       "fit_flags": [
         "Over 15,300 lb payload - cannot haul",
-        "too cold at drop - normal low 16 F, would idle overnight"
+        "too cold at drop - low 31 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -176,7 +634,7 @@
       "broker_mc": "693977",
       "broker_dot": "2245458",
       "load_number": "1091476",
-      "notes": "2 20ft Containers Loading And Unloading Handled On Both Sides ext",
+      "notes": "2 20ft containers loading/unloading handled both sides",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "joshua.t@ntslogistics.com",
       "broker_phone": "",
@@ -189,7 +647,7 @@
       "days_span": 4,
       "days": 4,
       "net_per_day": 387.4,
-      "reason": "too cold at drop - normal low 16 F, would idle overnight.",
+      "reason": "too cold at drop - low 31 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -204,37 +662,85 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 15,300 lb payload - cannot haul.",
-      "drop_low_f": 16,
-      "drop_low_source": "normal",
+      "drop_low_f": 31,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-06",
       "drop_low_place": "Osseo, MN",
+      "drop_wx_code": 75,
+      "drop_gust_mph": 48,
       "route_wx": {
-        "summary": "Route: 16-60 F (normal highs/lows)",
+        "summary": "Route: 42-81 F, rain Fri near Fruitland",
         "points": [
           {
             "place": "Lehigh Acres, FL",
             "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 60,
+            "high_f": 81,
+            "low_f": 70,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 28,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Wacissa, FL",
+            "date": "2026-12-02",
+            "high_f": 66,
+            "low_f": 47,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Altoona, AL",
+            "date": "2026-12-03",
+            "high_f": 66,
+            "low_f": 47,
+            "precip": "rain",
+            "precip_chance": 29,
+            "gust_mph": 25,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Stonefort, IL",
+            "date": "2026-12-03",
+            "high_f": 63,
+            "low_f": 46,
+            "precip": "",
+            "precip_chance": 71,
+            "gust_mph": 32,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Fruitland, IA",
+            "date": "2026-12-04",
+            "high_f": 57,
+            "low_f": 52,
+            "precip": "rain",
+            "precip_chance": 89,
+            "gust_mph": 26,
+            "source": "forecast",
+            "weather_code": 61
           },
           {
             "place": "Osseo, MN",
             "date": "2026-12-05",
-            "high_f": null,
-            "low_f": 16,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 44,
+            "low_f": 42,
+            "precip": "rain",
+            "precip_chance": 13,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 53
           }
         ]
       },
       "weather_flags": [
-        "too cold at drop - normal low 16 F, would idle overnight"
+        "too cold at drop - low 31 F, would idle overnight"
       ]
     },
     {
@@ -243,7 +749,7 @@
       "origin_dh_mi": 44,
       "destination": "Glenmont, NY",
       "trip_mi": 1411,
-      "pickup_window": "11/30, 12:00 AM - 12/2, 11:59 PM",
+      "pickup_window": "11/30 00:00-12/2 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -255,7 +761,7 @@
       "net_est": 976.68,
       "math": "Rate $2,300.00 x 0.87 = $2,001.00 after the 13% Totni fee ($299.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,455 mi (loaded+empty) = $1,024.32. Net EST $976.68.",
       "fit_flags": [
-        "too cold at drop - normal low 27 F, would idle overnight"
+        "too cold at drop - low 34 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -265,7 +771,7 @@
       "broker_mc": "1769871",
       "broker_dot": "4481164",
       "load_number": "",
-      "notes": "Please ext; 2025 Chevrolet Express 3500 Cutaway Box Truck; Need $175 Cargo Insurance Zelle On Delivery",
+      "notes": "2025 Chevrolet Express 3500 cutaway box truck; need $175 cargo insurance; Zelle on delivery",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "operations@ironpathlogisticsllc.com",
       "broker_phone": "",
@@ -278,7 +784,7 @@
       "days_span": 3,
       "days": 3,
       "net_per_day": 325.56,
-      "reason": "too cold at drop - normal low 27 F, would idle overnight.",
+      "reason": "too cold at drop - low 34 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -293,218 +799,85 @@
       },
       "base_verdict": "TAKE",
       "base_reason": "Clears the net bar and fits the deck.",
-      "drop_low_f": 27,
-      "drop_low_source": "normal",
+      "drop_low_f": 34,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-03",
       "drop_low_place": "Glenmont, NY",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 22,
       "route_wx": {
-        "summary": "Route: 27-66 F (normal highs/lows)",
+        "summary": "Route: 34-81 F, rain Tue near Hallandale Beach",
         "points": [
           {
             "place": "Hallandale Beach, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 66,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 34,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Orlando, FL",
+            "date": "2026-12-01",
+            "high_f": 77,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 62,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 63
+          },
+          {
+            "place": "Oak Island, NC",
+            "date": "2026-12-02",
+            "high_f": 74,
+            "low_f": 70,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 17,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Columbia, NC",
+            "date": "2026-12-02",
+            "high_f": 58,
+            "low_f": 45,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 0
+          },
+          {
+            "place": "Port Norris, NJ",
+            "date": "2026-12-03",
+            "high_f": 57,
+            "low_f": 41,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 21,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Glenmont, NY",
             "date": "2026-12-03",
-            "high_f": null,
-            "low_f": 27,
+            "high_f": 51,
+            "low_f": 34,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 3
           }
         ]
       },
       "weather_flags": [
-        "too cold at drop - normal low 27 F, would idle overnight"
-      ]
-    },
-    {
-      "board": "Truckstop",
-      "origin": "Medley, FL",
-      "origin_dh_mi": 20,
-      "destination": "Memphis, TN",
-      "trip_mi": 995,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "",
-      "equipment": "HS",
-      "mode": "FULL",
-      "weight_lb": 11000,
-      "length_ft": 40.0,
-      "width_ft": null,
-      "posted_rate": 1800.0,
-      "rate_per_mi": 1.81,
-      "net_est": 851.44,
-      "math": "Rate $1,800.00 x 0.87 = $1,566.00 after the 13% Totni fee ($234.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,015 mi (loaded+empty) = $714.56. Net EST $851.44.",
-      "fit_flags": [
-        "net per day under $300",
-        "too cold at drop - normal low 40 F, would idle overnight"
-      ],
-      "verdict": "PASS",
-      "same_day": false,
-      "bar": 500.0,
-      "total_mi": 1015,
-      "broker": "LANDSTAR RANGER INC BRC",
-      "broker_mc": "178439",
-      "broker_dot": "2212928",
-      "load_number": "",
-      "notes": "EMPTY 40' CONTAINER",
-      "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "eddie.hardinger@landstarmail.com",
-      "broker_phone": "",
-      "looked_up": false,
-      "tarp": false,
-      "hours": 22.3,
-      "per_hour": 38.18,
-      "net_per_mile": 0.84,
-      "gross_per_mile": 1.77,
-      "days_span": 3,
-      "days": 3,
-      "net_per_day": 283.81,
-      "reason": "too cold at drop - normal low 40 F, would idle overnight.",
-      "fuel": {
-        "diesel_usd_gal": 5.36,
-        "diesel_eia_usd_gal": 5.378,
-        "pump_premium_usd_gal": -0.018,
-        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
-        "diesel_region": "PADD1C",
-        "diesel_stop": null,
-        "mpg": 8.0,
-        "def_per_mi": 0.034,
-        "fuel_per_mi": 0.704,
-        "fallback": false
-      },
-      "base_verdict": "MAYBE",
-      "base_reason": "Clears the net bar, but net per day is under $300.",
-      "drop_low_f": 40,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-03",
-      "drop_low_place": "Memphis, TN",
-      "route_wx": {
-        "summary": "Route: 40-64 F (normal highs/lows)",
-        "points": [
-          {
-            "place": "Medley, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
-          {
-            "place": "Memphis, TN",
-            "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 40,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          }
-        ]
-      },
-      "weather_flags": [
-        "too cold at drop - normal low 40 F, would idle overnight"
-      ]
-    },
-    {
-      "board": "Truckstop",
-      "origin": "Miami, FL",
-      "origin_dh_mi": 19,
-      "destination": "Hillsborough, NC",
-      "trip_mi": 841,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "12/4, 8:00 AM - 12/4, 11:59 PM",
-      "equipment": "HS",
-      "mode": "FULL",
-      "weight_lb": 15260,
-      "length_ft": null,
-      "width_ft": null,
-      "posted_rate": 1900.0,
-      "rate_per_mi": 2.26,
-      "net_est": 1047.56,
-      "math": "Rate $1,900.00 x 0.87 = $1,653.00 after the 13% Totni fee ($247.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 860 mi (loaded+empty) = $605.44. Net EST $1,047.56.",
-      "fit_flags": [
-        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles",
-        "net per day under $300",
-        "too cold at drop - normal low 38 F, would idle overnight"
-      ],
-      "verdict": "PASS",
-      "same_day": false,
-      "bar": 500.0,
-      "total_mi": 860,
-      "broker": "ATS LOGISTICS SERVICES INC / ANDERSON TRUCKING SERV",
-      "broker_mc": "186013",
-      "broker_dot": "795696",
-      "load_number": "10661459A",
-      "notes": "Tarps. 1 PICK, 2 DROPS (29625, 27278) // TARPS // ASK FOR SHESH",
-      "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "sheshch@ats-inc.com",
-      "broker_phone": "",
-      "looked_up": false,
-      "tarp": true,
-      "hours": 19.2,
-      "per_hour": 54.56,
-      "net_per_mile": 1.22,
-      "gross_per_mile": 2.21,
-      "days_span": 4,
-      "days": 4,
-      "net_per_day": 261.89,
-      "reason": "too cold at drop - normal low 38 F, would idle overnight.",
-      "fuel": {
-        "diesel_usd_gal": 5.36,
-        "diesel_eia_usd_gal": 5.378,
-        "pump_premium_usd_gal": -0.018,
-        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
-        "diesel_region": "PADD1C",
-        "diesel_stop": null,
-        "mpg": 8.0,
-        "def_per_mi": 0.034,
-        "fuel_per_mi": 0.704,
-        "fallback": false
-      },
-      "base_verdict": "MAYBE",
-      "base_reason": "Clears the net bar, but net per day is under $300.",
-      "drop_low_f": 38,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-04",
-      "drop_low_place": "Hillsborough, NC",
-      "route_wx": {
-        "summary": "Route: 38-67 F (normal highs/lows)",
-        "points": [
-          {
-            "place": "Miami, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
-          {
-            "place": "Hillsborough, NC",
-            "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 38,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          }
-        ]
-      },
-      "weather_flags": [
-        "too cold at drop - normal low 38 F, would idle overnight"
+        "too cold at drop - low 34 F, would idle overnight"
       ]
     },
     {
@@ -513,7 +886,7 @@
       "origin_dh_mi": 19,
       "destination": "Orlando, FL",
       "trip_mi": 229,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "FULL",
@@ -535,7 +908,7 @@
       "broker_mc": "1472777",
       "broker_dot": "3954493",
       "load_number": "",
-      "notes": "Toyota Electric Forklift Ready To GO; COD; Call/Text",
+      "notes": "Toyota electric forklift; COD",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "hector@v-lionslogisticsllc.com",
       "broker_phone": "",
@@ -563,33 +936,65 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $300 same-day bar.",
-      "drop_low_f": 63,
-      "drop_low_source": "normal",
+      "drop_low_f": 67,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Orlando, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 21,
       "route_wx": {
-        "summary": "Route: 63-67 F (normal highs/lows)",
+        "summary": "Route: 68-81 F, heavy rain Tue near Loxahatchee",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Loxahatchee, FL",
+            "date": "2026-12-01",
+            "high_f": 81,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 37,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Vero Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 39,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 55
           },
           {
             "place": "Orlando, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 63,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 74,
+            "low_f": 68,
+            "precip": "rain",
+            "precip_chance": 53,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 61
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -600,7 +1005,7 @@
       "origin_dh_mi": 20,
       "destination": "Fellsmere, FL",
       "trip_mi": 170,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "FULL",
@@ -622,7 +1027,7 @@
       "broker_mc": "",
       "broker_dot": "",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "office@floridacontainerllc.com",
       "broker_phone": "",
@@ -650,170 +1055,113 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $300 same-day bar.",
-      "drop_low_f": 61,
-      "drop_low_source": "normal",
+      "drop_low_f": 68,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Fellsmere, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 21,
       "route_wx": {
-        "summary": "Route: 61-64 F (normal highs/lows)",
+        "summary": "Route: 70-82 F, heavy rain Tue near Loxahatchee",
         "points": [
           {
             "place": "Medley, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 82,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Loxahatchee, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 38,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 81,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Indiantown, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 41,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 81
           },
           {
             "place": "Fellsmere, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 61,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 79,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 48,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 53
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
     },
     {
       "board": "Truckstop",
-      "origin": "Hialeah, FL",
-      "origin_dh_mi": 26,
-      "destination": "Saint Clair, MO",
-      "trip_mi": 1282,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "origin": "Naples, FL",
+      "origin_dh_mi": 111,
+      "destination": "Penn Yan, NY",
+      "trip_mi": 1385,
+      "pickup_window": "12/1 00:00-12/2 23:59",
       "drop_window": "",
-      "equipment": "HS",
+      "equipment": "FSD",
       "mode": "PARTIAL",
-      "weight_lb": 8631,
-      "length_ft": 11.3,
+      "weight_lb": 12000,
+      "length_ft": 13.0,
       "width_ft": 7.0,
-      "posted_rate": 1750.0,
+      "posted_rate": 1900.0,
       "rate_per_mi": 1.37,
-      "net_est": 601.67,
-      "math": "Rate $1,750.00 x 0.87 = $1,522.50 after the 13% Totni fee ($227.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,308 mi (loaded+empty) = $920.83. Net EST $601.67.",
+      "net_est": 599.82,
+      "math": "Rate $1,900.00 x 0.87 = $1,653.00 after the 13% Totni fee ($247.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,496 mi (loaded+empty) = $1,053.18. Net EST $599.82.",
       "fit_flags": [
+        "Step deck - not our gooseneck flatbed - cannot haul",
         "net per day under $300",
-        "too cold at drop - normal low 32 F, would idle overnight"
+        "too cold at drop - low 39 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
       "bar": 500.0,
-      "total_mi": 1308,
-      "broker": "READY FREIGHT TRANSPORTATION INC",
-      "broker_mc": "1471903",
-      "broker_dot": "3953158",
+      "total_mi": 1496,
+      "broker": "MILLER CARGO SOLUTIONS / WINSTON E MILLER",
+      "broker_mc": "695722",
+      "broker_dot": "2245578",
       "load_number": "",
-      "notes": "Compact Track Loader; ext",
+      "notes": "Skid-steer loader 13' L 7' W 7' H; Pieces 1",
       "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "roberto@readyfreighttransport.com",
-      "broker_phone": "",
+      "broker_email": "winstone@frontier.com",
+      "broker_phone": "3048227556",
       "looked_up": false,
       "tarp": false,
-      "hours": 28.16,
-      "per_hour": 21.37,
-      "net_per_mile": 0.46,
-      "gross_per_mile": 1.34,
+      "hours": 31.92,
+      "per_hour": 18.79,
+      "net_per_mile": 0.4,
+      "gross_per_mile": 1.27,
       "days_span": 3,
       "days": 3,
-      "net_per_day": 200.56,
-      "reason": "too cold at drop - normal low 32 F, would idle overnight.",
-      "fuel": {
-        "diesel_usd_gal": 5.36,
-        "diesel_eia_usd_gal": 5.378,
-        "pump_premium_usd_gal": -0.018,
-        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
-        "diesel_region": "PADD1C",
-        "diesel_stop": null,
-        "mpg": 8.0,
-        "def_per_mi": 0.034,
-        "fuel_per_mi": 0.704,
-        "fallback": false
-      },
-      "base_verdict": "MAYBE",
-      "base_reason": "Clears the net bar, but net per day is under $300.",
-      "drop_low_f": 32,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-04",
-      "drop_low_place": "Saint Clair, MO",
-      "route_wx": {
-        "summary": "Route: 32-64 F (normal highs/lows)",
-        "points": [
-          {
-            "place": "Hialeah, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
-          {
-            "place": "Saint Clair, MO",
-            "date": "2026-12-03",
-            "high_f": null,
-            "low_f": 32,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          }
-        ]
-      },
-      "weather_flags": [
-        "too cold at drop - normal low 32 F, would idle overnight"
-      ]
-    },
-    {
-      "board": "Truckstop",
-      "origin": "Homestead, FL",
-      "origin_dh_mi": 16,
-      "destination": "Riviera Beach, FL",
-      "trip_mi": 108,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "Not Available - 12/2, 11:59 PM",
-      "equipment": "F",
-      "mode": "PARTIAL",
-      "weight_lb": 16800,
-      "length_ft": 24.0,
-      "width_ft": 8.0,
-      "posted_rate": 300.0,
-      "rate_per_mi": 2.78,
-      "net_est": 173.7,
-      "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 124 mi (loaded+empty) = $87.30. Net EST $173.70.",
-      "fit_flags": [
-        "Over 15,300 lb payload - cannot haul",
-        "net per day under $300"
-      ],
-      "verdict": "PASS",
-      "same_day": true,
-      "bar": 300.0,
-      "total_mi": 124,
-      "broker": "LANDSTAR RANGER INC EKT",
-      "broker_mc": "178439",
-      "broker_dot": "2212928",
-      "load_number": "191596547",
-      "notes": "Jake X335; NO TARPS PARTIAL HS WOULD WORK (LTL)",
-      "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "ekt.mail@safreight.com",
-      "broker_phone": "7262205209",
-      "looked_up": false,
-      "tarp": false,
-      "hours": 4.48,
-      "per_hour": 38.77,
-      "net_per_mile": 1.4,
-      "gross_per_mile": 2.42,
-      "days_span": 1,
-      "days": 1,
-      "net_per_day": 173.7,
-      "reason": "Over 15,300 lb payload - cannot haul.",
+      "net_per_day": 199.94,
+      "reason": "too cold at drop - low 39 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -827,37 +1175,87 @@
         "fallback": false
       },
       "base_verdict": "PASS",
-      "base_reason": "Over 15,300 lb payload - cannot haul.",
-      "drop_low_f": 65,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-02",
-      "drop_low_place": "Riviera Beach, FL",
+      "base_reason": "Step deck - not our gooseneck flatbed - cannot haul.",
+      "drop_low_f": 39,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-04",
+      "drop_low_place": "Penn Yan, NY",
+      "drop_wx_code": 51,
+      "drop_gust_mph": 35,
       "route_wx": {
-        "summary": "Route: 65-65 F (normal highs/lows)",
+        "summary": "Route: 35-80 F, rain Tue near Naples",
         "points": [
           {
-            "place": "Homestead, FL",
+            "place": "Naples, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 65,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 22,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 51
           },
           {
-            "place": "Riviera Beach, FL",
+            "place": "Ormond Beach, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 65,
+            "high_f": 70,
+            "low_f": 67,
+            "precip": "rain",
+            "precip_chance": 10,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Charleston, SC",
+            "date": "2026-12-02",
+            "high_f": 66,
+            "low_f": 51,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 1,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Durham, NC",
+            "date": "2026-12-02",
+            "high_f": 57,
+            "low_f": 35,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 5,
+            "source": "forecast",
+            "weather_code": 1
+          },
+          {
+            "place": "Inwood, WV",
+            "date": "2026-12-03",
+            "high_f": 59,
+            "low_f": 39,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 9,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Penn Yan, NY",
+            "date": "2026-12-03",
+            "high_f": 58,
+            "low_f": 38,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 32,
+            "source": "forecast",
+            "weather_code": 3
           }
         ]
       },
-      "weather_flags": []
+      "weather_flags": [
+        "too cold at drop - low 39 F, would idle overnight"
+      ]
     },
     {
       "board": "Truckstop",
@@ -865,7 +1263,7 @@
       "origin_dh_mi": 145,
       "destination": "Sarasota, FL",
       "trip_mi": 103,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -892,7 +1290,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -920,33 +1318,65 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 60,
-      "drop_low_source": "normal",
+      "drop_low_f": 67,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Sarasota, FL",
+      "drop_wx_code": 53,
+      "drop_gust_mph": 18,
       "route_wx": {
-        "summary": "Route: 60-60 F (normal highs/lows)",
+        "summary": "Route: 70-78 F, heavy rain Tue near Sarasota",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Arcadia, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 42,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 61
+          },
+          {
+            "place": "Myakka City, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 51,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 63
           },
           {
             "place": "Sarasota, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 73,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 39,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 65,
+            "hazards": [
+              "heavy rain"
+            ]
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -957,7 +1387,7 @@
       "origin_dh_mi": 145,
       "destination": "Southwest Ranches, FL",
       "trip_mi": 124,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -984,7 +1414,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1012,33 +1442,65 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 64,
-      "drop_low_source": "normal",
+      "drop_low_f": 73,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Southwest Ranches, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 16,
       "route_wx": {
-        "summary": "Route: 60-64 F (normal highs/lows)",
+        "summary": "Route: 72-82 F, heavy rain Tue near South Bay",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Clewiston, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 72,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 34,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 45
+          },
+          {
+            "place": "South Bay, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 34,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
           },
           {
             "place": "Southwest Ranches, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 82,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 43,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 61
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -1049,7 +1511,7 @@
       "origin_dh_mi": 145,
       "destination": "Naples, FL",
       "trip_mi": 108,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1076,7 +1538,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1104,32 +1566,58 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 62,
-      "drop_low_source": "normal",
+      "drop_low_f": 72,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Naples, FL",
+      "drop_wx_code": 45,
+      "drop_gust_mph": 22,
       "route_wx": {
-        "summary": "Route: 60-62 F (normal highs/lows)",
+        "summary": "Route: 72-80 F, rain Tue near Palmdale",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Labelle, FL",
+            "date": "2026-12-01",
+            "high_f": 79,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 25,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Bonita Springs, FL",
+            "date": "2026-12-01",
+            "high_f": 79,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 34,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
           },
           {
             "place": "Naples, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 62,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 22,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 51
           }
         ]
       },
@@ -1137,12 +1625,150 @@
     },
     {
       "board": "Truckstop",
+      "origin": "Lauderhill, FL",
+      "origin_dh_mi": 45,
+      "destination": "Amarillo, TX",
+      "trip_mi": 1643,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "PARTIAL",
+      "weight_lb": 4000,
+      "length_ft": 12.0,
+      "width_ft": null,
+      "posted_rate": 2000.0,
+      "rate_per_mi": 1.22,
+      "net_est": 551.65,
+      "math": "Rate $2,000.00 x 0.87 = $1,740.00 after the 13% Totni fee ($260.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,688 mi (loaded+empty) = $1,188.35. Net EST $551.65.",
+      "fit_flags": [
+        "net per day under $300",
+        "too cold at drop - low 40 F, would idle overnight"
+      ],
+      "verdict": "PASS",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 1688,
+      "broker": "BENNETT INTERNATIONAL LOGISTICS / BENNETT MOTOR EX",
+      "broker_mc": "385004",
+      "broker_dot": "2226471",
+      "load_number": "",
+      "notes": "",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "jeremys.al5@bennettig.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 35.76,
+      "per_hour": 15.43,
+      "net_per_mile": 0.33,
+      "gross_per_mile": 1.18,
+      "days_span": 4,
+      "days": 4,
+      "net_per_day": 137.91,
+      "reason": "too cold at drop - low 40 F, would idle overnight.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "MAYBE",
+      "base_reason": "Clears the net bar, but net per day is under $300.",
+      "drop_low_f": 40,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-04",
+      "drop_low_place": "Amarillo, TX",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 27,
+      "route_wx": {
+        "summary": "Route: 42-82 F, rain Tue near Lauderhill",
+        "points": [
+          {
+            "place": "Lauderhill, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 45,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Indian Rocks Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 71,
+            "low_f": 69,
+            "precip": "",
+            "precip_chance": 5,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Biloxi, MS",
+            "date": "2026-12-02",
+            "high_f": 67,
+            "low_f": 62,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Provencal, LA",
+            "date": "2026-12-02",
+            "high_f": 72,
+            "low_f": 43,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 21,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Greenwood, TX",
+            "date": "2026-12-03",
+            "high_f": 75,
+            "low_f": 59,
+            "precip": "rain",
+            "precip_chance": 83,
+            "gust_mph": 35,
+            "source": "forecast",
+            "weather_code": 55
+          },
+          {
+            "place": "Amarillo, TX",
+            "date": "2026-12-03",
+            "high_f": 55,
+            "low_f": 42,
+            "precip": "rain",
+            "precip_chance": 86,
+            "gust_mph": 39,
+            "source": "forecast",
+            "weather_code": 51
+          }
+        ]
+      },
+      "weather_flags": [
+        "too cold at drop - low 40 F, would idle overnight"
+      ]
+    },
+    {
+      "board": "Truckstop",
       "origin": "Medley, FL",
       "origin_dh_mi": 20,
       "destination": "Kissimmee, FL",
       "trip_mi": 227,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "12/2, 12:00 AM - 12/2, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "12/2 00:00-23:59",
       "equipment": "HS",
       "mode": "FULL",
       "weight_lb": 12000,
@@ -1163,7 +1789,7 @@
       "broker_mc": "131044",
       "broker_dot": "2211809",
       "load_number": "16937578",
-      "notes": "DSV Road, Inc",
+      "notes": "DSV Road Inc",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "frank.roeder@us.dsv.com",
       "broker_phone": "8662356014",
@@ -1191,32 +1817,58 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $300 same-day bar.",
-      "drop_low_f": 58,
-      "drop_low_source": "normal",
+      "drop_low_f": 64,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Kissimmee, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 18,
       "route_wx": {
-        "summary": "Route: 58-64 F (normal highs/lows)",
+        "summary": "Route: 65-82 F, rain Tue near Medley",
         "points": [
           {
             "place": "Medley, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 82,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Belle Glade, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 33,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 55
+          },
+          {
+            "place": "Lorida, FL",
+            "date": "2026-12-01",
+            "high_f": 77,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 49,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 63
           },
           {
             "place": "Kissimmee, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 58,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 73,
+            "low_f": 65,
+            "precip": "rain",
+            "precip_chance": 36,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 63
           }
         ]
       },
@@ -1228,7 +1880,7 @@
       "origin_dh_mi": 145,
       "destination": "West Palm Beach, FL",
       "trip_mi": 110,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1255,7 +1907,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1283,33 +1935,65 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 66,
-      "drop_low_source": "normal",
+      "drop_low_f": 72,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "West Palm Beach, FL",
+      "drop_wx_code": 53,
+      "drop_gust_mph": 20,
       "route_wx": {
-        "summary": "Route: 60-66 F (normal highs/lows)",
+        "summary": "Route: 71-82 F, heavy rain Tue near West Palm Beach",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Clewiston, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 71,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 34,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 45
+          },
+          {
+            "place": "Canal Point, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 33,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
           },
           {
             "place": "West Palm Beach, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 66,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 81,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 41,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -1320,7 +2004,7 @@
       "origin_dh_mi": 145,
       "destination": "Venice, FL",
       "trip_mi": 110,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1347,7 +2031,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1375,33 +2059,54 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 60,
-      "drop_low_source": "normal",
+      "drop_low_f": 68,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Venice, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 19,
       "route_wx": {
-        "summary": "Route: 60-60 F (normal highs/lows)",
+        "summary": "Route: 70-78 F, heavy rain Tue near Venice",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Murdock, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 51,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 63
           },
           {
             "place": "Venice, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 73,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 47,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 65,
+            "hazards": [
+              "heavy rain"
+            ]
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -1412,7 +2117,7 @@
       "origin_dh_mi": 145,
       "destination": "Cape Coral, FL",
       "trip_mi": 66,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1439,7 +2144,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None (rom sibling American Logistics loads)",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1467,32 +2172,58 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 61,
-      "drop_low_source": "normal",
+      "drop_low_f": 72,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Cape Coral, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 20,
       "route_wx": {
-        "summary": "Route: 60-61 F (normal highs/lows)",
+        "summary": "Route: 71-80 F, rain Tue near Palmdale",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Labelle, FL",
+            "date": "2026-12-01",
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 32,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Alva, FL",
+            "date": "2026-12-01",
+            "high_f": 79,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 25,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
           },
           {
             "place": "Cape Coral, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 61,
+            "high_f": 80,
+            "low_f": 72,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 23,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 45
           }
         ]
       },
@@ -1500,101 +2231,11 @@
     },
     {
       "board": "Truckstop",
-      "origin": "Coconut Creek, FL",
-      "origin_dh_mi": 61,
-      "destination": "Queen Creek, AZ",
-      "trip_mi": 2297,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "",
-      "equipment": "HS",
-      "mode": "PTL",
-      "weight_lb": 6500,
-      "length_ft": 33.0,
-      "width_ft": 7.0,
-      "posted_rate": 2500.0,
-      "rate_per_mi": 1.09,
-      "net_est": 514.97,
-      "math": "Rate $2,500.00 x 0.87 = $2,175.00 after the 13% Totni fee ($325.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,358 mi (loaded+empty) = $1,660.03. Net EST $514.97.",
-      "fit_flags": [
-        "net per day under $300",
-        "too cold at drop - normal low 44 F, would idle overnight"
-      ],
-      "verdict": "PASS",
-      "same_day": false,
-      "bar": 500.0,
-      "total_mi": 2358,
-      "broker": "Go&transit Logistics Dc Llc",
-      "broker_mc": "1815086",
-      "broker_dot": "4565119",
-      "load_number": "SM-2 Items",
-      "notes": "1990 454 SS Single Cab And A Trailer With 2 Yet Skis; COD Cash Or Zelle; ext Steve",
-      "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "support@gontransitlogisticsdc.com",
-      "broker_phone": "",
-      "looked_up": false,
-      "tarp": false,
-      "hours": 49.16,
-      "per_hour": 10.48,
-      "net_per_mile": 0.22,
-      "gross_per_mile": 1.06,
-      "days_span": 5,
-      "days": 5,
-      "net_per_day": 102.99,
-      "reason": "too cold at drop - normal low 44 F, would idle overnight.",
-      "fuel": {
-        "diesel_usd_gal": 5.36,
-        "diesel_eia_usd_gal": 5.378,
-        "pump_premium_usd_gal": -0.018,
-        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
-        "diesel_region": "PADD1C",
-        "diesel_stop": null,
-        "mpg": 8.0,
-        "def_per_mi": 0.034,
-        "fuel_per_mi": 0.704,
-        "fallback": false
-      },
-      "base_verdict": "MAYBE",
-      "base_reason": "Clears the net bar, but net per day is under $300.",
-      "drop_low_f": 44,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-06",
-      "drop_low_place": "Queen Creek, AZ",
-      "route_wx": {
-        "summary": "Route: 44-64 F (normal highs/lows)",
-        "points": [
-          {
-            "place": "Coconut Creek, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
-          {
-            "place": "Queen Creek, AZ",
-            "date": "2026-12-05",
-            "high_f": null,
-            "low_f": 44,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          }
-        ]
-      },
-      "weather_flags": [
-        "too cold at drop - normal low 44 F, would idle overnight"
-      ]
-    },
-    {
-      "board": "Truckstop",
       "origin": "Palmdale, FL",
       "origin_dh_mi": 145,
       "destination": "Fort Myers, FL",
       "trip_mi": 73,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1621,7 +2262,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None (rom sibling American Logistics loads)",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1649,32 +2290,58 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 61,
-      "drop_low_source": "normal",
+      "drop_low_f": 71,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Fort Myers, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 20,
       "route_wx": {
-        "summary": "Route: 60-61 F (normal highs/lows)",
+        "summary": "Route: 71-80 F, rain Tue near Palmdale",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Labelle, FL",
+            "date": "2026-12-01",
+            "high_f": 77,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 32,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Alva, FL",
+            "date": "2026-12-01",
+            "high_f": 78,
+            "low_f": 72,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 27,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 45
           },
           {
             "place": "Fort Myers, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 61,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 80,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 25,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
           }
         ]
       },
@@ -1686,7 +2353,7 @@
       "origin_dh_mi": 145,
       "destination": "Estero, FL",
       "trip_mi": 74,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1713,7 +2380,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None (rom sibling American Logistics loads)",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1741,32 +2408,58 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 61,
-      "drop_low_source": "normal",
+      "drop_low_f": 71,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Estero, FL",
+      "drop_wx_code": 51,
+      "drop_gust_mph": 21,
       "route_wx": {
-        "summary": "Route: 60-61 F (normal highs/lows)",
+        "summary": "Route: 72-79 F, rain Tue near Palmdale",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Labelle, FL",
+            "date": "2026-12-01",
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 27,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Lehigh Acres, FL",
+            "date": "2026-12-01",
+            "high_f": 79,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 25,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 53
           },
           {
             "place": "Estero, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 61,
+            "high_f": 79,
+            "low_f": 72,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 31,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 45
           }
         ]
       },
@@ -1778,7 +2471,7 @@
       "origin_dh_mi": 145,
       "destination": "North Port, FL",
       "trip_mi": 86,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "FULL",
@@ -1805,7 +2498,7 @@
       "broker_mc": "402081",
       "broker_dot": "924335",
       "load_number": "",
-      "notes": "None",
+      "notes": "",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "emichelle@amloginc.com",
       "broker_phone": "",
@@ -1833,33 +2526,194 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 60,
-      "drop_low_source": "normal",
+      "drop_low_f": 68,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "North Port, FL",
+      "drop_wx_code": 53,
+      "drop_gust_mph": 20,
       "route_wx": {
-        "summary": "Route: 60-60 F (normal highs/lows)",
+        "summary": "Route: 71-78 F, heavy rain Tue near North Port",
         "points": [
           {
             "place": "Palmdale, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 78,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 31,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Alva, FL",
+            "date": "2026-12-01",
+            "high_f": 76,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 37,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 53
+          },
+          {
+            "place": "Fort Ogden, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 45,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 51
           },
           {
             "place": "North Port, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 60,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 73,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 53,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 63,
+            "hazards": [
+              "heavy rain"
+            ]
           }
+        ],
+        "hazards": [
+          "heavy rain"
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
+      "origin": "Homestead, FL",
+      "origin_dh_mi": 16,
+      "destination": "Riviera Beach, FL",
+      "trip_mi": 108,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "12/2 23:59",
+      "equipment": "F",
+      "mode": "PARTIAL",
+      "weight_lb": 16800,
+      "length_ft": 24.0,
+      "width_ft": 8.0,
+      "posted_rate": 300.0,
+      "rate_per_mi": 2.78,
+      "net_est": 173.7,
+      "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 124 mi (loaded+empty) = $87.30. Net EST $173.70.",
+      "fit_flags": [
+        "Over 15,300 lb payload - cannot haul",
+        "net per day under $300"
+      ],
+      "verdict": "PASS",
+      "same_day": true,
+      "bar": 300.0,
+      "total_mi": 124,
+      "broker": "LANDSTAR RANGER INC EKT",
+      "broker_mc": "178439",
+      "broker_dot": "2212928",
+      "load_number": "191596547",
+      "notes": "Jake X335; no tarps; partial HS would work",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "ekt.mail@safreight.com",
+      "broker_phone": "7262205209",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 4.48,
+      "per_hour": 38.77,
+      "net_per_mile": 1.4,
+      "gross_per_mile": 2.42,
+      "days_span": 2,
+      "days": 2,
+      "net_per_day": 86.85,
+      "reason": "Over 15,300 lb payload - cannot haul.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "Over 15,300 lb payload - cannot haul.",
+      "drop_low_f": 73,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-02",
+      "drop_low_place": "Riviera Beach, FL",
+      "drop_wx_code": 51,
+      "drop_gust_mph": 20,
+      "route_wx": {
+        "summary": "Route: 73-82 F, heavy rain Tue near Homestead",
+        "points": [
+          {
+            "place": "Homestead, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 33,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 65,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Hialeah, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 38,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 65,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Coconut Creek, FL",
+            "date": "2026-12-01",
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 46,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Riviera Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 42,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
+          }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -1870,7 +2724,7 @@
       "origin_dh_mi": 61,
       "destination": "Fulda, MN",
       "trip_mi": 1780,
-      "pickup_window": "11/28, 12:00 AM - 12/11, 11:59 PM",
+      "pickup_window": "11/28 00:00-12/11 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "FULL",
@@ -1886,7 +2740,7 @@
         "full truckload with no size listed - likely a semi load, cannot haul on 40 ft hotshot",
         "full truckload with no size listed - likely a semi load, cannot haul on 40 ft hotshot",
         "net per day under $300",
-        "too cold at drop - normal low 18 F, would idle overnight"
+        "too cold at drop - low 26 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -1896,7 +2750,7 @@
       "broker_mc": "1477724",
       "broker_dot": "3961775",
       "load_number": "RC-016871",
-      "notes": "Machinery Used Or Reconditioned. FORD F350",
+      "notes": "Machinery used or reconditioned; Ford F350",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "dispatch@loadmg.com",
       "broker_phone": "",
@@ -1909,7 +2763,7 @@
       "days_span": 4,
       "days": 4,
       "net_per_day": 45.73,
-      "reason": "too cold at drop - normal low 18 F, would idle overnight.",
+      "reason": "too cold at drop - low 26 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -1924,37 +2778,85 @@
       },
       "base_verdict": "PASS",
       "base_reason": "full truckload with no size listed - likely a semi load, cannot haul on 40 ft hotshot.",
-      "drop_low_f": 18,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-02",
+      "drop_low_f": 26,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-07",
       "drop_low_place": "Fulda, MN",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 50,
       "route_wx": {
-        "summary": "Route: 18-66 F (normal highs/lows)",
+        "summary": "Route: 34-81 F, rain Tue near Pompano Beach",
         "points": [
           {
             "place": "Pompano Beach, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 66,
+            "high_f": 81,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 44,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Cross City, FL",
+            "date": "2026-12-01",
+            "high_f": 68,
+            "low_f": 55,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 1,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Childersburg, AL",
+            "date": "2026-12-02",
+            "high_f": 63,
+            "low_f": 34,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 8,
+            "source": "forecast",
+            "weather_code": 45
+          },
+          {
+            "place": "East Prairie, MO",
+            "date": "2026-12-02",
+            "high_f": 58,
+            "low_f": 37,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 23,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Greentop, MO",
+            "date": "2026-12-03",
+            "high_f": 59,
+            "low_f": 50,
+            "precip": "rain",
+            "precip_chance": 85,
+            "gust_mph": 33,
+            "source": "forecast",
+            "weather_code": 55
           },
           {
             "place": "Fulda, MN",
             "date": "2026-12-04",
-            "high_f": null,
-            "low_f": 18,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 48,
+            "low_f": 42,
+            "precip": "rain",
+            "precip_chance": 75,
+            "gust_mph": 31,
+            "source": "forecast",
+            "weather_code": 53
           }
         ]
       },
       "weather_flags": [
-        "too cold at drop - normal low 18 F, would idle overnight"
+        "too cold at drop - low 26 F, would idle overnight"
       ]
     },
     {
@@ -1963,8 +2865,8 @@
       "origin_dh_mi": 19,
       "destination": "Dana Point, CA",
       "trip_mi": 2712,
-      "pickup_window": "12/1, 12:00 AM - 12/2, 11:59 PM",
-      "drop_window": "Not Available - 12/3, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/2 23:59",
+      "drop_window": "12/3 23:59",
       "equipment": "HS",
       "mode": "PARTIAL",
       "weight_lb": 2300,
@@ -1984,8 +2886,8 @@
       "broker": "LANDSTAR RANGER INC CTJ",
       "broker_mc": "178439",
       "broker_dot": "2212928",
-      "load_number": "191596295",
-      "notes": "Carter X608 (LTL)",
+      "load_number": "191611277",
+      "notes": "Carter X608",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "ctj.ops@safreight.com",
       "broker_phone": "3462496542",
@@ -2013,32 +2915,80 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 49,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-06",
+      "drop_low_f": 59,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-03",
       "drop_low_place": "Dana Point, CA",
+      "drop_wx_code": 80,
+      "drop_gust_mph": 16,
       "route_wx": {
-        "summary": "Route: 49-67 F (normal highs/lows)",
+        "summary": "Route: 47-81 F, rain Tue near Miami",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Pilottown, LA",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 4,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Freeport, TX",
+            "date": "2026-12-02",
+            "high_f": 71,
             "low_f": 67,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 2,
+            "gust_mph": 26,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Sanderson, TX",
+            "date": "2026-12-03",
+            "high_f": 65,
+            "low_f": 51,
+            "precip": "rain",
+            "precip_chance": 50,
+            "gust_mph": 26,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Saint David, AZ",
+            "date": "2026-12-04",
+            "high_f": 60,
+            "low_f": 47,
+            "precip": "",
+            "precip_chance": 5,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Dana Point, CA",
             "date": "2026-12-05",
-            "high_f": null,
-            "low_f": 49,
+            "high_f": 63,
+            "low_f": 52,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 31,
+            "gust_mph": 6,
+            "source": "forecast",
+            "weather_code": 0
           }
         ]
       },
@@ -2050,7 +3000,7 @@
       "origin_dh_mi": 19,
       "destination": "Riverview, FL",
       "trip_mi": 263,
-      "pickup_window": "11/30, 12:00 AM - 12/5, 11:59 PM",
+      "pickup_window": "11/30 00:00-12/5 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -2073,7 +3023,7 @@
       "broker_mc": "1550205",
       "broker_dot": "4077127",
       "load_number": "A6391-SC",
-      "notes": "Machinery Used Or Reconditioned. NEED Winch Since It Doesn't Start Correctly Subaru BRZ",
+      "notes": "Machinery used or reconditioned; need winch (Subaru BRZ doesn't start correctly)",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "dispatch@shipuship.com",
       "broker_phone": "",
@@ -2101,33 +3051,76 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 58,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-01",
+      "drop_low_f": 65,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-02",
       "drop_low_place": "Riverview, FL",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 18,
       "route_wx": {
-        "summary": "Route: 58-67 F (normal highs/lows)",
+        "summary": "Route: 67-81 F, heavy rain Tue near South Bay",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "South Bay, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 32,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Moore Haven, FL",
+            "date": "2026-12-01",
+            "high_f": 78,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 30,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Zolfo Springs, FL",
+            "date": "2026-12-01",
+            "high_f": 73,
+            "low_f": 70,
+            "precip": "rain",
+            "precip_chance": 48,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 63
           },
           {
             "place": "Riverview, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 58,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 73,
+            "low_f": 67,
+            "precip": "rain",
+            "precip_chance": 32,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 63
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": []
@@ -2138,7 +3131,7 @@
       "origin_dh_mi": 19,
       "destination": "Birmingham, AL",
       "trip_mi": 747,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -2150,8 +3143,7 @@
       "net_est": -17.26,
       "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 766 mi (loaded+empty) = $539.26. Net EST -$17.26.",
       "fit_flags": [
-        "net per day under $300",
-        "too cold at drop - normal low 42 F, would idle overnight"
+        "net per day under $300"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2161,7 +3153,7 @@
       "broker_mc": "1631424",
       "broker_dot": "1631424",
       "load_number": "",
-      "notes": "2012 BMW X5; PAY BY ZELLE AT DROP OFF",
+      "notes": "2012 BMW X5; pay by Zelle at drop off",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "pablo.boch@haisenterprises.com",
       "broker_phone": "",
@@ -2174,7 +3166,7 @@
       "days_span": 2,
       "days": 2,
       "net_per_day": -8.63,
-      "reason": "too cold at drop - normal low 42 F, would idle overnight.",
+      "reason": "Net EST is under the $500 bar.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2189,38 +3181,79 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 42,
-      "drop_low_source": "normal",
+      "drop_low_f": 53,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-03",
       "drop_low_place": "Birmingham, AL",
+      "drop_wx_code": 51,
+      "drop_gust_mph": 28,
       "route_wx": {
-        "summary": "Route: 42-67 F (normal highs/lows)",
+        "summary": "Route: 38-81 F, heavy rain Tue near Fort Meade",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Fort Meade, FL",
+            "date": "2026-12-01",
+            "high_f": 73,
+            "low_f": 68,
+            "precip": "rain",
+            "precip_chance": 43,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 65,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Steinhatchee, FL",
+            "date": "2026-12-01",
+            "high_f": 67,
+            "low_f": 58,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 1,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Shorterville, AL",
+            "date": "2026-12-02",
+            "high_f": 64,
+            "low_f": 43,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Birmingham, AL",
             "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 42,
+            "high_f": 62,
+            "low_f": 38,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 11,
+            "source": "forecast",
+            "weather_code": 3
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
-      "weather_flags": [
-        "too cold at drop - normal low 42 F, would idle overnight"
-      ]
+      "weather_flags": []
     },
     {
       "board": "Truckstop",
@@ -2228,7 +3261,7 @@
       "origin_dh_mi": 33,
       "destination": "Charleston, SC",
       "trip_mi": 575,
-      "pickup_window": "12/1, 12:00 AM - 12/4, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/4 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -2251,7 +3284,7 @@
       "broker_mc": "1550205",
       "broker_dot": "4077127",
       "load_number": "A6394-CC",
-      "notes": "Machinery Used Or Reconditioned. 2006 Dodge Dakota",
+      "notes": "Machinery used or reconditioned; 2006 Dodge Dakota",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "dispatch@shipuship.com",
       "broker_phone": "",
@@ -2279,32 +3312,69 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 47,
-      "drop_low_source": "normal",
+      "drop_low_f": 52,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-03",
       "drop_low_place": "Charleston, SC",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 10,
       "route_wx": {
-        "summary": "Route: 47-67 F (normal highs/lows)",
+        "summary": "Route: 49-81 F, rain Tue near Miami",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Vero Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 76,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 43,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 55
+          },
+          {
+            "place": "Edgewater, FL",
+            "date": "2026-12-01",
+            "high_f": 77,
+            "low_f": 72,
+            "precip": "",
+            "precip_chance": 40,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Tybee Island, GA",
+            "date": "2026-12-01",
+            "high_f": 74,
             "low_f": 67,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 3,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Charleston, SC",
             "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 47,
+            "high_f": 66,
+            "low_f": 49,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 1,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
           }
         ]
       },
@@ -2312,135 +3382,45 @@
     },
     {
       "board": "Truckstop",
-      "origin": "Naples, FL",
-      "origin_dh_mi": 111,
-      "destination": "Rossville, GA",
-      "trip_mi": 747,
-      "pickup_window": "11/30, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "",
-      "equipment": "HS",
-      "mode": "PARTIAL",
-      "weight_lb": 3390,
-      "length_ft": 11.0,
-      "width_ft": 4.0,
-      "posted_rate": 600.0,
-      "rate_per_mi": 0.8,
-      "net_est": -82.03,
-      "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 858 mi (loaded+empty) = $604.03. Net EST -$82.03.",
-      "fit_flags": [
-        "net per day under $300",
-        "too cold at drop - normal low 38 F, would idle overnight"
-      ],
-      "verdict": "PASS",
-      "same_day": false,
-      "bar": 500.0,
-      "total_mi": 858,
-      "broker": "V LIONS LOGISTICS",
-      "broker_mc": "1472777",
-      "broker_dot": "3954493",
-      "load_number": "26213414",
-      "notes": "2021 Bob Cat MT100 Ready To Go; Call/Text",
-      "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "hector@v-lionslogisticsllc.com",
-      "broker_phone": "",
-      "looked_up": false,
-      "tarp": false,
-      "hours": 19.16,
-      "per_hour": -4.28,
-      "net_per_mile": -0.1,
-      "gross_per_mile": 0.7,
-      "days_span": 2,
-      "days": 2,
-      "net_per_day": -41.02,
-      "reason": "too cold at drop - normal low 38 F, would idle overnight.",
-      "fuel": {
-        "diesel_usd_gal": 5.36,
-        "diesel_eia_usd_gal": 5.378,
-        "pump_premium_usd_gal": -0.018,
-        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
-        "diesel_region": "PADD1C",
-        "diesel_stop": null,
-        "mpg": 8.0,
-        "def_per_mi": 0.034,
-        "fuel_per_mi": 0.704,
-        "fallback": false
-      },
-      "base_verdict": "PASS",
-      "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 38,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-02",
-      "drop_low_place": "Rossville, GA",
-      "route_wx": {
-        "summary": "Route: 38-62 F (normal highs/lows)",
-        "points": [
-          {
-            "place": "Naples, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 62,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
-          {
-            "place": "Rossville, GA",
-            "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 38,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          }
-        ]
-      },
-      "weather_flags": [
-        "too cold at drop - normal low 38 F, would idle overnight"
-      ]
-    },
-    {
-      "board": "Truckstop",
-      "origin": "West Palm Beach, FL",
-      "origin_dh_mi": 87,
+      "origin": "Miami, FL",
+      "origin_dh_mi": 28,
       "destination": "Rincon, GA",
-      "trip_mi": 431,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "trip_mi": 489,
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
       "weight_lb": 3500,
       "length_ft": 16.0,
       "width_ft": 7.0,
-      "posted_rate": 300.0,
-      "rate_per_mi": 0.7,
-      "net_est": -103.67,
-      "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 518 mi (loaded+empty) = $364.67. Net EST -$103.67.",
+      "posted_rate": 325.0,
+      "rate_per_mi": 0.66,
+      "net_est": -81.22,
+      "math": "Rate $325.00 x 0.87 = $282.75 after the 13% Totni fee ($42.25). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 517 mi (loaded+empty) = $363.97. Net EST -$81.22.",
       "fit_flags": [
         "net per day under $300"
       ],
       "verdict": "PASS",
       "same_day": false,
       "bar": 500.0,
-      "total_mi": 518,
+      "total_mi": 517,
       "broker": "R&M FREIGHT LOGISTICS LLC",
       "broker_mc": "1562991",
       "broker_dot": "4098598",
       "load_number": "100",
-      "notes": "Operable Vehicle, Payment On Delivery, Factoring Available; Ramps",
+      "notes": "Inoperable vehicle; will get help to load/unload; payment on delivery; ramps",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "manny@rmfreightlogistics.com",
       "broker_phone": "",
       "looked_up": false,
       "tarp": false,
-      "hours": 12.36,
-      "per_hour": -8.39,
-      "net_per_mile": -0.2,
-      "gross_per_mile": 0.58,
+      "hours": 12.34,
+      "per_hour": -6.58,
+      "net_per_mile": -0.16,
+      "gross_per_mile": 0.63,
       "days_span": 2,
       "days": 2,
-      "net_per_day": -51.84,
+      "net_per_day": -40.61,
       "reason": "Net EST is under the $500 bar.",
       "fuel": {
         "diesel_usd_gal": 5.36,
@@ -2456,32 +3436,69 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 47,
-      "drop_low_source": "normal",
+      "drop_low_f": 48,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Rincon, GA",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 16,
       "route_wx": {
-        "summary": "Route: 47-66 F (normal highs/lows)",
+        "summary": "Route: 47-81 F, rain Tue near Miami",
         "points": [
           {
-            "place": "West Palm Beach, FL",
+            "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 66,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Fort Pierce, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 36,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Edgewater, FL",
+            "date": "2026-12-01",
+            "high_f": 72,
+            "low_f": 69,
+            "precip": "rain",
+            "precip_chance": 32,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Fernandina Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 67,
+            "low_f": 63,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 1,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Rincon, GA",
             "date": "2026-12-01",
-            "high_f": null,
+            "high_f": 63,
             "low_f": 47,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
           }
         ]
       },
@@ -2489,11 +3506,268 @@
     },
     {
       "board": "Truckstop",
+      "origin": "West Palm Beach, FL",
+      "origin_dh_mi": 87,
+      "destination": "Rincon, GA",
+      "trip_mi": 431,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "PARTIAL",
+      "weight_lb": 3500,
+      "length_ft": 16.0,
+      "width_ft": 7.0,
+      "posted_rate": 325.0,
+      "rate_per_mi": 0.75,
+      "net_est": -81.92,
+      "math": "Rate $325.00 x 0.87 = $282.75 after the 13% Totni fee ($42.25). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 518 mi (loaded+empty) = $364.67. Net EST -$81.92.",
+      "fit_flags": [
+        "net per day under $300"
+      ],
+      "verdict": "PASS",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 518,
+      "broker": "R&M FREIGHT LOGISTICS LLC",
+      "broker_mc": "1562991",
+      "broker_dot": "4098598",
+      "load_number": "100",
+      "notes": "Operable vehicle; payment on delivery; ramps",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "manny@rmfreightlogistics.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 12.36,
+      "per_hour": -6.63,
+      "net_per_mile": -0.16,
+      "gross_per_mile": 0.63,
+      "days_span": 2,
+      "days": 2,
+      "net_per_day": -40.96,
+      "reason": "Net EST is under the $500 bar.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "Net EST is under the $500 bar.",
+      "drop_low_f": 48,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-02",
+      "drop_low_place": "Rincon, GA",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 16,
+      "route_wx": {
+        "summary": "Route: 47-81 F, heavy rain Tue near West Palm Beach",
+        "points": [
+          {
+            "place": "West Palm Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 81,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 41,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Melbourne Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 57,
+            "gust_mph": 26,
+            "source": "forecast",
+            "weather_code": 63
+          },
+          {
+            "place": "Ormond Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 72,
+            "low_f": 68,
+            "precip": "",
+            "precip_chance": 13,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Jekyll Island, GA",
+            "date": "2026-12-01",
+            "high_f": 66,
+            "low_f": 62,
+            "precip": "",
+            "precip_chance": 1,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Rincon, GA",
+            "date": "2026-12-01",
+            "high_f": 63,
+            "low_f": 47,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
+          }
+        ],
+        "hazards": [
+          "heavy rain"
+        ]
+      },
+      "weather_flags": []
+    },
+    {
+      "board": "Truckstop",
+      "origin": "Naples, FL",
+      "origin_dh_mi": 111,
+      "destination": "Rossville, GA",
+      "trip_mi": 747,
+      "pickup_window": "11/30 00:00-12/1 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "PARTIAL",
+      "weight_lb": 3390,
+      "length_ft": 11.0,
+      "width_ft": 4.0,
+      "posted_rate": 600.0,
+      "rate_per_mi": 0.8,
+      "net_est": -82.03,
+      "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 858 mi (loaded+empty) = $604.03. Net EST -$82.03.",
+      "fit_flags": [
+        "net per day under $300",
+        "too cold at drop - low 36 F, would idle overnight"
+      ],
+      "verdict": "PASS",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 858,
+      "broker": "V LIONS LOGISTICS",
+      "broker_mc": "1472777",
+      "broker_dot": "3954493",
+      "load_number": "26213414",
+      "notes": "2021 Bob Cat MT100 ready to go",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "hector@v-lionslogisticsllc.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 19.16,
+      "per_hour": -4.28,
+      "net_per_mile": -0.1,
+      "gross_per_mile": 0.7,
+      "days_span": 2,
+      "days": 2,
+      "net_per_day": -41.02,
+      "reason": "too cold at drop - low 36 F, would idle overnight.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "Net EST is under the $500 bar.",
+      "drop_low_f": 36,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-02",
+      "drop_low_place": "Rossville, GA",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 13,
+      "route_wx": {
+        "summary": "Route: 36-80 F, rain Tue near Naples",
+        "points": [
+          {
+            "place": "Naples, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 22,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Hudson, FL",
+            "date": "2026-12-01",
+            "high_f": 72,
+            "low_f": 64,
+            "precip": "",
+            "precip_chance": 11,
+            "gust_mph": 16,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Greenville, FL",
+            "date": "2026-12-01",
+            "high_f": 65,
+            "low_f": 46,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Talbotton, GA",
+            "date": "2026-12-02",
+            "high_f": 63,
+            "low_f": 38,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 9,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Rossville, GA",
+            "date": "2026-12-02",
+            "high_f": 57,
+            "low_f": 36,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 3
+          }
+        ]
+      },
+      "weather_flags": [
+        "too cold at drop - low 36 F, would idle overnight"
+      ]
+    },
+    {
+      "board": "Truckstop",
       "origin": "Jupiter, FL",
       "origin_dh_mi": 102,
       "destination": "Wooster, OH",
       "trip_mi": 1118,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/1 23:59",
       "drop_window": "",
       "equipment": "FSD",
       "mode": "PARTIAL",
@@ -2507,7 +3781,7 @@
       "fit_flags": [
         "Step deck - not our gooseneck flatbed - cannot haul",
         "net per day under $300",
-        "too cold at drop - normal low 29 F, would idle overnight"
+        "too cold at drop - low 45 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2517,7 +3791,7 @@
       "broker_mc": "664620",
       "broker_dot": "2243511",
       "load_number": "",
-      "notes": "No Tarp",
+      "notes": "No tarp",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "columbustrans@gmail.com",
       "broker_phone": "",
@@ -2530,7 +3804,7 @@
       "days_span": 3,
       "days": 3,
       "net_per_day": -68.79,
-      "reason": "too cold at drop - normal low 29 F, would idle overnight.",
+      "reason": "too cold at drop - low 45 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2545,37 +3819,91 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Step deck - not our gooseneck flatbed - cannot haul.",
-      "drop_low_f": 29,
-      "drop_low_source": "normal",
+      "drop_low_f": 45,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-04",
       "drop_low_place": "Wooster, OH",
+      "drop_wx_code": 53,
+      "drop_gust_mph": 32,
       "route_wx": {
-        "summary": "Route: 29-66 F (normal highs/lows)",
+        "summary": "Route: 32-81 F, heavy rain Tue near Jupiter",
         "points": [
           {
             "place": "Jupiter, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 66,
+            "high_f": 81,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 33,
+            "gust_mph": 23,
+            "source": "forecast",
+            "weather_code": 81,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Flagler Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 69,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 9,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Ridgeland, SC",
+            "date": "2026-12-01",
+            "high_f": 64,
+            "low_f": 48,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 20,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Gastonia, NC",
+            "date": "2026-12-02",
+            "high_f": 60,
+            "low_f": 32,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 7,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Orgas, WV",
+            "date": "2026-12-02",
+            "high_f": 56,
+            "low_f": 36,
+            "precip": "",
+            "precip_chance": 1,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Wooster, OH",
             "date": "2026-12-03",
-            "high_f": null,
-            "low_f": 29,
+            "high_f": 56,
+            "low_f": 40,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 34,
+            "source": "forecast",
+            "weather_code": 3
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
       "weather_flags": [
-        "too cold at drop - normal low 29 F, would idle overnight"
+        "too cold at drop - low 45 F, would idle overnight"
       ]
     },
     {
@@ -2584,7 +3912,7 @@
       "origin_dh_mi": 20,
       "destination": "Newark, DE",
       "trip_mi": 1170,
-      "pickup_window": "12/1, 12:00 AM - 12/4, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/4 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -2597,7 +3925,7 @@
       "math": "Rate $420.00 x 0.87 = $365.40 after the 13% Totni fee ($54.60). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,190 mi (loaded+empty) = $837.76. Net EST -$472.36.",
       "fit_flags": [
         "net per day under $300",
-        "too cold at drop - normal low 34 F, would idle overnight"
+        "too cold at drop - low 44 F, would idle overnight"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2607,7 +3935,7 @@
       "broker_mc": "1503927",
       "broker_dot": "4001320",
       "load_number": "SC-03199",
-      "notes": "Machinery Used Or Reconditioned. Mid Size Car COD (LTL)",
+      "notes": "Machinery used or reconditioned; mid size car COD",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "dispatch@yourxperttrans.com",
       "broker_phone": "",
@@ -2620,7 +3948,7 @@
       "days_span": 3,
       "days": 3,
       "net_per_day": -157.45,
-      "reason": "too cold at drop - normal low 34 F, would idle overnight.",
+      "reason": "too cold at drop - low 44 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2635,37 +3963,85 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 34,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-04",
+      "drop_low_f": 44,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-07",
       "drop_low_place": "Newark, DE",
+      "drop_wx_code": 81,
+      "drop_gust_mph": 43,
       "route_wx": {
-        "summary": "Route: 34-64 F (normal highs/lows)",
+        "summary": "Route: 37-81 F, rain Tue near Hialeah",
         "points": [
           {
             "place": "Hialeah, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 32,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 63
+          },
+          {
+            "place": "Orlando, FL",
+            "date": "2026-12-01",
+            "high_f": 80,
+            "low_f": 75,
+            "precip": "rain",
+            "precip_chance": 85,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Isle Of Palms, SC",
+            "date": "2026-12-01",
+            "high_f": 75,
+            "low_f": 71,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 6,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Wrightsville Beach, NC",
+            "date": "2026-12-02",
+            "high_f": 62,
+            "low_f": 58,
+            "precip": "",
+            "precip_chance": 4,
+            "gust_mph": 21,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Suffolk, VA",
+            "date": "2026-12-02",
+            "high_f": 56,
+            "low_f": 37,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 9,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Newark, DE",
             "date": "2026-12-03",
-            "high_f": null,
-            "low_f": 34,
+            "high_f": 56,
+            "low_f": 41,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 19,
+            "source": "forecast",
+            "weather_code": 3
           }
         ]
       },
       "weather_flags": [
-        "too cold at drop - normal low 34 F, would idle overnight"
+        "too cold at drop - low 44 F, would idle overnight"
       ]
     },
     {
@@ -2674,7 +4050,7 @@
       "origin_dh_mi": 27,
       "destination": "Covina, CA",
       "trip_mi": 2717,
-      "pickup_window": "12/1, 12:00 AM - 12/7, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/7 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -2687,8 +4063,7 @@
       "math": "Rate $1,100.00 x 0.87 = $957.00 after the 13% Totni fee ($143.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,744 mi (loaded+empty) = $1,931.78. Net EST -$974.78.",
       "fit_flags": [
         "weight not listed",
-        "net per day under $300",
-        "too cold at drop - normal low 45 F, would idle overnight"
+        "net per day under $300"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2698,7 +4073,7 @@
       "broker_mc": "1550205",
       "broker_dot": "4077127",
       "load_number": "A6384-CC",
-      "notes": "Machinery Used Or Reconditioned. 2003 Toyota Tacoma (LTL)",
+      "notes": "Machinery used or reconditioned; 2003 Toyota Tacoma",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "dispatch@shipuship.com",
       "broker_phone": "",
@@ -2711,7 +4086,7 @@
       "days_span": 6,
       "days": 6,
       "net_per_day": -162.46,
-      "reason": "too cold at drop - normal low 45 F, would idle overnight.",
+      "reason": "Net EST is under the $500 bar.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2726,38 +4101,84 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 45,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-06",
+      "drop_low_f": 54,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-08",
       "drop_low_place": "Covina, CA",
+      "drop_wx_code": 0,
+      "drop_gust_mph": 6,
       "route_wx": {
-        "summary": "Route: 45-67 F (normal highs/lows)",
+        "summary": "Route: 47-81 F, rain Tue near Miami Beach",
         "points": [
           {
             "place": "Miami Beach, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Pilottown, LA",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 70,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 2,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Danbury, TX",
+            "date": "2026-12-02",
+            "high_f": 73,
+            "low_f": 59,
+            "precip": "",
+            "precip_chance": 3,
+            "gust_mph": 23,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Fort Stockton, TX",
+            "date": "2026-12-03",
+            "high_f": 66,
+            "low_f": 54,
+            "precip": "rain",
+            "precip_chance": 67,
+            "gust_mph": 28,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Mount Lemmon, AZ",
+            "date": "2026-12-04",
+            "high_f": 58,
+            "low_f": 47,
+            "precip": "",
+            "precip_chance": 12,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Covina, CA",
             "date": "2026-12-05",
-            "high_f": null,
-            "low_f": 45,
+            "high_f": 64,
+            "low_f": 53,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 11,
+            "gust_mph": 8,
+            "source": "forecast",
+            "weather_code": 0
           }
         ]
       },
-      "weather_flags": [
-        "too cold at drop - normal low 45 F, would idle overnight"
-      ]
+      "weather_flags": []
     },
     {
       "board": "Truckstop",
@@ -2765,7 +4186,7 @@
       "origin_dh_mi": 104,
       "destination": "Eagleville, TN",
       "trip_mi": 830,
-      "pickup_window": "12/1, 12:00 AM - 12/4, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/4 23:59",
       "drop_window": "",
       "equipment": "HS",
       "mode": "PARTIAL",
@@ -2777,8 +4198,7 @@
       "net_est": -396.54,
       "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 934 mi (loaded+empty) = $657.54. Net EST -$396.54.",
       "fit_flags": [
-        "net per day under $300",
-        "too cold at drop - normal low 38 F, would idle overnight"
+        "net per day under $300"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2788,7 +4208,7 @@
       "broker_mc": "",
       "broker_dot": "",
       "load_number": "",
-      "notes": "Agricultural Machinery. Skid Steer Mower Attachment. Dealer To Dealer Transfer. Pays $300 On Delivery",
+      "notes": "Skid steer mower attachment; dealer to dealer; pays $300 on delivery; pieces 1",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "eaglevilleimplement@gmail.com",
       "broker_phone": "",
@@ -2801,7 +4221,7 @@
       "days_span": 2,
       "days": 2,
       "net_per_day": -198.27,
-      "reason": "too cold at drop - normal low 38 F, would idle overnight.",
+      "reason": "Net EST is under the $500 bar.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2816,81 +4236,137 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Net EST is under the $500 bar.",
-      "drop_low_f": 38,
-      "drop_low_source": "normal",
+      "drop_low_f": 46,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-03",
       "drop_low_place": "Eagleville, TN",
+      "drop_wx_code": 61,
+      "drop_gust_mph": 29,
       "route_wx": {
-        "summary": "Route: 38-63 F (normal highs/lows)",
+        "summary": "Route: 35-81 F, heavy rain Tue near Loxahatchee",
         "points": [
           {
             "place": "Loxahatchee, FL",
             "date": "2026-12-01",
-            "high_f": null,
+            "high_f": 81,
+            "low_f": 72,
+            "precip": "rain",
+            "precip_chance": 39,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 65,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Gotha, FL",
+            "date": "2026-12-01",
+            "high_f": 71,
             "low_f": 63,
+            "precip": "rain",
+            "precip_chance": 28,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "White Springs, FL",
+            "date": "2026-12-01",
+            "high_f": 67,
+            "low_f": 51,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 13,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Andersonville, GA",
+            "date": "2026-12-01",
+            "high_f": 62,
+            "low_f": 38,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 2
+          },
+          {
+            "place": "Esom Hill, GA",
+            "date": "2026-12-02",
+            "high_f": 61,
+            "low_f": 37,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 9,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Eagleville, TN",
             "date": "2026-12-02",
-            "high_f": null,
-            "low_f": 38,
+            "high_f": 58,
+            "low_f": 35,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
-      "weather_flags": [
-        "too cold at drop - normal low 38 F, would idle overnight"
-      ]
+      "weather_flags": []
     },
     {
       "board": "Truckstop",
-      "origin": "Stuart, FL",
-      "origin_dh_mi": 130,
-      "destination": "Miami, FL",
-      "trip_mi": 106,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "",
-      "equipment": "HS",
+      "origin": "Miami, FL",
+      "origin_dh_mi": 19,
+      "destination": "Longview, WA",
+      "trip_mi": 3320,
+      "pickup_window": "12/1 00:00-12/1 23:59",
+      "drop_window": "12/7 00:00-23:59",
+      "equipment": "FSD",
       "mode": "FULL",
-      "weight_lb": 15000,
-      "length_ft": 40.0,
+      "weight_lb": 12916,
+      "length_ft": 48.0,
       "width_ft": null,
       "posted_rate": null,
       "rate_per_mi": null,
       "net_est": null,
       "math": "",
       "fit_flags": [
-        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles"
+        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles",
+        "Over 40 ft deck - cannot haul",
+        "Step deck - not our gooseneck flatbed - cannot haul",
+        "too cold at drop - low 32 F, would idle overnight",
+        "ice or snow on route"
       ],
       "verdict": "PASS",
-      "same_day": true,
-      "bar": 300.0,
-      "total_mi": 236,
-      "broker": "ARMSTRONG TRANSPORT GROUP LLC / AMERICAN TRANSPORT SERVICES LLC",
-      "broker_mc": "555609",
-      "broker_dot": "2236080",
-      "load_number": "",
-      "notes": "None",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 3339,
+      "broker": "TOTAL QUALITY LOGISTICS LLC",
+      "broker_mc": "322572",
+      "broker_dot": "2223295",
+      "load_number": "Tr5KgG69c0Wwb3m1woq32w==",
+      "notes": "Call. Post ID 9161850",
       "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "jportillo@armstrongtransport.com",
-      "broker_phone": "",
+      "broker_email": "tqlpostings@tql.com",
+      "broker_phone": "8005803101",
       "looked_up": false,
       "tarp": false,
-      "hours": 6.72,
+      "hours": 68.78,
       "per_hour": null,
       "net_per_mile": null,
       "gross_per_mile": null,
-      "days_span": 1,
-      "days": 1,
+      "days_span": 7,
+      "days": 7,
       "net_per_day": null,
-      "reason": "No posted rate or miles, so net cannot be figured.",
+      "reason": "too cold at drop - low 32 F, would idle overnight.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2904,37 +4380,96 @@
         "fallback": false
       },
       "base_verdict": "PASS",
-      "base_reason": "No posted rate or miles, so net cannot be figured.",
-      "drop_low_f": 67,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-02",
-      "drop_low_place": "Miami, FL",
+      "base_reason": "Over 40 ft deck - cannot haul.",
+      "drop_low_f": 32,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-07",
+      "drop_low_place": "Longview, WA",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 11,
       "route_wx": {
-        "summary": "Route: 64-67 F (normal highs/lows)",
+        "summary": "Route: 20-81 F, snow Sat near Rogerson",
         "points": [
-          {
-            "place": "Stuart, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 64,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Gautier, MS",
+            "date": "2026-12-02",
+            "high_f": 67,
+            "low_f": 61,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Burneyville, OK",
+            "date": "2026-12-03",
+            "high_f": 74,
+            "low_f": 59,
+            "precip": "rain",
+            "precip_chance": 87,
+            "gust_mph": 37,
+            "source": "forecast",
+            "weather_code": 55
+          },
+          {
+            "place": "Moffat, CO",
+            "date": "2026-12-04",
+            "high_f": 37,
+            "low_f": 30,
+            "precip": "",
+            "precip_chance": 14,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 45
+          },
+          {
+            "place": "Rogerson, ID",
+            "date": "2026-12-05",
+            "high_f": 27,
+            "low_f": 20,
+            "precip": "snow",
+            "precip_chance": 76,
+            "gust_mph": 33,
+            "source": "forecast",
+            "weather_code": 73,
+            "hazards": [
+              "snow",
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Longview, WA",
+            "date": "2026-12-07",
+            "high_f": 41,
+            "low_f": 32,
+            "precip": "",
+            "precip_chance": 13,
+            "gust_mph": 11,
+            "source": "forecast",
+            "weather_code": 3
           }
+        ],
+        "hazards": [
+          "snow",
+          "heavy rain"
         ]
       },
-      "weather_flags": []
+      "weather_flags": [
+        "too cold at drop - low 32 F, would idle overnight",
+        "ice or snow on route"
+      ]
     },
     {
       "board": "Truckstop",
@@ -2942,8 +4477,8 @@
       "origin_dh_mi": 93,
       "destination": "South El Monte, CA",
       "trip_mi": 2656,
-      "pickup_window": "12/1, 2:00 AM - 12/1, 11:00 PM",
-      "drop_window": "12/2, 11:00 PM - 12/2, 11:59 PM",
+      "pickup_window": "12/1 02:00-12/1 23:00",
+      "drop_window": "12/2 23:00-23:59",
       "equipment": "FSD",
       "mode": "PARTIAL",
       "weight_lb": 8500,
@@ -2955,8 +4490,7 @@
       "math": "",
       "fit_flags": [
         "Step deck - not our gooseneck flatbed - cannot haul",
-        "Notes say no hot shots - cannot haul",
-        "too cold at drop - normal low 45 F, would idle overnight"
+        "Notes say no hot shots - cannot haul"
       ],
       "verdict": "PASS",
       "same_day": false,
@@ -2966,7 +4500,7 @@
       "broker_mc": "315784",
       "broker_dot": "1563514",
       "load_number": "QP1724948",
-      "notes": "800# Ext: 6752 FORKLIFT PAYS 2000.00 NO HOT SHOT!",
+      "notes": "800# Ext 6752 forklift pays 2000.00 NO HOT SHOT!",
       "link": "https://main.truckstop.com/app/search/loads",
       "broker_email": "truckstop@onlinefreight.com",
       "broker_phone": "8002842603",
@@ -2979,7 +4513,7 @@
       "days_span": 6,
       "days": 6,
       "net_per_day": null,
-      "reason": "too cold at drop - normal low 45 F, would idle overnight.",
+      "reason": "Step deck - not our gooseneck flatbed - cannot haul.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -2994,38 +4528,90 @@
       },
       "base_verdict": "PASS",
       "base_reason": "Step deck - not our gooseneck flatbed - cannot haul.",
-      "drop_low_f": 45,
-      "drop_low_source": "normal",
+      "drop_low_f": 52,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "South El Monte, CA",
+      "drop_wx_code": 51,
+      "drop_gust_mph": 9,
       "route_wx": {
-        "summary": "Route: 45-66 F (normal highs/lows)",
+        "summary": "Route: 49-81 F, heavy rain Tue near West Palm Beach",
         "points": [
           {
             "place": "West Palm Beach, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 66,
+            "high_f": 81,
+            "low_f": 73,
+            "precip": "rain",
+            "precip_chance": 41,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
+          },
+          {
+            "place": "Pilottown, LA",
+            "date": "2026-12-01",
+            "high_f": 72,
+            "low_f": 68,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "South Houston, TX",
+            "date": "2026-12-02",
+            "high_f": 75,
+            "low_f": 53,
+            "precip": "",
+            "precip_chance": 3,
+            "gust_mph": 26,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Imperial, TX",
+            "date": "2026-12-03",
+            "high_f": 67,
+            "low_f": 55,
+            "precip": "rain",
+            "precip_chance": 75,
+            "gust_mph": 28,
+            "source": "forecast",
+            "weather_code": 63
+          },
+          {
+            "place": "San Manuel, AZ",
+            "date": "2026-12-04",
+            "high_f": 61,
+            "low_f": 49,
+            "precip": "",
+            "precip_chance": 12,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "South El Monte, CA",
             "date": "2026-12-05",
-            "high_f": null,
-            "low_f": 45,
+            "high_f": 65,
+            "low_f": 54,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 10,
+            "gust_mph": 8,
+            "source": "forecast",
+            "weather_code": 0
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
-      "weather_flags": [
-        "too cold at drop - normal low 45 F, would idle overnight"
-      ]
+      "weather_flags": []
     },
     {
       "board": "Truckstop",
@@ -3033,8 +4619,8 @@
       "origin_dh_mi": 19,
       "destination": "Dallas, TX",
       "trip_mi": 1310,
-      "pickup_window": "12/1, 12:00 AM - 12/2, 11:59 PM",
-      "drop_window": "12/2, 12:00 AM - 12/4, 11:59 PM",
+      "pickup_window": "12/1 00:00-12/2 23:59",
+      "drop_window": "12/2 00:00-12/4 23:59",
       "equipment": "F",
       "mode": "",
       "weight_lb": 485,
@@ -3044,9 +4630,7 @@
       "rate_per_mi": null,
       "net_est": null,
       "math": "",
-      "fit_flags": [
-        "too cold at drop - normal low 43 F, would idle overnight"
-      ],
+      "fit_flags": [],
       "verdict": "PASS",
       "same_day": false,
       "bar": 500.0,
@@ -3068,7 +4652,7 @@
       "days_span": 3,
       "days": 3,
       "net_per_day": null,
-      "reason": "too cold at drop - normal low 43 F, would idle overnight.",
+      "reason": "No posted rate or miles, so net cannot be figured.",
       "fuel": {
         "diesel_usd_gal": 5.36,
         "diesel_eia_usd_gal": 5.378,
@@ -3083,134 +4667,94 @@
       },
       "base_verdict": "PASS",
       "base_reason": "No posted rate or miles, so net cannot be figured.",
-      "drop_low_f": 43,
-      "drop_low_source": "normal",
+      "drop_low_f": 53,
+      "drop_low_source": "forecast",
       "drop_low_date": "2026-12-02",
       "drop_low_place": "Dallas, TX",
+      "drop_wx_code": 3,
+      "drop_gust_mph": 32,
       "route_wx": {
-        "summary": "Route: 43-67 F (normal highs/lows)",
+        "summary": "Route: 44-81 F, heavy rain Thu near Dallas",
         "points": [
           {
             "place": "Miami, FL",
             "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
+            "high_f": 81,
+            "low_f": 74,
+            "precip": "rain",
+            "precip_chance": 35,
+            "gust_mph": 14,
+            "source": "forecast",
+            "weather_code": 80
+          },
+          {
+            "place": "Anna Maria, FL",
+            "date": "2026-12-01",
+            "high_f": 74,
+            "low_f": 71,
+            "precip": "rain",
+            "precip_chance": 37,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 51
+          },
+          {
+            "place": "Mexico Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 70,
+            "low_f": 68,
             "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "precip_chance": 0,
+            "gust_mph": 12,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Metairie, LA",
+            "date": "2026-12-02",
+            "high_f": 62,
+            "low_f": 60,
+            "precip": "",
+            "precip_chance": 1,
+            "gust_mph": 18,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Many, LA",
+            "date": "2026-12-02",
+            "high_f": 72,
+            "low_f": 44,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 22,
+            "source": "forecast",
+            "weather_code": 3
           },
           {
             "place": "Dallas, TX",
             "date": "2026-12-03",
-            "high_f": null,
-            "low_f": 43,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
+            "high_f": 71,
+            "low_f": 62,
+            "precip": "rain",
+            "precip_chance": 94,
+            "gust_mph": 35,
+            "source": "forecast",
+            "weather_code": 82,
+            "hazards": [
+              "heavy rain"
+            ]
           }
+        ],
+        "hazards": [
+          "heavy rain"
         ]
       },
-      "weather_flags": [
-        "too cold at drop - normal low 43 F, would idle overnight"
-      ]
-    },
-    {
-      "board": "Truckstop",
-      "origin": "Miami, FL",
-      "origin_dh_mi": 19,
-      "destination": "Longview, WA",
-      "trip_mi": 3320,
-      "pickup_window": "12/1, 12:00 AM - 12/1, 11:59 PM",
-      "drop_window": "12/7, 12:00 AM - 12/7, 11:59 PM",
-      "equipment": "FSD",
-      "mode": "FULL",
-      "weight_lb": 12916,
-      "length_ft": 48.0,
-      "width_ft": null,
-      "posted_rate": null,
-      "rate_per_mi": null,
-      "net_est": null,
-      "math": "",
-      "fit_flags": [
-        "12,501-15,300 lb, scale check, load centered just ahead of trailer axles",
-        "Over 40 ft deck - cannot haul",
-        "Step deck - not our gooseneck flatbed - cannot haul",
-        "too cold at drop - normal low 37 F, would idle overnight"
-      ],
-      "verdict": "PASS",
-      "same_day": false,
-      "bar": 500.0,
-      "total_mi": 3339,
-      "broker": "TOTAL QUALITY LOGISTICS LLC",
-      "broker_mc": "322572",
-      "broker_dot": "2223295",
-      "load_number": "Tr5KgG69c0Wwb3m1woq32w==",
-      "notes": "Call. Post ID: 9161850",
-      "link": "https://main.truckstop.com/app/search/loads",
-      "broker_email": "tqlpostings@tql.com",
-      "broker_phone": "8005803101",
-      "looked_up": false,
-      "tarp": false,
-      "hours": 68.78,
-      "per_hour": null,
-      "net_per_mile": null,
-      "gross_per_mile": null,
-      "days_span": 7,
-      "days": 7,
-      "net_per_day": null,
-      "reason": "too cold at drop - normal low 37 F, would idle overnight.",
-      "fuel": {
-        "diesel_usd_gal": 5.36,
-        "diesel_eia_usd_gal": 5.378,
-        "pump_premium_usd_gal": -0.018,
-        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
-        "diesel_region": "PADD1C",
-        "diesel_stop": null,
-        "mpg": 8.0,
-        "def_per_mi": 0.034,
-        "fuel_per_mi": 0.704,
-        "fallback": false
-      },
-      "base_verdict": "PASS",
-      "base_reason": "Over 40 ft deck - cannot haul.",
-      "drop_low_f": 37,
-      "drop_low_source": "normal",
-      "drop_low_date": "2026-12-07",
-      "drop_low_place": "Longview, WA",
-      "route_wx": {
-        "summary": "Route: 37-67 F (normal highs/lows)",
-        "points": [
-          {
-            "place": "Miami, FL",
-            "date": "2026-12-01",
-            "high_f": null,
-            "low_f": 67,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          },
-          {
-            "place": "Longview, WA",
-            "date": "2026-12-07",
-            "high_f": null,
-            "low_f": 37,
-            "precip": "",
-            "precip_chance": null,
-            "gust_mph": null,
-            "source": "normal"
-          }
-        ]
-      },
-      "weather_flags": [
-        "too cold at drop - normal low 37 F, would idle overnight"
-      ]
+      "weather_flags": []
     }
   ],
   "stream": {
-    "pull_id": "pull-2026-12-01_0827",
+    "pull_id": "pull-2026-12-01_0852",
     "boards_done": [
       "truckstop"
     ],
