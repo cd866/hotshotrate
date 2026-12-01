@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-30T01:02:15Z",
+  "generated_at": "2026-12-01T02:20:14Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -1421,8 +1421,7 @@
           "date": "2026-10-26",
           "vendor": "First oil change - Nottingham CDJR Bonham",
           "amount": 265.05,
-          "category": "maintenance",
-          "notes": "2026-10-26, Bonham TX, 4,074 mi. LOF and 23-point multi-point inspection. Filter 68677810AA x1; oil 50045130AA 10W-30 x3. Labor, parts, shop supplies and tax. Total due $265.05. No tire rotation on this order."
+          "category": "maintenance"
         },
         {
           "date": "2026-10-26",
@@ -1487,7 +1486,7 @@
         },
         {
           "date": "2026-10-26",
-          "text": "Load 9935849 delivered Trenton TX; first oil change at Nottingham CDJR Bonham, 4,074 mi, $265.05"
+          "text": "Load 9935849 delivered Trenton TX; oil change at 4,074 mi (about $265 EST)"
         },
         {
           "date": "2026-10-28",
@@ -1501,7 +1500,7 @@
     },
     {
       "month": "2026-11",
-      "as_of": "2026-11-29",
+      "as_of": "2026-11-25",
       "fee_pct": 13,
       "loads": [
         {
@@ -3033,100 +3032,231 @@
           "loaded_mi": 370.7,
           "gross": 1000.0,
           "delivery_date": "2026-12-01",
-          "delivery_window": "7-8 AM",
           "deadhead_mi": 0,
           "miles_estimate": true,
           "broker": "Citation Logistics LLC",
           "load_no": "397556",
-          "notes": "Rate con 397556 dated 11/27: $1,000.00 line haul, 175 kW diesel generator, 13,500 lb, hot shot with trailer, no tarp. PU Jacksonville FL 11/30 7 AM-4 PM, DEL Cutler Bay FL 12/1 7-8 AM (same-day delivery also allowed, or next morning by 8 AM). About 370.7 loaded mi EST (OSRM, Jacksonville to Cutler Bay). Claudio 11/29: the truck is coming from Jacksonville, so deadhead is 0 mi EST (already in town). About $2.70/mi loaded and $2.70/mi all-in EST. Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on loaded miles. About 9.41 hours EST, $68.93/hr, net/day about $324.4 over 2 scheduled days (same-day delivery also allowed). Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). Chains, binders, and straps required. PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250 off. Clean signed BOL required for payment. Late delivery can mean a deduction. Units must stay chained except the one being loaded or unloaded. Signed rate con and updated insurance still need to go back to the broker (Claudio/Totni). Citation Logistics LLC, MC-325904, USDOT 2223465. Overnight lows 11/30-12/1 stay well above 45 F (Jacksonville about 53 F Monday night, Cutler Bay about 73 F), so the cold-weather PASS rule does not apply. Slight chance of rain showers at pickup Monday morning.",
+          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026, Jeffrey Guillotte, 985-641-8233, ap@citationlogistics.com, P.O. Box 70, Slidell, LA. Carrier TOTNI ENTERPRISE LLC, driver, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: 175 kW diesel generator (item 800566263). PU 11/30/2026 7 AM-4 PM at Herc Rentals, 11400 New Berlin Road, Jacksonville, FL 32226 (contact Ryan W. King). DEL 12/01/2026 7-8 AM at Herc Rentals, 19380 SW 106th Ave, Cutler Bay, FL 33157 (contact Serenatea B. Hernandez); can deliver same day or next morning by 8 AM. Driver must call the broker for pickup numbers and load detail. PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction; notify the office immediately if anything will delay pickup or delivery. Any pickup or delivery changes must be verified through the office. Miles not on the rate con: about 370.7 loaded mi EST (OSRM, 32226 to 33157), 0 deadhead mi EST — 11/29: the truck is coming from Jacksonville (already in town for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST ($1,000 / 370.7 loaded mi). Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days (same-day delivery also allowed). Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). Overnight lows 11/30-12/1 stay well above 45 F (Jacksonville about 53 F Monday night, Cutler Bay about 73 F); slight chance of rain showers at Jacksonville pickup Monday morning. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA). The rate con carrier signature block already shows K / E.K. dated 11/27/2026; /Totni still need to return the signed rate confirmation with the updated insurance policy. Do not contact the broker from this bot; do not send the rate con back. Private PDF saved at receipts/2026-11-27-citation-397556-ratecon-PRIVATE.pdf. Status BOOKED.",
+          "delivery_window": "7-8 AM",
           "pickup_date": "2026-11-30",
-          "pay_status": "unpaid",
-          "net_due": 870.0,
-          "net_received": 0.0,
-          "pay_note": "Booked, not yet picked up. $870.00 = $1,000 less 13% ($130.00); payment not received. About 370.7 loaded mi EST, 0 deadhead mi EST (Claudio 11/29: truck is coming from Jacksonville), about $2.70/mi loaded and $2.70/mi all-in EST. Net EST $648.9 after fuel and DEF. Signed rate con and updated insurance still need to go back to the broker.",
-          "status": "booked",
+          "status": "in_transit",
+          "pay_status": "in_transit",
           "rate_per_mi": 2.7,
           "pickup_place": "Jacksonville, FL",
           "drop_place": "Cutler Bay, FL",
           "pickup_coord": {
-            "lat": 30.32622,
-            "lon": -81.65792
+            "lat": 30.33,
+            "lon": -81.66
           },
           "drop_coord": {
-            "lat": 25.5783,
-            "lon": -80.3377
+            "lat": 25.578,
+            "lon": -80.338
           },
-          "empty_from": "Jacksonville, FL",
+          "empty_from": "Graceville, FL",
           "empty_from_coord": {
-            "lat": 30.32622,
-            "lon": -81.65792
+            "lat": 30.9426,
+            "lon": -85.51362
           },
-          "empty_inferred_from": "current location",
-          "empty_mi_est": 0,
+          "empty_inferred_from": "previous drop",
+          "empty_mi_est": 269.6,
           "total_mi_est": 370.7,
           "gross_per_mile": 2.7,
-          "net_est": 648.9,
-          "net_per_mile": 1.75,
+          "net_est": 447.4,
+          "net_per_mile": 1.21,
           "hours": 9.41,
-          "per_hour": 68.93,
+          "per_hour": 47.55,
           "days_span": 2,
           "days": 2,
-          "net_per_day": 324.4,
+          "net_per_day": 223.7,
           "flags": [
-            "12,501-15,300 lb, scale check, load centered just ahead of trailer axles"
+            "net per day under $300"
           ],
           "route": {
             "legs": [
               {
+                "kind": "deadhead",
+                "path": [
+                  [
+                    30.9426,
+                    -85.51362
+                  ],
+                  [
+                    30.95031,
+                    -85.40236
+                  ],
+                  [
+                    30.8414,
+                    -85.34669
+                  ],
+                  [
+                    30.78421,
+                    -85.25024
+                  ],
+                  [
+                    30.75268,
+                    -85.27355
+                  ],
+                  [
+                    30.72953,
+                    -85.22274
+                  ],
+                  [
+                    30.63937,
+                    -84.99639
+                  ],
+                  [
+                    30.61948,
+                    -84.77278
+                  ],
+                  [
+                    30.54169,
+                    -84.6064
+                  ],
+                  [
+                    30.52793,
+                    -84.50478
+                  ],
+                  [
+                    30.48625,
+                    -84.4144
+                  ],
+                  [
+                    30.4784,
+                    -84.3282
+                  ],
+                  [
+                    30.50176,
+                    -84.25021
+                  ],
+                  [
+                    30.47815,
+                    -84.1409
+                  ],
+                  [
+                    30.48932,
+                    -83.98789
+                  ],
+                  [
+                    30.43167,
+                    -83.61361
+                  ],
+                  [
+                    30.43501,
+                    -83.46852
+                  ],
+                  [
+                    30.33725,
+                    -83.10804
+                  ],
+                  [
+                    30.34828,
+                    -82.99249
+                  ],
+                  [
+                    30.30027,
+                    -82.91064
+                  ],
+                  [
+                    30.24477,
+                    -82.69099
+                  ],
+                  [
+                    30.2595,
+                    -82.47647
+                  ],
+                  [
+                    30.2539,
+                    -82.33416
+                  ],
+                  [
+                    30.23294,
+                    -82.28874
+                  ],
+                  [
+                    30.30156,
+                    -81.92401
+                  ],
+                  [
+                    30.31327,
+                    -81.77064
+                  ],
+                  [
+                    30.40737,
+                    -81.75272
+                  ],
+                  [
+                    30.44965,
+                    -81.71628
+                  ],
+                  [
+                    30.44722,
+                    -81.61325
+                  ],
+                  [
+                    30.33,
+                    -81.66
+                  ]
+                ],
+                "source": "osrm"
+              },
+              {
                 "kind": "loaded",
                 "path": [
                   [
-                    30.32622,
-                    -81.65792
+                    30.33,
+                    -81.66
                   ],
                   [
-                    29.5338,
-                    -81.20598
+                    30.04326,
+                    -81.49634
                   ],
                   [
-                    29.17825,
-                    -81.08877
+                    29.5345,
+                    -81.2063
                   ],
                   [
-                    28.8714,
-                    -80.92006
+                    29.17784,
+                    -81.08859
+                  ],
+                  [
+                    28.92532,
+                    -80.9392
                   ],
                   [
                     28.40484,
                     -80.81998
                   ],
                   [
-                    28.19372,
-                    -80.70804
+                    28.28237,
+                    -80.73371
                   ],
                   [
-                    28.07319,
-                    -80.7057
+                    28.07257,
+                    -80.70544
                   ],
                   [
-                    27.97759,
-                    -80.6162
+                    27.97947,
+                    -80.61715
                   ],
                   [
-                    27.61613,
-                    -80.51487
+                    27.81514,
+                    -80.55018
                   ],
                   [
-                    27.4511,
-                    -80.3957
+                    27.61528,
+                    -80.51453
                   ],
                   [
-                    27.19281,
-                    -80.3257
+                    27.45153,
+                    -80.3959
                   ],
                   [
-                    26.87906,
-                    -80.1298
+                    27.22316,
+                    -80.34024
+                  ],
+                  [
+                    26.87846,
+                    -80.12964
                   ],
                   [
                     26.00963,
@@ -3141,20 +3271,16 @@
                     -80.3281
                   ],
                   [
-                    25.89129,
-                    -80.38881
+                    25.89151,
+                    -80.38877
                   ],
                   [
-                    25.6343,
-                    -80.38536
+                    25.6345,
+                    -80.38539
                   ],
                   [
-                    25.57831,
-                    -80.33768
-                  ],
-                  [
-                    25.5783,
-                    -80.3377
+                    25.578,
+                    -80.338
                   ]
                 ],
                 "source": "osrm"
@@ -3162,28 +3288,28 @@
             ],
             "points": [
               {
-                "kind": "truck",
-                "label": "Jacksonville, FL",
-                "lat": 30.32622,
-                "lon": -81.65792
+                "kind": "empty",
+                "label": "Graceville, FL",
+                "lat": 30.9426,
+                "lon": -85.51362,
+                "n": 0
               },
               {
                 "kind": "pickup",
                 "label": "Jacksonville, FL",
-                "lat": 30.32622,
-                "lon": -81.65792,
+                "lat": 30.33,
+                "lon": -81.66,
                 "n": 1
               },
               {
                 "kind": "drop",
                 "label": "Cutler Bay, FL",
-                "lat": 25.5783,
-                "lon": -80.3377,
+                "lat": 25.578,
+                "lon": -80.338,
                 "n": 2
               }
             ]
-          },
-          "pickup_window": "7 AM-4 PM"
+          }
         }
       ],
       "expenses": [
@@ -3379,6 +3505,12 @@
           "vendor": "Same-day ACH fee (company checking)",
           "amount": 10.0,
           "category": "bank fees"
+        },
+        {
+          "date": "2026-11-30",
+          "vendor": "November driver pay",
+          "amount": 820.0,
+          "category": "Driver Pay"
         }
       ],
       "cancelled": [],
@@ -3389,7 +3521,7 @@
         },
         {
           "date": "2026-11-03",
-          "text": "Picked up Unicargo U008069 open-top container, Houston TX to Pensacola FL, $1,100, 526 mi, delivery 11/4; $41 EST Love's Houston (fuel, confirmed; final receipt not posted); $80 company-AmEx diesel at TA Express Houston (nothing owed); Progressive payment schedule on file: $1,221.62 due the 30th of each month starting Nov 30"
+          "text": "Picked up Unicargo U008069 open-top container, Houston TX to Pensacola FL, $1,100, 526 mi, delivery 11/4; $41 EST Love's Houston (category unconfirmed, not a tire or spare cost; final receipt not posted); $80 company-AmEx diesel at TA Express Houston (nothing owed); Progressive payment schedule on file: $1,221.62 due the 30th of each month starting Nov 30"
         },
         {
           "date": "2026-11-04",
@@ -3421,7 +3553,11 @@
         },
         {
           "date": "2026-11-29",
-          "text": "Citation Logistics load 397556 booked: 175 kW diesel generator, Jacksonville FL to Cutler Bay FL, pickup 11/30 7 AM-4 PM, delivery 12/1 7-8 AM (same-day also allowed), $1,000.00 gross, $870.00 net after the 13% fee. About 370.7 loaded mi EST. Claudio 11/29: the truck is coming from Jacksonville, so deadhead is 0 mi EST (already in town). Net EST $648.9 after fuel and DEF. Signed rate con and updated insurance still need to go back to the broker."
+          "text": "Citation Logistics LLC load 397556 booked: 175 kW diesel generator, Jacksonville FL (Herc Rentals, 32226) to Cutler Bay FL (Herc Rentals, 33157), pickup 11/30 7 AM-4 PM, delivery 12/1 7-8 AM (same-day also allowed), $1,000.00 gross, $870.00 net after Totni 13%. About 370.7 loaded mi EST. 11/29 (6:59 PM CT): the truck is coming from Jacksonville, so deadhead is 0 mi EST (already in town). Net EST $648.9 after fuel and DEF, about $324.4/day over 2 days, about 9.41 hours and $68.93/hr. The rate con carrier signature block shows K / E.K. dated 11/27; /Totni still need to return the signed rate confirmation with the updated insurance policy. Private PDF at receipts/2026-11-27-citation-397556-ratecon-PRIVATE.pdf. Broker was not contacted from this bot."
+        },
+        {
+          "date": "2026-11-30",
+          "text": ": kept $820 as his income for bills. Booked as November driver pay (the $820 EST of load money he was holding as of 11/9)"
         }
       ]
     }
@@ -3473,11 +3609,5 @@
         "recurring": "UNCONFIRMED (one-time vs per load)"
       }
     ]
-  },
-  "truck_location": {
-    "city": "Jacksonville, FL",
-    "as_of": "2026-11-29",
-    "source": "claudio",
-    "note": "Claudio 11/29: truck is coming from Jacksonville (already in town for the 11/30 pickup)."
   }
 }
