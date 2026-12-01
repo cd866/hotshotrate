@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v270';
+  var APP_VERSION = 'v271';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9760,10 +9760,13 @@
     var items = [];
     document.querySelectorAll('.tabbar button.tb-overflow[data-tab]').forEach(function (btn) {
       var tab = btn.getAttribute('data-tab');
+      if (tab === 'rig') return; // v271: Our rig lives in the extras group, not the overflow grid
       items.push('<button type="button" class="more-item' + (tab === state.tab ? ' is-active' : '') + '" data-goto="' + esc(tab) + '">' +
         '<span class="mi-ico">' + navIcon(tab) + '</span><span class="mi-lbl">' + esc(btn.getAttribute('data-label') || tab) + '</span></button>');
     });
     box.innerHTML = items.join('');
+    var rig = document.getElementById('more-rig');
+    if (rig) rig.classList.toggle('is-active', state.tab === 'rig');
   }
 
   function openMoreSheet() {
@@ -9900,6 +9903,7 @@
         if (cs) { closeMoreSheet(); openCallSheet(); return; }
         if (ev.target.closest('#more-team')) { closeMoreSheet(); if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open(); return; }
         if (ev.target.closest('#more-driver')) { closeMoreSheet(); if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open(); return; }
+        if (ev.target.closest('#more-rig')) { showTab('rig'); return; }
         if (ev.target.closest('#about-open')) closeMoreSheet();
       });
     }

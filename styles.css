@@ -4771,6 +4771,9 @@ nav.tabbar.bnav > button.tb-more.is-active .tb-ico { color: var(--c-gold); }
 .more-panel {
   position: absolute; left: 0; right: 0;
   bottom: calc(var(--bnav-h) + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - var(--bnav-h) - env(safe-area-inset-bottom) - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--s-1) var(--s-2) var(--s-2);
   background: var(--c-surface-2);
   border-top: 1px solid var(--c-line-strong);
@@ -4784,6 +4787,11 @@ nav.tabbar.bnav > button.tb-more.is-active .tb-ico { color: var(--c-gold); }
 .more-title { margin: 0 0 var(--s-1h); font-size: var(--fs-sm); font-weight: var(--fw-black); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-3); }
 .more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-1); }
 .more-grid + .more-grid { margin-top: var(--s-1); padding-top: var(--s-1); border-top: 1px solid var(--c-line); }
+/* Phone 3-col: last tile fills a short last row so nothing sits alone. Desktop extras stay 2-col. */
+@media (max-width: 1023px) {
+  .more-grid > :last-child:nth-child(3n+1) { grid-column: span 3; }
+  .more-grid > :last-child:nth-child(3n+2) { grid-column: span 2; }
+}
 .more-item {
   min-height: 76px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;

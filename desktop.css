@@ -296,6 +296,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   }
   html .more-grip, html #more-tabs { display: none; }
   html .more-panel .more-extras { margin-top: 0; padding-top: 0; border-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html .more-panel .more-extras > :last-child:nth-child(odd) { grid-column: span 2; }
 
   /* Weather picker */
   html .wxs { align-items: center; padding: var(--s-4); }
