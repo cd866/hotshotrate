@@ -2,10 +2,10 @@
   "state": "live",
   "pct": 100,
   "origin": "Cutler Bay, FL",
-  "started_at": "2026-12-01 12:09 CT",
-  "updated_at": "2026-12-01 12:11 CT",
+  "started_at": "2026-12-01 12:38 CT",
+  "updated_at": "2026-12-01 12:41 CT",
   "counts": {
-    "truckstop": 54,
+    "truckstop": 51,
     "df": 0,
     "uship": 0,
     "fits": 3
