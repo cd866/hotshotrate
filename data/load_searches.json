@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "as_of": "2026-12-01 11:37 CT",
-  "scanned_at": "2026-12-01 11:34 CT",
+  "as_of": "2026-12-01 11:38 CT",
+  "scanned_at": "2026-12-01 11:38 CT",
   "origin": "Cutler Bay, FL",
   "origin_coord": {
     "lat": 25.5783,
@@ -42,10 +42,10 @@
   },
   "hidden_heavy": 0,
   "counts": {
-    "total": 38,
+    "total": 39,
     "take": 0,
     "maybe": 3,
-    "pass": 35,
+    "pass": 36,
     "hidden_heavy": 0
   },
   "combo_counts": {
@@ -55,8 +55,8 @@
   "sources": [
     {
       "board": "Truckstop",
-      "file": "scan_2026-12-01_1134_truckstop.csv",
-      "rows": 47
+      "file": "scan_2026-12-01_1138_truckstop.csv",
+      "rows": 48
     }
   ],
   "loads": [
@@ -2874,6 +2874,144 @@
     },
     {
       "board": "Truckstop",
+      "origin": "Miami Gardens, FL",
+      "origin_dh_mi": 26,
+      "destination": "Odessa, TX",
+      "trip_mi": 1664,
+      "pickup_window": "12/1 00:00-12/2 23:59",
+      "drop_window": "",
+      "equipment": "HS",
+      "mode": "FULL",
+      "weight_lb": 4500,
+      "length_ft": 13.0,
+      "width_ft": 6.0,
+      "posted_rate": 1400.0,
+      "rate_per_mi": 0.84,
+      "net_est": 28.24,
+      "math": "Rate $1,400.00 x 0.87 = $1,218.00 after the 13% Totni fee ($182.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,690 mi (loaded+empty) = $1,189.76. Net EST $28.24.",
+      "fit_flags": [
+        "net per day under $300",
+        "too cold at drop - low 44 F, would idle overnight"
+      ],
+      "verdict": "PASS",
+      "same_day": false,
+      "bar": 500.0,
+      "total_mi": 1690,
+      "broker": "HOLY EXPRESS LOGISTICS INC",
+      "broker_mc": "632600",
+      "broker_dot": "2241284",
+      "load_number": "FC25",
+      "notes": "MQ Power WhisperWatt 70 - Towable Generator; loading and unloading assistance available (forklift on site); ask for Fernando at; Pieces 1",
+      "link": "https://main.truckstop.com/app/search/loads",
+      "broker_email": "f.juarez@holyelogistics.com",
+      "broker_phone": "",
+      "looked_up": false,
+      "tarp": false,
+      "hours": 35.8,
+      "per_hour": 0.79,
+      "net_per_mile": 0.02,
+      "gross_per_mile": 0.83,
+      "days_span": 4,
+      "days": 4,
+      "net_per_day": 7.06,
+      "reason": "too cold at drop - low 44 F, would idle overnight.",
+      "fuel": {
+        "diesel_usd_gal": 5.36,
+        "diesel_eia_usd_gal": 5.378,
+        "pump_premium_usd_gal": -0.018,
+        "diesel_source": "EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018",
+        "diesel_region": "PADD1C",
+        "diesel_stop": null,
+        "mpg": 8.0,
+        "def_per_mi": 0.034,
+        "fuel_per_mi": 0.704,
+        "fallback": false
+      },
+      "base_verdict": "PASS",
+      "base_reason": "Net EST is under the $500 bar.",
+      "drop_low_f": 44,
+      "drop_low_source": "forecast",
+      "drop_low_date": "2026-12-06",
+      "drop_low_place": "Odessa, TX",
+      "drop_wx_code": 0,
+      "drop_gust_mph": 32,
+      "route_wx": {
+        "summary": "Route: 50-82 F, rain Tue near Miami Gardens",
+        "points": [
+          {
+            "place": "Miami Gardens, FL",
+            "date": "2026-12-01",
+            "high_f": 82,
+            "low_f": 75,
+            "precip": "rain",
+            "precip_chance": 46,
+            "gust_mph": 15,
+            "source": "forecast",
+            "weather_code": 81
+          },
+          {
+            "place": "Indian Rocks Beach, FL",
+            "date": "2026-12-01",
+            "high_f": 76,
+            "low_f": 73,
+            "precip": "",
+            "precip_chance": 16,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Pilottown, LA",
+            "date": "2026-12-02",
+            "high_f": 72,
+            "low_f": 70,
+            "precip": "",
+            "precip_chance": 1,
+            "gust_mph": 17,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Cameron, LA",
+            "date": "2026-12-02",
+            "high_f": 65,
+            "low_f": 64,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 23,
+            "source": "forecast",
+            "weather_code": 3
+          },
+          {
+            "place": "Liberty Hill, TX",
+            "date": "2026-12-03",
+            "high_f": 77,
+            "low_f": 62,
+            "precip": "rain",
+            "precip_chance": 68,
+            "gust_mph": 36,
+            "source": "forecast",
+            "weather_code": 55
+          },
+          {
+            "place": "Odessa, TX",
+            "date": "2026-12-04",
+            "high_f": 68,
+            "low_f": 50,
+            "precip": "",
+            "precip_chance": 0,
+            "gust_mph": 25,
+            "source": "forecast",
+            "weather_code": 3
+          }
+        ]
+      },
+      "weather_flags": [
+        "too cold at drop - low 44 F, would idle overnight"
+      ]
+    },
+    {
+      "board": "Truckstop",
       "origin": "Miami, FL",
       "origin_dh_mi": 19,
       "destination": "Birmingham, AL",
@@ -5026,7 +5164,7 @@
     }
   ],
   "stream": {
-    "pull_id": "pull-2026-12-01_1134",
+    "pull_id": "pull-2026-12-01_1138",
     "boards_done": [
       "truckstop"
     ],
