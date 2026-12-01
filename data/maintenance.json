@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "built_at": "2026-11-29T07:35:07-06:00",
+ "built_at": "2026-12-01T15:28:48-06:00",
  "units": [
   {
    "id": "truck",
@@ -21,22 +21,22 @@
  ],
  "odometer": {
   "unit": "truck",
-  "value": 4074,
-  "as_of": "2026-10-26",
-  "source": "Nottingham CDJR Bonham repair order 622672/1, mileage in/out 4,074 on 2026-10-26 (first oil change).",
+  "value": 7935,
+  "as_of": "2026-12-01",
+  "source": "Claudio 12/1: 7,935 on truck after delivering load 397556 in Cutler Bay, FL.",
   "update_how": "Edit odometer.value / as_of / source in maintenance.json, or tap Update odometer in the app (saved on that phone only)."
  },
  "ledger_miles": {
-  "since": "2026-10-26",
-  "loaded": 1796.8,
-  "deadhead": 239.1,
-  "loads": 5,
-  "est_since": 2036,
+  "since": "2026-12-01",
+  "loaded": 0,
+  "deadhead": 0,
+  "loads": 0,
+  "est_since": 0,
   "trailer_before": {
-   "loaded": 1499.6,
-   "deadhead": 0,
-   "loads": 5,
-   "est": 1500
+   "loaded": 3667.1,
+   "deadhead": 239.1,
+   "loads": 11,
+   "est": 3906
   },
   "note": "Floor estimate: loaded miles plus known deadhead from ledger loads. Empty miles between loads that were not logged are not counted, so the real odometer is higher."
  },
