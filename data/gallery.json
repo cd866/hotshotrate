@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T19:10:09Z",
-  "note": "Public Load Gallery. Rates match the Today tab (gross is public). Photos are PII-blurred. Loads 5, 6, 8 and 11 have no photo on file.",
+  "generated_at": "2026-12-01T21:59:27Z",
+  "note": "Public Load Gallery. Rates match the Today tab (gross is public). Photos are PII-blurred. Loads 5, 6 and 8 have no photo on file.",
   "loads": [
     {
       "id": 1,
@@ -310,7 +310,7 @@
       "date": "2026-11-30",
       "delivery_date": "2026-12-01",
       "delivered_date": "2026-12-01",
-      "desc": "175 kW diesel generator",
+      "desc": "Trailer-mounted 175 kW diesel generator (Herc MQ Power Whisperwatt 220)",
       "broker": "Citation Logistics LLC",
       "pickup": "Jacksonville, FL",
       "drop": "Cutler Bay, FL",
@@ -320,18 +320,47 @@
       "weight_lb": 13500,
       "status": "delivered",
       "ontime": false,
-      "photos": []
+      "photos": [
+        {
+          "display": "gallery/load11a-display.webp",
+          "full": "gallery/load11a-full.jpg",
+          "caption": "Trailer-mounted Herc MQ Power Whisperwatt 220 (175 kW) on the Big Tex"
+        },
+        {
+          "display": "gallery/load11b-display.webp",
+          "full": "gallery/load11b-full.jpg",
+          "caption": "Front of the generator, chained with yellow binders"
+        },
+        {
+          "display": "gallery/load11c-display.webp",
+          "full": "gallery/load11c-full.jpg",
+          "caption": "Tongue chained at the front of the deck"
+        },
+        {
+          "display": "gallery/load11d-display.webp",
+          "full": "gallery/load11d-full.jpg",
+          "caption": "Rear-quarter view at the Herc yard, Cutler Bay FL"
+        }
+      ],
+      "cargo": {
+        "type": "container",
+        "feetFromFront": 1,
+        "length": 21,
+        "width": 8.0,
+        "height": 8.7,
+        "color": "#E8E8E8",
+        "label": "white/gray"
+      }
     }
   ],
   "totals": {
     "count": 11,
     "gross": 10950,
-    "with_photo": 7,
+    "with_photo": 8,
     "missing_photo": [
       5,
       6,
-      8,
-      11
+      8
     ]
   }
 }

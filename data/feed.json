@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T19:10:09Z",
+  "generated_at": "2026-12-01T21:59:27Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3026,7 +3026,7 @@
         },
         {
           "date": "2026-11-30",
-          "desc": "175 kW diesel generator",
+          "desc": "Trailer-mounted 175 kW diesel generator (Herc MQ Power Whisperwatt 220)",
           "lane": "Jacksonville, FL to Cutler Bay, FL",
           "weight_lb": 13500,
           "loaded_mi": 370.7,
@@ -3036,7 +3036,7 @@
           "miles_estimate": true,
           "broker": "Citation Logistics LLC",
           "load_no": "397556",
-          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026. Carrier TOTNI ENTERPRISE LLC, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: 175 kW diesel generator. PU Jacksonville, FL 11/30 7 AM-4 PM, DEL Cutler Bay, FL 12/01 7-8 AM (same-day delivery also allowed). About 370.7 loaded mi EST, 0 deadhead mi EST (truck was already in Jacksonville for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST. Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days. Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction. Delivered 12/1 in Cutler Bay, FL (POD photo on file, reported ~1:04 PM CT; signed BOL/POD and Totni submission still open). Payment not received. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA).",
+          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026. Carrier TOTNI ENTERPRISE LLC, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: trailer-mounted 175 kW diesel generator (Herc MQ Power Whisperwatt 220). PU Jacksonville, FL 11/30 7 AM-4 PM, DEL Cutler Bay, FL 12/01 7-8 AM (same-day delivery also allowed). About 370.7 loaded mi EST, 0 deadhead mi EST (truck was already in Jacksonville for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST. Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days. Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction. Delivered 12/1 in Cutler Bay, FL (POD photo on file, reported ~1:04 PM CT; signed BOL/POD and Totni submission still open). Cargo photos of the unit on the Big Tex are in the public Load Gallery. Payment not received. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA).",
           "delivery_window": "7-8 AM",
           "pickup_date": "2026-11-30",
           "status": "delivered",
