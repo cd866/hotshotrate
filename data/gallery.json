@@ -319,7 +319,7 @@
       "rate_per_mi": 2.7,
       "weight_lb": 13500,
       "status": "delivered",
-      "ontime": false,
+      "ontime": true,
       "photos": [
         {
           "display": "gallery/load11a-display.webp",
