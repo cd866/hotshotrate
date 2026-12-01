@@ -3952,7 +3952,7 @@ article.load {
 .fin-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .fin-row:first-child { border-top: 0; }
 .fin-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fin-row-main b { font-size: 15px; font-weight: 800; }
+.fin-row-main b { font-size: 15px; font-weight: 800; overflow-wrap: break-word; }
 .fin-row-sub { font-size: 12px; color: var(--muted); line-height: 1.3; }
 .fin-row-end { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; flex: 0 0 auto; }
 .fin-row-end b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -6642,7 +6642,7 @@ button, [role="button"], .tl-tap, .tab, nav.tabbar.bnav > button { touch-action:
 .ai-obar.tl-tap, .ac-l.tl-tap, .ac-lg.tl-tap, .ac-ag.tl-tap, .mt-sbar.tl-tap, .tx-bar.tl-tap, .dr-rt, .dr-link, .fin-owed-link { min-height: 44px !important; box-sizing: border-box; align-items: center; }
 .ac-btn, .ac-chip, .ln-btn, .linkish, .ai-chk, .team-back, .ac-chips a, #panel-loans a.tl-tap { min-height: 44px !important; }
 .linkish { min-width: 44px; }
-.fin-owed-link { display: inline-flex; }
+.fin-owed-link { display: inline-flex; align-items: center; gap: 6px; }
 .mt-pg-a { position: relative; }
 .mt-pg-a::after { content: ''; position: absolute; inset: -14px -8px; }
 .ac-jump a, .ln-jump a, [data-fin-range] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; box-sizing: border-box; }

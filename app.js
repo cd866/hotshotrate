@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v272';
+  var APP_VERSION = 'v273';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9080,10 +9080,48 @@
     var s = abs.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
     return (neg ? '-$' : '$') + s;
   }
-  function finDay(iso) {
-    if (!iso) return 'date?';
+  function finDay(iso, fallback) {
+    if (!iso) return fallback == null ? 'date?' : fallback;
     var p = String(iso).slice(0, 10).split('-');
-    return Number(p[1]) + '/' + Number(p[2]);
+    var out = Number(p[1]) + '/' + Number(p[2]);
+    var yr = Number(p[0]);
+    if (yr && yr !== new Date().getFullYear()) out += '/' + yr;
+    return out;
+  }
+  // days is (today - date): 0 = today, positive = ago, negative = ahead.
+  function finSinceText(days) {
+    if (days == null || isNaN(days)) return '';
+    if (days === 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days > 1) return days + 'd ago';
+    if (days === -1) return 'tomorrow';
+    return 'in ' + (-days) + 'd';
+  }
+  function incViaShort(i) {
+    var v = String((i && i.via) || '');
+    if (/^totni/i.test(v)) return 'Totni';
+    return v;
+  }
+  function incIsSettlement(i) { return !!(i && (i.kind === 'settlement' || /^bulk/i.test(String(i.id || '')))); }
+  function incRowSub(i, today) {
+    if (incIsSettlement(i)) {
+      var bits = [i.via || 'direct check'];
+      if (i.expected) bits.push('due ' + finDay(i.expected, ''));
+      return bits.join(' | ');
+    }
+    var bits = ['Net via ' + incViaShort(i)];
+    if (i.delivered) {
+      var since = today ? finDaysFrom(today, i.delivered) : null;
+      bits.push('delivered ' + finDay(i.delivered, '') + (since != null ? ' (' + finSinceText(since) + ')' : ''));
+    }
+    return bits.join(' | ');
+  }
+  function incWhen(i) {
+    if (i.received) return finDay(i.received, '');
+    if (i.status === 'received' || i.status === 'paid') return i.expected ? finDay(i.expected, '') : '';
+    if (i.expected) return finDay(i.expected, '');
+    if (i.status === 'unpaid') return 'no pay date';
+    return '';
   }
   function finDaysFrom(iso, base) {
     var a = Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
@@ -9381,7 +9419,7 @@
       ((posted != null && Math.abs(posted - avail) > 0.004) ? '<div class="fin-posted-line">Posted ' + finMoney(posted, true) + '</div>' : '') +
       finAsOfLine(d) +
       '<div class="fin-mini-row">' +
-      '<span class="fin-owed-link" data-tl="fin" data-tl-arg="owed" role="button" tabindex="0" aria-label="Owed to us. Show money coming in">Owed to us <b class="pos">' + finMoney(d.income_pending_total, true) + '</b></span>' +
+      '<span class="fin-owed-link" data-tl="fin" data-tl-arg="owed" role="button" tabindex="0" aria-label="Owed to us. Show money coming in"><span>Owed to us</span><b class="pos">' + finMoney(d.income_pending_total, true) + '</b></span>' +
       ((d.off_bank || []).map(function (o) { return '<span>' + esc(o.label) + ' <b>' + finMoney(o.amount) + '</b></span>'; }).join('')) +
       '</div></section>' + finRefreshBlock(d);
 
@@ -9412,11 +9450,10 @@
       '<p class="fin-foot">Bluevine Bill Pay: ' + (d.scheduled_bank_payments ? d.scheduled_bank_payments + ' scheduled' : 'nothing scheduled') + '</p></section>';
 
     var inc = (d.income || []).map(function (i) {
-      var since = i.delivered ? finDaysFrom(today, i.delivered) : null;
-      var got = i.received || (i.status === 'received' || i.status === 'paid' ? i.expected : '');
+      var when = incWhen(i);
       return '<li class="fin-row tl-tap tl-chev"' + tlAttrs('fin', 'inc:' + i.id, i.payer + '. Show details') + '><div class="fin-row-main"><b>' + esc(i.payer) + '</b>' +
-        '<span class="fin-row-sub">Net via ' + esc(i.via) + ' | delivered ' + finDay(i.delivered) + (since != null ? ' (' + since + 'd ago)' : '') + '</span></div>' +
-        '<div class="fin-row-end"><b class="pos">+' + finMoney(i.amount, true) + '</b><span class="fin-row-sub">' + (got ? finDay(got) : (i.expected ? finDay(i.expected) : 'date?')) + '</span>' + finStatusChip(i.status) + '</div></li>';
+        '<span class="fin-row-sub">' + esc(incRowSub(i, today)) + '</span></div>' +
+        '<div class="fin-row-end"><b class="pos">+' + finMoney(i.amount, true) + '</b>' + (when ? '<span class="fin-row-sub">' + esc(when) + '</span>' : '') + finStatusChip(i.status) + '</div></li>';
     }).join('');
     var incCard = '<section class="fin-card" id="fin-income"><div class="fin-kicker">Money coming in</div><ul class="fin-list">' + (inc || '<li class="fin-row">Nothing owed right now.</li>') + '</ul></section>';
 
@@ -9432,7 +9469,7 @@
       '<div class="fin-tx fin-tx-head"><span>Date</span><span>What</span><span>Amount</span><span>Balance</span></div>' +
       '<ul class="fin-list">' + tx + '</ul></section>';
 
-    var unk = (d.unknown || []).length ? '<p class="fin-foot">date? ' + esc(d.unknown.join(' | ')) + '</p>' : '';
+    var unk = (d.unknown || []).length ? '<p class="fin-foot">Need dates: ' + esc(d.unknown.join(' | ')) + '</p>' : '';
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finState.error) + '</p>' : '');
 
     root.innerHTML = bal + calls + chart + billsCard + incCard + txCard + unk + status +
@@ -10499,7 +10536,7 @@
         else { if (due - got <= 0.004) return; sum += due - got; r.v = money(due - got); r.vs = (got ? 'short' : 'unpaid') + (l.net_due_est ? ' | EST' : ''); r.vc = 'warn'; }
         list.push(r);
       });
-      body = T.hero(money(sum), mode === 'collected' ? 'settlements received' : 'still owed by Totni') + T.rows(list, mode === 'owed' ? 'Nothing owed.' : 'Nothing collected yet.');
+      body = T.hero(money(sum), mode === 'collected' ? 'settlements received' : 'still owed') + T.rows(list, mode === 'owed' ? 'Nothing owed.' : 'Nothing collected yet.');
     }
     tileCtx.lastSheet = opts;
     T.open({ title: opts.title, sub: opts.sub ? esc(opts.sub) : '', body: body });
@@ -10530,7 +10567,16 @@
       T.open({ title: 'Bluevine ...' + esc(acct.last4), sub: 'Available ' + finMoney(finAvail(acct), true) + (finPosted(acct) != null && Math.abs(finPosted(acct) - finAvail(acct)) > 0.004 ? ' | Posted ' + finMoney(finPosted(acct), true) : '') + ' | Bluevine as of ' + esc(finAsOfText(finBankAsOf(d))) + ' (' + esc(finAgeText(finBankAsOf(d))) + ')',
         body: T.sec('Latest transactions') + T.rows(tx, 'No transactions.') + T.sec('Next scheduled bills') + finEventsRows(d, null) });
     } else if (k === 'owed') {
-      T.jump('fin-income');
+      var unpaid = (d.income || []).filter(function (x) { return x.status === 'unpaid'; });
+      var rows = unpaid.map(function (i) {
+        return '<div class="tl-r tl-tap tl-chev"' + tlAttrs('fin', 'inc:' + i.id, i.payer + '. Show details') + '>' +
+          '<span class="tl-m"><b>' + esc(i.payer) + '</b><small>' + esc(incRowSub(i, today)) + '</small></span>' +
+          '<span class="tl-v pos">+' + finMoney(i.amount, true) + '<small>' + esc(incWhen(i) || (i.status || '')) + '</small></span></div>';
+      }).join('');
+      T.open({ title: 'Owed to us', sub: finMoney(d.income_pending_total, true) + ' not counted until it lands',
+        body: T.hero(finMoney(d.income_pending_total, true), unpaid.length + ' unpaid item' + (unpaid.length === 1 ? '' : 's'), 'good') +
+          (rows ? '<div class="tl-rows">' + rows + '</div>' : T.fine('Nothing owed right now.')) +
+          T.fine('Load nets are after the Totni 13% fee and land via Totni. The Bulk settlement is a direct check to Sand Lily Pad LLC, not through Totni.') });
     } else if (k === 'bills') {
       T.jump('fin-bills');
     } else if (k === 'proj') {
@@ -10551,11 +10597,28 @@
         ((b.paid_note || b.note) ? T.fine(esc([b.paid_note, b.note].filter(Boolean).join(' | '))) : '') });
     } else if (k === 'inc') {
       var i = (d.income || []).filter(function (x) { return String(x.id) === id; })[0]; if (!i) return;
-      var since = i.delivered ? finDaysFrom(today, i.delivered) : null;
       var received = i.status === 'received' || i.status === 'paid';
-      T.open({ title: i.payer, sub: 'Net via ' + esc(i.via), body: T.hero('+' + finMoney(i.amount, true), esc(String(i.status || '').toUpperCase()), 'good') +
-        T.kv([['Delivered', finDay(i.delivered) + (since != null ? ' (' + since + 'd ago)' : '')], received ? ['Received', i.received ? finDay(i.received) : (i.expected ? finDay(i.expected) : '--')] : ['Expected', i.expected ? finDay(i.expected) : 'date?']]) +
-        T.fine(received ? ('Received ' + (i.received ? finDay(i.received) : '') + ' via ' + esc(i.via) + '.') : (i.detail ? esc(i.detail) : ('Owed by Totni after the 13% fee. Lands in Bluevine through ' + esc(i.via) + '.'))) });
+      var settlement = incIsSettlement(i);
+      var kv = [];
+      if (settlement) {
+        if (i.incident_date) {
+          var incSince = today ? finDaysFrom(today, i.incident_date) : null;
+          kv.push(['Incident', finDay(i.incident_date, '') + (incSince != null ? ' (' + finSinceText(incSince) + ')' : '')]);
+        }
+        if (i.signed) kv.push(['Signed', finDay(i.signed, '')]);
+        if (i.mailed) kv.push(['Mailed', finDay(i.mailed, '') + (i.expected_delivery ? ', delivery about ' + finDay(i.expected_delivery, '') : '')]);
+        kv.push(['Expected', i.expected ? finDay(i.expected, '') : 'no pay date yet']);
+      } else {
+        var since = i.delivered ? finDaysFrom(today, i.delivered) : null;
+        kv.push(['Delivered', i.delivered ? (finDay(i.delivered, '') + (since != null ? ' (' + finSinceText(since) + ')' : '')) : '--']);
+        if (received) kv.push(['Received', i.received ? finDay(i.received, '') : (i.expected ? finDay(i.expected, '') : '--')]);
+        else kv.push(['Expected', i.expected ? finDay(i.expected, '') : 'no pay date yet']);
+      }
+      var fine = received
+        ? ('Received ' + (i.received ? finDay(i.received, '') : '') + ' via ' + esc(i.via) + '.')
+        : (i.detail ? esc(i.detail) : ('Owed via Totni after the 13% fee. Lands in Bluevine through ' + esc(i.via || 'Totni') + '.'));
+      T.open({ title: i.payer, sub: (settlement ? '' : 'Net via ') + esc(i.via), body: T.hero('+' + finMoney(i.amount, true), esc(String(i.status || '').toUpperCase()), 'good') +
+        T.kv(kv) + T.fine(fine) });
     }
   }
   function finEventsRows(d, until) {
