@@ -5,11 +5,12 @@
    (KV payload key load_costs). Nothing private is stored in this repo. ASCII text only. */
 (function () {
   'use strict';
+  if (window.BlackRamLoadCosts) return; /* loaded once, whichever URL asked first */
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
   var MPG = 8, DEF_MI = 0.034, PREMIUM = -0.018, FEE = 13;
-  var diesel = null, dieselTried = false;
+  var diesel = null, dieselTried = false, dieselDone = false;
   var fin = null, finLoading = false, finMsg = '';
   var openIds = {};
 
@@ -42,12 +43,16 @@
     if (l.pay_status === 'paid' || l.pay_status === 'paid_short') return true;
     return /\bload-delivered\b/.test(cardCls || '');
   }
+  var dieselP = null;
+  function fireFin() { try { document.dispatchEvent(new CustomEvent('blackram:fin')); } catch (e) { /* old browser */ } }
   function ensureDiesel() {
-    if (diesel || dieselTried) return Promise.resolve(diesel);
+    if (dieselP) return dieselP;
     dieselTried = true;
-    return fetch('data/diesel_prices.json?t=' + Date.now(), { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
+    dieselP = fetch('data/diesel_prices.json?t=' + Date.now(), { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { diesel = j; if (j) { if (num(j.mpg)) MPG = Number(j.mpg); if (num(j.def_per_mi) != null) DEF_MI = Number(j.def_per_mi); if (num(j.pump_premium_usd_gal) != null) PREMIUM = Number(j.pump_premium_usd_gal); } return j; })
-      .catch(function () { return null; });
+      .catch(function () { return null; })
+      .then(function (j) { dieselDone = true; if (readFinCache()) fireFin(); return j; });
+    return dieselP;
   }
   function pricePerGal(l) {
     var reg = 'US', s2r = diesel && diesel.state_to_region, regs = diesel && diesel.eia && diesel.eia.regions;
@@ -342,6 +347,7 @@
   function refreshAll() {
     document.querySelectorAll('article.load[data-load-id]').forEach(function (card) { build(card); });
     renderPending();
+    if (readFinCache()) fireFin();
   }
   var timer = null;
   function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; ensureDiesel().then(scan); }, 60); }
@@ -405,7 +411,19 @@
     var pin = getPin();
     if (pin && !readFinCache()) fetchFin(pin);
   }
+  /* Per-load net used by Reports, KPIs and the load boards history so every screen matches the waterfall.
+     Null (caller keeps its own model) until the PIN payload and the diesel model are both loaded. */
+  function score(l) {
+    var p = readFinCache();
+    if (!p || !p.load_costs || !dieselDone || !l) return null;
+    if (l.status === 'cancelled' || !(num(l.gross) > 0)) return null;
+    var c = compute(l, p.load_costs), d = dueOf(l, p.load_costs);
+    var eldEst = !!(c.eld && c.eld.known && c.eld.a > 0.004 && c.eld.est);
+    return { net: c.net, perDay: c.netPerDay, netPerMi: c.netPerMi, days: c.days, est: !!(c.fuel.est || c.def.est || eldEst),
+      fuelEst: !!c.fuel.est, defEst: !!c.def.est, eldEst: eldEst, deposit: d.expected, paid: d.kind !== 'pend', loaded: c.loaded };
+  }
   window.BlackRamLoadCosts = {
+    score: score,
     compute: compute, dueOf: dueOf, dueRows: dueRows, readFin: readFinCache, ready: ensureDiesel,
     rows: function () { return feedLoads().filter(function (l) { return eligible(l, ''); }).map(function (l) { return compute(l, readFinCache() && fin.load_costs); }); },
     useFin: function (j) { fin = j; refreshAll(); }

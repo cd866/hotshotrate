@@ -65,6 +65,7 @@
     var c = lc.compute(l, priv), d = lc.dueOf(l, priv);
     var id = c.id, rp = priv.pay && priv.pay.loads ? priv.pay.loads[id] : null;
     var steps = [], flags = [];
+    var eldEst = !!(c.eld && c.eld.known && c.eld.a > 0.004 && c.eld.est);
     steps.push({ k: 'gross', label: 'Gross rate', sub: 'rate con total, incl. accessorials', a: c.gross });
     steps.push({ k: 'fee', label: 'Totni ' + c.pct + '% fee', sub: 'lease-on fee', a: c.fee });
     var fuelEst = !!c.fuel.est, defEst = !!c.def.est, fdSub;
@@ -87,13 +88,13 @@
     steps[0].from = 0; steps[0].to = c.gross;
     if (Math.abs(run - c.net) > 0.011) flags.push('Bars add to ' + m2(run) + ' but the cost breakdown says ' + m2(c.net));
     var paid = d.kind !== 'pend';
-    var net = { k: 'net', from: 0, to: run, a: run, est: fuelEst || defEst, estAll: fuelEst, paid: paid };
+    var net = { k: 'net', from: 0, to: run, a: run, est: fuelEst || defEst || eldEst, estAll: fuelEst, paid: paid };
     steps.push(net);
     var diff = r2(c.gross - c.fee - d.expected);
     var pay = { kind: d.kind, paid: paid, deposit: d.expected, title: d.title, sub: d.sub, diff: diff, eld: d.eld || 0 };
     if (paid && Math.abs(diff - (d.eld || 0)) > 0.011) flags.push('Deposit ' + m2(d.expected) + ' is ' + m2(diff) + ' under gross less fee, records list ' + m2(d.eld || 0) + ' ELD');
     var hours = num(l.hours);
-    return { locked: false, gross: c.gross, l: l, c: c, d: d, steps: steps, net: run, est: fuelEst || defEst, pay: pay, flags: flags,
+    return { locked: false, gross: c.gross, l: l, c: c, d: d, steps: steps, net: run, est: fuelEst || defEst || eldEst, pay: pay, flags: flags,
       perMi: c.loaded > 0 ? run / c.loaded : null, perDay: run / c.days, days: c.days, perHr: hours ? run / hours : null, hours: hours };
   }
 
@@ -116,7 +117,7 @@
     else pos = 'right:' + (100 - left + 1.2).toFixed(2) + '%';
     var cls = isGross ? 'g' : isNet ? (s.a < 0 ? 'nn' : 'n') : 'd';
     var label = isNet ? (s.paid ? 'Net kept' : 'Net (expected, unpaid)') : s.label;
-    var sub = isNet ? (s.est ? 'after fuel + DEF EST' : (s.paid ? 'after all costs on file' : 'after all costs on file, not paid yet')) : (s.sub || '');
+    var sub = isNet ? (s.est ? 'after costs, some amounts EST' : (s.paid ? 'after all costs on file' : 'after all costs on file, not paid yet')) : (s.sub || '');
     var est = (s.est ? ' <em class="lwf-est">EST</em>' : '');
     var zero = dm.lo < 0 ? '<u class="lwf-z" style="left:' + ((0 - dm.lo) / dm.span * 100).toFixed(2) + '%"></u>' : '';
     return '<div class="lwf-r lwf-' + cls + '"><div class="lwf-l"><b>' + esc(label) + est + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +

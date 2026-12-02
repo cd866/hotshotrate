@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v275';
+  var APP_VERSION = 'v276';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1946,8 +1946,30 @@
       '</section>';
   }
 
+  /* v276: with the app PIN saved, load the per-load cost model early so every screen uses the waterfall net.
+     When the PIN payload and diesel model land, loadcosts.js fires blackram:fin and the net screens redraw. */
+  function wantLoadCosts() {
+    var pin = '';
+    try { pin = (localStorage.getItem(RELAY_PIN_KEY) || '').trim(); } catch (errPin) { pin = ''; }
+    if (!pin || window.BlackRamLoadCosts || !window.BlackRamLoadScript) return;
+    window.BlackRamLoadScript('loadcosts.js?v=' + String(APP_VERSION).replace(/^v/, ''));
+  }
+  var finTimer = null;
+  document.addEventListener('blackram:fin', function () {
+    if (finTimer) clearTimeout(finTimer);
+    finTimer = setTimeout(function () {
+      finTimer = null;
+      if (!state.feed) return;
+      state.historyAvgs = bookedAverages(state.feed);
+      if (state.tab === 'reports') renderReports();
+      if (state.tab === 'kpis') renderKpis();
+      if (state.tab === 'searches' && state.searches) renderSearches();
+    }, 120);
+  });
+
   function applyFeed(feed, meta) {
     state.feed = feed;
+    wantLoadCosts();
     state.offline = !!meta.offline;
     state.savedAt = meta.savedAt || null;
     state.error = '';
@@ -2175,7 +2197,23 @@
       ? Number(load.rate_per_mi)
       : (miles > 0 ? gross / miles : null);
 
+    /* v276: with the PIN payload loaded, every per-load net is the same waterfall net (loadcosts.js):
+       gross - Totni fee - fuel + DEF (receipts, else EST) - ELD fees - other costs on the load.
+       No PIN, or the payload not in yet: the model above is kept exactly as before. */
+    var wf = null;
+    var LCw = window.BlackRamLoadCosts;
+    if (LCw && LCw.score) { try { wf = LCw.score(load); } catch (errWf) { wf = null; } }
+    if (wf) {
+      netVal = wf.net;
+      days = wf.days > 0 ? wf.days : days;
+      perHour = hours > 0 ? netVal / hours : null;
+      netPerDay = wf.perDay;
+      netPerMile = wf.netPerMi != null ? wf.netPerMi : (allMi > 0 ? netVal / allMi : null);
+      usedActualFuel = !wf.est;
+    }
+
     return {
+      wf: wf,
       gross: gross,
       fee: fee,
       afterFee: afterFee,
@@ -2241,7 +2279,8 @@
     var gridOpts = {
       afterFeeNet: sc.afterFee,
       actualPaid: sc.actualPaid,
-      usedActualFuel: sc.usedActualFuel
+      usedActualFuel: sc.usedActualFuel,
+      wf: sc.wf
     };
     var routePane = '<div class="load-route" hidden>' +
       payLine(load) +
@@ -2590,7 +2629,9 @@
       '</div>' +
       chartsHtml +
       renderLoadProfit(entries) +
-      '<p class="fine">Load net below shows EST after fuel alongside gross after Totni fee.</p>' +
+      '<p class="fine">' + (entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; })
+        ? 'Per-load net below is the money waterfall, the same figure as Delivered loads and Finance. Net kept above takes out every ledger expense, so it also covers costs not tied to one load.'
+        : 'Load net below shows EST after fuel alongside gross after Totni fee.') + '</p>' +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
       loadTools +
       '<div id="rp-load-list">' + (loads || '') + '</div>' +
@@ -3036,6 +3077,15 @@
     return Number(p[1]) + '/' + Number(p[2]);
   }
 
+  function wfSumLine(rows) {
+    if (!rows.length || !rows.every(function (r) { return r.wf; })) return '';
+    var tot = 0, tdays = 0;
+    rows.forEach(function (r) { tot += Number(r.net) || 0; tdays += Number(r.days) || 0; });
+    var anyEst = rows.some(function (r) { return r.est; });
+    return '<p class="chart-callout">All ' + rows.length + ' loads: net total <strong>' + searchMoney(Math.round(tot)) + (anyEst ? ' EST' : '') + '</strong> | avg ' +
+      searchMoney(Math.round(tot / rows.length)) + ' per load | ' + (tdays > 0 ? searchMoney(Math.round(tot / tdays)) + '/d' : 'n/a') + '</p>';
+  }
+
   function renderLoadProfit(entries) {
     if (!entries || !entries.length) return '';
     var rows = entries.map(function (entry) {
@@ -3055,7 +3105,8 @@
         days: sc.days || 1,
         net: sc.netVal,
         perDay: sc.netPerDay,
-        est: !sc.usedActualFuel
+        est: sc.wf ? sc.wf.est : !sc.usedActualFuel,
+        wf: !!sc.wf
       };
     });
     var chartRows = rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); }).map(function (r) {
@@ -3087,8 +3138,9 @@
       '<h3>Profit by load</h3>' +
       signedBarChart(chartRows, 'Net EST by load') +
       '<p class="chart-callout">Best per day: <strong>' + esc(best.title) + '</strong> (' + searchMoney(Math.round(best.perDay || 0)) + '/d' + (best.est ? ' EST' : '') + ') | Avg ' + searchMoney(Math.round(avg)) + '/d</p>' +
+      wfSumLine(rows) +
       '<div class="rp-pr-list">' + table + '</div>' +
-      '<p class="fine">Net EST is after fuel and the Totni fee. Tap the photo to open that load in Delivered loads. Tap the rest of the row for the load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
+      '<p class="fine">' + (rows.every(function (r) { return r.wf; }) ? 'Net is the money waterfall: gross less the Totni fee, fuel and DEF, ELD fees and other costs on the load (EST where a receipt or fee is estimated).' : 'Net EST is after fuel and the Totni fee.') + ' Tap the photo to open that load in Delivered loads. Tap the rest of the row for the load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
       '</div>';
   }
 
@@ -6717,7 +6769,10 @@
     var bar = isCombo ? 1000 : ((row.bar != null && isFinite(Number(row.bar))) ? Number(row.bar) : (row.same_day ? 300 : 500));
     var netLabel = opts.usedActualFuel ? 'Net (actual fuel)' : 'Net EST';
     var netSub = 'Bar $' + plainNum(bar, 0);
-    if (opts.actualPaid != null) {
+    if (opts.wf) {
+      netLabel = opts.wf.est ? 'Net EST' : 'Net';
+      netSub = (opts.wf.paid ? 'Paid ' : 'Unpaid, expect ') + money(opts.wf.deposit) + ' | after fee, fuel, DEF, costs';
+    } else if (opts.actualPaid != null) {
       netSub = 'Actual net ' + money(opts.actualPaid) + ' (paid)';
     } else if (opts.afterFeeNet != null) {
       netSub = 'After fee ' + money(opts.afterFeeNet) + ' | Bar $' + plainNum(bar, 0);
@@ -10468,7 +10523,7 @@
           { t: 'Non-fuel costs', s: exps.filter(function (x) { return catKey(x.category) !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
           { t: 'Net kept', v: money(n), cls: 'tl-tot', vc: n < 0 ? 'neg' : 'pos' }
         ]) +
-        T.sec('Each load (net EST after fee and fuel)') +
+        T.sec(entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; }) ? 'Each load (waterfall net, adds to ' + money0(entries.reduce(function (a, e) { return a + scoreLedgerLoad(e.load, e.pct).netVal; }, 0)) + ')' : 'Each load (net EST after fee and fuel)') +
         T.rows(entries.map(function (e) { var r = base(e); var sc = scoreLedgerLoad(e.load, e.pct); r.v = sc.netVal == null ? '--' : money0(sc.netVal); r.vc = sc.netVal < 0 ? 'neg' : ''; r.vs = 'gross ' + money0(e.load.gross); return r; }), 'No loads.') +
         '<div class="tl-btns">' + T.btn('Fuel lines', 'rp', 'fuel') + ' ' + T.btn('Non-fuel cost lines', 'rp', 'other') + '</div>' + T.fine('Each cost line is listed once, on its own sheet.');
     } else if (mode === 'rpm' || mode === 'allmi') {
