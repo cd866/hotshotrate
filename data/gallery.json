@@ -28,11 +28,20 @@
       ],
       "cargo": {
         "type": "wood_mats",
-        "feetFromFront": 18,
-        "length": 16,
-        "width": 8.0,
-        "height": 3.0,
-        "layers": 9
+        "feetFromFront": 8,
+        "length": 20,
+        "width": 7.8,
+        "layers": 13,
+        "thickness": 0.3,
+        "label": "stacked wood crane mats, 1 chain + 2 straps",
+        "cam": {
+          "angle": 0,
+          "az": -0.5,
+          "elev": 13,
+          "zoom": 2.3,
+          "panX": -8,
+          "panY": 1.4
+        }
       }
     },
     {
@@ -60,10 +69,19 @@
       ],
       "cargo": {
         "type": "telehandler",
-        "feetFromFront": 8,
-        "length": 17,
-        "width": 8.0,
-        "color": "#E8A800"
+        "feetFromFront": 17,
+        "length": 12,
+        "width": 6.1,
+        "color": "#F2A300",
+        "label": "compact yellow rental telehandler, carriage forward, 4 chains",
+        "cam": {
+          "angle": 0,
+          "az": -0.18,
+          "elev": 10,
+          "zoom": 3.0,
+          "panX": -11,
+          "panY": 1.6
+        }
       }
     },
     {
@@ -92,10 +110,20 @@
       "cargo": {
         "type": "bucket",
         "feetFromFront": 10,
-        "width": 5.2,
-        "depth": 4.2,
-        "height": 3.6,
-        "color": "#6A6E72"
+        "width": 6.5,
+        "depth": 4.6,
+        "height": 4.2,
+        "teeth": 6,
+        "color": "#8D918E",
+        "label": "new gray excavator bucket, strap + chains",
+        "cam": {
+          "angle": 0,
+          "az": -0.6,
+          "elev": 18,
+          "zoom": 3.0,
+          "panX": -6,
+          "panY": 1.3
+        }
       }
     },
     {
@@ -124,10 +152,20 @@
       "cargo": {
         "type": "steel_part",
         "feetFromFront": 3,
-        "length": 32,
-        "width": 1.5,
-        "height": 1.15,
-        "color": "#5B8FB5"
+        "length": 29.75,
+        "width": 1.92,
+        "height": 1.83,
+        "straps": 5,
+        "color": "#3E7CC0",
+        "label": "blue steel machine part 357 x 23 x 22 in on blocking",
+        "cam": {
+          "angle": 0,
+          "az": -0.5,
+          "elev": 20,
+          "zoom": 1.8,
+          "panX": -6,
+          "panY": 2.0
+        }
       }
     },
     {
@@ -152,7 +190,16 @@
         "feetFromFront": 2,
         "length": 36,
         "count": 6,
-        "color": "#7A6A58"
+        "color": "#6F6253",
+        "label": "structural steel beams (no photo)",
+        "cam": {
+          "angle": 0,
+          "az": -0.5,
+          "elev": 20,
+          "zoom": 2.0,
+          "panX": -7,
+          "panY": 2.0
+        }
       }
     },
     {
@@ -174,11 +221,21 @@
       "photos": [],
       "cargo": {
         "type": "open_top",
-        "feetFromFront": 8,
-        "length": 20,
+        "feetFromFront": 0.4,
+        "length": 39.2,
         "width": 8.0,
         "height": 8.5,
-        "color": "#8A4A32"
+        "straps": 6,
+        "color": "#8A4A32",
+        "label": "40 ft open-top container, 6 straps (no photo)",
+        "cam": {
+          "angle": 0,
+          "az": -0.42,
+          "elev": 14,
+          "zoom": 1.6,
+          "panX": -6,
+          "panY": 1.8
+        }
       }
     },
     {
@@ -211,7 +268,39 @@
       ],
       "cargo": {
         "type": "crates",
-        "feetFromFront": 8
+        "feetFromFront": 3.4,
+        "tarp": true,
+        "stacks": [
+          [
+            10.6,
+            5.6,
+            7.6
+          ],
+          [
+            5.0,
+            8.2,
+            7.0
+          ],
+          [
+            3.9,
+            4.8,
+            6.6
+          ],
+          [
+            6.3,
+            7.0,
+            7.4
+          ]
+        ],
+        "label": "crated appliances under a black tarp",
+        "cam": {
+          "angle": 3.14159,
+          "az": 0.0,
+          "elev": 9,
+          "zoom": 1.9,
+          "panX": 6,
+          "panY": 1.7
+        }
       }
     },
     {
@@ -235,7 +324,16 @@
         "type": "conduit",
         "feetFromFront": 12,
         "length": 10,
-        "color": "#9AA0A6"
+        "color": "#B8BDC2",
+        "label": "one banded bundle of 10 ft conduit (no photo)",
+        "cam": {
+          "angle": 0,
+          "az": -0.6,
+          "elev": 18,
+          "zoom": 3.4,
+          "panX": -4,
+          "panY": 1.4
+        }
       }
     },
     {
@@ -266,9 +364,20 @@
         "feetFromFront": 0.4,
         "length": 39.2,
         "width": 8.0,
-        "height": 8.5,
-        "color": "#6E7276",
-        "label": "gray"
+        "height": 9.5,
+        "color": "#8A8A86",
+        "logo": "united",
+        "logoAt": 4.5,
+        "straps": 6,
+        "label": "gray 40 ft high-cube container, 6 straps",
+        "cam": {
+          "angle": 3.14159,
+          "az": 0.1,
+          "elev": 9,
+          "zoom": 1.55,
+          "panX": 4,
+          "panY": 1.8
+        }
       }
     },
     {
@@ -301,7 +410,20 @@
       ],
       "cargo": {
         "type": "two_containers",
-        "color": "#D4CBB8"
+        "feetFromFront": 0.3,
+        "height": 8.5,
+        "color": "#E0D0A6",
+        "dunnage": true,
+        "straps": 2,
+        "label": "two cream 20 ft containers on dunnage",
+        "cam": {
+          "angle": 3.14159,
+          "az": -0.42,
+          "elev": 11,
+          "zoom": 1.5,
+          "panX": 2.5,
+          "panY": 1.8
+        }
       }
     },
     {
@@ -343,13 +465,20 @@
         }
       ],
       "cargo": {
-        "type": "container",
-        "feetFromFront": 1,
-        "length": 21,
-        "width": 8.0,
-        "height": 8.7,
-        "color": "#E8E8E8",
-        "label": "white/gray"
+        "type": "generator_trailer",
+        "feetFromFront": 1.0,
+        "length": 17.7,
+        "width": 7.4,
+        "height": 9.4,
+        "label": "Herc MQ Power Whisperwatt 220 on its tandem trailer, 6 chains",
+        "cam": {
+          "angle": 0,
+          "az": -0.5,
+          "elev": 10,
+          "zoom": 2.8,
+          "panX": -2.5,
+          "panY": 1.5
+        }
       }
     }
   ],

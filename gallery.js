@@ -243,6 +243,10 @@
     } else if (t === 'wood_mats' || t === 'crates') { v.zoom = 1.55; }
     else if (t === 'steel_part' || t === 'beams') { v.zoom = 1.32; v.elev = 18; }
     else if (t === 'conduit') { v.zoom = 1.75; v.elev = 16; }
+    else if (t === 'generator_trailer') { v.zoom = 2.6; v.az = -0.5; v.elev = 10; }
+    /* v274: per-load camera from data/gallery.json (matches the photo angle) */
+    var c = l && l.cargo && l.cargo.cam;
+    if (c) Object.keys(c).forEach(function (k) { if (typeof c[k] === 'number') v[k] = c[k]; });
     return v;
   }
 
@@ -273,7 +277,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js';
+    var cargoSrc = 'cargo3d.js?v=274';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');

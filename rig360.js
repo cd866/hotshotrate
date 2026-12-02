@@ -378,11 +378,15 @@
   }
 
   /* ------------------------------------------------------------------ */
+  function headerWrap() { return canvasWrap; }
   function createView(THREE, opts) {
     opts = opts || {};
     var stg = opts.stage || stage;
     var cvs = opts.canvas || canvas;
     var standalone = !!opts.standalone;
+    // v274: a standalone viewer (Delivered loads) sizes and fits to its own
+    // wrap, not the header rig stage, so the gallery render is full-res.
+    var canvasWrap = (standalone && cvs && cvs.parentNode) ? cvs.parentNode : headerWrap();
     var ac = new AbortController();
     var subject = opts.subject || 'rig';
     var mode = '360';
@@ -5347,7 +5351,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js';
+      s.src = 'cargo3d.js?v=274';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);
