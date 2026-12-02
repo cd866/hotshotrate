@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T21:59:27Z",
+  "generated_at": "2026-12-02T02:22:01Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3036,7 +3036,8 @@
           "miles_estimate": true,
           "broker": "Citation Logistics LLC",
           "load_no": "397556",
-          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026. Carrier TOTNI ENTERPRISE LLC, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: trailer-mounted 175 kW diesel generator (Herc MQ Power Whisperwatt 220). PU Jacksonville, FL 11/30 7 AM-4 PM, DEL Cutler Bay, FL 12/01 7-8 AM (same-day delivery also allowed). About 370.7 loaded mi EST, 0 deadhead mi EST (truck was already in Jacksonville for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST. Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days. Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction. Delivered 12/1 in Cutler Bay, FL (POD photo on file, reported ~1:04 PM CT; signed BOL/POD and Totni submission still open). Cargo photos of the unit on the Big Tex are in the public Load Gallery. Payment not received. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA).",
+          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026, [name removed], [phone removed], [email removed], Slidell, LA. Carrier TOTNI ENTERPRISE LLC, driver, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: 175 kW diesel generator (item 800566263). PU 11/30/2026 7 AM-4 PM at Herc Rentals, 11400 New Berlin Road, Jacksonville, FL 32226 (contact on file). DEL 12/01/2026 7-8 AM at Herc Rentals, 19380 SW 106th Ave, Cutler Bay, FL 33157 (contact on file); can deliver same day or next morning by 8 AM. Driver must call the broker for pickup numbers and load detail. PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction; notify the office immediately if anything will delay pickup or delivery. Any pickup or delivery changes must be verified through the office. Miles not on the rate con: about 370.7 loaded mi EST (OSRM, 32226 to 33157), 0 deadhead mi EST — 11/29: the truck is coming from Jacksonville (already in town for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST ($1,000 / 370.7 loaded mi). Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days (same-day delivery also allowed). Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). Overnight lows 11/30-12/1 stay well above 45 F (Jacksonville about 53 F Monday night, Cutler Bay about 73 F); slight chance of rain showers at Jacksonville pickup Monday morning. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA). The rate con carrier signature block already shows K / E.K. dated 11/27/2026; /Totni still need to return the signed rate confirmation with the updated insurance policy. Do not contact the broker from this bot; do not send the rate con back. Private PDF saved at receipts/2026-11-27-citation-397556-ratecon-PRIVATE.pdf. Status DELIVERED 12/01/2026 at Herc Rentals, Cutler Bay FL. sent a POD photo at about 1:04 PM CT Dec 1, 2026 (no usable EXIF date; yard photo of the Big Tex deck after unload, chains and binders on the deck, Herc MQ Power 220 / 175 kW diesel generator sitting on a neighboring trailer). Delivery window was 7-8 AM (consignee local time); the photo was reported after that window. Signed BOL/POD and Totni paperwork submission unconfirmed; payment not received. No broker or shipper was contacted from this bot. 12/1 ~3:44 PM CT: sent 4 cargo photos of the trailer-mounted Herc MQ Power Whisperwatt 220 (175 kW diesel) on its own tandem-axle trailer, chained with chains and yellow binders on the Big Tex at the Herc yard in Cutler Bay (front/chains, full side with the Ram 3500, tongue chained at the front of the deck, rear-quarter). | 12/1 5:24 PM: delivered on time.",
+          "delivered_date": "2026-12-01",
           "delivery_window": "7-8 AM",
           "pickup_date": "2026-11-30",
           "status": "delivered",
@@ -3309,11 +3310,7 @@
                 "n": 2
               }
             ]
-          },
-          "delivered_date": "2026-12-01",
-          "net_due": 870.0,
-          "net_received": 0.0,
-          "pay_note": "Delivered 12/1 in Cutler Bay, FL (POD photo on file, reported ~1:04 PM CT; payment not received). $870.00 = $1,000 less 13% ($130). About 370.7 loaded mi EST, 0 deadhead mi EST. Clean signed BOL required for payment; signed BOL/POD and Totni submission still open. Late delivery can mean a rate deduction."
+          }
         }
       ],
       "expenses": [
@@ -3515,6 +3512,12 @@
           "vendor": "November driver pay",
           "amount": 820.0,
           "category": "Driver Pay"
+        },
+        {
+          "date": "2026-11-30",
+          "vendor": "USPS Ground Advantage",
+          "amount": 9.35,
+          "category": "Other"
         }
       ],
       "cancelled": [],
