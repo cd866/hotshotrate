@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v276';
+  var APP_VERSION = 'v277';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -8263,6 +8263,7 @@
       milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
         { emptyFrom: searchOriginLabel() }) +
       econChipHtml(row, verd) +
+      boardWfHtml(row) +
       truckHintSlot(row, verd) +
       fitBadgesHtml(row) +
       vetSlotNamed(row) +
@@ -8272,6 +8273,36 @@
       searchActions(row, true) +
       detailsHtml +
       '</article>';
+  }
+
+
+  /* v277: the waterfall on every Boards card (single loads and combos), not only inside Map & math.
+     Cost waterfall (public, same numbers as waterfallModel): rate, Totni 13%, fuel, DEF, net EST.
+     Bill waterfall (PIN session only, billwf.js): the net poured through the next 30 days of dated bills in due-date order. */
+  function boardWfHtml(row) {
+    var model = waterfallModel(row), cost = '', bills = '';
+    if (!model) return '<div class="bwf bwf-none"><div class="bwf-h"><b>Waterfall</b><span>needs a posted rate and miles</span></div></div>';
+    var steps = model.steps, lo = 0, hi = 1, run = 0, H = 54;
+    var pts = steps.map(function (st) {
+      var from, to;
+      if (st.kind === 'start') { from = 0; to = st.amt; run = st.amt; }
+      else if (st.kind === 'end') { from = 0; to = st.amt; run = st.amt; }
+      else { from = run; to = roundMoney(run + st.amt); run = to; }
+      lo = Math.min(lo, from, to); hi = Math.max(hi, from, to);
+      return { st: st, from: from, to: to };
+    });
+    var span = (hi - lo) || 1;
+    cost = '<div class="bwm" role="img" aria-label="' + esc('Cost waterfall: ' + steps.map(function (x) { return x.label + ' ' + money0(x.amt); }).join(', ')) + '">' + pts.map(function (q) {
+      var a = Math.min(q.from, q.to), b = Math.max(q.from, q.to);
+      var bot = (a - lo) / span * H, hh = Math.max((b - a) / span * H, 2);
+      var cls = q.st.kind === 'start' ? 'bwm-r' : q.st.kind === 'end' ? (q.st.amt < 0 ? 'bwm-nn' : 'bwm-n') : 'bwm-d';
+      var lab = q.st.key === 'empty' ? 'Empty' : q.st.label.replace(/ 13%$/, '');
+      return '<div class="bwm-c"><div class="bwm-a" style="height:' + (H + 14) + 'px"><i class="bwm-b ' + cls + '" style="bottom:' + bot.toFixed(1) + 'px;height:' + hh.toFixed(1) + 'px"></i>' +
+        '<span class="bwm-v" style="bottom:' + (bot + hh + 1).toFixed(1) + 'px">' + esc(q.st.kind === 'drop' ? '-' + money0(-q.st.amt) : money0(q.st.amt)) + '</span></div><small>' + esc(lab) + '</small></div>';
+    }).join('') + '</div>';
+    var BW = window.BlackRamBillWaterfall;
+    if (BW && BW.pourHtml) { try { bills = BW.pourHtml(model.net); } catch (errBw) { bills = ''; } }
+    return '<div class="bwf"><div class="bwf-h"><b>Waterfall</b><span>rate to net' + (model.fallback ? ' (fallback fuel)' : '') + '</span></div>' + cost + bills + '</div>';
   }
 
   // ---- v49 combo cards: one connected trip (timeline, leg colors, header line) ----
@@ -8550,6 +8581,7 @@
       fitRow +
       comboTimelineHtml(combo) +
       comboLegRowsHtml(combo) +
+      boardWfHtml(combo) +
       whyBoxHtml(combo, { combo: true }) +
       routeWxHtml(combo) +
       '<div class="search-actions"><button type="button" class="call-sheet-btn">Call Sheet</button><button type="button" class="details-toggle-btn" aria-expanded="false">Map &amp; math</button></div>' +

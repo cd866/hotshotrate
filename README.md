@@ -106,3 +106,5 @@ Open http://127.0.0.1:4173
 ## Brand
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Oswald (self-hosted, SIL Open Font License in `fonts/OFL.txt`) for headings and numbers. System sans for body text. Logos in `brand/`. Home-screen icons in `icons/`.
+
+v277: Boards cards (single loads and combos) show the waterfall inline: a cost waterfall (rate, Totni 13%, fuel, DEF, net EST; public, from waterfallModel in app.js) and, with the PIN session, a bill waterfall (the load net poured through the next 30 days of dated bills in due-date order; billwf.js pourHtml). Without the PIN only a lock line shows, no dollars.

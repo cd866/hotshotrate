@@ -1094,6 +1094,63 @@
     if (closeBtn && closeBtn.focus) try { closeBtn.focus(); } catch (e) { /* ignore */ }
   }
 
-  window.BlackRamBillWaterfall = { runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
+  /* ---------- v277: one load's net poured through the next 30 days of dated bills (Boards cards) ----------
+     Same bills, same due-date order and same PIN session as the Bill Waterfall above (model()). This load alone: no cash on hand,
+     no other loads. The weekly fuel reserve is left out (fuel is already inside the load net). PIN-gated: without the session
+     only a lock line shows, no dollars. Plain ASCII. */
+  var pourCache = { raw: null, day: '', bills: null };
+  function pourBills() {
+    var raw = null;
+    try { raw = sessionStorage.getItem(FIN_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    var t = today();
+    if (pourCache.raw === raw && pourCache.day === t) return pourCache.bills;
+    var bills = null;
+    try {
+      var M = model(JSON.parse(raw), '30');
+      bills = (M.allDated || []).filter(function (e) { return e.date && e.date <= M.end && e.amount > 0 && !e.reserve; }).sort(dueSort).map(function (e) {
+        var nm = SHORT[e.id] || String(e.name || 'Bill').replace(/\s*\(.*$/, '');
+        return { name: nm.length > 18 ? nm.slice(0, 17) + '.' : nm, date: e.date, amount: e.amount, overdue: e.date < t };
+      });
+    } catch (e2) { bills = null; }
+    pourCache = { raw: raw, day: t, bills: bills };
+    return bills;
+  }
+  function pour(net) {
+    var bills = pourBills();
+    if (!bills) return { locked: true };
+    var rem = Math.max(0, Number(net) || 0), tot = 0, steps = [];
+    bills.forEach(function (b) {
+      var pay = Math.min(rem, b.amount);
+      rem = rnd(rem - pay); tot = rnd(tot + b.amount);
+      steps.push({ name: b.name, date: b.date, amount: b.amount, overdue: b.overdue, paid: rnd(pay), short: rnd(b.amount - pay), left: rem, state: pay >= b.amount - 0.005 ? 'full' : pay > 0.005 ? 'part' : 'none' });
+    });
+    var full = steps.filter(function (x) { return x.state === 'full'; }), part = steps.filter(function (x) { return x.state === 'part'; })[0] || null;
+    return { locked: false, net: Number(net) || 0, steps: steps, total: tot, left: rem, nFull: full.length, n: steps.length, part: part, lastFull: full.length ? full[full.length - 1].date : null, shortTot: rnd(Math.max(0, tot - Math.max(0, Number(net) || 0))) };
+  }
+  function pourHtml(net) {
+    var P = pour(net);
+    if (P.locked) return '<div class="bwp bwp-lock"><b>Bill waterfall</b><span>PIN in Finance unlocks it</span></div>';
+    if (!P.n) return '<div class="bwp"><div class="bwp-h"><b>Bill waterfall</b><span>no dated bills in 30 days</span></div></div>';
+    var tot = P.total + P.left;
+    var bar = P.steps.map(function (x) {
+      var f = x.amount > 0 ? Math.round(x.paid / x.amount * 100) : 0;
+      return '<i class="bwp-s bwp-' + x.state + '" style="flex:' + x.amount.toFixed(2) + ' 1 0" title="' + esc(x.name + ' ' + md(x.date) + ' ' + m0(x.amount)) + '"><u style="width:' + f + '%"></u></i>';
+    }).join('') + (P.left > 0.5 ? '<i class="bwp-s bwp-left" style="flex:' + P.left.toFixed(2) + ' 1 0" title="' + esc('Left after bills ' + m0(P.left)) + '"></i>' : '');
+    var call;
+    if (P.net <= 0) call = '<span class="bwp-bad">Adds nothing to bills</span>';
+    else if (P.left > 0.5) call = '<span class="bwp-good">Covers all ' + P.n + ' bills. Leftover <b>' + esc(m0(P.left)) + '</b></span>';
+    else call = '<span class="' + (P.nFull ? 'bwp-warn' : 'bwp-bad') + '">Covers ' + P.nFull + ' of ' + P.n + ' bills' + (P.lastFull ? ' through ' + esc(md(P.lastFull)) : '') + (P.part ? ', part of ' + esc(P.part.name) + ' (short ' + esc(m0(P.part.short)) + ')' : '') + '. Still short <b>' + esc(m0(P.shortTot)) + '</b></span>';
+    var rows = P.steps.map(function (x) {
+      return '<li class="bwp-r bwp-r-' + x.state + '"><span class="bwp-n">' + esc(x.name) + '</span><span class="bwp-d">' + (x.overdue ? 'overdue' : esc(md(x.date))) + '</span><span class="bwp-a">' + esc(m0(x.amount)) + '</span><span class="bwp-k">' + (x.state === 'full' ? 'paid' : x.state === 'part' ? esc(m0(x.paid)) + ' of it' : 'unpaid') + '</span><span class="bwp-l">' + esc(m0(x.left)) + '</span></li>';
+    }).join('');
+    return '<div class="bwp" role="group" aria-label="Bill waterfall for this load"><div class="bwp-h"><b>Bill waterfall</b><span>net ' + esc(m0(P.net)) + ' into ' + esc(m0(P.total)) + ' due in 30 days</span></div>' +
+      '<div class="bwp-bar" role="img" aria-label="' + esc('Net ' + m0(P.net) + ' poured through ' + P.n + ' bills in due-date order') + '">' + bar + '</div>' +
+      '<div class="bwp-call">' + call + '</div>' +
+      '<details class="bwp-more"><summary>Bills in due-date order</summary><ul class="bwp-list"><li class="bwp-r bwp-hd"><span class="bwp-n">Bill</span><span class="bwp-d">Due</span><span class="bwp-a">Amt</span><span class="bwp-k">This load</span><span class="bwp-l">Left</span></li>' + rows + '</ul>' +
+      '<p class="bwp-fine">This load alone: no cash on hand, no other loads, pay date not modeled. Weekly fuel reserve left out (fuel is in the net). Dated bills only.</p></details></div>';
+  }
+
+  window.BlackRamBillWaterfall = { pourHtml: pourHtml, pour: pour, runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
