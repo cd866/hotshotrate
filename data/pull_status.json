@@ -2,13 +2,13 @@
   "state": "live",
   "pct": 100,
   "origin": "Jacksonville, FL",
-  "started_at": "2026-12-02 01:14 CT",
-  "updated_at": "2026-12-02 01:22 CT",
+  "started_at": "2026-12-02 10:10 CT",
+  "updated_at": "2026-12-02 10:15 CT",
   "counts": {
-    "truckstop": 52,
+    "truckstop": 45,
     "df": 0,
     "uship": 0,
-    "fits": 5
+    "fits": 3
   },
   "message": "Loads are live"
 }
