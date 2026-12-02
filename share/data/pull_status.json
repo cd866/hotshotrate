@@ -1,0 +1,14 @@
+{
+  "state": "live",
+  "pct": 100,
+  "origin": "Cutler Bay, FL",
+  "started_at": "2026-12-01 15:43 CT",
+  "updated_at": "2026-12-01 15:50 CT",
+  "counts": {
+    "truckstop": 45,
+    "df": 0,
+    "uship": 0,
+    "fits": 1
+  },
+  "message": "Loads are live"
+}

@@ -1,0 +1,4 @@
+Black Ram (Demo) share build
+Built 2026-12-01T18:26:39-06:00 from main v275 by scripts/build_share.py
+Sample numbers for demo, not actual financials. Do not edit files here; rebuild instead.
+Sample seed 302

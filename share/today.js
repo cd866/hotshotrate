@@ -1,0 +1,937 @@
+/* Black Ram Logistics - Today.
+   Morning brief: next pickup, cash estimate (the word Pending only under the amount),
+   Nov driver pay vs target from the PIN session cache, bills due this week, delivered-loads shortcut, truck now, what needs attention, net kept
+   vs bills chart, readiness and driver quick actions. Reads only data the app already loads
+   in public (ledger feed, board scan, maintenance.json, dot_ready.json). Money figures here
+   are the same public ledger numbers Reports and Scoreboard show; bank, partner and owed
+   figures stay behind the PIN. The cash tile is an estimate; its only subtitle is "Pending".
+   Unknown values say "not on file". Cities only, no street addresses. Plain ASCII. */
+(function () {
+  'use strict';
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var st = { showAll: false, timer: null };
+
+  function A() { return window.BlackRamApp || {}; }
+  function T() { return window.BlackRamTiles; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ascii(v) { return String(v == null ? '' : v).replace(/\u2192/g, 'to').replace(/[\u2013\u2014\u2212]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x00-\x7F]/g, ''); }
+  function money(n) { if (n == null || !isFinite(n)) return '-'; var neg = n < 0; return (neg ? '-$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+  function n0(n) { return Math.round(n).toLocaleString('en-US'); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function utc(iso) { return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)); }
+  function daysBetween(a, b) { return Math.round((utc(b) - utc(a)) / 86400000); }
+  function md(iso) { if (!iso) return ''; var p = String(iso).slice(0, 10).split('-'); return MON[+p[1] - 1] + ' ' + (+p[2]); }
+  function root() { return document.getElementById('today-root'); }
+  function onToday() { return document.documentElement.getAttribute('data-tab') === 'today'; }
+
+  var STATES = 'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY';
+  var NOISE = /^(UR|Equipment|EquipmentShare|Containers|Cargo|Rentals|Yard|Mfg|Supply|Elec|Taller|Technologies|STT|Tag|Near|BUILTEC|Stribling|Con|Global|United)$/;
+  /* City and state only, never a street address (maps and labels stay city level). */
+  function city(s) {
+    s = ascii(s);
+    var paren = s.match(/\(([^)]*)\)/);
+    var parts = [];
+    if (paren) parts.push(paren[1]);
+    parts.push(s.replace(/\([^)]*\)/g, ' '));
+    var re = new RegExp('(?:^|[ ,])([A-Za-z.\' ]+?)[ ,]+(' + STATES + ')(?:\\s+\\d{5})?\\s*$');
+    for (var i = 0; i < parts.length; i++) {
+      var segs = parts[i].split(',');
+      /* "City, ST" puts the city and state in two comma parts: also try each pair joined */
+      var cands = [];
+      for (var j = segs.length - 1; j >= 0; j--) {
+        cands.push(segs[j].trim());
+        if (j > 0) cands.push((segs[j - 1] + ',' + segs[j]).trim());
+      }
+      for (j = 0; j < cands.length; j++) {
+        var m = cands[j].match(re);
+        if (m) {
+          var w = m[1].trim().split(/\s+/).filter(function (x) { return !/\d/.test(x); });
+          while (w.length > 1 && NOISE.test(w[0])) w.shift();
+          if (w.length > 3) w = w.slice(-3);
+          if (w.length && !NOISE.test(w[w.length - 1])) return w.join(' ') + ', ' + m[2];
+          return m[2];
+        }
+      }
+    }
+    var st2 = s.match(new RegExp('\\b(' + STATES + ')\\b'));
+    return st2 ? st2[1] : 'not on file';
+  }
+
+  /* ---------- data helpers ---------- */
+  function feed() { var a = A(); return a.getFeed ? a.getFeed() : null; }
+  function months(f) { return ((f && f.months) || []).slice().sort(function (a, b) { return a.month < b.month ? -1 : 1; }); }
+  function allLoads(f) {
+    var out = [];
+    months(f).forEach(function (m) { (m.loads || []).forEach(function (l) { out.push({ load: l, pct: isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : 13, month: m.month }); }); });
+    return out;
+  }
+  function resolved(l) { var a = A(); return a.withResolvedStatus ? a.withResolvedStatus(l) : l; }
+
+  /* Daily cumulative net kept for a month: gross - carrier fee on the load date, minus each
+     expense on its date. Same total as monthFigures().net (Scoreboard "Net kept"). */
+  function netSeries(m) {
+    var byDay = {};
+    var pct = isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : 13;
+    (m.loads || []).forEach(function (l) {
+      var g = Number(l.gross) || 0, d = +String(l.date || '').slice(8, 10) || 1;
+      byDay[d] = (byDay[d] || 0) + g - Math.round(g * pct) / 100;
+    });
+    (m.expenses || []).forEach(function (e) {
+      var d = +String(e.date || '').slice(8, 10) || 1;
+      byDay[d] = (byDay[d] || 0) - (Number(e.amount) || 0);
+    });
+    var y = +m.month.slice(0, 4), mo = +m.month.slice(5, 7);
+    var dim = new Date(y, mo, 0).getDate();
+    var out = [], run = 0;
+    for (var d = 1; d <= dim; d++) { run += byDay[d] || 0; out.push(run); }
+    return { pts: out, dim: dim };
+  }
+
+  /* ---------- sections ---------- */
+  function pill(tone, txt) { return '<span class="td-pill td-' + tone + '">' + esc(txt) + '</span>'; }
+  function tap(key, arg, label) { var t = T(); return t ? t.jumpAttrs('td', key + (arg != null ? ':' + arg : ''), label) : ''; }
+
+  function windowTxt(w) {
+    var s = String(w || '').replace(/\s+/g, ' ').trim();
+    return s;
+  }
+  function loadTimelineHtml(l, st) {
+    if (!l) return '';
+    var puPlace = city(l.pickup_place || l.lane) || 'Pickup';
+    var drPlace = city(l.drop_place || l.lane) || 'Drop';
+    var puWhen = md(l.pickup_date || l.date) || '';
+    var drWhen = md(l.delivery_date || l.delivered_date) || '';
+    var puWin = windowTxt(l.pickup_window);
+    var drWin = windowTxt(l.delivery_window);
+    var pu = [puPlace, puWhen, puWin].filter(Boolean).join(', ');
+    var dr = [drPlace, drWhen, drWin].filter(Boolean).join(', ');
+    var step = 1; // booked: pickup is the current step, booked is already done
+    if (st === 'en_route_pu') step = 1;
+    else if (st === 'picked_up' || st === 'in_transit') step = 2;
+    else if (st === 'delivered') step = 3;
+    function item(i, label, detail) {
+      var cls = i < step ? ' done' : (i === step ? ' cur' : '');
+      return '<li class="td-tl-i' + cls + '"><span class="td-tl-k">' + esc(label) + '</span><span class="td-tl-v">' + esc(detail) + '</span></li>';
+    }
+    return '<ol class="td-tl" aria-label="Load timeline">' +
+      item(0, 'Booked', (l.load_no ? 'Load ' + l.load_no : 'On the books')) +
+      item(1, 'Pickup', pu) +
+      item(2, 'Deliver', dr) +
+      '</ol>';
+  }
+  function loadNextHtml(l, st) {
+    if (!l) return '';
+    var pu = city(l.pickup_place || l.lane) || 'pickup';
+    var dr = city(l.drop_place || l.lane) || 'the drop';
+    var drWhen = [md(l.delivery_date), windowTxt(l.delivery_window)].filter(Boolean).join(', ');
+    var txt;
+    if (st === 'booked' || st === 'in_transit') {
+      var puDay = md(l.pickup_date || l.date) || '';
+      var isToday = String(l.pickup_date || l.date || '').slice(0, 10) === todayIso();
+      var puWin = windowTxt(l.pickup_window);
+      txt = 'Next: go to pickup in ' + pu + (isToday ? ' today' : (puDay ? ' ' + puDay : '')) + (puWin ? ', ' + puWin : '') + '.';
+    }
+    else if (st === 'en_route_pu') txt = 'Next: tap Picked up when the load is on the deck.';
+    else if (st === 'picked_up') txt = 'Next: deliver in ' + dr + (drWhen ? ' by ' + drWhen : '') + '.';
+    else return '';
+    return '<p class="td-next">' + esc(txt) + '</p>';
+  }
+  function secNow(f) {
+    var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
+    var live = list.filter(function (x) { return A().isLiveRunStatus ? A().isLiveRunStatus(x.l.status) : (x.l.status === 'in_transit' || x.l.status === 'booked'); })
+      .sort(function (a, b) { return (a.l.date || '') < (b.l.date || '') ? -1 : 1; });
+    var done = list.filter(function (x) { return x.l.status === 'delivered'; })
+      .sort(function (a, b) { var A1 = a.l.delivered_date || a.l.delivery_date || a.l.date || '', B1 = b.l.delivered_date || b.l.delivery_date || b.l.date || ''; return A1 < B1 ? 1 : -1; });
+    var cur = live[0], last = done[0];
+    var body;
+    if (cur) {
+      var l = cur.l, st = l.status || 'booked';
+      var isTransit = st === 'in_transit' || st === 'picked_up';
+      var isEnroute = st === 'en_route_pu';
+      var pillTone = isTransit ? 'warn' : (isEnroute ? 'info' : 'info');
+      var pillText = st === 'booked' ? 'AWAITING PICKUP' : (A().loadStatusLabel ? A().loadStatusLabel(st) : st).toUpperCase();
+      var whenTxt = isTransit ? ('Due ' + esc(md(l.delivery_date) || 'not on file')) : ('Pickup ' + esc(md(l.pickup_date || l.date)));
+      var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
+      var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));
+      body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
+        '<div class="td-money" role="button" tabindex="0" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '" aria-label="Load ' + esc(l.load_no || '') + '. Show the money">' +
+        '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
+        '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
+        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
+        loadNextHtml(l, st) +
+        statusBtns +
+        loadTimelineHtml(l, st);
+    } else {
+      var tagHasDrop = !!(window.BlackRamTruck && window.BlackRamTruck.get() && /last drop/i.test(String(window.BlackRamTruck.get().tag || '')));
+      var lastTxt = 'No delivered load on file';
+      var idle = null;
+      if (last) {
+        var dd = last.l.delivered_date || last.l.delivery_date || last.l.date;
+        idle = dd ? Math.max(0, daysBetween(String(dd).slice(0, 10), todayIso())) : null;
+        lastTxt = 'Last drop ' + city(last.l.drop_place || last.l.lane) + (dd ? ', ' + md(dd) : '');
+      }
+      body = '<div class="td-now-top">' + pill('muted', 'NO LOAD BOOKED') + (idle != null ? '<span class="td-now-when">' + (idle === 0 ? 'dropped today' : idle + ' d since last drop') + '</span>' : '') + '</div>' +
+        (tagHasDrop ? '' : '<p class="td-now-sub">' + esc(lastTxt) + '</p>') +
+        '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>';
+    }
+    var T = window.BlackRamTruck, tl = T ? T.get() : null;
+    var locLine = tl ? '<p class="td-now-loc" aria-label="Truck location">' + esc(ascii(tl.tag)) + '</p>' : '';
+    return '<section class="td-card td-now" id="td-now" aria-label="Truck now"><h2 class="td-h">Truck now</h2>' + locLine + body + '</section>';
+  }
+
+  /* Live or next booked load, else the last delivered drop (for idle days). */
+  function liveLoad(f) {
+    var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
+    var live = list.filter(function (x) { return A().isLiveRunStatus ? A().isLiveRunStatus(x.l.status) : (x.l.status === 'in_transit' || x.l.status === 'booked'); })
+      .sort(function (a, b) { return (a.l.date || '') < (b.l.date || '') ? -1 : 1; });
+    var done = list.filter(function (x) { return x.l.status === 'delivered'; })
+      .sort(function (a, b) { var A1 = a.l.delivered_date || a.l.delivery_date || a.l.date || '', B1 = b.l.delivered_date || b.l.delivery_date || b.l.date || ''; return A1 < B1 ? 1 : -1; });
+    return { cur: live[0] || null, last: done[0] || null };
+  }
+
+  /* Dated bills due through today+7 days, including overdue. PIN-gated. */
+  function billsThisWeek() {
+    var t = todayIso(), end = addIso(t, 7), items = [], seen = {};
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    var M = null;
+    if (BW && BW.model) { try { M = BW.model('30'); } catch (e) { M = null; } }
+    var evs = M && (M.allDated || M.ev);
+    if (evs && evs.length) {
+      evs.forEach(function (e) {
+        if (!e.date || e.date > end) return;
+        if (e.reserve) return;
+        var amt = Number(e.amount);
+        if (!isFinite(amt) || amt <= 0) return;
+        var k = (e.id || e.name || '') + '|' + e.date + '|' + amt;
+        if (seen[k]) return; seen[k] = 1;
+        items.push({ name: e.name || 'Bill', date: e.date, amount: amt, overdue: e.date < t });
+      });
+    } else if (BL && BL.decorate && window.BlackRamTargets && window.BlackRamTargets.bills) {
+      BL.decorate(window.BlackRamTargets.bills()).forEach(function (b) {
+        if (!b.due || !b.due.date || b.due.date > end) return;
+        items.push({ name: b.label || b.payee || 'Bill', date: b.due.date, amount: Number(b.amount) || 0, overdue: b.due.n < 0 });
+      });
+    }
+    items.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return items;
+  }
+
+  function glanceTile(label, big, sub, go, tone, pend, meter) {
+    var cls = 'td-gl' + (tone ? ' td-gl-' + tone : '');
+    var subHtml = pend ? '<small class="td-gl-pend">Pending</small>' : (sub ? '<small>' + esc(sub) + '</small>' : '');
+    var pct = (meter != null && isFinite(meter)) ? Math.max(0, Math.min(100, Math.round(meter))) : null;
+    var meterHtml = pct != null ? '<span class="td-gl-meter" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '';
+    return '<button type="button" class="' + cls + '" data-td-q="' + go + '"><span>' + esc(label) + '</span><b>' + big + '</b>' + subHtml + meterHtml + '</button>';
+  }
+
+  /* PIN-gated driver pay from the session financials cache only. Today never POSTs /financials. */
+  function finCache() {
+    try {
+      var c = sessionStorage.getItem('blackram_fin_session_v1');
+      if (!c) return null;
+      var j = JSON.parse(c);
+      return j && j.accounting ? j : null;
+    } catch (e) { return null; }
+  }
+  function driverPayBrief() {
+    var fin = finCache();
+    var D = fin && fin.accounting && fin.accounting.driver;
+    if (!D) return null;
+    var ym = todayIso().slice(0, 7);
+    var paid = 0, have = false;
+    if (D.paid && D.paid.length) {
+      D.paid.forEach(function (p) {
+        if (String(p.date || '').slice(0, 7) === ym) { paid += Number(p.amount) || 0; have = true; }
+      });
+    }
+    if (!have) {
+      var mon = (D.months || []).filter(function (m) { return String(m.month || '') === ym; })[0];
+      if (mon && (mon.paid != null || mon.driver_pay != null || mon.covered_from_profit != null)) {
+        paid = Number(mon.paid != null ? mon.paid : (mon.driver_pay != null ? mon.driver_pay : mon.covered_from_profit)) || 0;
+        have = true;
+      }
+    }
+    if (!have && D.paid_total != null) paid = Number(D.paid_total) || 0;
+    var tgt = Number(D.target || D.monthly) || 0;
+    if (!tgt) return null;
+    return { paid: paid, tgt: tgt, mon: MON[(+ym.slice(5, 7) || 1) - 1] || '' };
+  }
+
+  /* Top of Today: next load, cash estimate (Pending only under the amount), bills due this week. */
+  function secGlance(f) {
+    var L = liveLoad(f), cur = L.cur, last = L.last;
+    var loadGo = cur ? 'money' : 'searches', loadTone = cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'warn' : 'info') : 'muted';
+    var loadBig, loadSub;
+    if (cur) {
+      var l = cur.l, isT = l.status === 'in_transit' || l.status === 'picked_up';
+      var isEn = l.status === 'en_route_pu';
+      loadBig = esc(city(isT ? (l.drop_place || l.lane) : (l.pickup_place || l.lane)));
+      if (isT) {
+        loadSub = 'Due ' + (md(l.delivery_date) || 'not on file');
+        var dWin = windowTxt(l.delivery_window);
+        if (dWin) loadSub += ', ' + dWin;
+      } else if (isEn) {
+        loadSub = 'On the way, PU ' + (md(l.pickup_date || l.date) || 'not on file');
+        var pWinEn = windowTxt(l.pickup_window);
+        if (pWinEn) loadSub += ', ' + pWinEn;
+      } else {
+        loadSub = (String(l.pickup_date || l.date || '').slice(0, 10) === todayIso() ? 'Today' : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')));
+        var pWin = windowTxt(l.pickup_window);
+        if (pWin) loadSub += ', ' + pWin;
+      }
+    } else {
+      var idle = null;
+      if (last) {
+        var dd = last.l.delivered_date || last.l.delivery_date || last.l.date;
+        idle = dd ? Math.max(0, daysBetween(String(dd).slice(0, 10), todayIso())) : null;
+      }
+      loadBig = 'No load';
+      loadSub = idle == null ? 'Find a load' : (idle === 0 ? 'Dropped today' : idle + ' d idle');
+    }
+    var loadTile = glanceTile(cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'Next load' : (cur.l.status === 'en_route_pu' ? 'On the way to PU' : 'Next pickup')) : 'Next load', loadBig, loadSub, loadGo, loadTone, false);
+
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    if (!BL || !BL.has || !BL.has()) {
+      if (BL && BL.ensure) { try { BL.ensure(null); } catch (e) { /* ignore */ } }
+    }
+    var R = null;
+    if (BW && BW.runway) { try { R = BW.runway(); } catch (e) { R = null; } }
+    var cashTile;
+    if (R && R.start != null && isFinite(R.start)) {
+      var cashCls = R.start < 0 ? 'bad' : '';
+      cashTile = glanceTile('Cash', money(R.start), 'Pending', 'bills', cashCls, true);
+    } else {
+      cashTile = glanceTile('Cash', 'PIN', 'to see', 'fin', 'muted', false);
+    }
+
+    var billsTile;
+    if (!(BL && BL.has && BL.has()) && !(R)) {
+      billsTile = glanceTile('Bills this week', 'PIN', 'to see', 'bills', 'muted', false);
+    } else {
+      var items = billsThisWeek();
+      var tot = 0, over = 0;
+      items.forEach(function (x) { tot += x.amount; if (x.overdue) over++; });
+      var n = items.length;
+      var subB;
+      if (!n) subB = 'None due';
+      else if (over === n) subB = over + (over === 1 ? ' overdue' : ' overdue');
+      else if (over) subB = over + ' overdue, ' + (n - over) + ' more';
+      else subB = n + (n === 1 ? ' due ' : ' due, next ') + (n === 1 ? md(items[0].date) : md(items[0].date));
+      billsTile = glanceTile('Bills this week', n ? money(tot) : '$0', subB, 'bills', over ? 'bad' : (n ? 'warn' : 'good'), false);
+    }
+    var pay = driverPayBrief(), payTile;
+    if (pay) {
+      payTile = glanceTile((pay.mon ? pay.mon + ' ' : '') + 'driver pay', money(pay.paid), 'of ' + money(pay.tgt), 'acct', pay.paid >= pay.tgt ? 'good' : 'info', false, pay.tgt ? (pay.paid / pay.tgt) * 100 : 0);
+    } else {
+      payTile = glanceTile((MON[new Date().getMonth()] || '') + ' driver pay', 'PIN', 'to see', 'acct', 'muted', false);
+    }
+    return '<section class="td-glance" aria-label="This morning">' + loadTile + cashTile + payTile + billsTile + '</section>';
+  }
+
+  function alerts(f) {
+    var out = [];
+    var D = window.BlackRamDot, M = window.BlackRamMaintenance;
+    if (D && D.ready && D.ready() && D.list) {
+      D.list().forEach(function (x) {
+        if (x.s === 'gap') out.push({ tone: 'bad', r: 0, t: 'DOT: ' + x.t, s: x.label + (x.cfr ? ' | ' + x.cfr.split(';')[0] : ''), go: 'dot:' + x.id });
+        else if (x.s === 'soon') out.push({ tone: 'warn', r: 2, t: 'DOT: ' + x.t, s: 'Due soon' + (x.days != null ? ' | ' + x.days + ' d left' : ''), go: 'dot:' + x.id });
+      });
+    }
+    if (M && M.ready && M.ready() && M.rows) {
+      var need = 0;
+      M.rows().forEach(function (r) {
+        var left = r.remMi != null ? (r.remMi > 0 ? n0(r.remMi) + ' mi left' : n0(-r.remMi) + ' mi over') : (r.remD != null ? (r.remD > 0 ? r.remD + ' d left' : -r.remD + ' d over') : '');
+        var unit = r.unit === 'trailer' ? 'Trailer' : 'Truck';
+        var item = String(r.item || '').replace(/\s*\((truck|trailer)\)\s*$/i, '');
+        if (r.status === 'over') out.push({ tone: 'bad', r: 1, t: unit + ': ' + item, s: 'Overdue | ' + left, go: 'mt:' + r.id });
+        else if (r.status === 'soon') out.push({ tone: 'warn', r: 3, t: unit + ': ' + item, s: 'Due soon | ' + left, go: 'mt:' + r.id });
+        else if (r.status === 'need') need++;
+      });
+      if (need) out.push({ tone: 'info', r: 6, t: need + (need === 1 ? ' inspection has' : ' inspections have') + ' no record on file', s: 'Annual DOT inspection reports | Maintenance', go: 'mtneed' });
+    }
+    allLoads(f).forEach(function (e) {
+      var l = resolved(e.load);
+      if (l.pay_status !== 'unpaid') return;
+      var dd = String(l.delivered_date || l.delivery_date || l.date || '').slice(0, 10);
+      var age = dd ? daysBetween(dd, todayIso()) : null;
+      var due = Number(l.net_due);
+      out.push({ tone: age != null && age > 30 ? 'bad' : (age != null && age > 14 ? 'warn' : 'info'), r: 4, t: 'Waiting on pay: ' + city(l.pickup_place) + ' to ' + city(l.drop_place), s: (isFinite(due) && due > 0 ? money(due) + ' due' + (l.net_due_est ? ' EST' : '') : 'amount not on file') + (age != null ? ' | delivered ' + age + ' d ago' : ''), go: 'unpaid' });
+    });
+    var X = window.BlackRamTax;
+    if (X && X.ready && X.ready()) {
+      X.next(2).forEach(function (x) {
+        var tone = x.days <= 14 ? 'bad' : (x.days <= 45 ? 'warn' : 'info');
+        out.push({ tone: tone, r: tone === 'bad' ? 1.5 : (tone === 'warn' ? 3.5 : 6.5), t: 'Tax: ' + x.t, s: x.form + ' | due ' + md(x.due) + ' | ' + (x.days < 0 ? -x.days + ' d late' : x.days + ' d left'), go: 'tax:' + x.id });
+      });
+    }
+    var S = A().getScored ? A().getScored() : null;
+    var stamp = S && (S.scanned_at || S.as_of);
+    if (stamp) {
+      var dt = parseStamp(String(stamp));
+      if (dt) {
+        var h = (Date.now() - dt.getTime()) / 3600000;
+        if (h > 8) out.push({ tone: 'warn', r: 5, t: 'Load boards are ' + Math.round(h) + ' h old', s: 'Last scan ' + md(dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate())) + '. Ask Grok Bot for a fresh pull.', go: 'tab:searches' });
+      }
+    }
+    /* v105: anything an open action item already covers (DOT gaps, unpaid loads) shows once, on the Action items card */
+    var AC = window.BlackRamActions, cov = AC && AC.covers ? AC.covers() : [];
+    if (cov.length) out = out.filter(function (x) { return cov.indexOf(x.go) < 0; });
+    if (A().isOffline && A().isOffline()) out.push({ tone: 'info', r: 7, t: 'Offline copy', s: 'Showing the books saved on this phone', go: 'tab:reports' });
+    out.sort(function (a, b) { return a.r - b.r; });
+    return out;
+  }
+  function parseStamp(s) {
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    if (/Z$|[+-]\d{2}:?\d{2}$/.test(s)) { var d = new Date(s.replace(' ', 'T')); return isNaN(d) ? null : d; }
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  }
+
+  /* v105: Action items card - open vs done donut, the top 3 open items, CTA to the full list */
+  function secActions() {
+    var AC = window.BlackRamActions;
+    if (!AC || !AC.ready || !AC.ready()) return '<section class="td-card" aria-label="Action Items"><div class="td-h-row"><h2 class="td-h">Action Items</h2></div><p class="td-fine">Loading...</p></section>';
+    var c = AC.counts(), top = AC.top(3);
+    var rows = top.map(function (x) {
+      return '<div class="td-al td-al-' + (x.tone === 'bad' ? 'bad' : (x.tone === 'warn' ? 'warn' : 'info')) + ' tl-tap tl-chev"' + tap('go', 'ac:' + x.id, x.t + '. Open') + '><span class="td-dot" aria-hidden="true"></span><span class="td-al-m"><b>' + esc(ascii(x.t)) + '</b><small>' + esc(x.owner + ' | ' + x.cat + (x.when ? ' | ' + x.when : '')) + '</small></span></div>';
+    }).join('');
+    return '<section class="td-card" aria-label="Action Items"><div class="td-h-row"><h2 class="td-h">Action Items</h2>' + (c.open ? pill(c.high ? 'bad' : 'warn', String(c.open)) : '') + '</div>' +
+      '<div class="td-ac"><div class="td-ac-d">' + AC.donut(c, 84) + '</div><div class="td-ac-k"><span><b class="num-yellow">' + c.open + '</b> open</span><span><b style="color:#F87171">' + c.high + '</b> high</span><span><b style="color:#34D399">' + c.done + '</b> done</span></div></div>' +
+      (rows ? '<div class="td-als">' + rows + '</div>' : '<p class="td-ok">Nothing waiting on anyone.</p>') +
+      '<div class="td-btns"><button type="button" class="td-btn gold btn-glow" data-td-go="actions">All action items</button></div></section>';
+  }
+
+  function secAlerts(f) {
+    var list = alerts(f);
+    var loading = !(window.BlackRamDot && window.BlackRamDot.ready && window.BlackRamDot.ready()) || !(window.BlackRamMaintenance && window.BlackRamMaintenance.ready && window.BlackRamMaintenance.ready());
+    var bad = list.filter(function (x) { return x.tone === 'bad'; }).length;
+    var shown = st.showAll ? list : list.slice(0, 5);
+    /* v98: the next 2 tax deadlines always show, even when service and DOT items fill the top 5 */
+    if (!st.showAll) list.forEach(function (x) { if (String(x.go).indexOf('tax:') === 0 && shown.indexOf(x) < 0) shown.push(x); });
+    var rows = shown.map(function (x) {
+      return '<div class="td-al td-al-' + x.tone + ' tl-tap tl-chev"' + tap('go', x.go, x.t + '. Open') + '><span class="td-dot" aria-hidden="true"></span><span class="td-al-m"><b>' + esc(ascii(x.t)) + '</b><small>' + esc(ascii(x.s)) + '</small></span></div>';
+    }).join('');
+    var more = list.length > 5 ? '<button type="button" class="td-more" data-td-all="1">' + (st.showAll ? 'Show top 5' : 'Show all ' + list.length) + '</button>' : '';
+    var empty = loading ? '<p class="td-fine">Checking DOT and maintenance...</p>' : '<p class="td-ok">All clear. Nothing overdue, missing or waiting.</p>';
+    return '<section class="td-card" aria-label="Needs attention"><div class="td-h-row"><h2 class="td-h">Needs attention</h2>' +
+      (list.length ? pill(bad ? 'bad' : 'warn', String(list.length)) : '') + '</div>' + (list.length ? '<div class="td-als">' + rows + '</div>' + more : empty) + '</section>';
+  }
+
+  function chart(cur, prev, bills, dayNow) {
+    var W = 340, H = 150, L = 6, R = 6, TP = 14, B = 20;
+    var vals = cur.pts.slice(0, dayNow).concat(prev ? prev.pts : []).concat([0, bills || 0]);
+    var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+    if (mx === mn) mx = mn + 1;
+    var span = mx - mn; mx += span * 0.08; mn -= span * 0.06;
+    var dim = Math.max(cur.dim, prev ? prev.dim : 0);
+    function x(i) { return L + (W - L - R) * (i / (dim - 1)); }
+    function y(v) { return TP + (H - TP - B) * (1 - (v - mn) / (mx - mn)); }
+    function path(pts, n) { return pts.slice(0, n).map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(''); }
+    var cp = path(cur.pts, dayNow);
+    var area = cp + 'L' + x(dayNow - 1).toFixed(1) + ' ' + y(Math.max(mn, 0)).toFixed(1) + 'L' + x(0).toFixed(1) + ' ' + y(Math.max(mn, 0)).toFixed(1) + 'Z';
+    var svg = '<svg class="td-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Net kept by day this month vs last month and monthly bills">' +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" class="td-zero"/><text x="' + (L + 2) + '" y="' + (y(0) - 4).toFixed(1) + '" class="td-lbl">$0</text>' +
+      (bills ? '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(bills).toFixed(1) + '" y2="' + y(bills).toFixed(1) + '" class="td-bills"/><text x="' + (W - R) + '" y="' + (y(bills) - 4).toFixed(1) + '" text-anchor="end" class="td-lbl td-lbl-bills">Bills ' + money(bills) + '</text>' : '') +
+      (prev ? '<path d="' + path(prev.pts, prev.dim) + '" class="td-prev"/>' : '') +
+      '<path d="' + area + '" class="td-area"/><path d="' + cp + '" class="td-cur"/>' +
+      '<circle cx="' + x(dayNow - 1).toFixed(1) + '" cy="' + y(cur.pts[dayNow - 1]).toFixed(1) + '" r="4" class="td-end"/>' +
+      '<text x="' + L + '" y="' + (H - 5) + '" class="td-lbl">1</text><text x="' + (W - R) + '" y="' + (H - 5) + '" text-anchor="end" class="td-lbl">' + dim + '</text>' +
+      '<text x="' + x(dayNow - 1).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" class="td-lbl td-lbl-now">' + dayNow + '</text></svg>';
+    return svg;
+  }
+
+  function secMoney(f) {
+    var ms = months(f);
+    if (!ms.length) return '<section class="td-card"><h2 class="td-h">This month</h2><p class="td-fine">Books not loaded yet.</p></section>';
+    var m = ms[ms.length - 1], prev = ms.length > 1 ? ms[ms.length - 2] : null;
+    var fig = A().monthFigures ? A().monthFigures(m) : null;
+    var model = window.BlackRamTargets && window.BlackRamTargets.model ? window.BlackRamTargets.model() : null;
+    var BBm = window.BlackRamBottom, bills = model && isFinite(model.fixed) ? (BBm && BBm.billsFor ? BBm.billsFor(m, model.fixed) : model.fixed) : null;
+    var p = m.month.split('-');
+    var tIso = todayIso();
+    var cur = netSeries(m);
+    var dayNow = tIso.slice(0, 7) === m.month ? +tIso.slice(8, 10) : (m.as_of && m.as_of.slice(0, 7) === m.month ? +m.as_of.slice(8, 10) : cur.dim);
+    var pv = prev ? netSeries(prev) : null;
+    var unpaid = 0, unpaidN = 0;
+    allLoads(f).forEach(function (e) { var l = resolved(e.load); if (l.pay_status === 'unpaid' && isFinite(Number(l.net_due))) { unpaid += Number(l.net_due); unpaidN++; } });
+    var net = fig ? fig.net : cur.pts[dayNow - 1];
+    var toGo = bills != null ? bills - net : null;
+    var head = toGo == null ? '' : (toGo <= 0 ? '<span class="td-good">Past break-even</span>' : '<b class="num-yellow">' + money(toGo) + '</b> to break-even');
+    var tiles = '<div class="td-kpis">' +
+      kpi('Gross', fig ? money(fig.gross) : '-', (fig ? fig.loads.length : 0) + ' loads', 'gross') +
+      econTile() +
+      kpi('Waiting on pay', money(unpaid), unpaidN + (unpaidN === 1 ? ' load' : ' loads'), 'unpaid') + '</div>';
+    return '<section class="td-card td-money" aria-label="This month"><div class="td-h-row"><h2 class="td-h">' + MON[+p[1] - 1] + ' net kept by day vs bills</h2><span class="td-h-sub">' + head + '</span></div>' +
+      '<div class="tl-tap td-chart-wrap"' + tap('go', 'tab:kpis', 'Open Scoreboard break-even') + '>' + chart(cur, pv, bills, Math.max(1, Math.min(dayNow, cur.dim))) + '</div>' +
+      '<div class="td-legend"><span><i class="lg-cur"></i>' + MON[+p[1] - 1] + '</span>' + (prev ? '<span><i class="lg-prev"></i>' + MON[+prev.month.slice(5, 7) - 1] + '</span>' : '') + (bills ? '<span><i class="lg-bills"></i>Monthly bills</span>' : '') + '</div>' +
+      tiles + (window.BlackRamBills && window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamBills.todayStrip(window.BlackRamTargets.bills()) : '') + '</section>';
+  }
+  /* v193: the Net kept tile (a step inside the bottom-line card) gave way to the rate against break-even. */
+  function econTile() {
+    var E = window.BlackRamEcon, c = E && E.current ? E.current() : null;
+    if (!c) return '';
+    var d = c.d, below = d.rpmL < d.beRpm;
+    return '<div class="td-kpi tl-tap tl-corner"' + tap('go', 'tab:kpis', 'Rate per loaded mile ' + d.rpmL.toFixed(2) + ' against break-even ' + d.beRpm.toFixed(2) + '. Open unit economics') + '><span>Rate vs break-even</span><b class="num-yellow">$' + d.rpmL.toFixed(2) + '</b><small>' + (below ? 'below' : 'above') + ' $' + d.beRpm.toFixed(2) + '/loaded mi</small></div>';
+  }
+  function kpi(label, big, sub, key) {
+    return '<div class="td-kpi tl-tap tl-corner"' + tap('kpi', key, label + ' ' + big + '. Open the list') + '><span>' + esc(label) + '</span><b class="num-yellow">' + esc(big) + '</b><small>' + esc(sub) + '</small></div>';
+  }
+
+  function ring(pct, tone) {
+    var R = 17, C = 2 * Math.PI * R, v = Math.max(0, Math.min(100, pct || 0));
+    return '<svg class="td-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="' + R + '" class="td-ring-bg"/>' + (v > 0 ? '<circle cx="22" cy="22" r="' + R + '" class="td-ring-fg td-' + tone + '" stroke-dasharray="' + (C * v / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 22 22)"/>' : '') + '</svg>';
+  }
+  function secReady() {
+    var D = window.BlackRamDot, M = window.BlackRamMaintenance;
+    var dot = D && D.ready && D.ready() ? D.score() : null;
+    var mrows = M && M.ready && M.ready() ? M.rows() : null;
+    var checks = M && M.ready && M.ready() && M.checks ? M.checks() : [];
+    var over = 0, soon = 0;
+    (mrows || []).forEach(function (r) { if (r.status === 'over') over++; else if (r.status === 'soon') soon++; });
+    var pre = checks.filter(function (c) { return /^pretrip/.test(c.key); });
+    var pd = 0, pt = 0; pre.forEach(function (c) { pd += c.done; pt += c.total; });
+    var dTone = dot ? (dot.pct >= 80 ? 'good' : (dot.pct >= 50 ? 'warn' : 'bad')) : 'muted';
+    var mTone = mrows ? (over ? 'bad' : (soon ? 'warn' : 'good')) : 'muted';
+    var pTone = pt ? (pd === pt ? 'good' : (pd ? 'warn' : 'muted')) : 'muted';
+    function t(key, label, big, sub, tone, pct) {
+      return '<div class="td-rd tl-tap"' + tap('go', key, label + ' ' + big + '. Open') + '>' + ring(pct, tone) + '<div><span>' + esc(label) + '</span><b class="num-yellow">' + esc(big) + '</b><small>' + esc(sub) + '</small></div></div>';
+    }
+    return '<section class="td-card" aria-label="Ready to roll"><h2 class="td-h">Ready to roll</h2><div class="td-rds">' +
+      t('tab:dot', 'DOT ready', dot ? dot.pct + '%' : '...', dot ? (dot.c.gap || 0) + ' missing | ' + (dot.c.unk || 0) + ' unknown' : 'loading', dTone, dot ? dot.pct : 0) +
+      t('tab:maint', 'Maintenance', mrows ? (over ? over + ' overdue' : (soon ? soon + ' due soon' : 'All OK')) : '...', mrows ? mrows.length + ' items tracked' : 'loading', mTone, mrows ? 100 * (mrows.length - over - soon) / Math.max(1, mrows.length) : 0) +
+      t('pretrip', 'Pre-Trip', pt ? pd + '/' + pt : '...', pt ? 'checked today on this phone' : 'loading', pTone, pt ? 100 * pd / pt : 0) +
+      '</div></section>';
+  }
+
+
+  /* ---------- booking scoreboard (v151) ---------- */
+  var BE_WK = 2.3;                       /* loads per week to break even on Totni (MC rating plan, 11/27) */
+  var TALLY_KEY = 'blackram_bk_tally_v1';
+  var DAY = 86400000;
+  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addIso(iso, n) { var d = new Date(utc(iso) + n * DAY); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  function mondayOf(iso) { var dow = new Date(utc(iso)).getUTCDay(); return addIso(iso, -((dow + 6) % 7)); }
+  function bookStats(f) {
+    var tIso = todayIso(), cur = mondayOf(tIso), counts = {}, first = null;
+    allLoads(f).forEach(function (e) {
+      var l = resolved(e.load);
+      if (l.status !== 'delivered' && l.status !== 'in_transit' && l.status !== 'booked' && l.status !== 'en_route_pu' && l.status !== 'picked_up') return;
+      var d = String(l.date || '').slice(0, 10);
+      if (d.length !== 10) return;
+      var w = mondayOf(d);
+      counts[w] = (counts[w] || 0) + 1;
+      if (!first || w < first) first = w;
+    });
+    var start = addIso(cur, -49);
+    if (first && first > start) start = first;
+    var weeks = [], w = start;
+    while (w <= cur) { weeks.push({ w: w, n: counts[w] || 0, cur: w === cur }); w = addIso(w, 7); }
+    var done = [];
+    for (var i = weeks.length - 2; i >= 0 && done.length < 4; i--) done.unshift(weeks[i]);
+    var avg = done.length ? done.reduce(function (a, x) { return a + x.n; }, 0) / done.length : null;
+    return { weeks: weeks, thisWeek: weeks.length ? weeks[weeks.length - 1].n : 0, avg: avg, avgN: done.length };
+  }
+  function tallyGet() { try { var a = JSON.parse(localStorage.getItem(TALLY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function tallyPut(a) { try { localStorage.setItem(TALLY_KEY, JSON.stringify(a.slice(-400))); } catch (e) { /* private mode */ } }
+  function tallyLog(k) {
+    var a = tallyGet();
+    if (k === 'undo') a.pop(); else a.push({ t: Date.now(), k: k });
+    tallyPut(a);
+  }
+  function tallyCounts() {
+    var from = Date.now() - 28 * DAY, c = { called: 0, booked: 0, no: 0 };
+    tallyGet().forEach(function (x) { if (x && x.t >= from && c[x.k] != null) c[x.k]++; });
+    c.all = c.called + c.booked + c.no;
+    return c;
+  }
+  function bookChart(s) {
+    var W = 340, H = 150, L = 22, R = 8, TP = 14, B = 22, n = s.weeks.length;
+    var mx = Math.max(3, BE_WK + 0.7); s.weeks.forEach(function (x) { if (x.n > mx) mx = x.n; });
+    mx = Math.ceil(mx + 0.4);
+    function y(v) { return TP + (H - TP - B) * (1 - v / mx); }
+    var slot = (W - L - R) / Math.max(n, 1), bw = Math.min(30, slot * 0.62);
+    var grid = '';
+    for (var g = 0; g <= mx; g++) grid += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '" class="td-bk-grid"/><text x="' + (L - 5) + '" y="' + (y(g) + 3.5).toFixed(1) + '" text-anchor="end" class="td-lbl">' + g + '</text>';
+    var bars = s.weeks.map(function (x, i) {
+      var cx = L + slot * (i + 0.5), top = y(x.n), h = Math.max(0, y(0) - top);
+      var p = x.w.split('-');
+      return (x.n ? '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" class="' + (x.cur ? 'td-bk-bar cur' : 'td-bk-bar') + '"/>' : '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (y(0) - 2).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="2" class="td-bk-zero"/>') +
+        '<text x="' + cx.toFixed(1) + '" y="' + (top - 4).toFixed(1) + '" text-anchor="middle" class="td-bk-val">' + x.n + '</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="td-lbl' + (x.cur ? ' td-lbl-now' : '') + '">' + (+p[1]) + '/' + (+p[2]) + '</text>';
+    }).join('');
+    var be = '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(BE_WK).toFixed(1) + '" y2="' + y(BE_WK).toFixed(1) + '" class="td-bills"/><text x="' + (W - R) + '" y="' + (y(BE_WK) - 4).toFixed(1) + '" text-anchor="end" class="td-lbl td-lbl-bills">Break-even ' + BE_WK + '/wk</text>';
+    return '<svg class="td-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Loads booked per week, last ' + n + ' weeks, against the break-even of ' + BE_WK + ' loads per week">' + grid + bars + be + '</svg>';
+  }
+  function secBook(f) {
+    var s = bookStats(f), c = tallyCounts();
+    var tone = s.thisWeek >= BE_WK ? 'good' : (s.thisWeek >= 1 ? 'warn' : 'bad');
+    var avgTxt = s.avg == null ? '-' : s.avg.toFixed(1);
+    var hit = c.all ? Math.round(100 * c.booked / c.all) + '%' : '-';
+    var tiles = '<div class="td-bk-kpis">' +
+      '<span><b class="' + (s.thisWeek >= BE_WK ? 'td-good' : 'num-yellow') + '">' + s.thisWeek + '</b>this week</span>' +
+      '<span><b>' + avgTxt + '</b>' + (s.avgN ? s.avgN + '-wk avg' : '4-wk avg') + '</span>' +
+      '<span><b>' + hit + '</b>hit rate</span></div>';
+    var hitLine = c.all ? c.booked + ' booked of ' + c.all + ' broker contacts, last 4 weeks.' : 'No broker contacts logged yet.';
+    var btns = '<div class="td-bk-btns" role="group" aria-label="Log a broker contact">' +
+      '<button type="button" class="td-btn gold" data-td-book="booked">Booked</button>' +
+      '<button type="button" class="td-btn" data-td-book="called">Called</button>' +
+      '<button type="button" class="td-btn" data-td-book="no">No</button>' +
+      '<button type="button" class="td-bk-undo" data-td-book="undo"' + (tallyGet().length ? '' : ' disabled') + '>Undo</button></div>';
+    return '<section class="td-card td-bk" aria-label="Booking scoreboard"><div class="td-h-row"><h2 class="td-h">Booking scoreboard</h2>' + pill(tone, s.thisWeek + ' of ' + BE_WK + ' this week') + '</div>' +
+      '<div class="td-chart-wrap">' + bookChart(s) + '</div>' + tiles +
+      '<p class="td-fine"><b>' + esc(hitLine) + '</b> The app has no contact log, so tap the result of each broker contact. Saved on this phone only.</p>' + btns +
+      '<p class="td-fine">Loads = ledger loads booked, in transit or delivered, by ledger date (weeks Mon-Sun). Break-even ' + BE_WK + ' a week on Totni. Avg = last full weeks.</p></section>';
+  }
+
+  function secBoards() {
+    var S = A().getScored ? A().getScored() : null;
+    if (!S || !S.loads) return '<section class="td-card"><h2 class="td-h">Best on the boards</h2><p class="td-fine">Loading the last scan...</p></section>';
+    var good = S.loads.filter(function (l) { return l.verdict === 'TAKE' || l.verdict === 'MAYBE'; })
+      .sort(function (a, b) { return (a.verdict === b.verdict ? 0 : (a.verdict === 'TAKE' ? -1 : 1)) || ((Number(b.net_est) || 0) - (Number(a.net_est) || 0)); });
+    var combos = (S.combos || []).filter(function (c) { return c.verdict === 'TAKE'; }).length;
+    var stamp = S.scanned_at || S.as_of, dt = stamp ? parseStamp(String(stamp)) : null;
+    var when = dt ? ((dt.getHours() % 12) || 12) + ':' + pad(dt.getMinutes()) + (dt.getHours() >= 12 ? ' PM' : ' AM') + ' ' + md(dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate())) : 'time not on file';
+    var rows = good.slice(0, 3).map(function (l) {
+      var tone = l.verdict === 'TAKE' ? 'good' : 'warn';
+      var W = window.BlackRamWx;
+      var low = l.drop_low_f;
+      var cold = low != null && isFinite(Number(low)) && Number(low) <= 45;
+      var wx = (W && W.iconHtml) ? W.iconHtml(W.kindForDrop ? W.kindForDrop(l) : '', { night: true, cold: cold }) : '';
+      var wxBit = wx ? '<span class="td-bd-wx">' + wx + (low != null && isFinite(Number(low)) ? '<span>' + Math.round(Number(low)) + ' F</span>' : '') + '</span>' : '';
+      return '<div class="td-bd tl-tap tl-chev"' + tap('go', 'tab:searches', l.verdict + ' ' + ascii(l.origin) + ' to ' + ascii(l.destination) + '. Open Load Boards') + '>' + pill(tone, l.verdict) +
+        '<span class="td-bd-m"><b>' + esc(ascii(l.origin)) + ' to ' + esc(ascii(l.destination)) + '</b><small>' + wxBit + (l.posted_rate ? money(Number(l.posted_rate)) + ' posted | ' : '') + (l.total_mi ? n0(l.total_mi) + ' mi total' : 'miles not on file') + '</small></span>' +
+        '<span class="td-bd-v"><b class="num-yellow">' + (l.net_est != null ? money(Number(l.net_est)) : '-') + '</b><small>net EST</small></span></div>';
+    }).join('');
+    var sub = S.loads.length + ' checked' + (combos ? ' | ' + combos + ' TAKE combos' : '') + ' | ' + when;
+    return '<section class="td-card" aria-label="Best on the boards"><div class="td-h-row"><h2 class="td-h">Best on the boards</h2><span class="td-h-sub">' + esc(sub) + '</span></div>' +
+      (rows ? '<div class="td-bds">' + rows + '</div>' : '<p class="td-fine">No TAKE or MAYBE loads in the last scan.</p>') +
+      '<button type="button" class="td-more" data-td-go="searches">Open Load Boards</button></section>';
+  }
+
+  var QUICK = [
+    ['check', 'Rate Check', '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/>'],
+    ['searches', 'Load Boards', '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18.5" cy="17.5" r="2.5"/>'],
+    ['bills', 'Bills', '<path d="M4 4v16h16"/><rect x="6.5" y="6" width="3" height="11" rx="1"/><rect x="11" y="9" width="3" height="5" rx="1"/><rect x="15.5" y="12" width="3" height="5" rx="1"/>'],
+    ['fuelpay', 'Fuel Paydown', '<path d="M7 4h8v12a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3V4z"/><path d="M8 4V3h6v1M9.5 8h5"/><path d="M15 8.5h2.2a1.8 1.8 0 0 1 1.8 1.8V16"/><circle cx="19" cy="16.5" r="1.6"/>'],
+    ['pretrip', 'Pre-Trip', '<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M8.5 13.2l2.6 2.6 4.4-4.8"/>'],
+    ['maint', 'Log Service', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
+    ['stops', 'Truck Stops', '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'],
+    ['dot', 'DOT Check', '<path d="M12 3l7 2.6v5.6c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V5.6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'],
+    ['callsheet', 'Call Sheet', '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>'],
+    ['crm', 'JAX CRM', '<circle cx="8" cy="8.5" r="3"/><path d="M3.5 18a4.5 4.5 0 0 1 9 0"/><rect x="13.2" y="5.5" width="7.3" height="13" rx="1.5"/><path d="M15 9h3.6M15 12h3.6M15 15h2.4"/>'],
+    ['search', 'Search', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>']
+  ];
+  /* v180: how fresh each data source is, one row of 44 px chips. Green = fresh, amber = getting old, red = stale.
+     Only ages show here, never balances. Bank age comes from the PIN session copy when this tab has one. */
+  function ageTxt(h) { return h < 1 ? 'now' : (h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' d'); }
+  function secFresh(f) {
+    var chips = [];
+    var ms = months(f), last = ms.length ? ms[ms.length - 1] : null;
+    var BB = window.BlackRamBottom, le = last && BB && BB.lastEntry ? BB.lastEntry(last) : (last && last.as_of) || '';
+    if (le) {
+      var bd = parseStamp(le + ' 23:59');
+      var h = bd ? (Date.now() - bd.getTime()) / 3600000 : null;
+      if (h != null) chips.push({ k: 'Last entry', v: md(le), tone: h <= 60 ? 'ok' : (h <= 120 ? 'warn' : 'bad'), go: 'reports' });
+    }
+    var S = A().getScored ? A().getScored() : null, stamp = S && (S.scanned_at || S.as_of), sd = stamp ? parseStamp(String(stamp)) : null;
+    if (sd) { var hs = (Date.now() - sd.getTime()) / 3600000; chips.push({ k: 'Boards', v: ageTxt(Math.max(0, hs)) + ' old', tone: hs <= 8 ? 'ok' : (hs <= 36 ? 'warn' : 'bad'), go: 'searches' }); }
+    var bank = null;
+    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && (fs.bank_as_of || fs.as_of); } catch (e) { bank = null; }
+    var bt = bank ? new Date(bank).getTime() : NaN;
+    if (!isNaN(bt)) { var hb = (Date.now() - bt) / 3600000; chips.push({ k: 'Bank', v: ageTxt(Math.max(0, hb)) + ' old', tone: hb <= 24 ? 'ok' : (hb <= 48 ? 'warn' : 'bad'), go: 'fin' }); }
+    else chips.push({ k: 'Bank', v: 'PIN to check', tone: 'idle', go: 'fin' });
+    return '<div class="td-fresh" role="group" aria-label="How fresh the data is">' + chips.map(function (c) {
+      return '<button type="button" class="td-fr td-fr-' + c.tone + '" data-td-q="' + c.go + '" aria-label="' + esc(c.k + ' ' + c.v + '. Open') + '"><i aria-hidden="true"></i><span>' + esc(c.k) + '</span><b>' + esc(c.v) + '</b></button>';
+    }).join('') + '</div>';
+  }
+
+  /* Delivered = paid or past delivery time, cancelled excluded (same rule as withResolvedStatus). */
+  function deliveredEntries(f) {
+    return allLoads(f).filter(function (e) {
+      var l = resolved(e.load);
+      var stt = String(l.status || '');
+      if (stt.indexOf('cancel') === 0) return false;
+      return stt === 'delivered';
+    });
+  }
+
+  /* Shortcut tile: public count only. Opens the Delivered loads view (Gallery). */
+  function secDelivered(f) {
+    var n = deliveredEntries(f).length;
+    var G = window.BlackRamGallery;
+    if (!n && G && G.ready && G.ready() && G.count) n = G.count();
+    if (!n && G && G.load) { try { G.load(); } catch (e) { /* ignore */ } }
+    var label = 'Tap for photos and 3D';
+    return '<section class="td-deliv" aria-label="Delivered loads">' +
+      '<button type="button" class="td-deliv-btn" data-td-go="gallery" aria-label="Delivered loads, ' + n + '. Open">' +
+      '<span>Delivered loads</span><b>' + n + '</b><small>' + esc(label) + '</small></button></section>';
+  }
+
+  function secBottom() {
+    var B = window.BlackRamBottom;
+    return B && B.card ? B.card() : '';
+  }
+  var rwAsked = false;
+  function secRunway() {
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    if (!BW || !BW.runwayCard) return '';
+    /* A saved PIN loads the private payload once per visit; the card re-renders when it lands. */
+    if (!rwAsked && BL && !BL.has() && BL.ensure) { rwAsked = true; try { BL.ensure(null); } catch (e) { /* ignore */ } }
+    return BW.runwayCard();
+  }
+  function secQuick() {
+    return '<section class="td-card" aria-label="Quick actions"><h2 class="td-h">Quick actions</h2><div class="td-qs">' + QUICK.map(function (q) {
+      return '<button type="button" class="td-q" data-td-q="' + q[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + q[2] + '</g></svg><span>' + esc(q[1]) + '</span></button>';
+    }).join('') + '</div></section>';
+  }
+
+  /* v181 offline-first banner: say plainly that this is the copy saved on the phone, and how old it is. */
+  function secOffline(f) {
+    var off = navigator.onLine === false || !!(A().isOffline && A().isOffline());
+    if (!off) return '';
+    var g = f && f.generated_at ? Date.parse(f.generated_at) : NaN, age = '';
+    if (!isNaN(g)) age = ' Saved ' + ageTxt(Math.max(0, (Date.now() - g) / 3600000)) + ' ago.';
+    return '<div class="td-off" role="status"><b>Offline copy</b><span>Showing what this phone saved.' + age + ' Cash, bills and load boards need a connection.</span></div>';
+  }
+  function render() {
+    var el = root(); if (!el) return;
+    var f = feed();
+    var d = new Date();
+    var hdr = '<div class="td-hdr"><h1 class="td-h1">Today</h1><span>' + DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '</span></div>';
+    if (!f) {
+      el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
+      return;
+    }
+    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secNow(f) + secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
+      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p>';
+  }
+  function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
+
+  /* ---------- actions ---------- */
+  function goTab(t) {
+    var a = A(); if (!a.showTab) return;
+    a.showTab(t);
+    if (t !== 'check') return;
+    /* From Today, Rate check skips the rig hero: scroll to the offer form and focus the rate box
+       (same tap, so the phone keyboard opens). */
+    var h = document.querySelector('#panel-check .rc-title'), r = document.getElementById('rate');
+    if (h) window.scrollTo(0, Math.max(0, h.getBoundingClientRect().top + window.pageYOffset - 64));
+    if (r) { try { r.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
+  }
+  function openPretrip() {
+    var t = T();
+    if (t) t.jump('mt-chk', 'maint'); else goTab('maint');
+  }
+  function act(arg) {
+    var a = String(arg || ''), i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
+    if (k === 'tab') return goTab(v);
+    if (k === 'pretrip') return openPretrip();
+    if (k === 'dot') { var D = window.BlackRamDot; if (D && D.openItem) D.openItem(v); return; }
+    if (k === 'ac') { var AC = window.BlackRamActions; goTab('actions'); if (AC && AC.openItem) setTimeout(function () { AC.openItem(v); }, 120); return; }
+    if (k === 'tax') { var X = window.BlackRamTax; goTab('tax'); if (X && X.openItem) setTimeout(function () { X.openItem(v); }, 120); return; }
+    if (k === 'mt') { var M = window.BlackRamMaintenance; if (M && M.openItem) M.openItem(v); return; }
+    if (k === 'mtneed') { var t = T(); goTab('maint'); if (t) setTimeout(function () { var b = document.querySelector('[data-tl="mt"][data-tl-arg="need"]'); if (b) b.click(); }, 400); return; }
+    if (k === 'unpaid') return openLoads('unpaid');
+  }
+  function openLoads(kind) {
+    var f = feed(), a = A(); if (!f || !a.openLoadsSheet) return;
+    var ms = months(f), m = ms[ms.length - 1];
+    var entries;
+    if (kind === 'unpaid') {
+      entries = allLoads(f).filter(function (e) { return resolved(e.load).pay_status === 'unpaid'; });
+      a.openLoadsSheet({ title: 'Waiting on pay', sub: entries.length + ' delivered, not paid yet', entries: entries, mode: 'owed' });
+      return;
+    }
+    entries = (m.loads || []).map(function (l) { return { load: l, pct: isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : 13 }; });
+    a.openLoadsSheet({ title: kind === 'net' ? 'Net kept MTD' : 'Gross MTD', sub: MON[+m.month.slice(5, 7) - 1] + ' ' + m.month.slice(0, 4), entries: entries, expenses: kind === 'net' ? (m.expenses || []) : null, mode: kind === 'net' ? 'net' : 'gross' });
+  }
+  function quick(q) {
+    if (q === 'pretrip') return openPretrip();
+    if (q === 'callsheet') { if (A().openCallSheet) A().openCallSheet(); return; }
+    if (q === 'search') { if (window.BlackRamSearch) window.BlackRamSearch.open(); return; }
+    if (q === 'bills') {
+      var BW = window.BlackRamBillWaterfall;
+      if (BW && BW.openFirst) BW.openFirst();
+      goTab('bills');
+      setTimeout(function () { if (BW && BW.go) BW.go(0); }, 180);
+      return;
+    }
+    if (q === 'fuelpay') {
+      var F = window.BlackRamBillWaterfall;
+      if (F && F.openFuelPaydown) F.openFuelPaydown();
+      return;
+    }
+    if (q === 'money') { if (window.BlackRamLoadMoney) window.BlackRamLoadMoney.open(''); return; }
+    if (q === 'now') {
+      var n = document.getElementById('td-now');
+      if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' });
+      return;
+    }
+    goTab(q);
+  }
+
+  function css() {
+    if (document.getElementById('td-css')) return;
+    var s = document.createElement('style'); s.id = 'td-css';
+    s.textContent =
+      '.td-root{display:flex;flex-direction:column;gap:var(--s-1h);padding:var(--s-1h) 0 var(--s-4)}' +
+      '.td-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-1);flex-wrap:wrap}' +
+      '.td-h1{margin:0;font-family:var(--font-display,Oswald,sans-serif);font-size:var(--fs-2xl);font-weight:600;color:var(--c-text-1);letter-spacing:.02em}' +
+      '.td-hdr span{font-size:var(--fs-xs);font-weight:800;color:var(--c-text-3)}' +
+      '.td-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg);padding:var(--s-1h) var(--s-2);box-shadow:var(--shadow-1);display:flex;flex-direction:column;gap:var(--s-1)}' +
+      '.td-h{margin:0;font-size:var(--fs-xs);font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--c-accent-hi)}' +
+      '.td-h-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1)}' +
+      '.td-h-sub{font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-align:right}.td-h-sub b{font-size:var(--fs-sm)}' +
+      '.td-good{color:var(--c-take);font-weight:900}' +
+      '.td-pill{display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:var(--radius-pill);font-size:11px;font-weight:900;letter-spacing:.04em;flex:none}' +
+      '.td-pill.td-good{background:var(--c-take-bg);color:var(--c-take)}.td-pill.td-warn{background:var(--c-maybe-bg);color:var(--c-maybe)}.td-pill.td-bad{background:rgba(248,113,113,.15);color:#FCA5A5}.td-pill.td-info{background:rgba(167,139,250,.16);color:var(--c-accent-hi)}.td-pill.td-muted{background:var(--c-pass-bg);color:var(--c-text-2)}' +
+      '.td-now-top{display:flex;align-items:center;gap:var(--s-1);flex-wrap:wrap}.td-now-when{font-size:var(--fs-sm);font-weight:800;color:var(--c-text-2)}' +
+      '.td-now-sub{margin:0;font-size:var(--fs-md);font-weight:800;color:var(--c-text-1)}' +
+      '.td-now-loc{margin:0 0 8px;font-size:var(--fs-sm);font-weight:800;color:var(--c-gold,#F2C94C)}' +
+      '.td-lane{display:flex;align-items:center;gap:var(--s-1);font-size:var(--fs-lg);color:var(--c-text-1)}.td-lane i{flex:1;height:2px;background:linear-gradient(90deg,var(--c-accent),var(--c-gold));border-radius:2px;min-width:20px}' +
+      '.td-now-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-1)}.td-now-kv span{font-size:11px;font-weight:700;color:var(--c-text-3);display:flex;flex-direction:column}.td-now-kv b{font-size:var(--fs-md);color:var(--c-text-1);font-weight:900;overflow-wrap:anywhere}' +
+      '.td-btns{display:flex;gap:var(--s-1);flex-wrap:wrap}' +
+      '.td-ac{display:flex;align-items:center;gap:14px;margin-bottom:8px}.td-ac-d{flex:none}.td-ac-k{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm);color:var(--c-text-3);font-weight:700}.td-ac-k b{font-size:var(--fs-lg);font-weight:900;margin-right:4px}' +
+      '.td-btn{flex:1;min-height:var(--tap);padding:0 var(--s-2);border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-3);color:var(--c-text-1);font:inherit;font-size:var(--fs-md);font-weight:800;cursor:pointer}' +
+      '.td-btn.gold{background:var(--c-gold);border-color:var(--c-gold);color:var(--c-gold-ink)}' +
+      '.td-btn.purple{background:rgba(167,139,250,.16);border-color:var(--c-accent-hi,#c4b5fd);color:var(--c-accent-hi,#c4b5fd);box-shadow:0 0 12px rgba(167,139,250,.4)}' +
+      '.td-btn.gold.btn-glow{box-shadow:0 0 14px rgba(242,201,76,.45)}' +
+      '.td-status-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px}' +
+      '.td-status-btns .td-btn{width:100%;flex:none;min-height:48px}' +
+      '.td-status-btns .td-btn.quiet{background:var(--c-surface-3);border-color:var(--c-line-strong);color:var(--c-text-1);box-shadow:none}' +
+      '.td-tl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:0;border-left:2px solid var(--c-line,#2e2a3d)}' +
+      '.td-tl-i{display:flex;flex-direction:column;padding:4px 0 4px 14px;position:relative}' +
+      '.td-tl-i:before{content:"";position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c-surface-3);border:2px solid var(--c-line-strong,#3a3550)}' +
+      '.td-tl-i.done:before{background:var(--c-accent-hi,#c4b5fd);border-color:var(--c-accent-hi,#c4b5fd)}' +
+      '.td-tl-i.cur:before{background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 0 3px rgba(242,201,76,.28)}' +
+      '.td-tl-k{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.td-tl-i.cur .td-tl-k{color:var(--c-gold,#F2C94C)}' +
+      '.td-tl-v{font-size:13px;font-weight:800;color:var(--c-text-1);line-height:1.3}' +
+      '.td-next{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.35);font-size:14px;font-weight:800;color:var(--c-gold,#F2C94C)}' +
+      '.td-now .deliver-sync-note{margin:6px 0 0;font-size:11px;font-weight:600;color:var(--c-text-3);line-height:1.35}' +
+      '.td-now .load-progress{display:none}' +
+      '.td-now .load-progress span{flex:1;min-width:64px;min-height:28px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line)}' +
+      '.td-now .load-progress span.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
+      '.td-now .load-progress span.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
+      '.td-now .load-status-meta{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--c-text-2)}' +
+      '.td-btn:active,.td-q:active,.td-more:active{transform:scale(.98)}' +
+      '.td-als,.td-bds{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +
+      '.td-al,.td-bd{display:flex;align-items:center;gap:var(--s-1);padding:10px var(--s-1h);border-bottom:1px solid var(--c-line);background:var(--c-surface-2);min-height:var(--tap)}.td-al:last-child,.td-bd:last-child{border-bottom:0}' +
+      '.td-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c-accent)}.td-al-bad .td-dot{background:#F87171;box-shadow:0 0 0 3px rgba(248,113,113,.2)}.td-al-warn .td-dot{background:var(--c-maybe)}.td-al-info .td-dot{background:var(--c-accent)}' +
+      '.td-al-m,.td-bd-m{flex:1;min-width:0}.td-al-m b,.td-bd-m b{display:block;font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1);overflow-wrap:anywhere}.td-al-m small,.td-bd-m small{display:block;font-size:11px;font-weight:700;color:var(--c-text-3);margin-top:1px}' +
+      '.td-bd-wx{display:inline-flex;align-items:center;gap:4px;margin-right:8px;vertical-align:middle}' +
+      '.td-bd-v{flex:none;text-align:right}.td-bd-v b{display:block;font-size:var(--fs-md);font-weight:900}.td-bd-v small{font-size:10px;font-weight:800;color:var(--c-text-3)}' +
+      '.td-more{align-self:flex-start;min-height:38px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--c-accent);background:transparent;color:var(--c-accent-hi);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}' +
+      '.td-ok{margin:0;font-size:var(--fs-sm);font-weight:800;color:var(--c-take)}' +
+      '.td-fine{margin:0;font-size:11px;color:var(--c-text-3);line-height:1.45}.td-foot{padding:0 var(--s-h)}' +
+      '.td-chart-wrap{border-radius:var(--radius-md);background:var(--c-surface-2);border:1px solid var(--c-line);padding:6px 4px 0}' +
+      '.td-chart{display:block;width:100%;height:auto}' +
+      '.td-zero{stroke:var(--c-line-strong);stroke-width:1}.td-bills{stroke:#F87171;stroke-width:1.5;stroke-dasharray:5 4}' +
+      '.td-prev{fill:none;stroke:var(--c-text-3);stroke-width:1.6;stroke-dasharray:3 3;opacity:.8}' +
+      '.td-cur{fill:none;stroke:var(--c-gold);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.td-area{fill:rgba(242,201,76,.12)}' +
+      '.td-end{fill:var(--c-gold);stroke:var(--c-bg);stroke-width:2}' +
+      '.td-lbl{font-size:10px;font-weight:800;fill:var(--c-text-3);font-family:var(--body)}.td-lbl-bills{fill:#FCA5A5}.td-lbl-now{fill:var(--c-gold)}' +
+      '.td-legend{display:flex;gap:var(--s-2);flex-wrap:wrap;font-size:11px;font-weight:800;color:var(--c-text-3)}.td-legend span{display:inline-flex;align-items:center;gap:6px}' +
+      '.td-legend i{display:inline-block;width:16px;height:0;border-top:3px solid var(--c-gold)}.td-legend .lg-prev{border-top:2px dashed var(--c-text-3)}.td-legend .lg-bills{border-top:2px dashed #F87171}' +
+      '.td-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-1)}' +
+      '.td-kpi{background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:var(--radius-md);padding:var(--s-1) 10px;min-width:0;display:flex;flex-direction:column}' +
+      '.td-kpi span{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}.td-kpi b{font-size:var(--fs-lg);font-weight:900;line-height:1.2}.td-kpi small{font-size:10px;font-weight:700;color:var(--c-text-3)}' +
+      '.td-rds{display:grid;grid-template-columns:1fr;gap:var(--s-1)}' +
+      '.td-rd{display:flex;align-items:center;gap:var(--s-1h);background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:var(--radius-md);padding:var(--s-1) var(--s-1h);min-height:56px}' +
+      '.td-rd>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:var(--s-1);flex:1;min-width:0}.td-rd span{font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1)}.td-rd b{font-size:var(--fs-lg);font-weight:900;text-align:right}.td-rd small{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--c-text-3)}' +
+      '.td-ring{width:40px;height:40px;flex:none}.td-ring-bg{fill:none;stroke:var(--c-surface-3);stroke-width:6}.td-ring-fg{fill:none;stroke-width:6;stroke-linecap:round}' +
+      '.td-ring-fg.td-good{stroke:var(--c-take)}.td-ring-fg.td-warn{stroke:var(--c-maybe)}.td-ring-fg.td-bad{stroke:#F87171}.td-ring-fg.td-muted{stroke:var(--c-text-3)}' +
+      '.td-qs{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s-1)}' +
+      '.td-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:72px;padding:var(--s-1) 2px;border-radius:var(--radius-md);border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}' +
+      '.td-q svg{width:24px;height:24px;color:var(--c-gold)}' +
+      '.td-bk-grid{stroke:var(--c-line);stroke-width:1}.td-bk-bar{fill:var(--c-gold,#F2C94C)}.td-bk-bar.cur{fill:var(--c-accent-hi,#A78BFA)}.td-bk-zero{fill:var(--c-line-strong)}' +
+      '.td-bk-val{fill:var(--c-text-1);font-size:11px;font-weight:900;stroke:var(--c-surface-2);stroke-width:3px;paint-order:stroke}' +
+      '.td-bk-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-1)}.td-bk-kpis span{font-size:11px;font-weight:700;color:var(--c-text-3);display:flex;flex-direction:column}.td-bk-kpis b{font-size:var(--fs-xl,22px);font-weight:900;color:var(--c-text-1);line-height:1.1}' +
+      '.td-bk-btns{display:flex;gap:var(--s-1);align-items:center}.td-bk-btns .td-btn{min-width:0;padding:0 var(--s-1)}' +
+      '.td-bk-undo{flex:none;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s-1h);border:0;background:none;color:var(--c-accent-hi);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}.td-bk-undo:disabled{opacity:.35;cursor:default}' +
+      '.td-deliv{display:block}' +
+      '.td-deliv-btn{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:var(--s-1h);width:100%;margin:0;min-height:72px;padding:12px 16px;border-radius:var(--radius-lg);border:1px solid var(--c-line);background:var(--c-surface-1);box-shadow:var(--shadow-1);color:var(--c-text-1);font:inherit;cursor:pointer;text-align:left}' +
+      '.td-deliv-btn span{flex:1;font-size:var(--fs-sm);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.td-deliv-btn b{font-size:var(--fs-2xl);font-weight:900;color:var(--c-gold,#F2C94C);line-height:1;font-variant-numeric:tabular-nums}' +
+      '.td-deliv-btn small{font-size:11px;font-weight:800;color:var(--c-text-3);min-width:3.5em;text-align:right}' +
+      '.td-deliv-btn:active{transform:scale(.99)}' +
+      '.td-glance{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-1)}' +
+      '.td-gl{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;margin:0;min-width:0;min-height:96px;padding:10px 10px 8px;border-radius:var(--radius-md);border:1px solid var(--c-line);background:var(--c-surface-1);box-shadow:var(--shadow-1);color:var(--c-text-1);font:inherit;cursor:pointer}' +
+      '.td-gl span{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.td-gl b{font-size:var(--fs-md);font-weight:900;line-height:1.15;overflow-wrap:anywhere;color:var(--c-text-1)}' +
+      '.td-gl small{font-size:10px;font-weight:700;color:var(--c-text-3);line-height:1.25}' +
+      '.td-gl-pend{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
+      '.td-gl-meter{display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:var(--c-surface-3);overflow:hidden}' +
+      '.td-gl-meter i{display:block;height:100%;background:var(--c-gold,#F2C94C);border-radius:99px;min-width:2px}' +
+      '.td-gl-warn b{color:var(--c-maybe)}.td-gl-info b{color:var(--c-accent-hi)}.td-gl-bad b{color:#FCA5A5}.td-gl-good b{color:var(--c-take)}.td-gl-muted b{color:var(--c-text-2)}' +
+      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}.td-glance{grid-template-columns:repeat(4,1fr)}}';
+    document.head.appendChild(s);
+  }
+
+  function bind() {
+    var el = root(); if (!el) return;
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
+      b = e.target.closest('[data-td-money]'); if (b && window.BlackRamLoadMoney) { window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || ''); return; }
+      b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
+      b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
+      b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
+      b = e.target.closest('[data-td-all]'); if (b) { st.showAll = !st.showAll; render(); return; }
+      b = e.target.closest('[data-td-deliver]'); if (b && A().openDeliverSheet) { A().openDeliverSheet(b.getAttribute('data-td-deliver')); return; }
+      b = e.target.closest('[data-load-status]'); if (b && A().setLoadStatus) { A().setLoadStatus(b.getAttribute('data-load-id') || '', b.getAttribute('data-load-status') || ''); return; }
+      b = e.target.closest('[data-td-status-undo]'); if (b && A().undoLoadStatus) { A().undoLoadStatus(b.getAttribute('data-td-status-undo') || ''); return; }
+      b = e.target.closest('.undo-delivered-btn'); if (b && A().undoLoadStatus) { A().undoLoadStatus(b.getAttribute('data-load-id') || ''); return; }
+    });
+  }
+
+  function el0keys() {
+    var el = root(); if (!el) return;
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var b = e.target.closest && e.target.closest('section[data-rw-go]'); if (b && e.target === b) { e.preventDefault(); b.click(); }
+      b = e.target.closest && e.target.closest('[data-td-money]');
+      if (b && e.target === b && !/^(BUTTON|A|INPUT)$/.test(e.target.tagName)) {
+        e.preventDefault();
+        if (window.BlackRamLoadMoney) window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || '');
+      }
+    });
+  }
+  function init() {
+    css(); bind();
+    if (window.BlackRamTiles) {
+      window.BlackRamTiles.on('td', function (arg) {
+        var a = String(arg || '');
+        if (a.indexOf('go:') === 0) return act(a.slice(3));
+        if (a.indexOf('kpi:') === 0) { var k = a.slice(4); return k === 'unpaid' ? openLoads('unpaid') : openLoads(k); }
+      });
+    }
+    /* DOT and maintenance load their public JSON on demand; Today needs both for the alerts. */
+    function warm() {
+      var D = window.BlackRamDot, M = window.BlackRamMaintenance, X = window.BlackRamTax;
+      if (D && D.load && !D.ready()) D.load();
+      if (X && X.load && !X.ready()) X.load();
+      if (M && M.load && !M.ready()) M.load();
+    }
+    document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'today') { warm(); render(); } });
+    document.addEventListener('blackram:data', soon);
+    document.addEventListener('blackram:financials', soon);
+    window.addEventListener('online', soon); window.addEventListener('offline', soon);
+    el0keys();
+    document.addEventListener('blackram:dot', soon);
+    document.addEventListener('blackram:tax', soon);
+    document.addEventListener('blackram:actions', soon);
+    document.addEventListener('blackram:truckloc', soon);
+    /* the DOT and maintenance modules re-render their own roots when their JSON lands */
+    ['dr-root', 'mt-root'].forEach(function (id) {
+      var r = document.getElementById(id);
+      if (r && typeof MutationObserver === 'function') new MutationObserver(soon).observe(r, { childList: true });
+    });
+    setInterval(function () { if (onToday() && document.visibilityState === 'visible') render(); }, 60000);
+    warm();
+    render();
+  }
+  window.BlackRamToday = { render: render, city: city, act: act };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

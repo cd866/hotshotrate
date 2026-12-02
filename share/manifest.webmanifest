@@ -1,0 +1,88 @@
+{
+ "name": "Black Ram (Demo)",
+ "short_name": "Black Ram (Demo)",
+ "description": "Black Ram Logistics demo app. Sample numbers for demo, not actual financials.",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0f0d17",
+ "theme_color": "#0f0d17",
+ "lang": "en-US",
+ "icons": [
+  {
+   "src": "icons/apple-touch-icon.png?v=4",
+   "sizes": "180x180",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/favicon-32.png?v=4",
+   "sizes": "32x32",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-192.png?v=4",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png?v=4",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-192-maskable.png?v=4",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/icon-512-maskable.png?v=4",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Today",
+   "short_name": "Today",
+   "url": "./#today",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Rate Check",
+   "short_name": "Rate Check",
+   "url": "./#check",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Load Boards",
+   "short_name": "Boards",
+   "url": "./#searches",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}

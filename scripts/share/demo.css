@@ -1,0 +1,35 @@
+/* Black Ram (Demo) - share build additions. Generated build: edit scripts/share/demo.css. Plain ASCII. */
+.demo-pill {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  height: 20px; padding: 0 8px; margin: 0 4px 0 2px; border-radius: 999px;
+  border: 1px solid rgba(212, 166, 42, .55); background: rgba(212, 166, 42, .12);
+  color: #E9C46A; font: 700 10px/1 "Nunito Sans", system-ui, sans-serif; letter-spacing: .3px;
+  text-transform: uppercase; white-space: nowrap;
+}
+.demo-foot {
+  margin: 14px auto 6px; padding: 0 12px; max-width: 640px; text-align: center;
+  color: rgba(233, 196, 106, .78); font: 600 11.5px/1.4 "Nunito Sans", system-ui, sans-serif; letter-spacing: .2px;
+}
+.footer .demo-foot { margin-top: 0; }
+#demo-toast {
+  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 99999;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+  padding: 9px 14px; border-radius: 12px; background: #2a2340; color: #F5F1E6; border: 1px solid rgba(212, 166, 42, .45);
+  font: 600 13px/1.3 "Nunito Sans", system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+}
+#demo-toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* private sections are not part of the demo */
+#tab-crm, #tab-actions, #tab-pdfs, #tab-acct, #tab-ins, #tab-maint, #tab-dot, #tab-tax, #tab-bills, #tab-loans,
+#tab-team, #tab-driver, #tab-callsheet, #callsheet-open, #more-callsheet, #more-team, #more-driver, #hdr-wx,
+.more-item[data-goto="crm"], .more-item[data-goto="actions"], .more-item[data-goto="pdfs"], .more-item[data-goto="acct"],
+.more-item[data-goto="ins"], .more-item[data-goto="maint"], .more-item[data-goto="dot"], .more-item[data-goto="tax"],
+.more-item[data-goto="bills"], .more-item[data-goto="loans"],
+#panel-crm, #panel-actions, #panel-pdfs, #panel-acct, #panel-ins, #panel-maint, #panel-dot, #panel-tax, #panel-bills, #panel-loans,
+#callsheet, #relay-connect-panel, #fin-bv-refresh, .fin-refresh-row, #fresh-pull-form, #df-reconnect { display: none !important; }
+/* Today: shortcuts and cards that belong to private sections */
+.td-q[data-td-q="bills"], .td-q[data-td-q="fuelpay"], .td-q[data-td-q="maint"], .td-q[data-td-q="dot"],
+.td-q[data-td-q="callsheet"], .td-q[data-td-q="crm"], .td-q[data-td-q="pretrip"],
+section[aria-label="Ready to roll"], section[aria-label="Action Items"], section[aria-label="Action items"],
+.fin-foot #fin-refresh { display: none !important; }
+/* Load Boards: no pulls in the demo */
+#search-refresh-btn, .plc-refresh { display: none !important; }

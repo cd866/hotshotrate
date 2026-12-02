@@ -1,0 +1,551 @@
+{
+ "schema": 1,
+ "generated_at": "2026-12-01T18:26:39-06:00",
+ "demo": true,
+ "note": "Demo gallery. Cargo photos are real (PII-blurred); lanes, rates and money are sample numbers for demo, not actual financials.",
+ "loads": [
+  {
+   "desc": "HVAC units (crated)",
+   "weight_lb": 7400,
+   "photos": [],
+   "cargo": {
+    "type": "crates",
+    "feetFromFront": 3,
+    "tarp": false,
+    "stacks": [
+     [
+      7.0,
+      6.0,
+      6.2
+     ],
+     [
+      7.0,
+      6.0,
+      6.2
+     ],
+     [
+      6.0,
+      5.5,
+      5.4
+     ],
+     [
+      5.0,
+      5.0,
+      5.0
+     ]
+    ],
+    "label": "crated HVAC units, 6 straps (no photo)",
+    "cam": {
+     "angle": 0,
+     "az": -0.5,
+     "elev": 14,
+     "zoom": 1.9,
+     "panX": -6,
+     "panY": 1.7
+    }
+   },
+   "id": 1,
+   "load_no": "SMP-10519",
+   "date": "2026-10-28",
+   "delivery_date": "2026-10-28",
+   "delivered_date": "2026-10-28",
+   "broker": "Red Clay Transport (sample)",
+   "pickup": "Greenville, SC",
+   "drop": "Memphis, TN",
+   "gross": 1375,
+   "loaded_mi": 515.7,
+   "rate_per_mi": 2.67,
+   "status": "delivered",
+   "ontime": true
+  },
+  {
+   "id": 2,
+   "desc": "Wood mats",
+   "weight_lb": 12000,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load1-display.webp",
+     "full": "gallery/load1-full.jpg",
+     "caption": "Wood mats strapped on the Big Tex"
+    }
+   ],
+   "cargo": {
+    "type": "wood_mats",
+    "feetFromFront": 8,
+    "length": 20,
+    "width": 7.8,
+    "layers": 13,
+    "thickness": 0.3,
+    "label": "stacked wood crane mats, 1 chain + 2 straps",
+    "cam": {
+     "angle": 0,
+     "az": -0.5,
+     "elev": 13,
+     "zoom": 2.3,
+     "panX": -8,
+     "panY": 1.4
+    }
+   },
+   "load_no": "SMP-10526",
+   "date": "2026-10-31",
+   "delivery_date": "2026-10-31",
+   "delivered_date": "2026-10-31",
+   "broker": "Cypress Load Co. (sample)",
+   "pickup": "Nashville, TN",
+   "drop": "Tallahassee, FL",
+   "gross": 1425,
+   "loaded_mi": 500.6,
+   "rate_per_mi": 2.85
+  },
+  {
+   "id": 3,
+   "desc": "JCB telehandler",
+   "weight_lb": 12000,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load2-display.webp",
+     "full": "gallery/load2-full.jpg",
+     "caption": "Yellow rental telehandler on the Big Tex"
+    }
+   ],
+   "cargo": {
+    "type": "telehandler",
+    "feetFromFront": 17,
+    "length": 12,
+    "width": 6.1,
+    "color": "#F2A300",
+    "label": "compact yellow rental telehandler, carriage forward, 4 chains",
+    "cam": {
+     "angle": 0,
+     "az": -0.18,
+     "elev": 10,
+     "zoom": 3.0,
+     "panX": -11,
+     "panY": 1.6
+    }
+   },
+   "load_no": "SMP-10533",
+   "date": "2026-11-03",
+   "delivery_date": "2026-11-03",
+   "delivered_date": "2026-11-03",
+   "broker": "Magnolia Freight (sample)",
+   "pickup": "Jacksonville, FL",
+   "drop": "Mobile, AL",
+   "gross": 1350,
+   "loaded_mi": 452.9,
+   "rate_per_mi": 2.98
+  },
+  {
+   "id": 4,
+   "desc": "Bucket attachment (new)",
+   "weight_lb": 14226,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load3-display.webp",
+     "full": "gallery/load3-full.jpg",
+     "caption": "New excavator bucket, chained down"
+    }
+   ],
+   "cargo": {
+    "type": "bucket",
+    "feetFromFront": 10,
+    "width": 6.5,
+    "depth": 4.6,
+    "height": 4.2,
+    "teeth": 6,
+    "color": "#8D918E",
+    "label": "new gray excavator bucket, strap + chains",
+    "cam": {
+     "angle": 0,
+     "az": -0.6,
+     "elev": 18,
+     "zoom": 3.0,
+     "panX": -6,
+     "panY": 1.3
+    }
+   },
+   "load_no": "SMP-10540",
+   "date": "2026-11-06",
+   "delivery_date": "2026-11-06",
+   "delivered_date": "2026-11-06",
+   "broker": "Gulfline Logistics (sample)",
+   "pickup": "Pensacola, FL",
+   "drop": "Nashville, TN",
+   "gross": 1325,
+   "loaded_mi": 472.9,
+   "rate_per_mi": 2.8
+  },
+  {
+   "id": 5,
+   "desc": "Machine part",
+   "weight_lb": 1080,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load4-display.webp",
+     "full": "gallery/load4-full.jpg",
+     "caption": "Long blue steel machine part on wood blocking"
+    }
+   ],
+   "cargo": {
+    "type": "steel_part",
+    "feetFromFront": 3,
+    "length": 29.75,
+    "width": 1.92,
+    "height": 1.83,
+    "straps": 5,
+    "color": "#3E7CC0",
+    "label": "blue steel machine part 357 x 23 x 22 in on blocking",
+    "cam": {
+     "angle": 0,
+     "az": -0.5,
+     "elev": 20,
+     "zoom": 1.8,
+     "panX": -6,
+     "panY": 2.0
+    }
+   },
+   "load_no": "SMP-10547",
+   "date": "2026-11-07",
+   "delivery_date": "2026-11-08",
+   "delivered_date": "2026-11-08",
+   "broker": "Bluewater Logistics (sample)",
+   "pickup": "Nashville, TN",
+   "drop": "Baton Rouge, LA",
+   "gross": 1650,
+   "loaded_mi": 557.1,
+   "rate_per_mi": 2.96
+  },
+  {
+   "id": 6,
+   "desc": "Structural steel beams",
+   "weight_lb": 12000,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [],
+   "cargo": {
+    "type": "beams",
+    "feetFromFront": 2,
+    "length": 36,
+    "count": 6,
+    "color": "#6F6253",
+    "label": "structural steel beams (no photo)",
+    "cam": {
+     "angle": 0,
+     "az": -0.5,
+     "elev": 20,
+     "zoom": 2.0,
+     "panX": -7,
+     "panY": 2.0
+    }
+   },
+   "load_no": "SMP-10554",
+   "date": "2026-11-11",
+   "delivery_date": "2026-11-12",
+   "delivered_date": "2026-11-12",
+   "broker": "Gulfline Logistics (sample)",
+   "pickup": "New Orleans, LA",
+   "drop": "San Antonio, TX",
+   "gross": 1825,
+   "loaded_mi": 602.9,
+   "rate_per_mi": 3.03
+  },
+  {
+   "id": 7,
+   "desc": "Open-top container",
+   "weight_lb": 9600,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [],
+   "cargo": {
+    "type": "open_top",
+    "feetFromFront": 0.4,
+    "length": 39.2,
+    "width": 8.0,
+    "height": 8.5,
+    "straps": 6,
+    "color": "#8A4A32",
+    "label": "40 ft open-top container, 6 straps (no photo)",
+    "cam": {
+     "angle": 0,
+     "az": -0.42,
+     "elev": 14,
+     "zoom": 1.6,
+     "panX": -6,
+     "panY": 1.8
+    }
+   },
+   "load_no": "SMP-10561",
+   "date": "2026-11-13",
+   "delivery_date": "2026-11-14",
+   "delivered_date": "2026-11-14",
+   "broker": "Harbor Point Logistics (sample)",
+   "pickup": "Dallas, TX",
+   "drop": "Mobile, AL",
+   "gross": 1900,
+   "loaded_mi": 636.0,
+   "rate_per_mi": 2.99
+  },
+  {
+   "id": 8,
+   "desc": "Washing machines (tarped)",
+   "weight_lb": 6233,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load7a-display.webp",
+     "full": "gallery/load7a-full.jpg",
+     "caption": "Crated appliances strapped at pickup"
+    },
+    {
+     "display": "gallery/load7b-display.webp",
+     "full": "gallery/load7b-full.jpg",
+     "caption": "Same load after the tarp"
+    }
+   ],
+   "cargo": {
+    "type": "crates",
+    "feetFromFront": 3.4,
+    "tarp": true,
+    "stacks": [
+     [
+      10.6,
+      5.6,
+      7.6
+     ],
+     [
+      5.0,
+      8.2,
+      7.0
+     ],
+     [
+      3.9,
+      4.8,
+      6.6
+     ],
+     [
+      6.3,
+      7.0,
+      7.4
+     ]
+    ],
+    "label": "crated appliances under a black tarp",
+    "cam": {
+     "angle": 3.14159,
+     "az": 0.0,
+     "elev": 9,
+     "zoom": 1.9,
+     "panX": 6,
+     "panY": 1.7
+    }
+   },
+   "load_no": "SMP-10568",
+   "date": "2026-11-15",
+   "delivery_date": "2026-11-16",
+   "delivered_date": "2026-11-16",
+   "broker": "Red Clay Transport (sample)",
+   "pickup": "New Orleans, LA",
+   "drop": "Tampa, FL",
+   "gross": 1550,
+   "loaded_mi": 571.5,
+   "rate_per_mi": 2.71
+  },
+  {
+   "id": 9,
+   "desc": "10 ft conduit",
+   "weight_lb": 1200,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [],
+   "cargo": {
+    "type": "conduit",
+    "feetFromFront": 12,
+    "length": 10,
+    "color": "#B8BDC2",
+    "label": "one banded bundle of 10 ft conduit (no photo)",
+    "cam": {
+     "angle": 0,
+     "az": -0.6,
+     "elev": 18,
+     "zoom": 3.4,
+     "panX": -4,
+     "panY": 1.4
+    }
+   },
+   "load_no": "SMP-10575",
+   "date": "2026-11-19",
+   "delivery_date": "2026-11-20",
+   "delivered_date": "2026-11-20",
+   "broker": "Bluewater Logistics (sample)",
+   "pickup": "Jacksonville, FL",
+   "drop": "New Orleans, LA",
+   "gross": 1625,
+   "loaded_mi": 598.7,
+   "rate_per_mi": 2.71
+  },
+  {
+   "id": 10,
+   "desc": "Office container",
+   "weight_lb": 8980,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load9-display.webp",
+     "full": "gallery/load9-full.jpg",
+     "caption": "Gray office container strapped on the Big Tex"
+    }
+   ],
+   "cargo": {
+    "type": "container",
+    "feetFromFront": 0.4,
+    "length": 39.2,
+    "width": 8.0,
+    "height": 9.5,
+    "color": "#8A8A86",
+    "logo": "united",
+    "logoAt": 4.5,
+    "straps": 6,
+    "label": "gray 40 ft high-cube container, 6 straps",
+    "cam": {
+     "angle": 3.14159,
+     "az": 0.1,
+     "elev": 9,
+     "zoom": 1.55,
+     "panX": 4,
+     "panY": 1.8
+    }
+   },
+   "load_no": "SMP-10582",
+   "date": "2026-11-21",
+   "delivery_date": "2026-11-22",
+   "delivered_date": "2026-11-22",
+   "broker": "Magnolia Freight (sample)",
+   "pickup": "Baton Rouge, LA",
+   "drop": "Greenville, SC",
+   "gross": 1975,
+   "loaded_mi": 705.1,
+   "rate_per_mi": 2.8
+  },
+  {
+   "id": 11,
+   "desc": "2 x 20 ft empty containers",
+   "weight_lb": 8500,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load10a-display.webp",
+     "full": "gallery/load10a-full.jpg",
+     "caption": "Two 20 ft containers on the Big Tex at delivery"
+    },
+    {
+     "display": "gallery/load10b-display.webp",
+     "full": "gallery/load10b-full.jpg",
+     "caption": "Unloading"
+    }
+   ],
+   "cargo": {
+    "type": "two_containers",
+    "feetFromFront": 0.3,
+    "height": 8.5,
+    "color": "#E0D0A6",
+    "dunnage": true,
+    "straps": 2,
+    "label": "two cream 20 ft containers on dunnage",
+    "cam": {
+     "angle": 3.14159,
+     "az": -0.42,
+     "elev": 11,
+     "zoom": 1.5,
+     "panX": 2.5,
+     "panY": 1.8
+    }
+   },
+   "load_no": "SMP-10589",
+   "date": "2026-11-23",
+   "delivery_date": "2026-11-24",
+   "delivered_date": "2026-11-24",
+   "broker": "Harbor Point Logistics (sample)",
+   "pickup": "Columbia, SC",
+   "drop": "Mobile, AL",
+   "gross": 1625,
+   "loaded_mi": 557.6,
+   "rate_per_mi": 2.91
+  },
+  {
+   "id": 12,
+   "desc": "Trailer-mounted 175 kW diesel generator (Herc MQ Power Whisperwatt 220)",
+   "weight_lb": 13500,
+   "status": "delivered",
+   "ontime": true,
+   "photos": [
+    {
+     "display": "gallery/load11a-display.webp",
+     "full": "gallery/load11a-full.jpg",
+     "caption": "Trailer-mounted Herc MQ Power Whisperwatt 220 (175 kW) on the Big Tex"
+    },
+    {
+     "display": "gallery/load11b-display.webp",
+     "full": "gallery/load11b-full.jpg",
+     "caption": "Front of the generator, chained with yellow binders"
+    },
+    {
+     "display": "gallery/load11c-display.webp",
+     "full": "gallery/load11c-full.jpg",
+     "caption": "Tongue chained at the front of the deck"
+    },
+    {
+     "display": "gallery/load11d-display.webp",
+     "full": "gallery/load11d-full.jpg",
+     "caption": "Rear-quarter view at the Herc yard, Cutler Bay FL"
+    }
+   ],
+   "cargo": {
+    "type": "generator_trailer",
+    "feetFromFront": 1.0,
+    "length": 17.7,
+    "width": 7.4,
+    "height": 9.4,
+    "label": "Herc MQ Power Whisperwatt 220 on its tandem trailer, 6 chains",
+    "cam": {
+     "angle": 0,
+     "az": -0.5,
+     "elev": 10,
+     "zoom": 2.8,
+     "panX": -2.5,
+     "panY": 1.5
+    }
+   },
+   "load_no": "SMP-10596",
+   "date": "2026-11-27",
+   "delivery_date": "2026-11-28",
+   "delivered_date": "2026-11-28",
+   "broker": "Magnolia Freight (sample)",
+   "pickup": "Montgomery, AL",
+   "drop": "San Antonio, TX",
+   "gross": 2675,
+   "loaded_mi": 893.2,
+   "rate_per_mi": 2.99
+  }
+ ],
+ "totals": {
+  "count": 12,
+  "gross": 20300,
+  "with_photo": 8,
+  "missing_photo": [
+   1,
+   6,
+   7,
+   9
+  ]
+ }
+}

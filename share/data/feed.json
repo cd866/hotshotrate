@@ -1,0 +1,6060 @@
+{
+ "schema": 1,
+ "generated_at": "2026-12-01T18:26:39-06:00",
+ "demo": true,
+ "sample_note": "Sample numbers for demo, not actual financials.",
+ "company": "Sand Lily Pad LLC",
+ "dba": "Black Ram Logistics",
+ "authority": "Leased onto Totni Enterprise",
+ "fee_pct": 13,
+ "rig": {
+  "truck": "2026 Ram 3500 dually",
+  "trailer": "2027 Big Tex 25GN 40 ft gooseneck",
+  "deck_capacity_lb": 12500,
+  "payload_ok_lb": 12500,
+  "payload_maybe_max_lb": 15300,
+  "payload_note": "Cargo up to 12,500 lb is OK; 12,501-15,300 lb is MAYBE (scale check, load centered just ahead of trailer axles); over 15,300 lb is a PASS. The Ram GVWR of 14,000 lb binds (CAT empty 10,940 lb on the truck)."
+ },
+ "months": [
+  {
+   "month": "2026-09",
+   "as_of": "2026-09-30",
+   "fee_pct": 13,
+   "loads": [
+    {
+     "date": "2026-09-04",
+     "desc": "Rebar bundles",
+     "lane": "Savannah, GA to New Orleans, LA",
+     "weight_lb": 8500,
+     "loaded_mi": 656.3,
+     "gross": 1825.0,
+     "delivery_date": "2026-09-05",
+     "broker": "Palmetto Freight (sample)",
+     "load_no": "SMP-10407",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-04",
+     "net_due": 1587.75,
+     "status": "delivered",
+     "rate_per_mi": 2.78,
+     "pickup_place": "Savannah, GA",
+     "drop_place": "New Orleans, LA",
+     "pickup_coord": {
+      "lat": 32.08,
+      "lon": -81.09
+     },
+     "drop_coord": {
+      "lat": 29.95,
+      "lon": -90.07
+     },
+     "empty_from": "Jacksonville, FL",
+     "empty_from_coord": {
+      "lat": 30.33,
+      "lon": -81.66
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 149.4,
+     "deadhead_mi": 149.4,
+     "total_mi_est": 805.7,
+     "gross_per_mile": 2.27,
+     "net_est": 794.71,
+     "net_per_mile": 0.99,
+     "hours": 18.61,
+     "per_hour": 42.7,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 397.36,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.33,
+          -81.66
+         ],
+         [
+          30.6137,
+          -81.415
+         ],
+         [
+          30.9875,
+          -81.23
+         ],
+         [
+          31.4887,
+          -81.13
+         ],
+         [
+          32.08,
+          -81.09
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.08,
+          -81.09
+         ],
+         [
+          31.9932,
+          -81.8988
+         ],
+         [
+          31.9002,
+          -82.7035
+         ],
+         [
+          31.7952,
+          -83.5002
+         ],
+         [
+          31.6734,
+          -84.2856
+         ],
+         [
+          31.5309,
+          -85.0573
+         ],
+         [
+          31.3654,
+          -85.8136
+         ],
+         [
+          31.1759,
+          -86.554
+         ],
+         [
+          30.9634,
+          -87.2789
+         ],
+         [
+          30.7302,
+          -87.9902
+         ],
+         [
+          30.4802,
+          -88.6901
+         ],
+         [
+          30.2182,
+          -89.3821
+         ],
+         [
+          29.95,
+          -90.07
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Jacksonville, FL",
+        "lat": 30.33,
+        "lon": -81.66,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Savannah, GA",
+        "lat": 32.08,
+        "lon": -81.09,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "New Orleans, LA",
+        "lat": 29.95,
+        "lon": -90.07,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-05",
+     "received_date": "2026-09-13",
+     "net_received": 1587.75,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-08",
+     "desc": "Office container",
+     "lane": "Mobile, AL to Indianapolis, IN",
+     "weight_lb": 10900,
+     "loaded_mi": 757.1,
+     "gross": 1950.0,
+     "delivery_date": "2026-09-09",
+     "broker": "Palmetto Freight (sample)",
+     "load_no": "SMP-10414",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-08",
+     "net_due": 1696.5,
+     "status": "delivered",
+     "rate_per_mi": 2.58,
+     "pickup_place": "Mobile, AL",
+     "drop_place": "Indianapolis, IN",
+     "pickup_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "drop_coord": {
+      "lat": 39.77,
+      "lon": -86.16
+     },
+     "empty_from": "New Orleans, LA",
+     "empty_from_coord": {
+      "lat": 29.95,
+      "lon": -90.07
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 156.4,
+     "deadhead_mi": 156.4,
+     "total_mi_est": 913.5,
+     "gross_per_mile": 2.13,
+     "net_est": 786.46,
+     "net_per_mile": 0.86,
+     "hours": 20.77,
+     "per_hour": 37.87,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 393.23,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          29.95,
+          -90.07
+         ],
+         [
+          29.9454,
+          -89.4361
+         ],
+         [
+          30.0519,
+          -88.8763
+         ],
+         [
+          30.3154,
+          -88.4211
+         ],
+         [
+          30.69,
+          -88.04
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          30.69,
+          -88.04
+         ],
+         [
+          31.5358,
+          -87.9427
+         ],
+         [
+          32.3754,
+          -87.8414
+         ],
+         [
+          33.2034,
+          -87.7323
+         ],
+         [
+          34.0148,
+          -87.6121
+         ],
+         [
+          34.8058,
+          -87.4783
+         ],
+         [
+          35.5742,
+          -87.3295
+         ],
+         [
+          36.3192,
+          -87.165
+         ],
+         [
+          37.0414,
+          -86.9854
+         ],
+         [
+          37.7434,
+          -86.7923
+         ],
+         [
+          38.4288,
+          -86.5881
+         ],
+         [
+          39.1024,
+          -86.3761
+         ],
+         [
+          39.77,
+          -86.16
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "New Orleans, LA",
+        "lat": 29.95,
+        "lon": -90.07,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Indianapolis, IN",
+        "lat": 39.77,
+        "lon": -86.16,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-09",
+     "received_date": "2026-09-17",
+     "net_received": 1696.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-13",
+     "desc": "HVAC units (crated)",
+     "lane": "Indianapolis, IN to Columbia, SC",
+     "weight_lb": 10300,
+     "loaded_mi": 581.9,
+     "gross": 1550.0,
+     "delivery_date": "2026-09-14",
+     "broker": "Harbor Point Logistics (sample)",
+     "load_no": "SMP-10421",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-13",
+     "net_due": 1348.5,
+     "status": "delivered",
+     "rate_per_mi": 2.66,
+     "pickup_place": "Indianapolis, IN",
+     "drop_place": "Columbia, SC",
+     "pickup_coord": {
+      "lat": 39.77,
+      "lon": -86.16
+     },
+     "drop_coord": {
+      "lat": 34.0,
+      "lon": -81.03
+     },
+     "empty_from": "Indianapolis, IN",
+     "empty_from_coord": {
+      "lat": 39.77,
+      "lon": -86.16
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 24.2,
+     "deadhead_mi": 24.2,
+     "total_mi_est": 606.1,
+     "gross_per_mile": 2.56,
+     "net_est": 677.88,
+     "net_per_mile": 1.12,
+     "hours": 14.62,
+     "per_hour": 46.37,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 338.94,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          39.77,
+          -86.16
+         ],
+         [
+          39.8738,
+          -86.2292
+         ],
+         [
+          39.9168,
+          -86.2579
+         ],
+         [
+          39.8738,
+          -86.2292
+         ],
+         [
+          39.77,
+          -86.16
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          39.77,
+          -86.16
+         ],
+         [
+          39.3503,
+          -85.7733
+         ],
+         [
+          38.9265,
+          -85.3838
+         ],
+         [
+          38.4947,
+          -84.9889
+         ],
+         [
+          38.0514,
+          -84.5865
+         ],
+         [
+          37.5942,
+          -84.1747
+         ],
+         [
+          37.1214,
+          -83.7526
+         ],
+         [
+          36.6325,
+          -83.3197
+         ],
+         [
+          36.1281,
+          -82.8765
+         ],
+         [
+          35.6097,
+          -82.4239
+         ],
+         [
+          35.0799,
+          -81.9638
+         ],
+         [
+          34.542,
+          -81.4983
+         ],
+         [
+          34.0,
+          -81.03
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Indianapolis, IN",
+        "lat": 39.77,
+        "lon": -86.16,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Indianapolis, IN",
+        "lat": 39.77,
+        "lon": -86.16,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Columbia, SC",
+        "lat": 34.0,
+        "lon": -81.03,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-14",
+     "received_date": "2026-09-22",
+     "net_received": 1348.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-17",
+     "desc": "HVAC units (crated)",
+     "lane": "Greenville, SC to Houston, TX",
+     "weight_lb": 6000,
+     "loaded_mi": 992.7,
+     "gross": 2575.0,
+     "delivery_date": "2026-09-18",
+     "broker": "Palmetto Freight (sample)",
+     "load_no": "SMP-10428",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-17",
+     "net_due": 2240.25,
+     "status": "delivered",
+     "rate_per_mi": 2.59,
+     "pickup_place": "Greenville, SC",
+     "drop_place": "Houston, TX",
+     "pickup_coord": {
+      "lat": 34.85,
+      "lon": -82.4
+     },
+     "drop_coord": {
+      "lat": 29.76,
+      "lon": -95.37
+     },
+     "empty_from": "Columbia, SC",
+     "empty_from_coord": {
+      "lat": 34.0,
+      "lon": -81.03
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 116.3,
+     "deadhead_mi": 116.3,
+     "total_mi_est": 1108.9,
+     "gross_per_mile": 2.32,
+     "net_est": 1073.71,
+     "net_per_mile": 0.97,
+     "hours": 24.68,
+     "per_hour": 43.51,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 536.86,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          34.0,
+          -81.03
+         ],
+         [
+          34.1693,
+          -81.3437
+         ],
+         [
+          34.3639,
+          -81.6743
+         ],
+         [
+          34.5943,
+          -82.0287
+         ],
+         [
+          34.85,
+          -82.4
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          34.85,
+          -82.4
+         ],
+         [
+          34.4755,
+          -83.5139
+         ],
+         [
+          34.0976,
+          -84.6256
+         ],
+         [
+          33.7131,
+          -85.7329
+         ],
+         [
+          33.3195,
+          -86.8341
+         ],
+         [
+          32.9145,
+          -87.9277
+         ],
+         [
+          32.4968,
+          -89.0129
+         ],
+         [
+          32.0661,
+          -90.0894
+         ],
+         [
+          31.6228,
+          -91.1574
+         ],
+         [
+          31.1681,
+          -92.2179
+         ],
+         [
+          30.7043,
+          -93.2723
+         ],
+         [
+          30.2338,
+          -94.3223
+         ],
+         [
+          29.76,
+          -95.37
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Columbia, SC",
+        "lat": 34.0,
+        "lon": -81.03,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Greenville, SC",
+        "lat": 34.85,
+        "lon": -82.4,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Houston, TX",
+        "lat": 29.76,
+        "lon": -95.37,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-18",
+     "received_date": "2026-09-26",
+     "net_received": 2240.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-21",
+     "desc": "Steel beams",
+     "lane": "Dallas, TX to Montgomery, AL",
+     "weight_lb": 3600,
+     "loaded_mi": 727.9,
+     "gross": 1875.0,
+     "delivery_date": "2026-09-22",
+     "broker": "Bluewater Logistics (sample)",
+     "load_no": "SMP-10435",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-21",
+     "net_due": 1631.25,
+     "status": "delivered",
+     "rate_per_mi": 2.58,
+     "pickup_place": "Dallas, TX",
+     "drop_place": "Montgomery, AL",
+     "pickup_coord": {
+      "lat": 32.78,
+      "lon": -96.8
+     },
+     "drop_coord": {
+      "lat": 32.38,
+      "lon": -86.3
+     },
+     "empty_from": "Houston, TX",
+     "empty_from_coord": {
+      "lat": 29.76,
+      "lon": -95.37
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 267.9,
+     "deadhead_mi": 267.9,
+     "total_mi_est": 995.8,
+     "gross_per_mile": 1.88,
+     "net_est": 721.06,
+     "net_per_mile": 0.72,
+     "hours": 22.42,
+     "per_hour": 32.16,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 360.53,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          29.76,
+          -95.37
+         ],
+         [
+          30.6957,
+          -95.848
+         ],
+         [
+          31.5255,
+          -96.2554
+         ],
+         [
+          32.2057,
+          -96.563
+         ],
+         [
+          32.78,
+          -96.8
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.78,
+          -96.8
+         ],
+         [
+          32.7284,
+          -95.9128
+         ],
+         [
+          32.6781,
+          -95.0265
+         ],
+         [
+          32.6301,
+          -94.1418
+         ],
+         [
+          32.5856,
+          -93.2593
+         ],
+         [
+          32.5452,
+          -92.3796
+         ],
+         [
+          32.5095,
+          -91.503
+         ],
+         [
+          32.4785,
+          -90.6296
+         ],
+         [
+          32.4523,
+          -89.7593
+         ],
+         [
+          32.4301,
+          -88.8918
+         ],
+         [
+          32.4114,
+          -88.0265
+         ],
+         [
+          32.3951,
+          -87.1628
+         ],
+         [
+          32.38,
+          -86.3
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Houston, TX",
+        "lat": 29.76,
+        "lon": -95.37,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Dallas, TX",
+        "lat": 32.78,
+        "lon": -96.8,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Montgomery, AL",
+        "lat": 32.38,
+        "lon": -86.3,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-22",
+     "received_date": "2026-09-30",
+     "net_received": 1631.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-24",
+     "desc": "Office container",
+     "lane": "Atlanta, GA to Miami, FL",
+     "weight_lb": 11300,
+     "loaded_mi": 721.9,
+     "gross": 1900.0,
+     "delivery_date": "2026-09-25",
+     "broker": "Harbor Point Logistics (sample)",
+     "load_no": "SMP-10442",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-24",
+     "net_due": 1653.0,
+     "status": "delivered",
+     "rate_per_mi": 2.63,
+     "pickup_place": "Atlanta, GA",
+     "drop_place": "Miami, FL",
+     "pickup_coord": {
+      "lat": 33.75,
+      "lon": -84.39
+     },
+     "drop_coord": {
+      "lat": 25.76,
+      "lon": -80.19
+     },
+     "empty_from": "Montgomery, AL",
+     "empty_from_coord": {
+      "lat": 32.38,
+      "lon": -86.3
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 173.2,
+     "deadhead_mi": 173.2,
+     "total_mi_est": 895.1,
+     "gross_per_mile": 2.12,
+     "net_est": 778.04,
+     "net_per_mile": 0.87,
+     "hours": 20.4,
+     "per_hour": 38.14,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 389.02,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          32.38,
+          -86.3
+         ],
+         [
+          32.953,
+          -85.9761
+         ],
+         [
+          33.3909,
+          -85.5623
+         ],
+         [
+          33.638,
+          -85.0211
+         ],
+         [
+          33.75,
+          -84.39
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          33.75,
+          -84.39
+         ],
+         [
+          33.1209,
+          -84.0645
+         ],
+         [
+          32.4893,
+          -83.7373
+         ],
+         [
+          31.8529,
+          -83.4069
+         ],
+         [
+          31.2097,
+          -83.072
+         ],
+         [
+          30.558,
+          -82.7314
+         ],
+         [
+          29.897,
+          -82.3847
+         ],
+         [
+          29.2263,
+          -82.0314
+         ],
+         [
+          28.5463,
+          -81.672
+         ],
+         [
+          27.8579,
+          -81.3069
+         ],
+         [
+          27.1627,
+          -80.9373
+         ],
+         [
+          26.4626,
+          -80.5645
+         ],
+         [
+          25.76,
+          -80.19
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Montgomery, AL",
+        "lat": 32.38,
+        "lon": -86.3,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Atlanta, GA",
+        "lat": 33.75,
+        "lon": -84.39,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Miami, FL",
+        "lat": 25.76,
+        "lon": -80.19,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-25",
+     "received_date": "2026-10-03",
+     "net_received": 1653.0,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-27",
+     "desc": "Wood crane mats",
+     "lane": "Orlando, FL to Mobile, AL",
+     "weight_lb": 12100,
+     "loaded_mi": 507.7,
+     "gross": 1300.0,
+     "delivery_date": "2026-09-27",
+     "broker": "Ironwood Brokerage (sample)",
+     "load_no": "SMP-10449",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-27",
+     "net_due": 1131.0,
+     "status": "delivered",
+     "rate_per_mi": 2.56,
+     "pickup_place": "Orlando, FL",
+     "drop_place": "Mobile, AL",
+     "pickup_coord": {
+      "lat": 28.54,
+      "lon": -81.38
+     },
+     "drop_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_from": "Miami, FL",
+     "empty_from_coord": {
+      "lat": 25.76,
+      "lon": -80.19
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 244.6,
+     "deadhead_mi": 244.6,
+     "total_mi_est": 752.3,
+     "gross_per_mile": 1.73,
+     "net_est": 478.83,
+     "net_per_mile": 0.64,
+     "hours": 17.55,
+     "per_hour": 27.28,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 478.83,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          25.76,
+          -80.19
+         ],
+         [
+          26.4744,
+          -80.5004
+         ],
+         [
+          27.1774,
+          -80.8033
+         ],
+         [
+          27.8644,
+          -81.0954
+         ],
+         [
+          28.54,
+          -81.38
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          28.54,
+          -81.38
+         ],
+         [
+          28.673,
+          -81.9043
+         ],
+         [
+          28.8092,
+          -82.4306
+         ],
+         [
+          28.9515,
+          -82.961
+         ],
+         [
+          29.1023,
+          -83.4971
+         ],
+         [
+          29.2637,
+          -84.0402
+         ],
+         [
+          29.4368,
+          -84.5912
+         ],
+         [
+          29.622,
+          -85.1502
+         ],
+         [
+          29.819,
+          -85.7171
+         ],
+         [
+          30.0265,
+          -86.291
+         ],
+         [
+          30.2426,
+          -86.8706
+         ],
+         [
+          30.4647,
+          -87.4543
+         ],
+         [
+          30.69,
+          -88.04
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Miami, FL",
+        "lat": 25.76,
+        "lon": -80.19,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Orlando, FL",
+        "lat": 28.54,
+        "lon": -81.38,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-27",
+     "received_date": "2026-10-05",
+     "net_received": 1131.0,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-09-29",
+     "desc": "HVAC units (crated)",
+     "lane": "Montgomery, AL to Orlando, FL",
+     "weight_lb": 5400,
+     "loaded_mi": 470.3,
+     "gross": 1250.0,
+     "delivery_date": "2026-09-29",
+     "broker": "Red Clay Transport (sample)",
+     "load_no": "SMP-10456",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-09-29",
+     "net_due": 1087.5,
+     "status": "delivered",
+     "rate_per_mi": 2.66,
+     "pickup_place": "Montgomery, AL",
+     "drop_place": "Orlando, FL",
+     "pickup_coord": {
+      "lat": 32.38,
+      "lon": -86.3
+     },
+     "drop_coord": {
+      "lat": 28.54,
+      "lon": -81.38
+     },
+     "empty_from": "Mobile, AL",
+     "empty_from_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 184.9,
+     "deadhead_mi": 184.9,
+     "total_mi_est": 655.1,
+     "gross_per_mile": 1.91,
+     "net_est": 495.92,
+     "net_per_mile": 0.76,
+     "hours": 15.6,
+     "per_hour": 31.79,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 495.92,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.69,
+          -88.04
+         ],
+         [
+          31.0226,
+          -87.5451
+         ],
+         [
+          31.4078,
+          -87.0852
+         ],
+         [
+          31.8676,
+          -86.6751
+         ],
+         [
+          32.38,
+          -86.3
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.38,
+          -86.3
+         ],
+         [
+          32.099,
+          -85.916
+         ],
+         [
+          31.8154,
+          -85.5303
+         ],
+         [
+          31.5266,
+          -85.1411
+         ],
+         [
+          31.2306,
+          -84.7471
+         ],
+         [
+          30.9257,
+          -84.3471
+         ],
+         [
+          30.6108,
+          -83.9405
+         ],
+         [
+          30.2857,
+          -83.5271
+         ],
+         [
+          29.9506,
+          -83.1071
+         ],
+         [
+          29.6066,
+          -82.6811
+         ],
+         [
+          29.2554,
+          -82.2503
+         ],
+         [
+          28.899,
+          -81.816
+         ],
+         [
+          28.54,
+          -81.38
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Montgomery, AL",
+        "lat": 32.38,
+        "lon": -86.3,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Orlando, FL",
+        "lat": 28.54,
+        "lon": -81.38,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-09-29",
+     "received_date": "2026-10-07",
+     "net_received": 1087.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    }
+   ],
+   "expenses": [
+    {
+     "date": "2026-09-04",
+     "vendor": "Petro Stopping Center Savannah GA",
+     "amount": 111.96,
+     "category": "fuel",
+     "gallons": 30.83
+    },
+    {
+     "date": "2026-09-04",
+     "vendor": "Pilot Travel Center Savannah GA",
+     "amount": 133.34,
+     "category": "fuel",
+     "gallons": 36.72
+    },
+    {
+     "date": "2026-09-05",
+     "vendor": "TA Travel Center New Orleans LA",
+     "amount": 132.8,
+     "category": "fuel",
+     "gallons": 36.57
+    },
+    {
+     "date": "2026-09-08",
+     "vendor": "Petro Stopping Center Mobile AL",
+     "amount": 139.19,
+     "category": "fuel",
+     "gallons": 37.86
+    },
+    {
+     "date": "2026-09-08",
+     "vendor": "TA Travel Center Mobile AL",
+     "amount": 149.12,
+     "category": "fuel",
+     "gallons": 40.56
+    },
+    {
+     "date": "2026-09-09",
+     "vendor": "Buc-ee's Indianapolis IN",
+     "amount": 140.75,
+     "category": "fuel",
+     "gallons": 38.28
+    },
+    {
+     "date": "2026-09-09",
+     "vendor": "Tolls IN",
+     "amount": 12.5,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-09-09",
+     "vendor": "Truck parking (sample)",
+     "amount": 58.59,
+     "category": "parking"
+    },
+    {
+     "date": "2026-09-13",
+     "vendor": "BlueDEF Indianapolis IN",
+     "amount": 28.13,
+     "category": "def"
+    },
+    {
+     "date": "2026-09-13",
+     "vendor": "CAT Scale Indianapolis IN",
+     "amount": 14.75,
+     "category": "scale"
+    },
+    {
+     "date": "2026-09-13",
+     "vendor": "Love's Travel Stop Indianapolis IN",
+     "amount": 133.17,
+     "category": "fuel",
+     "gallons": 36.29
+    },
+    {
+     "date": "2026-09-14",
+     "vendor": "Buc-ee's Columbia SC",
+     "amount": 147.98,
+     "category": "fuel",
+     "gallons": 40.32
+    },
+    {
+     "date": "2026-09-14",
+     "vendor": "Load board subscription (sample)",
+     "amount": 45.0,
+     "category": "load board"
+    },
+    {
+     "date": "2026-09-17",
+     "vendor": "Love's Travel Stop Greenville SC",
+     "amount": 173.89,
+     "category": "fuel",
+     "gallons": 47.03
+    },
+    {
+     "date": "2026-09-17",
+     "vendor": "Pilot Travel Center Greenville SC",
+     "amount": 158.84,
+     "category": "fuel",
+     "gallons": 42.96
+    },
+    {
+     "date": "2026-09-18",
+     "vendor": "Buc-ee's Houston TX",
+     "amount": 177.74,
+     "category": "fuel",
+     "gallons": 48.07
+    },
+    {
+     "date": "2026-09-21",
+     "vendor": "Buc-ee's Dallas TX",
+     "amount": 168.07,
+     "category": "fuel",
+     "gallons": 45.3
+    },
+    {
+     "date": "2026-09-21",
+     "vendor": "Love's Travel Stop Dallas TX",
+     "amount": 165.53,
+     "category": "fuel",
+     "gallons": 44.61
+    },
+    {
+     "date": "2026-09-22",
+     "vendor": "TA Travel Center Montgomery AL",
+     "amount": 165.76,
+     "category": "fuel",
+     "gallons": 44.67
+    },
+    {
+     "date": "2026-09-24",
+     "vendor": "BlueDEF Atlanta GA",
+     "amount": 25.4,
+     "category": "def"
+    },
+    {
+     "date": "2026-09-24",
+     "vendor": "Flying J Atlanta GA",
+     "amount": 125.03,
+     "category": "fuel",
+     "gallons": 34.1
+    },
+    {
+     "date": "2026-09-24",
+     "vendor": "TA Travel Center Atlanta GA",
+     "amount": 145.96,
+     "category": "fuel",
+     "gallons": 39.81
+    },
+    {
+     "date": "2026-09-25",
+     "vendor": "Petro Stopping Center Miami FL",
+     "amount": 127.67,
+     "category": "fuel",
+     "gallons": 34.83
+    },
+    {
+     "date": "2026-09-25",
+     "vendor": "Tolls FL",
+     "amount": 15.03,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-09-26",
+     "vendor": "Oil and filter service (sample shop)",
+     "amount": 253.22,
+     "category": "maintenance"
+    },
+    {
+     "date": "2026-09-27",
+     "vendor": "Buc-ee's Mobile AL",
+     "amount": 134.72,
+     "category": "fuel",
+     "gallons": 34.06
+    },
+    {
+     "date": "2026-09-27",
+     "vendor": "Petro Stopping Center Orlando FL",
+     "amount": 112.55,
+     "category": "fuel",
+     "gallons": 28.45
+    },
+    {
+     "date": "2026-09-27",
+     "vendor": "Pilot Travel Center Orlando FL",
+     "amount": 127.45,
+     "category": "fuel",
+     "gallons": 32.22
+    },
+    {
+     "date": "2026-09-29",
+     "vendor": "Buc-ee's Montgomery AL",
+     "amount": 93.93,
+     "category": "fuel",
+     "gallons": 25.94
+    },
+    {
+     "date": "2026-09-29",
+     "vendor": "Petro Stopping Center Orlando FL",
+     "amount": 102.46,
+     "category": "fuel",
+     "gallons": 28.3
+    },
+    {
+     "date": "2026-09-29",
+     "vendor": "Pilot Travel Center Montgomery AL",
+     "amount": 95.36,
+     "category": "fuel",
+     "gallons": 26.34
+    }
+   ],
+   "cancelled": [],
+   "day_notes": [
+    {
+     "date": "2026-09-04",
+     "text": "Picked up rebar bundles, Savannah, GA to New Orleans, LA (sample)."
+    },
+    {
+     "date": "2026-09-08",
+     "text": "Picked up office container, Mobile, AL to Indianapolis, IN (sample)."
+    },
+    {
+     "date": "2026-09-13",
+     "text": "Picked up hvac units (crated), Indianapolis, IN to Columbia, SC (sample)."
+    },
+    {
+     "date": "2026-09-17",
+     "text": "Picked up hvac units (crated), Greenville, SC to Houston, TX (sample)."
+    },
+    {
+     "date": "2026-09-21",
+     "text": "Picked up steel beams, Dallas, TX to Montgomery, AL (sample)."
+    },
+    {
+     "date": "2026-09-24",
+     "text": "Picked up office container, Atlanta, GA to Miami, FL (sample)."
+    },
+    {
+     "date": "2026-09-27",
+     "text": "Picked up wood crane mats, Orlando, FL to Mobile, AL (sample)."
+    },
+    {
+     "date": "2026-09-29",
+     "text": "Picked up hvac units (crated), Montgomery, AL to Orlando, FL (sample)."
+    }
+   ]
+  },
+  {
+   "month": "2026-10",
+   "as_of": "2026-10-31",
+   "fee_pct": 13,
+   "loads": [
+    {
+     "date": "2026-10-02",
+     "desc": "Lumber bundles",
+     "lane": "Jacksonville, FL to Richmond, VA",
+     "weight_lb": 8300,
+     "loaded_mi": 658.8,
+     "gross": 1775.0,
+     "delivery_date": "2026-10-03",
+     "broker": "Ironwood Brokerage (sample)",
+     "load_no": "SMP-10463",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-02",
+     "net_due": 1544.25,
+     "status": "delivered",
+     "rate_per_mi": 2.69,
+     "pickup_place": "Jacksonville, FL",
+     "drop_place": "Richmond, VA",
+     "pickup_coord": {
+      "lat": 30.33,
+      "lon": -81.66
+     },
+     "drop_coord": {
+      "lat": 37.54,
+      "lon": -77.44
+     },
+     "empty_from": "Orlando, FL",
+     "empty_from_coord": {
+      "lat": 28.54,
+      "lon": -81.38
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 148.5,
+     "deadhead_mi": 148.5,
+     "total_mi_est": 807.4,
+     "gross_per_mile": 2.2,
+     "net_est": 748.64,
+     "net_per_mile": 0.93,
+     "hours": 18.65,
+     "per_hour": 40.14,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 374.32,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          28.54,
+          -81.38
+         ],
+         [
+          28.892,
+          -81.3863
+         ],
+         [
+          29.2999,
+          -81.43
+         ],
+         [
+          29.787,
+          -81.5263
+         ],
+         [
+          30.33,
+          -81.66
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          30.33,
+          -81.66
+         ],
+         [
+          30.9679,
+          -81.333
+         ],
+         [
+          31.6032,
+          -81.0044
+         ],
+         [
+          32.2337,
+          -80.6724
+         ],
+         [
+          32.8572,
+          -80.3359
+         ],
+         [
+          33.4724,
+          -79.9938
+         ],
+         [
+          34.0781,
+          -79.6454
+         ],
+         [
+          34.674,
+          -79.2905
+         ],
+         [
+          35.2606,
+          -78.9293
+         ],
+         [
+          35.8387,
+          -78.5624
+         ],
+         [
+          36.4099,
+          -78.191
+         ],
+         [
+          36.9762,
+          -77.8164
+         ],
+         [
+          37.54,
+          -77.44
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Orlando, FL",
+        "lat": 28.54,
+        "lon": -81.38,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Jacksonville, FL",
+        "lat": 30.33,
+        "lon": -81.66,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Richmond, VA",
+        "lat": 37.54,
+        "lon": -77.44,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-03",
+     "received_date": "2026-10-11",
+     "net_received": 1544.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-06",
+     "desc": "Office container",
+     "lane": "Raleigh, NC to Memphis, TN",
+     "weight_lb": 8100,
+     "loaded_mi": 765.4,
+     "gross": 2200.0,
+     "delivery_date": "2026-10-07",
+     "broker": "Cypress Load Co. (sample)",
+     "load_no": "SMP-10470",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-06",
+     "net_due": 1914.0,
+     "status": "delivered",
+     "rate_per_mi": 2.87,
+     "pickup_place": "Raleigh, NC",
+     "drop_place": "Memphis, TN",
+     "pickup_coord": {
+      "lat": 35.78,
+      "lon": -78.64
+     },
+     "drop_coord": {
+      "lat": 35.15,
+      "lon": -90.05
+     },
+     "empty_from": "Richmond, VA",
+     "empty_from_coord": {
+      "lat": 37.54,
+      "lon": -77.44
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 164.9,
+     "deadhead_mi": 164.9,
+     "total_mi_est": 930.4,
+     "gross_per_mile": 2.36,
+     "net_est": 991.94,
+     "net_per_mile": 1.07,
+     "hours": 21.11,
+     "per_hour": 46.99,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 495.97,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          37.54,
+          -77.44
+         ],
+         [
+          37.3331,
+          -77.8954
+         ],
+         [
+          36.9896,
+          -78.2597
+         ],
+         [
+          36.4531,
+          -78.4954
+         ],
+         [
+          35.78,
+          -78.64
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          35.78,
+          -78.64
+         ],
+         [
+          35.6582,
+          -79.5446
+         ],
+         [
+          35.541,
+          -80.4524
+         ],
+         [
+          35.4331,
+          -81.3662
+         ],
+         [
+          35.338,
+          -82.2887
+         ],
+         [
+          35.2587,
+          -83.2217
+         ],
+         [
+          35.1971,
+          -84.1664
+         ],
+         [
+          35.1537,
+          -85.1233
+         ],
+         [
+          35.128,
+          -86.092
+         ],
+         [
+          35.1181,
+          -87.0712
+         ],
+         [
+          35.121,
+          -88.059
+         ],
+         [
+          35.1332,
+          -89.0529
+         ],
+         [
+          35.15,
+          -90.05
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Richmond, VA",
+        "lat": 37.54,
+        "lon": -77.44,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Raleigh, NC",
+        "lat": 35.78,
+        "lon": -78.64,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Memphis, TN",
+        "lat": 35.15,
+        "lon": -90.05,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-07",
+     "received_date": "2026-10-15",
+     "net_received": 1914.0,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-09",
+     "desc": "Wood crane mats",
+     "lane": "Jackson, MS to Macon, GA",
+     "weight_lb": 6400,
+     "loaded_mi": 455.9,
+     "gross": 1275.0,
+     "delivery_date": "2026-10-09",
+     "broker": "Cypress Load Co. (sample)",
+     "load_no": "SMP-10477",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-09",
+     "net_due": 1109.25,
+     "status": "delivered",
+     "rate_per_mi": 2.8,
+     "pickup_place": "Jackson, MS",
+     "drop_place": "Macon, GA",
+     "pickup_coord": {
+      "lat": 32.3,
+      "lon": -90.18
+     },
+     "drop_coord": {
+      "lat": 32.84,
+      "lon": -83.63
+     },
+     "empty_from": "Memphis, TN",
+     "empty_from_coord": {
+      "lat": 35.15,
+      "lon": -90.05
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 234.5,
+     "deadhead_mi": 234.5,
+     "total_mi_est": 690.5,
+     "gross_per_mile": 1.85,
+     "net_est": 519.12,
+     "net_per_mile": 0.75,
+     "hours": 16.31,
+     "per_hour": 31.83,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 519.12,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          35.15,
+          -90.05
+         ],
+         [
+          34.3212,
+          -90.005
+         ],
+         [
+          33.5606,
+          -90.0054
+         ],
+         [
+          32.8962,
+          -90.07
+         ],
+         [
+          32.3,
+          -90.18
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.3,
+          -90.18
+         ],
+         [
+          32.2635,
+          -89.5798
+         ],
+         [
+          32.2325,
+          -88.9833
+         ],
+         [
+          32.2122,
+          -88.394
+         ],
+         [
+          32.2071,
+          -87.8148
+         ],
+         [
+          32.2207,
+          -87.2479
+         ],
+         [
+          32.2549,
+          -86.695
+         ],
+         [
+          32.3107,
+          -86.1563
+         ],
+         [
+          32.3871,
+          -85.6314
+         ],
+         [
+          32.4822,
+          -85.119
+         ],
+         [
+          32.5925,
+          -84.6166
+         ],
+         [
+          32.7135,
+          -84.1215
+         ],
+         [
+          32.84,
+          -83.63
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Memphis, TN",
+        "lat": 35.15,
+        "lon": -90.05,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Jackson, MS",
+        "lat": 32.3,
+        "lon": -90.18,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Macon, GA",
+        "lat": 32.84,
+        "lon": -83.63,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-09",
+     "received_date": "2026-10-17",
+     "net_received": 1109.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-11",
+     "desc": "Skid steer",
+     "lane": "Greenville, SC to Tampa, FL",
+     "weight_lb": 11400,
+     "loaded_mi": 567.3,
+     "gross": 1500.0,
+     "delivery_date": "2026-10-12",
+     "broker": "Palmetto Freight (sample)",
+     "load_no": "SMP-10484",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-11",
+     "net_due": 1305.0,
+     "status": "delivered",
+     "rate_per_mi": 2.64,
+     "pickup_place": "Greenville, SC",
+     "drop_place": "Tampa, FL",
+     "pickup_coord": {
+      "lat": 34.85,
+      "lon": -82.4
+     },
+     "drop_coord": {
+      "lat": 27.95,
+      "lon": -82.46
+     },
+     "empty_from": "Macon, GA",
+     "empty_from_coord": {
+      "lat": 32.84,
+      "lon": -83.63
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 185.4,
+     "deadhead_mi": 185.4,
+     "total_mi_est": 752.7,
+     "gross_per_mile": 1.99,
+     "net_est": 602.61,
+     "net_per_mile": 0.8,
+     "hours": 17.55,
+     "per_hour": 34.34,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 301.31,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          32.84,
+          -83.63
+         ],
+         [
+          33.3068,
+          -83.2987
+         ],
+         [
+          33.7945,
+          -82.9814
+         ],
+         [
+          34.3118,
+          -82.6837
+         ],
+         [
+          34.85,
+          -82.4
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          34.85,
+          -82.4
+         ],
+         [
+          34.3406,
+          -82.4487
+         ],
+         [
+          33.8267,
+          -82.4945
+         ],
+         [
+          33.3042,
+          -82.5345
+         ],
+         [
+          32.7695,
+          -82.5664
+         ],
+         [
+          32.2199,
+          -82.5882
+         ],
+         [
+          31.6535,
+          -82.599
+         ],
+         [
+          31.0699,
+          -82.5982
+         ],
+         [
+          30.4695,
+          -82.5864
+         ],
+         [
+          29.8542,
+          -82.5645
+         ],
+         [
+          29.2267,
+          -82.5345
+         ],
+         [
+          28.5906,
+          -82.4987
+         ],
+         [
+          27.95,
+          -82.46
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Macon, GA",
+        "lat": 32.84,
+        "lon": -83.63,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Greenville, SC",
+        "lat": 34.85,
+        "lon": -82.4,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Tampa, FL",
+        "lat": 27.95,
+        "lon": -82.46,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-12",
+     "received_date": "2026-10-20",
+     "net_received": 1305.0,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-15",
+     "desc": "Scissor lift",
+     "lane": "Tampa, FL to Atlanta, GA",
+     "weight_lb": 8000,
+     "loaded_mi": 495.9,
+     "gross": 1375.0,
+     "delivery_date": "2026-10-15",
+     "broker": "Harbor Point Logistics (sample)",
+     "load_no": "SMP-10491",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-15",
+     "net_due": 1196.25,
+     "status": "delivered",
+     "rate_per_mi": 2.77,
+     "pickup_place": "Tampa, FL",
+     "drop_place": "Atlanta, GA",
+     "pickup_coord": {
+      "lat": 27.95,
+      "lon": -82.46
+     },
+     "drop_coord": {
+      "lat": 33.75,
+      "lon": -84.39
+     },
+     "empty_from": "Tampa, FL",
+     "empty_from_coord": {
+      "lat": 27.95,
+      "lon": -82.46
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 12.1,
+     "deadhead_mi": 12.1,
+     "total_mi_est": 507.9,
+     "gross_per_mile": 2.71,
+     "net_est": 627.3,
+     "net_per_mile": 1.24,
+     "hours": 12.66,
+     "per_hour": 49.55,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 627.3,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          27.95,
+          -82.46
+         ],
+         [
+          28.1039,
+          -82.5626
+         ],
+         [
+          28.1676,
+          -82.6051
+         ],
+         [
+          28.1039,
+          -82.5626
+         ],
+         [
+          27.95,
+          -82.46
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          27.95,
+          -82.46
+         ],
+         [
+          28.3654,
+          -82.5756
+         ],
+         [
+          28.7855,
+          -82.6942
+         ],
+         [
+          29.2144,
+          -82.8188
+         ],
+         [
+          29.6561,
+          -82.9518
+         ],
+         [
+          30.1132,
+          -83.0952
+         ],
+         [
+          30.5876,
+          -83.25
+         ],
+         [
+          31.0798,
+          -83.4168
+         ],
+         [
+          31.5894,
+          -83.5952
+         ],
+         [
+          32.1144,
+          -83.7838
+         ],
+         [
+          32.6521,
+          -83.9809
+         ],
+         [
+          33.1987,
+          -84.1839
+         ],
+         [
+          33.75,
+          -84.39
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Tampa, FL",
+        "lat": 27.95,
+        "lon": -82.46,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Tampa, FL",
+        "lat": 27.95,
+        "lon": -82.46,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Atlanta, GA",
+        "lat": 33.75,
+        "lon": -84.39,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-15",
+     "received_date": "2026-10-23",
+     "net_received": 1196.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-18",
+     "desc": "Pipe bundles",
+     "lane": "Greenville, SC to Indianapolis, IN",
+     "weight_lb": 7100,
+     "loaded_mi": 473.3,
+     "gross": 1375.0,
+     "delivery_date": "2026-10-18",
+     "broker": "Gulfline Logistics (sample)",
+     "load_no": "SMP-10498",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-18",
+     "net_due": 1196.25,
+     "status": "delivered",
+     "rate_per_mi": 2.91,
+     "pickup_place": "Greenville, SC",
+     "drop_place": "Indianapolis, IN",
+     "pickup_coord": {
+      "lat": 34.85,
+      "lon": -82.4
+     },
+     "drop_coord": {
+      "lat": 39.77,
+      "lon": -86.16
+     },
+     "empty_from": "Atlanta, GA",
+     "empty_from_coord": {
+      "lat": 33.75,
+      "lon": -84.39
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 162.6,
+     "deadhead_mi": 162.6,
+     "total_mi_est": 635.9,
+     "gross_per_mile": 2.16,
+     "net_est": 607.92,
+     "net_per_mile": 0.96,
+     "hours": 15.22,
+     "per_hour": 39.94,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 607.92,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          33.75,
+          -84.39
+         ],
+         [
+          34.0186,
+          -83.8882
+         ],
+         [
+          34.2909,
+          -83.3889
+         ],
+         [
+          34.5686,
+          -82.8932
+         ],
+         [
+          34.85,
+          -82.4
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          34.85,
+          -82.4
+         ],
+         [
+          35.3065,
+          -82.7443
+         ],
+         [
+          35.7598,
+          -83.0865
+         ],
+         [
+          36.207,
+          -83.4247
+         ],
+         [
+          36.6456,
+          -83.757
+         ],
+         [
+          37.0735,
+          -84.0823
+         ],
+         [
+          37.4896,
+          -84.3998
+         ],
+         [
+          37.8935,
+          -84.709
+         ],
+         [
+          38.2856,
+          -85.0104
+         ],
+         [
+          38.667,
+          -85.3047
+         ],
+         [
+          39.0398,
+          -85.5932
+         ],
+         [
+          39.4065,
+          -85.8777
+         ],
+         [
+          39.77,
+          -86.16
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Atlanta, GA",
+        "lat": 33.75,
+        "lon": -84.39,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Greenville, SC",
+        "lat": 34.85,
+        "lon": -82.4,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Indianapolis, IN",
+        "lat": 39.77,
+        "lon": -86.16,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-18",
+     "received_date": "2026-10-26",
+     "net_received": 1196.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-21",
+     "desc": "Steel beams",
+     "lane": "Indianapolis, IN to Shreveport, LA",
+     "weight_lb": 7300,
+     "loaded_mi": 779.3,
+     "gross": 2050.0,
+     "delivery_date": "2026-10-22",
+     "broker": "Red Clay Transport (sample)",
+     "load_no": "SMP-10505",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-21",
+     "net_due": 1783.5,
+     "status": "delivered",
+     "rate_per_mi": 2.63,
+     "pickup_place": "Indianapolis, IN",
+     "drop_place": "Shreveport, LA",
+     "pickup_coord": {
+      "lat": 39.77,
+      "lon": -86.16
+     },
+     "drop_coord": {
+      "lat": 32.53,
+      "lon": -93.75
+     },
+     "empty_from": "Indianapolis, IN",
+     "empty_from_coord": {
+      "lat": 39.77,
+      "lon": -86.16
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 19.6,
+     "deadhead_mi": 19.6,
+     "total_mi_est": 798.9,
+     "gross_per_mile": 2.57,
+     "net_est": 889.23,
+     "net_per_mile": 1.11,
+     "hours": 18.48,
+     "per_hour": 48.12,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 444.62,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          39.77,
+          -86.16
+         ],
+         [
+          39.6975,
+          -86.1116
+         ],
+         [
+          39.6674,
+          -86.0916
+         ],
+         [
+          39.6975,
+          -86.1116
+         ],
+         [
+          39.77,
+          -86.16
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          39.77,
+          -86.16
+         ],
+         [
+          39.1591,
+          -86.7875
+         ],
+         [
+          38.5487,
+          -87.4153
+         ],
+         [
+          37.9394,
+          -88.0437
+         ],
+         [
+          37.3314,
+          -88.6731
+         ],
+         [
+          36.7251,
+          -89.3037
+         ],
+         [
+          36.1208,
+          -89.9355
+         ],
+         [
+          35.5185,
+          -90.5687
+         ],
+         [
+          34.9181,
+          -91.2031
+         ],
+         [
+          34.3194,
+          -91.8387
+         ],
+         [
+          33.7221,
+          -92.4753
+         ],
+         [
+          33.1258,
+          -93.1125
+         ],
+         [
+          32.53,
+          -93.75
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Indianapolis, IN",
+        "lat": 39.77,
+        "lon": -86.16,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Indianapolis, IN",
+        "lat": 39.77,
+        "lon": -86.16,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Shreveport, LA",
+        "lat": 32.53,
+        "lon": -93.75,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-22",
+     "received_date": "2026-10-30",
+     "net_received": 1783.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-24",
+     "desc": "Mini excavator",
+     "lane": "Dallas, TX to Knoxville, TN",
+     "weight_lb": 11900,
+     "loaded_mi": 911.6,
+     "gross": 2625.0,
+     "delivery_date": "2026-10-25",
+     "broker": "Red Clay Transport (sample)",
+     "load_no": "SMP-10512",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-24",
+     "net_due": 2283.75,
+     "status": "delivered",
+     "rate_per_mi": 2.88,
+     "pickup_place": "Dallas, TX",
+     "drop_place": "Knoxville, TN",
+     "pickup_coord": {
+      "lat": 32.78,
+      "lon": -96.8
+     },
+     "drop_coord": {
+      "lat": 35.96,
+      "lon": -83.92
+     },
+     "empty_from": "Shreveport, LA",
+     "empty_from_coord": {
+      "lat": 32.53,
+      "lon": -93.75
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 212.1,
+     "deadhead_mi": 212.1,
+     "total_mi_est": 1123.7,
+     "gross_per_mile": 2.34,
+     "net_est": 1180.92,
+     "net_per_mile": 1.05,
+     "hours": 24.97,
+     "per_hour": 47.29,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 590.46,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          32.53,
+          -93.75
+         ],
+         [
+          32.432,
+          -94.4055
+         ],
+         [
+          32.428,
+          -95.1237
+         ],
+         [
+          32.557,
+          -95.9305
+         ],
+         [
+          32.78,
+          -96.8
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.78,
+          -96.8
+         ],
+         [
+          33.053,
+          -95.732
+         ],
+         [
+          33.3254,
+          -94.6636
+         ],
+         [
+          33.5968,
+          -93.5945
+         ],
+         [
+          33.8667,
+          -92.5245
+         ],
+         [
+          34.1348,
+          -91.4532
+         ],
+         [
+          34.4008,
+          -90.3806
+         ],
+         [
+          34.6648,
+          -89.3065
+         ],
+         [
+          34.9267,
+          -88.2311
+         ],
+         [
+          35.1868,
+          -87.1545
+         ],
+         [
+          35.4454,
+          -86.0769
+         ],
+         [
+          35.703,
+          -84.9987
+         ],
+         [
+          35.96,
+          -83.92
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Shreveport, LA",
+        "lat": 32.53,
+        "lon": -93.75,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Dallas, TX",
+        "lat": 32.78,
+        "lon": -96.8,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Knoxville, TN",
+        "lat": 35.96,
+        "lon": -83.92,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-25",
+     "received_date": "2026-11-02",
+     "net_received": 2283.75,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-28",
+     "desc": "HVAC units (crated)",
+     "lane": "Greenville, SC to Memphis, TN",
+     "weight_lb": 7400,
+     "loaded_mi": 515.7,
+     "gross": 1375.0,
+     "delivery_date": "2026-10-28",
+     "broker": "Red Clay Transport (sample)",
+     "load_no": "SMP-10519",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-28",
+     "net_due": 1196.25,
+     "status": "delivered",
+     "rate_per_mi": 2.67,
+     "pickup_place": "Greenville, SC",
+     "drop_place": "Memphis, TN",
+     "pickup_coord": {
+      "lat": 34.85,
+      "lon": -82.4
+     },
+     "drop_coord": {
+      "lat": 35.15,
+      "lon": -90.05
+     },
+     "empty_from": "Knoxville, TN",
+     "empty_from_coord": {
+      "lat": 35.96,
+      "lon": -83.92
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 136.8,
+     "deadhead_mi": 136.8,
+     "total_mi_est": 652.6,
+     "gross_per_mile": 2.11,
+     "net_est": 567.31,
+     "net_per_mile": 0.87,
+     "hours": 15.55,
+     "per_hour": 36.48,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 567.31,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          35.96,
+          -83.92
+         ],
+         [
+          35.5608,
+          -83.4589
+         ],
+         [
+          35.2329,
+          -83.0452
+         ],
+         [
+          35.0058,
+          -82.6989
+         ],
+         [
+          34.85,
+          -82.4
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          34.85,
+          -82.4
+         ],
+         [
+          34.8201,
+          -83.0009
+         ],
+         [
+          34.794,
+          -83.6043
+         ],
+         [
+          34.7751,
+          -84.2125
+         ],
+         [
+          34.7664,
+          -84.8276
+         ],
+         [
+          34.7702,
+          -85.451
+         ],
+         [
+          34.788,
+          -86.0836
+         ],
+         [
+          34.8202,
+          -86.726
+         ],
+         [
+          34.8664,
+          -87.3776
+         ],
+         [
+          34.9251,
+          -88.0375
+         ],
+         [
+          34.994,
+          -88.7043
+         ],
+         [
+          35.0701,
+          -89.3759
+         ],
+         [
+          35.15,
+          -90.05
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Knoxville, TN",
+        "lat": 35.96,
+        "lon": -83.92,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Greenville, SC",
+        "lat": 34.85,
+        "lon": -82.4,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Memphis, TN",
+        "lat": 35.15,
+        "lon": -90.05,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-28",
+     "received_date": "2026-11-05",
+     "net_received": 1196.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-10-31",
+     "desc": "Wood mats",
+     "lane": "Nashville, TN to Tallahassee, FL",
+     "weight_lb": 12000,
+     "loaded_mi": 500.6,
+     "gross": 1425.0,
+     "delivery_date": "2026-10-31",
+     "broker": "Cypress Load Co. (sample)",
+     "load_no": "SMP-10526",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-10-31",
+     "net_due": 1239.75,
+     "status": "delivered",
+     "rate_per_mi": 2.85,
+     "pickup_place": "Nashville, TN",
+     "drop_place": "Tallahassee, FL",
+     "pickup_coord": {
+      "lat": 36.16,
+      "lon": -86.78
+     },
+     "drop_coord": {
+      "lat": 30.44,
+      "lon": -84.28
+     },
+     "empty_from": "Memphis, TN",
+     "empty_from_coord": {
+      "lat": 35.15,
+      "lon": -90.05
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 233.7,
+     "deadhead_mi": 233.7,
+     "total_mi_est": 734.3,
+     "gross_per_mile": 1.94,
+     "net_est": 598.9,
+     "net_per_mile": 0.82,
+     "hours": 17.19,
+     "per_hour": 34.84,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 598.9,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          35.15,
+          -90.05
+         ],
+         [
+          35.6255,
+          -89.3811
+         ],
+         [
+          35.9703,
+          -88.6252
+         ],
+         [
+          36.1305,
+          -87.7461
+         ],
+         [
+          36.16,
+          -86.78
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          36.16,
+          -86.78
+         ],
+         [
+          35.7687,
+          -86.6286
+         ],
+         [
+          35.3715,
+          -86.4732
+         ],
+         [
+          34.9632,
+          -86.3104
+         ],
+         [
+          34.5389,
+          -86.137
+         ],
+         [
+          34.0952,
+          -85.9507
+         ],
+         [
+          33.6297,
+          -85.7498
+         ],
+         [
+          33.1418,
+          -85.534
+         ],
+         [
+          32.6322,
+          -85.3037
+         ],
+         [
+          32.1032,
+          -85.0604
+         ],
+         [
+          31.5582,
+          -84.8066
+         ],
+         [
+          31.002,
+          -84.5452
+         ],
+         [
+          30.44,
+          -84.28
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Memphis, TN",
+        "lat": 35.15,
+        "lon": -90.05,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Nashville, TN",
+        "lat": 36.16,
+        "lon": -86.78,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Tallahassee, FL",
+        "lat": 30.44,
+        "lon": -84.28,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-10-31",
+     "received_date": "2026-11-08",
+     "net_received": 1239.75,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    }
+   ],
+   "expenses": [
+    {
+     "date": "2026-10-02",
+     "vendor": "BlueDEF Jacksonville FL",
+     "amount": 30.75,
+     "category": "def"
+    },
+    {
+     "date": "2026-10-02",
+     "vendor": "CAT Scale Jacksonville FL",
+     "amount": 14.75,
+     "category": "scale"
+    },
+    {
+     "date": "2026-10-02",
+     "vendor": "Love's Travel Stop Jacksonville FL",
+     "amount": 130.26,
+     "category": "fuel",
+     "gallons": 35.08
+    },
+    {
+     "date": "2026-10-02",
+     "vendor": "Pilot Travel Center Jacksonville FL",
+     "amount": 136.97,
+     "category": "fuel",
+     "gallons": 36.89
+    },
+    {
+     "date": "2026-10-03",
+     "vendor": "Pilot Travel Center Richmond VA",
+     "amount": 125.03,
+     "category": "fuel",
+     "gallons": 33.67
+    },
+    {
+     "date": "2026-10-03",
+     "vendor": "Tolls VA",
+     "amount": 21.5,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-10-06",
+     "vendor": "Love's Travel Stop Raleigh NC",
+     "amount": 145.13,
+     "category": "fuel",
+     "gallons": 39.37
+    },
+    {
+     "date": "2026-10-06",
+     "vendor": "Pilot Travel Center Raleigh NC",
+     "amount": 142.49,
+     "category": "fuel",
+     "gallons": 38.65
+    },
+    {
+     "date": "2026-10-07",
+     "vendor": "Flying J Memphis TN",
+     "amount": 134.66,
+     "category": "fuel",
+     "gallons": 36.53
+    },
+    {
+     "date": "2026-10-09",
+     "vendor": "Buc-ee's Jackson MS",
+     "amount": 102.74,
+     "category": "fuel",
+     "gallons": 26.11
+    },
+    {
+     "date": "2026-10-09",
+     "vendor": "Love's Travel Stop Jackson MS",
+     "amount": 112.41,
+     "category": "fuel",
+     "gallons": 28.58
+    },
+    {
+     "date": "2026-10-09",
+     "vendor": "TA Travel Center Macon GA",
+     "amount": 113.8,
+     "category": "fuel",
+     "gallons": 28.93
+    },
+    {
+     "date": "2026-10-09",
+     "vendor": "Truck parking (sample)",
+     "amount": 51.2,
+     "category": "parking"
+    },
+    {
+     "date": "2026-10-11",
+     "vendor": "BlueDEF Greenville SC",
+     "amount": 29.38,
+     "category": "def"
+    },
+    {
+     "date": "2026-10-11",
+     "vendor": "Buc-ee's Greenville SC",
+     "amount": 125.27,
+     "category": "fuel",
+     "gallons": 33.92
+    },
+    {
+     "date": "2026-10-11",
+     "vendor": "CAT Scale Greenville SC",
+     "amount": 14.75,
+     "category": "scale"
+    },
+    {
+     "date": "2026-10-11",
+     "vendor": "TA Travel Center Greenville SC",
+     "amount": 107.92,
+     "category": "fuel",
+     "gallons": 29.23
+    },
+    {
+     "date": "2026-10-12",
+     "vendor": "Flying J Tampa FL",
+     "amount": 116.73,
+     "category": "fuel",
+     "gallons": 31.61
+    },
+    {
+     "date": "2026-10-12",
+     "vendor": "Tolls FL",
+     "amount": 15.03,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-10-14",
+     "vendor": "Load board subscription (sample)",
+     "amount": 45.0,
+     "category": "load board"
+    },
+    {
+     "date": "2026-10-15",
+     "vendor": "Buc-ee's Atlanta GA",
+     "amount": 129.02,
+     "category": "fuel",
+     "gallons": 32.66
+    },
+    {
+     "date": "2026-10-15",
+     "vendor": "TA Travel Center Tampa FL",
+     "amount": 121.41,
+     "category": "fuel",
+     "gallons": 30.73
+    },
+    {
+     "date": "2026-10-16",
+     "vendor": "Oil and filter service (sample shop)",
+     "amount": 287.46,
+     "category": "maintenance"
+    },
+    {
+     "date": "2026-10-18",
+     "vendor": "TA Travel Center Greenville SC",
+     "amount": 156.92,
+     "category": "fuel",
+     "gallons": 39.46
+    },
+    {
+     "date": "2026-10-18",
+     "vendor": "TA Travel Center Indianapolis IN",
+     "amount": 143.64,
+     "category": "fuel",
+     "gallons": 36.12
+    },
+    {
+     "date": "2026-10-18",
+     "vendor": "Tolls IN",
+     "amount": 16.75,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-10-21",
+     "vendor": "BlueDEF Indianapolis IN",
+     "amount": 30.44,
+     "category": "def"
+    },
+    {
+     "date": "2026-10-21",
+     "vendor": "Flying J Indianapolis IN",
+     "amount": 122.54,
+     "category": "fuel",
+     "gallons": 32.09
+    },
+    {
+     "date": "2026-10-21",
+     "vendor": "Love's Travel Stop Indianapolis IN",
+     "amount": 127.95,
+     "category": "fuel",
+     "gallons": 33.51
+    },
+    {
+     "date": "2026-10-22",
+     "vendor": "Buc-ee's Shreveport LA",
+     "amount": 118.36,
+     "category": "fuel",
+     "gallons": 31.1
+    },
+    {
+     "date": "2026-10-22",
+     "vendor": "Tolls LA",
+     "amount": 16.75,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-10-24",
+     "vendor": "Love's Travel Stop Dallas TX",
+     "amount": 192.56,
+     "category": "fuel",
+     "gallons": 50.19
+    },
+    {
+     "date": "2026-10-24",
+     "vendor": "Pilot Travel Center Dallas TX",
+     "amount": 176.72,
+     "category": "fuel",
+     "gallons": 46.06
+    },
+    {
+     "date": "2026-10-25",
+     "vendor": "Pilot Travel Center Knoxville TN",
+     "amount": 172.48,
+     "category": "fuel",
+     "gallons": 44.96
+    },
+    {
+     "date": "2026-10-28",
+     "vendor": "Flying J Greenville SC",
+     "amount": 103.5,
+     "category": "fuel",
+     "gallons": 28.09
+    },
+    {
+     "date": "2026-10-28",
+     "vendor": "Pilot Travel Center Greenville SC",
+     "amount": 96.5,
+     "category": "fuel",
+     "gallons": 26.19
+    },
+    {
+     "date": "2026-10-28",
+     "vendor": "TA Travel Center Memphis TN",
+     "amount": 104.52,
+     "category": "fuel",
+     "gallons": 28.37
+    },
+    {
+     "date": "2026-10-31",
+     "vendor": "BlueDEF Nashville TN",
+     "amount": 24.2,
+     "category": "def"
+    },
+    {
+     "date": "2026-10-31",
+     "vendor": "Love's Travel Stop Tallahassee FL",
+     "amount": 122.03,
+     "category": "fuel",
+     "gallons": 33.13
+    },
+    {
+     "date": "2026-10-31",
+     "vendor": "Petro Stopping Center Nashville TN",
+     "amount": 113.81,
+     "category": "fuel",
+     "gallons": 30.9
+    },
+    {
+     "date": "2026-10-31",
+     "vendor": "TA Travel Center Nashville TN",
+     "amount": 123.86,
+     "category": "fuel",
+     "gallons": 33.63
+    }
+   ],
+   "cancelled": [],
+   "day_notes": [
+    {
+     "date": "2026-10-02",
+     "text": "Picked up lumber bundles, Jacksonville, FL to Richmond, VA (sample)."
+    },
+    {
+     "date": "2026-10-06",
+     "text": "Picked up office container, Raleigh, NC to Memphis, TN (sample)."
+    },
+    {
+     "date": "2026-10-09",
+     "text": "Picked up wood crane mats, Jackson, MS to Macon, GA (sample)."
+    },
+    {
+     "date": "2026-10-11",
+     "text": "Picked up skid steer, Greenville, SC to Tampa, FL (sample)."
+    },
+    {
+     "date": "2026-10-15",
+     "text": "Picked up scissor lift, Tampa, FL to Atlanta, GA (sample)."
+    },
+    {
+     "date": "2026-10-18",
+     "text": "Picked up pipe bundles, Greenville, SC to Indianapolis, IN (sample)."
+    },
+    {
+     "date": "2026-10-21",
+     "text": "Picked up steel beams, Indianapolis, IN to Shreveport, LA (sample)."
+    },
+    {
+     "date": "2026-10-24",
+     "text": "Picked up mini excavator, Dallas, TX to Knoxville, TN (sample)."
+    },
+    {
+     "date": "2026-10-28",
+     "text": "Picked up hvac units (crated), Greenville, SC to Memphis, TN (sample)."
+    },
+    {
+     "date": "2026-10-31",
+     "text": "Picked up wood mats, Nashville, TN to Tallahassee, FL (sample)."
+    }
+   ]
+  },
+  {
+   "month": "2026-11",
+   "as_of": "2026-11-30",
+   "fee_pct": 13,
+   "loads": [
+    {
+     "date": "2026-11-03",
+     "desc": "JCB telehandler",
+     "lane": "Jacksonville, FL to Mobile, AL",
+     "weight_lb": 12000,
+     "loaded_mi": 452.9,
+     "gross": 1350.0,
+     "delivery_date": "2026-11-03",
+     "broker": "Magnolia Freight (sample)",
+     "load_no": "SMP-10533",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-03",
+     "net_due": 1174.5,
+     "status": "delivered",
+     "rate_per_mi": 2.98,
+     "pickup_place": "Jacksonville, FL",
+     "drop_place": "Mobile, AL",
+     "pickup_coord": {
+      "lat": 30.33,
+      "lon": -81.66
+     },
+     "drop_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_from": "Tallahassee, FL",
+     "empty_from_coord": {
+      "lat": 30.44,
+      "lon": -84.28
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 186.0,
+     "deadhead_mi": 186.0,
+     "total_mi_est": 638.9,
+     "gross_per_mile": 2.11,
+     "net_est": 602.44,
+     "net_per_mile": 0.94,
+     "hours": 15.28,
+     "per_hour": 39.43,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 602.44,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.44,
+          -84.28
+         ],
+         [
+          30.4355,
+          -83.6403
+         ],
+         [
+          30.4175,
+          -82.9917
+         ],
+         [
+          30.3805,
+          -82.3303
+         ],
+         [
+          30.33,
+          -81.66
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          30.33,
+          -81.66
+         ],
+         [
+          30.3077,
+          -82.1568
+         ],
+         [
+          30.2891,
+          -82.656
+         ],
+         [
+          30.2772,
+          -83.1598
+         ],
+         [
+          30.2752,
+          -83.6701
+         ],
+         [
+          30.285,
+          -84.1883
+         ],
+         [
+          30.3081,
+          -84.7154
+         ],
+         [
+          30.345,
+          -85.2517
+         ],
+         [
+          30.3952,
+          -85.7968
+         ],
+         [
+          30.4572,
+          -86.3498
+         ],
+         [
+          30.5291,
+          -86.9094
+         ],
+         [
+          30.6077,
+          -87.4735
+         ],
+         [
+          30.69,
+          -88.04
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Tallahassee, FL",
+        "lat": 30.44,
+        "lon": -84.28,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Jacksonville, FL",
+        "lat": 30.33,
+        "lon": -81.66,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-03",
+     "received_date": "2026-11-11",
+     "net_received": 1174.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-06",
+     "desc": "Bucket attachment (new)",
+     "lane": "Pensacola, FL to Nashville, TN",
+     "weight_lb": 14226,
+     "loaded_mi": 472.9,
+     "gross": 1325.0,
+     "delivery_date": "2026-11-06",
+     "broker": "Gulfline Logistics (sample)",
+     "load_no": "SMP-10540",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-06",
+     "net_due": 1152.75,
+     "status": "delivered",
+     "rate_per_mi": 2.8,
+     "pickup_place": "Pensacola, FL",
+     "drop_place": "Nashville, TN",
+     "pickup_coord": {
+      "lat": 30.42,
+      "lon": -87.22
+     },
+     "drop_coord": {
+      "lat": 36.16,
+      "lon": -86.78
+     },
+     "empty_from": "Mobile, AL",
+     "empty_from_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 62.2,
+     "deadhead_mi": 62.2,
+     "total_mi_est": 535.1,
+     "gross_per_mile": 2.48,
+     "net_est": 594.97,
+     "net_per_mile": 1.11,
+     "hours": 13.2,
+     "per_hour": 45.07,
+     "days_span": 1,
+     "days": 1,
+     "net_per_day": 594.97,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.69,
+          -88.04
+         ],
+         [
+          30.8258,
+          -87.9705
+         ],
+         [
+          30.8425,
+          -87.8216
+         ],
+         [
+          30.6908,
+          -87.5605
+         ],
+         [
+          30.42,
+          -87.22
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          30.42,
+          -87.22
+         ],
+         [
+          30.9313,
+          -87.2053
+         ],
+         [
+          31.4404,
+          -87.1891
+         ],
+         [
+          31.9451,
+          -87.1701
+         ],
+         [
+          32.4437,
+          -87.1469
+         ],
+         [
+          32.9347,
+          -87.1187
+         ],
+         [
+          33.4174,
+          -87.0849
+         ],
+         [
+          33.8914,
+          -87.0454
+         ],
+         [
+          34.357,
+          -87.0002
+         ],
+         [
+          34.8151,
+          -86.9501
+         ],
+         [
+          35.267,
+          -86.8958
+         ],
+         [
+          35.7146,
+          -86.8387
+         ],
+         [
+          36.16,
+          -86.78
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Pensacola, FL",
+        "lat": 30.42,
+        "lon": -87.22,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Nashville, TN",
+        "lat": 36.16,
+        "lon": -86.78,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-06",
+     "received_date": "2026-11-14",
+     "net_received": 1152.75,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-07",
+     "desc": "Machine part",
+     "lane": "Nashville, TN to Baton Rouge, LA",
+     "weight_lb": 1080,
+     "loaded_mi": 557.1,
+     "gross": 1650.0,
+     "delivery_date": "2026-11-08",
+     "broker": "Bluewater Logistics (sample)",
+     "load_no": "SMP-10547",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-07",
+     "net_due": 1435.5,
+     "status": "delivered",
+     "rate_per_mi": 2.96,
+     "pickup_place": "Nashville, TN",
+     "drop_place": "Baton Rouge, LA",
+     "pickup_coord": {
+      "lat": 36.16,
+      "lon": -86.78
+     },
+     "drop_coord": {
+      "lat": 30.45,
+      "lon": -91.15
+     },
+     "empty_from": "Nashville, TN",
+     "empty_from_coord": {
+      "lat": 36.16,
+      "lon": -86.78
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 24.7,
+     "deadhead_mi": 24.7,
+     "total_mi_est": 581.9,
+     "gross_per_mile": 2.84,
+     "net_est": 792.94,
+     "net_per_mile": 1.36,
+     "hours": 14.14,
+     "per_hour": 56.08,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 396.47,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          36.16,
+          -86.78
+         ],
+         [
+          35.9961,
+          -86.6708
+         ],
+         [
+          35.9283,
+          -86.6255
+         ],
+         [
+          35.9961,
+          -86.6708
+         ],
+         [
+          36.16,
+          -86.78
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          36.16,
+          -86.78
+         ],
+         [
+          35.6566,
+          -87.1258
+         ],
+         [
+          35.1551,
+          -87.4728
+         ],
+         [
+          34.6572,
+          -87.8223
+         ],
+         [
+          34.1644,
+          -88.1752
+         ],
+         [
+          33.6779,
+          -88.5322
+         ],
+         [
+          33.1985,
+          -88.894
+         ],
+         [
+          32.7263,
+          -89.2606
+         ],
+         [
+          32.2611,
+          -89.6318
+         ],
+         [
+          31.8022,
+          -90.0073
+         ],
+         [
+          31.3484,
+          -90.3862
+         ],
+         [
+          30.8983,
+          -90.7675
+         ],
+         [
+          30.45,
+          -91.15
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Nashville, TN",
+        "lat": 36.16,
+        "lon": -86.78,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Nashville, TN",
+        "lat": 36.16,
+        "lon": -86.78,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Baton Rouge, LA",
+        "lat": 30.45,
+        "lon": -91.15,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-08",
+     "received_date": "2026-11-16",
+     "net_received": 1435.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-11",
+     "desc": "Structural steel beams",
+     "lane": "New Orleans, LA to San Antonio, TX",
+     "weight_lb": 12000,
+     "loaded_mi": 602.9,
+     "gross": 1825.0,
+     "delivery_date": "2026-11-12",
+     "broker": "Gulfline Logistics (sample)",
+     "load_no": "SMP-10554",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-11",
+     "net_due": 1587.75,
+     "status": "delivered",
+     "rate_per_mi": 3.03,
+     "pickup_place": "New Orleans, LA",
+     "drop_place": "San Antonio, TX",
+     "pickup_coord": {
+      "lat": 29.95,
+      "lon": -90.07
+     },
+     "drop_coord": {
+      "lat": 29.42,
+      "lon": -98.49
+     },
+     "empty_from": "Baton Rouge, LA",
+     "empty_from_coord": {
+      "lat": 30.45,
+      "lon": -91.15
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 87.1,
+     "deadhead_mi": 87.1,
+     "total_mi_est": 690.0,
+     "gross_per_mile": 2.65,
+     "net_est": 874.34,
+     "net_per_mile": 1.27,
+     "hours": 16.3,
+     "per_hour": 53.64,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 437.17,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.45,
+          -91.15
+         ],
+         [
+          30.4332,
+          -90.9522
+         ],
+         [
+          30.3531,
+          -90.712
+         ],
+         [
+          30.1832,
+          -90.4122
+         ],
+         [
+          29.95,
+          -90.07
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          29.95,
+          -90.07
+         ],
+         [
+          29.9601,
+          -90.8079
+         ],
+         [
+          29.9665,
+          -91.5432
+         ],
+         [
+          29.9658,
+          -92.2739
+         ],
+         [
+          29.955,
+          -92.9978
+         ],
+         [
+          29.9318,
+          -93.7134
+         ],
+         [
+          29.8947,
+          -94.4198
+         ],
+         [
+          29.8434,
+          -95.1167
+         ],
+         [
+          29.7783,
+          -95.8044
+         ],
+         [
+          29.7008,
+          -96.4839
+         ],
+         [
+          29.6132,
+          -97.1566
+         ],
+         [
+          29.5184,
+          -97.8245
+         ],
+         [
+          29.42,
+          -98.49
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Baton Rouge, LA",
+        "lat": 30.45,
+        "lon": -91.15,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "New Orleans, LA",
+        "lat": 29.95,
+        "lon": -90.07,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "San Antonio, TX",
+        "lat": 29.42,
+        "lon": -98.49,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-12",
+     "received_date": "2026-11-20",
+     "net_received": 1587.75,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-13",
+     "desc": "Open-top container",
+     "lane": "Dallas, TX to Mobile, AL",
+     "weight_lb": 9600,
+     "loaded_mi": 636.0,
+     "gross": 1900.0,
+     "delivery_date": "2026-11-14",
+     "broker": "Harbor Point Logistics (sample)",
+     "load_no": "SMP-10561",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-13",
+     "net_due": 1653.0,
+     "status": "delivered",
+     "rate_per_mi": 2.99,
+     "pickup_place": "Dallas, TX",
+     "drop_place": "Mobile, AL",
+     "pickup_coord": {
+      "lat": 32.78,
+      "lon": -96.8
+     },
+     "drop_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_from": "San Antonio, TX",
+     "empty_from_coord": {
+      "lat": 29.42,
+      "lon": -98.49
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 300.8,
+     "deadhead_mi": 300.8,
+     "total_mi_est": 936.8,
+     "gross_per_mile": 2.03,
+     "net_est": 837.73,
+     "net_per_mile": 0.89,
+     "hours": 21.24,
+     "per_hour": 39.44,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 418.87,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          29.42,
+          -98.49
+         ],
+         [
+          30.169,
+          -98.0068
+         ],
+         [
+          30.9713,
+          -97.5592
+         ],
+         [
+          31.849,
+          -97.1618
+         ],
+         [
+          32.78,
+          -96.8
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.78,
+          -96.8
+         ],
+         [
+          32.5389,
+          -96.0254
+         ],
+         [
+          32.3023,
+          -95.2538
+         ],
+         [
+          32.0746,
+          -94.4881
+         ],
+         [
+          31.8593,
+          -93.7307
+         ],
+         [
+          31.6593,
+          -92.9835
+         ],
+         [
+          31.4764,
+          -92.2476
+         ],
+         [
+          31.311,
+          -91.5235
+         ],
+         [
+          31.1627,
+          -90.8107
+         ],
+         [
+          31.0296,
+          -90.1081
+         ],
+         [
+          30.909,
+          -89.4138
+         ],
+         [
+          30.7972,
+          -88.7254
+         ],
+         [
+          30.69,
+          -88.04
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "San Antonio, TX",
+        "lat": 29.42,
+        "lon": -98.49,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Dallas, TX",
+        "lat": 32.78,
+        "lon": -96.8,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-14",
+     "received_date": "2026-11-22",
+     "net_received": 1653.0,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-15",
+     "desc": "Washing machines (tarped)",
+     "lane": "New Orleans, LA to Tampa, FL",
+     "weight_lb": 6233,
+     "loaded_mi": 571.5,
+     "gross": 1550.0,
+     "delivery_date": "2026-11-16",
+     "broker": "Red Clay Transport (sample)",
+     "load_no": "SMP-10568",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-15",
+     "net_due": 1348.5,
+     "status": "delivered",
+     "rate_per_mi": 2.71,
+     "pickup_place": "New Orleans, LA",
+     "drop_place": "Tampa, FL",
+     "pickup_coord": {
+      "lat": 29.95,
+      "lon": -90.07
+     },
+     "drop_coord": {
+      "lat": 27.95,
+      "lon": -82.46
+     },
+     "empty_from": "Mobile, AL",
+     "empty_from_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 156.4,
+     "deadhead_mi": 156.4,
+     "total_mi_est": 727.9,
+     "gross_per_mile": 2.13,
+     "net_est": 650.02,
+     "net_per_mile": 0.89,
+     "hours": 17.06,
+     "per_hour": 38.1,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 325.01,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.69,
+          -88.04
+         ],
+         [
+          30.4086,
+          -88.4832
+         ],
+         [
+          30.1836,
+          -88.9641
+         ],
+         [
+          30.0386,
+          -89.4982
+         ],
+         [
+          29.95,
+          -90.07
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          29.95,
+          -90.07
+         ],
+         [
+          29.7565,
+          -89.418
+         ],
+         [
+          29.5649,
+          -88.7672
+         ],
+         [
+          29.3768,
+          -88.1187
+         ],
+         [
+          29.1937,
+          -87.4736
+         ],
+         [
+          29.0167,
+          -86.8325
+         ],
+         [
+          28.8465,
+          -86.196
+         ],
+         [
+          28.6833,
+          -85.5642
+         ],
+         [
+          28.527,
+          -84.9369
+         ],
+         [
+          28.3768,
+          -84.3137
+         ],
+         [
+          28.2316,
+          -83.6938
+         ],
+         [
+          28.0899,
+          -83.0763
+         ],
+         [
+          27.95,
+          -82.46
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "New Orleans, LA",
+        "lat": 29.95,
+        "lon": -90.07,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Tampa, FL",
+        "lat": 27.95,
+        "lon": -82.46,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-16",
+     "received_date": "2026-11-24",
+     "net_received": 1348.5,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-19",
+     "desc": "10 ft conduit",
+     "lane": "Jacksonville, FL to New Orleans, LA",
+     "weight_lb": 1200,
+     "loaded_mi": 598.7,
+     "gross": 1625.0,
+     "delivery_date": "2026-11-20",
+     "broker": "Bluewater Logistics (sample)",
+     "load_no": "SMP-10575",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-19",
+     "net_due": 1413.75,
+     "status": "delivered",
+     "rate_per_mi": 2.71,
+     "pickup_place": "Jacksonville, FL",
+     "drop_place": "New Orleans, LA",
+     "pickup_coord": {
+      "lat": 30.33,
+      "lon": -81.66
+     },
+     "drop_coord": {
+      "lat": 29.95,
+      "lon": -90.07
+     },
+     "empty_from": "Tampa, FL",
+     "empty_from_coord": {
+      "lat": 27.95,
+      "lon": -82.46
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 203.9,
+     "deadhead_mi": 203.9,
+     "total_mi_est": 802.6,
+     "gross_per_mile": 2.02,
+     "net_est": 670.08,
+     "net_per_mile": 0.83,
+     "hours": 18.55,
+     "per_hour": 36.12,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 335.04,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          27.95,
+          -82.46
+         ],
+         [
+          28.774,
+          -82.4127
+         ],
+         [
+          29.4639,
+          -82.2759
+         ],
+         [
+          29.964,
+          -82.0127
+         ],
+         [
+          30.33,
+          -81.66
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          30.33,
+          -81.66
+         ],
+         [
+          30.3749,
+          -82.4119
+         ],
+         [
+          30.4147,
+          -83.1603
+         ],
+         [
+          30.4443,
+          -83.902
+         ],
+         [
+          30.4597,
+          -84.6342
+         ],
+         [
+          30.4576,
+          -85.3548
+         ],
+         [
+          30.436,
+          -86.0623
+         ],
+         [
+          30.3942,
+          -86.7564
+         ],
+         [
+          30.333,
+          -87.4376
+         ],
+         [
+          30.2543,
+          -88.107
+         ],
+         [
+          30.1613,
+          -88.767
+         ],
+         [
+          30.0583,
+          -89.4202
+         ],
+         [
+          29.95,
+          -90.07
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Tampa, FL",
+        "lat": 27.95,
+        "lon": -82.46,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Jacksonville, FL",
+        "lat": 30.33,
+        "lon": -81.66,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "New Orleans, LA",
+        "lat": 29.95,
+        "lon": -90.07,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-20",
+     "received_date": "2026-11-28",
+     "net_received": 1413.75,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-21",
+     "desc": "Office container",
+     "lane": "Baton Rouge, LA to Greenville, SC",
+     "weight_lb": 8980,
+     "loaded_mi": 705.1,
+     "gross": 1975.0,
+     "delivery_date": "2026-11-22",
+     "broker": "Magnolia Freight (sample)",
+     "load_no": "SMP-10582",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-21",
+     "net_due": 1718.25,
+     "status": "delivered",
+     "rate_per_mi": 2.8,
+     "pickup_place": "Baton Rouge, LA",
+     "drop_place": "Greenville, SC",
+     "pickup_coord": {
+      "lat": 30.45,
+      "lon": -91.15
+     },
+     "drop_coord": {
+      "lat": 34.85,
+      "lon": -82.4
+     },
+     "empty_from": "New Orleans, LA",
+     "empty_from_coord": {
+      "lat": 29.95,
+      "lon": -90.07
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 87.1,
+     "deadhead_mi": 87.1,
+     "total_mi_est": 792.2,
+     "gross_per_mile": 2.49,
+     "net_est": 888.28,
+     "net_per_mile": 1.12,
+     "hours": 18.34,
+     "per_hour": 48.43,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 444.14,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          29.95,
+          -90.07
+         ],
+         [
+          30.1532,
+          -90.3921
+         ],
+         [
+          30.3105,
+          -90.6837
+         ],
+         [
+          30.4032,
+          -90.9321
+         ],
+         [
+          30.45,
+          -91.15
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          30.45,
+          -91.15
+         ],
+         [
+          30.7371,
+          -90.3678
+         ],
+         [
+          31.0297,
+          -89.5892
+         ],
+         [
+          31.3327,
+          -88.8176
+         ],
+         [
+          31.6506,
+          -88.0559
+         ],
+         [
+          31.9865,
+          -87.3063
+         ],
+         [
+          32.3427,
+          -86.5701
+         ],
+         [
+          32.7199,
+          -85.848
+         ],
+         [
+          33.1172,
+          -85.1393
+         ],
+         [
+          33.5327,
+          -84.4426
+         ],
+         [
+          33.963,
+          -83.7559
+         ],
+         [
+          34.4038,
+          -83.0761
+         ],
+         [
+          34.85,
+          -82.4
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "New Orleans, LA",
+        "lat": 29.95,
+        "lon": -90.07,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Baton Rouge, LA",
+        "lat": 30.45,
+        "lon": -91.15,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Greenville, SC",
+        "lat": 34.85,
+        "lon": -82.4,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-22",
+     "received_date": "2026-11-30",
+     "net_received": 1718.25,
+     "pay_note": "Sample: weekly settlement after the 13% fee."
+    },
+    {
+     "date": "2026-11-23",
+     "desc": "2 x 20 ft empty containers",
+     "lane": "Columbia, SC to Mobile, AL",
+     "weight_lb": 8500,
+     "loaded_mi": 557.6,
+     "gross": 1625.0,
+     "delivery_date": "2026-11-24",
+     "broker": "Harbor Point Logistics (sample)",
+     "load_no": "SMP-10589",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-23",
+     "net_due": 1413.75,
+     "status": "delivered",
+     "rate_per_mi": 2.91,
+     "pickup_place": "Columbia, SC",
+     "drop_place": "Mobile, AL",
+     "pickup_coord": {
+      "lat": 34.0,
+      "lon": -81.03
+     },
+     "drop_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_from": "Greenville, SC",
+     "empty_from_coord": {
+      "lat": 34.85,
+      "lon": -82.4
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 116.3,
+     "deadhead_mi": 116.3,
+     "total_mi_est": 673.9,
+     "gross_per_mile": 2.41,
+     "net_est": 743.17,
+     "net_per_mile": 1.1,
+     "hours": 15.98,
+     "per_hour": 46.51,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 371.58,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          34.85,
+          -82.4
+         ],
+         [
+          34.8746,
+          -82.2156
+         ],
+         [
+          34.7603,
+          -81.9385
+         ],
+         [
+          34.4496,
+          -81.5306
+         ],
+         [
+          34.0,
+          -81.03
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          34.0,
+          -81.03
+         ],
+         [
+          33.7767,
+          -81.6492
+         ],
+         [
+          33.5499,
+          -82.266
+         ],
+         [
+          33.3161,
+          -82.8782
+         ],
+         [
+          33.0725,
+          -83.4839
+         ],
+         [
+          32.817,
+          -84.0816
+         ],
+         [
+          32.5481,
+          -84.6704
+         ],
+         [
+          32.2653,
+          -85.2499
+         ],
+         [
+          31.9692,
+          -85.8206
+         ],
+         [
+          31.6611,
+          -86.3832
+         ],
+         [
+          31.3432,
+          -86.9394
+         ],
+         [
+          31.0184,
+          -87.4909
+         ],
+         [
+          30.69,
+          -88.04
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Greenville, SC",
+        "lat": 34.85,
+        "lon": -82.4,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Columbia, SC",
+        "lat": 34.0,
+        "lon": -81.03,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-24",
+     "net_received": 0,
+     "pay_note": "Sample: due in the next weekly settlement."
+    },
+    {
+     "date": "2026-11-27",
+     "desc": "Trailer-mounted 175 kW diesel generator (Herc MQ Power Whisperwatt 220)",
+     "lane": "Montgomery, AL to San Antonio, TX",
+     "weight_lb": 13500,
+     "loaded_mi": 893.2,
+     "gross": 2675.0,
+     "delivery_date": "2026-11-28",
+     "broker": "Magnolia Freight (sample)",
+     "load_no": "SMP-10596",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-11-27",
+     "net_due": 2327.25,
+     "status": "delivered",
+     "rate_per_mi": 2.99,
+     "pickup_place": "Montgomery, AL",
+     "drop_place": "San Antonio, TX",
+     "pickup_coord": {
+      "lat": 32.38,
+      "lon": -86.3
+     },
+     "drop_coord": {
+      "lat": 29.42,
+      "lon": -98.49
+     },
+     "empty_from": "Mobile, AL",
+     "empty_from_coord": {
+      "lat": 30.69,
+      "lon": -88.04
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 184.9,
+     "deadhead_mi": 184.9,
+     "total_mi_est": 1078.1,
+     "gross_per_mile": 2.48,
+     "net_est": 1253.55,
+     "net_per_mile": 1.16,
+     "hours": 24.06,
+     "per_hour": 52.1,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 626.77,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          30.69,
+          -88.04
+         ],
+         [
+          31.1468,
+          -87.6279
+         ],
+         [
+          31.5835,
+          -87.2023
+         ],
+         [
+          31.9918,
+          -86.7579
+         ],
+         [
+          32.38,
+          -86.3
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.38,
+          -86.3
+         ],
+         [
+          32.1534,
+          -87.3292
+         ],
+         [
+          31.9253,
+          -88.3575
+         ],
+         [
+          31.6947,
+          -89.384
+         ],
+         [
+          31.4603,
+          -90.408
+         ],
+         [
+          31.2214,
+          -91.429
+         ],
+         [
+          30.9774,
+          -92.4466
+         ],
+         [
+          30.7281,
+          -93.4606
+         ],
+         [
+          30.4737,
+          -94.4713
+         ],
+         [
+          30.2147,
+          -95.479
+         ],
+         [
+          29.952,
+          -96.4841
+         ],
+         [
+          29.6867,
+          -97.4875
+         ],
+         [
+          29.42,
+          -98.49
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Mobile, AL",
+        "lat": 30.69,
+        "lon": -88.04,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Montgomery, AL",
+        "lat": 32.38,
+        "lon": -86.3,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "San Antonio, TX",
+        "lat": 29.42,
+        "lon": -98.49,
+        "n": 2
+       }
+      ]
+     },
+     "delivered_date": "2026-11-28",
+     "net_received": 0,
+     "pay_note": "Sample: due in the next weekly settlement."
+    }
+   ],
+   "expenses": [
+    {
+     "date": "2026-11-03",
+     "vendor": "Petro Stopping Center Jacksonville FL",
+     "amount": 162.22,
+     "category": "fuel",
+     "gallons": 41.57
+    },
+    {
+     "date": "2026-11-03",
+     "vendor": "Pilot Travel Center Mobile AL",
+     "amount": 163.04,
+     "category": "fuel",
+     "gallons": 41.78
+    },
+    {
+     "date": "2026-11-06",
+     "vendor": "Flying J Nashville TN",
+     "amount": 124.06,
+     "category": "fuel",
+     "gallons": 32.76
+    },
+    {
+     "date": "2026-11-06",
+     "vendor": "Pilot Travel Center Pensacola FL",
+     "amount": 133.37,
+     "category": "fuel",
+     "gallons": 35.22
+    },
+    {
+     "date": "2026-11-07",
+     "vendor": "BlueDEF Nashville TN",
+     "amount": 33.57,
+     "category": "def"
+    },
+    {
+     "date": "2026-11-07",
+     "vendor": "CAT Scale Nashville TN",
+     "amount": 14.75,
+     "category": "scale"
+    },
+    {
+     "date": "2026-11-07",
+     "vendor": "Oil and filter service (sample shop)",
+     "amount": 285.56,
+     "category": "maintenance"
+    },
+    {
+     "date": "2026-11-07",
+     "vendor": "Petro Stopping Center Nashville TN",
+     "amount": 145.62,
+     "category": "fuel",
+     "gallons": 37.73
+    },
+    {
+     "date": "2026-11-08",
+     "vendor": "Buc-ee's Baton Rouge LA",
+     "amount": 132.98,
+     "category": "fuel",
+     "gallons": 34.46
+    },
+    {
+     "date": "2026-11-09",
+     "vendor": "Truck parking (sample)",
+     "amount": 42.69,
+     "category": "parking"
+    },
+    {
+     "date": "2026-11-11",
+     "vendor": "Buc-ee's New Orleans LA",
+     "amount": 103.2,
+     "category": "fuel",
+     "gallons": 28.01
+    },
+    {
+     "date": "2026-11-11",
+     "vendor": "CAT Scale New Orleans LA",
+     "amount": 14.75,
+     "category": "scale"
+    },
+    {
+     "date": "2026-11-11",
+     "vendor": "Flying J New Orleans LA",
+     "amount": 115.15,
+     "category": "fuel",
+     "gallons": 31.26
+    },
+    {
+     "date": "2026-11-12",
+     "vendor": "Love's Travel Stop San Antonio TX",
+     "amount": 104.2,
+     "category": "fuel",
+     "gallons": 28.28
+    },
+    {
+     "date": "2026-11-13",
+     "vendor": "Flying J Dallas TX",
+     "amount": 135.26,
+     "category": "fuel",
+     "gallons": 35.74
+    },
+    {
+     "date": "2026-11-13",
+     "vendor": "TA Travel Center Dallas TX",
+     "amount": 151.46,
+     "category": "fuel",
+     "gallons": 40.02
+    },
+    {
+     "date": "2026-11-14",
+     "vendor": "Buc-ee's Mobile AL",
+     "amount": 133.84,
+     "category": "fuel",
+     "gallons": 35.36
+    },
+    {
+     "date": "2026-11-14",
+     "vendor": "Load board subscription (sample)",
+     "amount": 45.0,
+     "category": "load board"
+    },
+    {
+     "date": "2026-11-14",
+     "vendor": "Tolls AL",
+     "amount": 18.03,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-11-15",
+     "vendor": "BlueDEF New Orleans LA",
+     "amount": 31.93,
+     "category": "def"
+    },
+    {
+     "date": "2026-11-15",
+     "vendor": "Buc-ee's New Orleans LA",
+     "amount": 103.85,
+     "category": "fuel",
+     "gallons": 27.75
+    },
+    {
+     "date": "2026-11-15",
+     "vendor": "Love's Travel Stop New Orleans LA",
+     "amount": 102.67,
+     "category": "fuel",
+     "gallons": 27.43
+    },
+    {
+     "date": "2026-11-16",
+     "vendor": "Love's Travel Stop Tampa FL",
+     "amount": 109.54,
+     "category": "fuel",
+     "gallons": 29.27
+    },
+    {
+     "date": "2026-11-16",
+     "vendor": "Tolls FL",
+     "amount": 21.5,
+     "category": "tolls"
+    },
+    {
+     "date": "2026-11-19",
+     "vendor": "Petro Stopping Center Jacksonville FL",
+     "amount": 117.97,
+     "category": "fuel",
+     "gallons": 31.9
+    },
+    {
+     "date": "2026-11-19",
+     "vendor": "TA Travel Center Jacksonville FL",
+     "amount": 113.73,
+     "category": "fuel",
+     "gallons": 30.75
+    },
+    {
+     "date": "2026-11-20",
+     "vendor": "TA Travel Center New Orleans LA",
+     "amount": 126.39,
+     "category": "fuel",
+     "gallons": 34.18
+    },
+    {
+     "date": "2026-11-21",
+     "vendor": "Buc-ee's Baton Rouge LA",
+     "amount": 128.7,
+     "category": "fuel",
+     "gallons": 32.9
+    },
+    {
+     "date": "2026-11-21",
+     "vendor": "TA Travel Center Baton Rouge LA",
+     "amount": 121.02,
+     "category": "fuel",
+     "gallons": 30.93
+    },
+    {
+     "date": "2026-11-22",
+     "vendor": "Flying J Greenville SC",
+     "amount": 138.15,
+     "category": "fuel",
+     "gallons": 35.31
+    },
+    {
+     "date": "2026-11-23",
+     "vendor": "BlueDEF Columbia SC",
+     "amount": 30.42,
+     "category": "def"
+    },
+    {
+     "date": "2026-11-23",
+     "vendor": "Pilot Travel Center Columbia SC",
+     "amount": 100.48,
+     "category": "fuel",
+     "gallons": 27.25
+    },
+    {
+     "date": "2026-11-23",
+     "vendor": "TA Travel Center Columbia SC",
+     "amount": 99.91,
+     "category": "fuel",
+     "gallons": 27.09
+    },
+    {
+     "date": "2026-11-24",
+     "vendor": "Petro Stopping Center Mobile AL",
+     "amount": 111.39,
+     "category": "fuel",
+     "gallons": 30.2
+    },
+    {
+     "date": "2026-11-25",
+     "vendor": "Oil and filter service (sample shop)",
+     "amount": 283.78,
+     "category": "maintenance"
+    },
+    {
+     "date": "2026-11-27",
+     "vendor": "CAT Scale Montgomery AL",
+     "amount": 14.75,
+     "category": "scale"
+    },
+    {
+     "date": "2026-11-27",
+     "vendor": "Petro Stopping Center Montgomery AL",
+     "amount": 186.92,
+     "category": "fuel",
+     "gallons": 48.84
+    },
+    {
+     "date": "2026-11-27",
+     "vendor": "TA Travel Center Montgomery AL",
+     "amount": 155.97,
+     "category": "fuel",
+     "gallons": 40.75
+    },
+    {
+     "date": "2026-11-28",
+     "vendor": "Buc-ee's San Antonio TX",
+     "amount": 173.06,
+     "category": "fuel",
+     "gallons": 45.22
+    },
+    {
+     "date": "2026-11-28",
+     "vendor": "Tolls TX",
+     "amount": 18.03,
+     "category": "tolls"
+    }
+   ],
+   "cancelled": [],
+   "day_notes": [
+    {
+     "date": "2026-11-03",
+     "text": "Picked up jcb telehandler, Jacksonville, FL to Mobile, AL (sample)."
+    },
+    {
+     "date": "2026-11-06",
+     "text": "Picked up bucket attachment (new), Pensacola, FL to Nashville, TN (sample)."
+    },
+    {
+     "date": "2026-11-07",
+     "text": "Picked up machine part, Nashville, TN to Baton Rouge, LA (sample)."
+    },
+    {
+     "date": "2026-11-11",
+     "text": "Picked up structural steel beams, New Orleans, LA to San Antonio, TX (sample)."
+    },
+    {
+     "date": "2026-11-13",
+     "text": "Picked up open-top container, Dallas, TX to Mobile, AL (sample)."
+    },
+    {
+     "date": "2026-11-15",
+     "text": "Picked up washing machines (tarped), New Orleans, LA to Tampa, FL (sample)."
+    },
+    {
+     "date": "2026-11-19",
+     "text": "Picked up 10 ft conduit, Jacksonville, FL to New Orleans, LA (sample)."
+    },
+    {
+     "date": "2026-11-21",
+     "text": "Picked up office container, Baton Rouge, LA to Greenville, SC (sample)."
+    },
+    {
+     "date": "2026-11-23",
+     "text": "Picked up 2 x 20 ft empty containers, Columbia, SC to Mobile, AL (sample)."
+    },
+    {
+     "date": "2026-11-27",
+     "text": "Picked up trailer-mounted 175 kw diesel generator (herc mq power whisperwatt 220), Montgomery, AL to San Antonio, TX (sample)."
+    }
+   ]
+  },
+  {
+   "month": "2026-12",
+   "as_of": "2026-12-01",
+   "fee_pct": 13,
+   "loads": [
+    {
+     "date": "2026-12-01",
+     "desc": "Pallets of roofing",
+     "lane": "Shreveport, LA to Albany, GA",
+     "weight_lb": 14300,
+     "loaded_mi": 672.6,
+     "gross": 1950.0,
+     "delivery_date": "2026-12-02",
+     "broker": "Ironwood Brokerage (sample)",
+     "load_no": "SMP-10603",
+     "notes": "Sample load for the demo build (illustrative, not a real booking).",
+     "pickup_date": "2026-12-01",
+     "net_due": 1696.5,
+     "status": "in_transit",
+     "rate_per_mi": 2.9,
+     "pickup_place": "Shreveport, LA",
+     "drop_place": "Albany, GA",
+     "pickup_coord": {
+      "lat": 32.53,
+      "lon": -93.75
+     },
+     "drop_coord": {
+      "lat": 31.58,
+      "lon": -84.16
+     },
+     "empty_from": "San Antonio, TX",
+     "empty_from_coord": {
+      "lat": 29.42,
+      "lon": -98.49
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 420.7,
+     "deadhead_mi": 420.7,
+     "total_mi_est": 1093.3,
+     "gross_per_mile": 1.78,
+     "net_est": 803.52,
+     "net_per_mile": 0.73,
+     "hours": 24.37,
+     "per_hour": 32.97,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 401.76,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          29.42,
+          -98.49
+         ],
+         [
+          30.1306,
+          -97.2604
+         ],
+         [
+          30.8804,
+          -96.0569
+         ],
+         [
+          31.6856,
+          -94.8904
+         ],
+         [
+          32.53,
+          -93.75
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.53,
+          -93.75
+         ],
+         [
+          32.4798,
+          -92.9701
+         ],
+         [
+          32.4275,
+          -92.1889
+         ],
+         [
+          32.3715,
+          -91.4052
+         ],
+         [
+          32.3101,
+          -90.6178
+         ],
+         [
+          32.2421,
+          -89.8261
+         ],
+         [
+          32.1667,
+          -89.0295
+         ],
+         [
+          32.0838,
+          -88.2278
+         ],
+         [
+          31.9934,
+          -87.4212
+         ],
+         [
+          31.8965,
+          -86.6102
+         ],
+         [
+          31.7942,
+          -85.7956
+         ],
+         [
+          31.6881,
+          -84.9784
+         ],
+         [
+          31.58,
+          -84.16
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "San Antonio, TX",
+        "lat": 29.42,
+        "lon": -98.49,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Shreveport, LA",
+        "lat": 32.53,
+        "lon": -93.75,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Albany, GA",
+        "lat": 31.58,
+        "lon": -84.16,
+        "n": 2
+       }
+      ]
+     },
+     "net_received": 0,
+     "pay_note": "Sample: due in the next weekly settlement."
+    },
+    {
+     "date": "2026-12-03",
+     "desc": "Boom lift",
+     "lane": "Montgomery, AL to Oklahoma City, OK",
+     "weight_lb": 9700,
+     "loaded_mi": 806.0,
+     "gross": 2325.0,
+     "delivery_date": "2026-12-04",
+     "broker": "Bluewater Logistics (sample)",
+     "load_no": "SMP-10610",
+     "notes": "Sample booked load for the demo build (illustrative).",
+     "pickup_date": "2026-12-03",
+     "net_due": 2022.75,
+     "status": "booked",
+     "rate_per_mi": 2.88,
+     "pickup_place": "Montgomery, AL",
+     "drop_place": "Oklahoma City, OK",
+     "pickup_coord": {
+      "lat": 32.38,
+      "lon": -86.3
+     },
+     "drop_coord": {
+      "lat": 35.47,
+      "lon": -97.52
+     },
+     "empty_from": "Albany, GA",
+     "empty_from_coord": {
+      "lat": 31.58,
+      "lon": -84.16
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 163.1,
+     "deadhead_mi": 163.1,
+     "total_mi_est": 969.1,
+     "gross_per_mile": 2.4,
+     "net_est": 1055.01,
+     "net_per_mile": 1.09,
+     "hours": 21.88,
+     "per_hour": 48.22,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 527.5,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          31.58,
+          -84.16
+         ],
+         [
+          31.8442,
+          -84.7378
+         ],
+         [
+          32.0708,
+          -85.2905
+         ],
+         [
+          32.2442,
+          -85.8078
+         ],
+         [
+          32.38,
+          -86.3
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          32.38,
+          -86.3
+         ],
+         [
+          32.6456,
+          -87.2404
+         ],
+         [
+          32.9106,
+          -88.1804
+         ],
+         [
+          33.1745,
+          -89.1197
+         ],
+         [
+          33.437,
+          -90.058
+         ],
+         [
+          33.6976,
+          -90.9951
+         ],
+         [
+          33.9561,
+          -91.9308
+         ],
+         [
+          34.2126,
+          -92.8651
+         ],
+         [
+          34.467,
+          -93.798
+         ],
+         [
+          34.7195,
+          -94.7297
+         ],
+         [
+          34.9706,
+          -95.6604
+         ],
+         [
+          35.2206,
+          -96.5904
+         ],
+         [
+          35.47,
+          -97.52
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Albany, GA",
+        "lat": 31.58,
+        "lon": -84.16,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Montgomery, AL",
+        "lat": 32.38,
+        "lon": -86.3,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Oklahoma City, OK",
+        "lat": 35.47,
+        "lon": -97.52,
+        "n": 2
+       }
+      ]
+     },
+     "pay_note": "Sample: due in the next weekly settlement.",
+     "net_received": 0
+    },
+    {
+     "date": "2026-12-05",
+     "desc": "Office container",
+     "lane": "Oklahoma City, OK to Louisville, KY",
+     "weight_lb": 13900,
+     "loaded_mi": 806.0,
+     "gross": 2325.0,
+     "delivery_date": "2026-12-06",
+     "broker": "Ironwood Brokerage (sample)",
+     "load_no": "SMP-10617",
+     "notes": "Sample booked load for the demo build (illustrative).",
+     "pickup_date": "2026-12-05",
+     "net_due": 2022.75,
+     "status": "booked",
+     "rate_per_mi": 2.88,
+     "pickup_place": "Oklahoma City, OK",
+     "drop_place": "Louisville, KY",
+     "pickup_coord": {
+      "lat": 35.47,
+      "lon": -97.52
+     },
+     "drop_coord": {
+      "lat": 38.25,
+      "lon": -85.76
+     },
+     "empty_from": "Oklahoma City, OK",
+     "empty_from_coord": {
+      "lat": 35.47,
+      "lon": -97.52
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 23.6,
+     "deadhead_mi": 23.6,
+     "total_mi_est": 829.6,
+     "gross_per_mile": 2.8,
+     "net_est": 1096.79,
+     "net_per_mile": 1.32,
+     "hours": 19.09,
+     "per_hour": 57.45,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 548.39,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          35.47,
+          -97.52
+         ],
+         [
+          35.6209,
+          -97.6206
+         ],
+         [
+          35.6835,
+          -97.6623
+         ],
+         [
+          35.6209,
+          -97.6206
+         ],
+         [
+          35.47,
+          -97.52
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          35.47,
+          -97.52
+         ],
+         [
+          35.6688,
+          -96.5181
+         ],
+         [
+          35.8699,
+          -95.5177
+         ],
+         [
+          36.0753,
+          -94.5202
+         ],
+         [
+          36.2868,
+          -93.5268
+         ],
+         [
+          36.5058,
+          -92.5383
+         ],
+         [
+          36.7332,
+          -91.5554
+         ],
+         [
+          36.9691,
+          -90.5783
+         ],
+         [
+          37.2135,
+          -89.6068
+         ],
+         [
+          37.4653,
+          -88.6402
+         ],
+         [
+          37.7232,
+          -87.6777
+         ],
+         [
+          37.9855,
+          -86.7181
+         ],
+         [
+          38.25,
+          -85.76
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Oklahoma City, OK",
+        "lat": 35.47,
+        "lon": -97.52,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Oklahoma City, OK",
+        "lat": 35.47,
+        "lon": -97.52,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Louisville, KY",
+        "lat": 38.25,
+        "lon": -85.76,
+        "n": 2
+       }
+      ]
+     },
+     "pay_note": "Sample: due in the next weekly settlement.",
+     "net_received": 0
+    },
+    {
+     "date": "2026-12-07",
+     "desc": "Telehandler",
+     "lane": "Knoxville, TN to Jackson, MS",
+     "weight_lb": 8200,
+     "loaded_mi": 521.4,
+     "gross": 1425.0,
+     "delivery_date": "2026-12-08",
+     "broker": "Harbor Point Logistics (sample)",
+     "load_no": "SMP-10624",
+     "notes": "Sample booked load for the demo build (illustrative).",
+     "pickup_date": "2026-12-07",
+     "net_due": 1239.75,
+     "status": "booked",
+     "rate_per_mi": 2.73,
+     "pickup_place": "Knoxville, TN",
+     "drop_place": "Jackson, MS",
+     "pickup_coord": {
+      "lat": 35.96,
+      "lon": -83.92
+     },
+     "drop_coord": {
+      "lat": 32.3,
+      "lon": -90.18
+     },
+     "empty_from": "Louisville, KY",
+     "empty_from_coord": {
+      "lat": 38.25,
+      "lon": -85.76
+     },
+     "empty_inferred_from": "previous drop",
+     "empty_mi_est": 223.6,
+     "deadhead_mi": 223.6,
+     "total_mi_est": 745.0,
+     "gross_per_mile": 1.91,
+     "net_est": 578.24,
+     "net_per_mile": 0.78,
+     "hours": 17.4,
+     "per_hour": 33.23,
+     "days_span": 2,
+     "days": 2,
+     "net_per_day": 289.12,
+     "flags": [],
+     "route": {
+      "legs": [
+       {
+        "kind": "deadhead",
+        "path": [
+         [
+          38.25,
+          -85.76
+         ],
+         [
+          37.7294,
+          -85.3346
+         ],
+         [
+          37.1785,
+          -84.889
+         ],
+         [
+          36.5844,
+          -84.4146
+         ],
+         [
+          35.96,
+          -83.92
+         ]
+        ],
+        "source": "sample"
+       },
+       {
+        "kind": "loaded",
+        "path": [
+         [
+          35.96,
+          -83.92
+         ],
+         [
+          35.6248,
+          -84.4215
+         ],
+         [
+          35.2917,
+          -84.9245
+         ],
+         [
+          34.9625,
+          -85.43
+         ],
+         [
+          34.639,
+          -85.9393
+         ],
+         [
+          34.3224,
+          -86.4532
+         ],
+         [
+          34.0134,
+          -86.9723
+         ],
+         [
+          33.7124,
+          -87.4966
+         ],
+         [
+          33.419,
+          -88.026
+         ],
+         [
+          33.1325,
+          -88.56
+         ],
+         [
+          32.8517,
+          -89.0978
+         ],
+         [
+          32.5748,
+          -89.6382
+         ],
+         [
+          32.3,
+          -90.18
+         ]
+        ],
+        "source": "sample"
+       }
+      ],
+      "points": [
+       {
+        "kind": "empty",
+        "label": "Louisville, KY",
+        "lat": 38.25,
+        "lon": -85.76,
+        "n": 0
+       },
+       {
+        "kind": "pickup",
+        "label": "Knoxville, TN",
+        "lat": 35.96,
+        "lon": -83.92,
+        "n": 1
+       },
+       {
+        "kind": "drop",
+        "label": "Jackson, MS",
+        "lat": 32.3,
+        "lon": -90.18,
+        "n": 2
+       }
+      ]
+     },
+     "pay_note": "Sample: due in the next weekly settlement.",
+     "net_received": 0
+    }
+   ],
+   "expenses": [
+    {
+     "date": "2026-12-01",
+     "vendor": "Buc-ee's Shreveport LA",
+     "amount": 192.68,
+     "category": "fuel",
+     "gallons": 48.94
+    },
+    {
+     "date": "2026-12-01",
+     "vendor": "Pilot Travel Center Shreveport LA",
+     "amount": 190.02,
+     "category": "fuel",
+     "gallons": 48.26
+    }
+   ],
+   "cancelled": [],
+   "day_notes": [
+    {
+     "date": "2026-12-01",
+     "text": "Picked up pallets of roofing, Shreveport, LA to Albany, GA (sample)."
+    },
+    {
+     "date": "2026-12-03",
+     "text": "Picked up boom lift, Montgomery, AL to Oklahoma City, OK (sample)."
+    },
+    {
+     "date": "2026-12-05",
+     "text": "Picked up office container, Oklahoma City, OK to Louisville, KY (sample)."
+    },
+    {
+     "date": "2026-12-07",
+     "text": "Picked up telehandler, Knoxville, TN to Jackson, MS (sample)."
+    }
+   ]
+  }
+ ],
+ "fixed_costs": {
+  "as_of": "2026-12-01",
+  "monthly_total": 3052.0,
+  "items": [
+   {
+    "name": "Truck note (sample)",
+    "monthly": 1489.0,
+    "source": "Sample figure for the demo build"
+   },
+   {
+    "name": "Trailer note (sample)",
+    "monthly": 418.0,
+    "source": "Sample figure for the demo build"
+   },
+   {
+    "name": "Commercial auto insurance (sample)",
+    "monthly": 1145.0,
+    "source": "Sample figure for the demo build"
+   }
+  ],
+  "per_load_deductions": []
+ }
+}
