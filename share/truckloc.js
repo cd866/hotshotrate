@@ -2,7 +2,7 @@
    Everything that needs the truck's position (weather chip, Truck is at, deadhead, next-load origin,
    combos, trip plan, Today "Truck now") reads window.BlackRamTruck.get().
    Source of truth, best first:
-     1. the location Owner set (weather chip city search, Home, phone location rounded to the nearest
+     1. the location Alex set (weather chip city search, Home, phone location rounded to the nearest
         city, or Truck is at), stamped with the time it was set. Saved in localStorage
         (blackram_truckloc_v1) and mirrored to the PIN relay POST /truck-loc (KV truck_loc) so the box
         scan scripts see it. A newer set on any device wins.

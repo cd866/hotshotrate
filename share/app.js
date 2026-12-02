@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v275';
+  var APP_VERSION = 'v276';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -260,7 +260,7 @@
       if (!raw) return;
       var data = JSON.parse(raw);
       // v3 phones saved loaded cost at $1.64/mi (included $0.50 driver pay).
-      // Driver is paid from profits, so the default is now $1.14 fuel and DEF only.
+      // Morgan is paid from profits, so the default is now $1.14 fuel and DEF only.
       // Older phones also stored $/mi floors and a 15,000 lb deck.
       var resetOld = {
         floor: 1, takeAt: 1, loadedCost: 1, deadheadCost: 1,
@@ -297,7 +297,7 @@
   // One monthly bill basis everywhere (same as Targets / Scoreboard):
   // trailer + insurance + truck note from settings, plus other monthly
   // (Truckstop Freight Match $42 default, plus phone/software). The $42
-  // (INV-4492445) was charged 11/14 to company card ...0000; Totni did not pay it.
+  // (INV-4492445) was charged 11/14 to company card ...0000; Summit did not pay it.
   // v68 had dropped it from the company basis; v71 puts it back.
   var TARGETS_KEY = 'blackram_targets_v1';
   function restoreTruckstop42(t) {
@@ -520,7 +520,7 @@
 
     $('metrics').innerHTML =
       metric(result.ready ? money(result.netEst) : '--', 'Net EST', mathSub) +
-      metric(result.ready ? money(result.fee) : '--', 'Totni fee', plainNum(s.feePct, 2).replace(/\.00$/, '') + '% of the rate') +
+      metric(result.ready ? money(result.fee) : '--', 'Summit fee', plainNum(s.feePct, 2).replace(/\.00$/, '') + '% of the rate') +
       metric(result.ready && result.loadedMi > 0 ? rpm(result.loadedRpm) : '--', 'Posted / loaded mi', result.loadedMi > 0 ? plainNum(result.loadedMi, 0) + ' loaded mi' : 'No loaded miles yet') +
       metric(result.ready && result.totalMi > 0 ? rpm(result.allRpm) : '--', 'Posted / all-mi', result.totalMi > 0 ? plainNum(result.totalMi, 0) + ' total mi' : 'No miles yet') +
       metric(fuelValue, 'Fuel (MPG check)', fuelSub) +
@@ -536,7 +536,7 @@
       var b = monthlyBills(s);
       billsEl.textContent = 'Monthly bills ' + money(b.total) + ' = trailer ' + money(b.trailer) + ' + insurance ' + money(b.insurance) +
         ' + truck ' + money(b.truck) + (b.otherMo ? ' + other ' + money(b.otherMo) : '') +
-        '. The Truckstop $42 is billed to Totni and taken from load pay, so it stays in Totni fees, not in these bills. Break-even everywhere uses this. Fuel now: ' + fuelUsedText(result.fuelModel);
+        '. The Truckstop $42 is billed to Summit and taken from load pay, so it stays in Summit fees, not in these bills. Break-even everywhere uses this. Fuel now: ' + fuelUsedText(result.fuelModel);
     }
 
     if (state.tab === 'kpis' && state.feed) renderKpis();
@@ -1268,7 +1268,7 @@
 
 
   // v269: Direct Freight live search through the blackram-df worker (PIN-gated, app origin only).
-  // The worker signs in to DF with Owner's own DF login on the server, so the app only sends the PIN.
+  // The worker signs in to DF with Alex's own DF login on the server, so the app only sends the PIN.
   // Direct Freight API rules: one live search per Refresh / Pull fresh loads tap, nothing cached.
   // Results live only in memory (state.dfLive): never saved to this phone, never committed,
   // dropped on the next tap, on reload, or after 30 min.
@@ -1358,7 +1358,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('#df-reconnect') : null;
     if (!t || !state.dfLastPayload) return;
-    dfLiveSearch(state.dfLastPayload, true); // Owner's tap: fresh DF sign-in, then one live search
+    dfLiveSearch(state.dfLastPayload, true); // Alex's tap: fresh DF sign-in, then one live search
   });
 
   function flushDeliveredOutbox() {
@@ -1946,8 +1946,30 @@
       '</section>';
   }
 
+  /* v276: with the app PIN saved, load the per-load cost model early so every screen uses the waterfall net.
+     When the PIN payload and diesel model land, loadcosts.js fires blackram:fin and the net screens redraw. */
+  function wantLoadCosts() {
+    var pin = '';
+    try { pin = (localStorage.getItem(RELAY_PIN_KEY) || '').trim(); } catch (errPin) { pin = ''; }
+    if (!pin || window.BlackRamLoadCosts || !window.BlackRamLoadScript) return;
+    window.BlackRamLoadScript('loadcosts.js?v=' + String(APP_VERSION).replace(/^v/, ''));
+  }
+  var finTimer = null;
+  document.addEventListener('blackram:fin', function () {
+    if (finTimer) clearTimeout(finTimer);
+    finTimer = setTimeout(function () {
+      finTimer = null;
+      if (!state.feed) return;
+      state.historyAvgs = bookedAverages(state.feed);
+      if (state.tab === 'reports') renderReports();
+      if (state.tab === 'kpis') renderKpis();
+      if (state.tab === 'searches' && state.searches) renderSearches();
+    }, 120);
+  });
+
   function applyFeed(feed, meta) {
     state.feed = feed;
+    wantLoadCosts();
     state.offline = !!meta.offline;
     state.savedAt = meta.savedAt || null;
     state.error = '';
@@ -2175,7 +2197,23 @@
       ? Number(load.rate_per_mi)
       : (miles > 0 ? gross / miles : null);
 
+    /* v276: with the PIN payload loaded, every per-load net is the same waterfall net (loadcosts.js):
+       gross - Summit fee - fuel + DEF (receipts, else EST) - ELD fees - other costs on the load.
+       No PIN, or the payload not in yet: the model above is kept exactly as before. */
+    var wf = null;
+    var LCw = window.BlackRamLoadCosts;
+    if (LCw && LCw.score) { try { wf = LCw.score(load); } catch (errWf) { wf = null; } }
+    if (wf) {
+      netVal = wf.net;
+      days = wf.days > 0 ? wf.days : days;
+      perHour = hours > 0 ? netVal / hours : null;
+      netPerDay = wf.perDay;
+      netPerMile = wf.netPerMi != null ? wf.netPerMi : (allMi > 0 ? netVal / allMi : null);
+      usedActualFuel = !wf.est;
+    }
+
     return {
+      wf: wf,
       gross: gross,
       fee: fee,
       afterFee: afterFee,
@@ -2241,7 +2279,8 @@
     var gridOpts = {
       afterFeeNet: sc.afterFee,
       actualPaid: sc.actualPaid,
-      usedActualFuel: sc.usedActualFuel
+      usedActualFuel: sc.usedActualFuel,
+      wf: sc.wf
     };
     var routePane = '<div class="load-route" hidden>' +
       payLine(load) +
@@ -2579,7 +2618,7 @@
       '<p class="sub">' + esc(span) + ' | ' + loadCount +
       (loadCount === 1 ? ' load' : ' loads') + ' | net ' + money0(fig.net) + '</p></section>' +
       '<div class="stats">' +
-      metric(money0(fig.fees), 'Totni fees', feeSub, false, ['rp', 'fees']) +
+      metric(money0(fig.fees), 'Summit fees', feeSub, false, ['rp', 'fees']) +
       metric(money0(fig.fuel), 'Fuel', 'DEF and non-fuel costs are separate', false, ['rp', 'fuel']) +
       metric(money0(fig.other), 'Non-fuel costs', breakout || 'None logged', false, ['rp', 'other']) +
       metric(money0(fig.net), 'Net kept', 'Before bills | gross - fee - fuel - non-fuel', false, ['rp', 'net']) +
@@ -2590,7 +2629,9 @@
       '</div>' +
       chartsHtml +
       renderLoadProfit(entries) +
-      '<p class="fine">Load net below shows EST after fuel alongside gross after Totni fee.</p>' +
+      '<p class="fine">' + (entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; })
+        ? 'Per-load net below is the money waterfall, the same figure as Delivered loads and Finance. Net kept above takes out every ledger expense, so it also covers costs not tied to one load.'
+        : 'Load net below shows EST after fuel alongside gross after Summit fee.') + '</p>' +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
       loadTools +
       '<div id="rp-load-list">' + (loads || '') + '</div>' +
@@ -3036,6 +3077,15 @@
     return Number(p[1]) + '/' + Number(p[2]);
   }
 
+  function wfSumLine(rows) {
+    if (!rows.length || !rows.every(function (r) { return r.wf; })) return '';
+    var tot = 0, tdays = 0;
+    rows.forEach(function (r) { tot += Number(r.net) || 0; tdays += Number(r.days) || 0; });
+    var anyEst = rows.some(function (r) { return r.est; });
+    return '<p class="chart-callout">All ' + rows.length + ' loads: net total <strong>' + searchMoney(Math.round(tot)) + (anyEst ? ' EST' : '') + '</strong> | avg ' +
+      searchMoney(Math.round(tot / rows.length)) + ' per load | ' + (tdays > 0 ? searchMoney(Math.round(tot / tdays)) + '/d' : 'n/a') + '</p>';
+  }
+
   function renderLoadProfit(entries) {
     if (!entries || !entries.length) return '';
     var rows = entries.map(function (entry) {
@@ -3055,7 +3105,8 @@
         days: sc.days || 1,
         net: sc.netVal,
         perDay: sc.netPerDay,
-        est: !sc.usedActualFuel
+        est: sc.wf ? sc.wf.est : !sc.usedActualFuel,
+        wf: !!sc.wf
       };
     });
     var chartRows = rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); }).map(function (r) {
@@ -3087,8 +3138,9 @@
       '<h3>Profit by load</h3>' +
       signedBarChart(chartRows, 'Net EST by load') +
       '<p class="chart-callout">Best per day: <strong>' + esc(best.title) + '</strong> (' + searchMoney(Math.round(best.perDay || 0)) + '/d' + (best.est ? ' EST' : '') + ') | Avg ' + searchMoney(Math.round(avg)) + '/d</p>' +
+      wfSumLine(rows) +
       '<div class="rp-pr-list">' + table + '</div>' +
-      '<p class="fine">Net EST is after fuel and the Totni fee. Tap the photo to open that load in Delivered loads. Tap the rest of the row for the load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
+      '<p class="fine">' + (rows.every(function (r) { return r.wf; }) ? 'Net is the money waterfall: gross less the Summit fee, fuel and DEF, ELD fees and other costs on the load (EST where a receipt or fee is estimated).' : 'Net EST is after fuel and the Summit fee.') + ' Tap the photo to open that load in Delivered loads. Tap the rest of the row for the load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
       '</div>';
   }
 
@@ -3329,7 +3381,7 @@
       metric(days ? Math.round(used / days * 100) + '%' : '--', 'Truck utilization', used + ' days with a load of ' + days, false, days ? ['kp', 'util'] : null) +
       metric(margin == null ? '--' : (margin * 100).toFixed(1) + '%', 'Net margin', money(fig.net) + ' of ' + money(fig.gross), false, margin == null ? null : ['kp', 'margin']) +
       metric(fuelPer == null ? '--' : rpm(fuelPer), 'Fuel per loaded mile', fig.deadMi == null ? 'All-miles fuel rate needs deadhead' : 'Loaded miles only in this label', false, fuelPer == null ? null : ['kp', 'fuelmi']) +
-      metric(money0(fig.fees), 'Totni fees paid', (fig.feePct == null ? 'Mixed rates' : plainNum(fig.feePct, 2).replace(/\.00$/, '') + '%') + ' | through ' + formatDay(asOf), false, hasL ? ['kp', 'fees'] : null) +
+      metric(money0(fig.fees), 'Summit fees paid', (fig.feePct == null ? 'Mixed rates' : plainNum(fig.feePct, 2).replace(/\.00$/, '') + '%') + ' | through ' + formatDay(asOf), false, hasL ? ['kp', 'fees'] : null) +
       (all && fig.pay ? metric(money(fig.pay.received), 'Collected', 'Settlements received', false, ['kp', 'collected']) : '') +
       (all && fig.pay ? metric((fig.pay.owedEst ? '<span class="est">EST</span> ' : '') + money(fig.pay.owed), 'Still owed', fig.pay.detail, false, ['kp', 'owed']) : '');
 
@@ -4084,7 +4136,7 @@
     });
   }
 
-  // One truck location (truckloc.js, window.BlackRamTruck): a place Owner set (weather chip, phone,
+  // One truck location (truckloc.js, window.BlackRamTruck): a place Alex set (weather chip, phone,
   // Truck is at) stamped with its time, else the last delivered drop, else Jacksonville home. This keeps
   // state.truckAt in step with it: { lat, lon, label, city, tag, source, src }. lat/lon are the precise
   // point typed into Truck is at when there is one, else the city centroid.
@@ -4367,7 +4419,7 @@
       var dhCost = Math.round(FALLBACK_DEADHEAD * dh * 100) / 100;
       net = Math.round((after - loadedCost - dhCost) * 100) / 100;
       math = 'Rate ' + money2(rate) + ' x 0.87 = ' + money2(after) +
-        ' after the 13% Totni fee (' + money2(feeAmt) + '). Fallback (no diesel price on file): fuel and DEF $1.14 x ' +
+        ' after the 13% Summit fee (' + money2(feeAmt) + '). Fallback (no diesel price on file): fuel and DEF $1.14 x ' +
         Math.round(trip).toLocaleString('en-US') + ' mi = ' + money2(loadedCost) +
         '. Empty miles $0.30 x ' + Math.round(dh).toLocaleString('en-US') + ' mi = ' +
         money2(dhCost) + '. Net EST ' + money2(net) + '.';
@@ -4376,7 +4428,7 @@
       cost = Math.round(fuel.fuel_per_mi * total * 100) / 100;
       net = Math.round((after - cost) * 100) / 100;
       math = 'Rate ' + money2(rate) + ' x 0.87 = ' + money2(after) +
-        ' after the 13% Totni fee (' + money2(feeAmt) + '). ' +
+        ' after the 13% Summit fee (' + money2(feeAmt) + '). ' +
         dieselPhrase(fuel, 3) + ' at ' +
         Number(fuel.mpg).toFixed(1) + ' mpg plus ' + money3(fuel.def_per_mi) +
         '/mi DEF = ' + money3(fuel.fuel_per_mi) + '/mi. Fuel ' +
@@ -4434,7 +4486,7 @@
     var net = (row.net_est != null && isFinite(Number(row.net_est))) ? Number(row.net_est) : null;
     var steps = [];
     steps.push({ key: 'rate', label: 'Rate', amt: rate, kind: 'start', cls: 'ld-wf-rate' });
-    steps.push({ key: 'totni', label: 'Totni 13%', amt: -fee, kind: 'drop', cls: 'ld-wf-totni' });
+    steps.push({ key: 'Summit', label: 'Summit 13%', amt: -fee, kind: 'drop', cls: 'ld-wf-Summit' });
     var dieselCost = 0;
     var defCost = 0;
     if (!fallback) {
@@ -5567,7 +5619,7 @@
         var launch = searchLaunchOrigin();
         // v242: every pull (header Refresh, pull-retry, the form) starts from the
         // same place the Boards header shows (after_load drop, e.g. Cutler Bay after 397556),
-        // unless Owner typed or picked a different origin in the Pull fresh loads form.
+        // unless Alex typed or picked a different origin in the Pull fresh loads form.
         var useLaunch = launch && launch.label && launch.lat != null && launch.lon != null &&
           (mode === 'auto' || mode === 'refresh' || !state.freshOriginUserSet);
         if (useLaunch) {
@@ -5795,7 +5847,7 @@
       if (fuel && !fuel.fallback) {
         var cost = Math.round(fuel.fuel_per_mi * (loaded + dead) * 100) / 100;
         combo.net_est = Math.round((Number(combo.after_fee) - cost) * 100) / 100;
-        combo.math = 'Rates after the 13% Totni fee ' + money2(combo.after_fee) + '. ' +
+        combo.math = 'Rates after the 13% Summit fee ' + money2(combo.after_fee) + '. ' +
           dieselPhrase(fuel, 3) + ' at ' +
           Number(fuel.mpg).toFixed(1) + ' mpg plus ' + money3(fuel.def_per_mi) +
           '/mi DEF = ' + money3(fuel.fuel_per_mi) + '/mi. Fuel ' +
@@ -6717,7 +6769,10 @@
     var bar = isCombo ? 1000 : ((row.bar != null && isFinite(Number(row.bar))) ? Number(row.bar) : (row.same_day ? 300 : 500));
     var netLabel = opts.usedActualFuel ? 'Net (actual fuel)' : 'Net EST';
     var netSub = 'Bar $' + plainNum(bar, 0);
-    if (opts.actualPaid != null) {
+    if (opts.wf) {
+      netLabel = opts.wf.est ? 'Net EST' : 'Net';
+      netSub = (opts.wf.paid ? 'Paid ' : 'Unpaid, expect ') + money(opts.wf.deposit) + ' | after fee, fuel, DEF, costs';
+    } else if (opts.actualPaid != null) {
       netSub = 'Actual net ' + money(opts.actualPaid) + ' (paid)';
     } else if (opts.afterFeeNet != null) {
       netSub = 'After fee ' + money(opts.afterFeeNet) + ' | Bar $' + plainNum(bar, 0);
@@ -7646,20 +7701,20 @@
     var loadNo = loadNumberLabel(row);
     var origin = (row.origin || 'Origin');
     var dest = (row.destination || 'Destination');
-    var subject = 'Load # ' + loadNo + ' - ' + origin + ' to ' + dest + ' - Totni Enterprise MC 1122113';
+    var subject = 'Load # ' + loadNo + ' - ' + origin + ' to ' + dest + ' - Summit Haul LLC MC 999001';
     var body = [
       'Hello,',
       '',
       'I am interested in load # ' + loadNo + ', ' + origin + ' to ' + dest + ', pickup ' + pickupDateLabel(row) + '.',
       '',
-      'Carrier: Totni Enterprise LLC MC 1122113 / USDOT 3448727.',
+      'Carrier: Summit Haul LLC MC 999001 / USDOT 8880001.',
       '',
       'Equipment: 2026 Ram 3500 dually + 40 ft Big Tex gooseneck flatbed with tarps and straps.',
       '',
       'Please confirm the rate is ' + postedRateLabel(row) + ' and send a rate confirmation.',
       '',
-      'Owner Dias',
-      'Sand Lily Pad LLC (leased to Totni)'
+      'Alex Rivera',
+      'Black Ram (Demo) (leased to Summit)'
     ].join('\r\n');
     var addr = encodeURIComponent(email).replace(/%40/g, '@');
     return 'mailto:' + addr + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
@@ -8788,7 +8843,7 @@
       tr('Weight', rows.map(function (r) { return r.weight_lb != null ? esc(plainNum(r.weight_lb, 0)) + ' lb' : 'n/a'; }), -1) +
       tr('Pickup', rows.map(function (r) { return esc(pickupDateLabel(r)); }), -1) +
       tr('Board', rows.map(function (r) { return esc(r.board || ''); }), -1) +
-      tr('Totni MC', rows.map(function (r) { return vetSlot(r); }), -1) +
+      tr('Summit MC', rows.map(function (r) { return vetSlot(r); }), -1) +
       tr('Actions', rows.map(function (r) {
         var mail = brokerMailto(r);
         var tel = brokerTel(r);
@@ -9099,7 +9154,7 @@
   }
   function incViaShort(i) {
     var v = String((i && i.via) || '');
-    if (/^totni/i.test(v)) return 'Totni';
+    if (/^Summit/i.test(v)) return 'Summit';
     return v;
   }
   function incIsSettlement(i) { return !!(i && (i.kind === 'settlement' || /^bulk/i.test(String(i.id || '')))); }
@@ -10170,15 +10225,15 @@
     if (ta) notes = String(ta.value || '').trim();
     var lines = [
       'BLACK RAM LOGISTICS / SAND LILY PAD LLC',
-      'We run under Totni Enterprise LLC authority',
-      'MC 1122113    DOT 3448727',
+      'We run under Summit Haul LLC authority',
+      'MC 999001    DOT 8880001',
       '',
-      'INSURANCE (Totni COI dated 10/23/2026, for loads under MC 1122113)',
-      'Insurer: United Financial Casualty Company (Progressive)',
+      'INSURANCE (Summit COI dated 10/23/2026, for loads under MC 999001)',
+      'Insurer: Northfield Commercial',
       'Auto liability: $1,000,000',
       'Cargo: $100,000 ($2,500 deductible)',
       'Policy ending in 0000',
-      'Request a COI: ask Owner (producer on file is Marquee Insurance Group LLC)',
+      'Request a COI: ask Alex (producer on file is Harbor Agency)',
       '',
       'EQUIPMENT',
       '2026 Ram 3500 dually',
@@ -10198,8 +10253,8 @@
     dispatchPacketLines().forEach(function (line) { lines.push(line); });
     lines.push(
       '',
-      'FACTORING: ask Owner',
-      'INVOICE / PAPERWORK EMAIL: ask Owner'
+      'FACTORING: ask Alex',
+      'INVOICE / PAPERWORK EMAIL: ask Alex'
     );
     if (notes) {
       lines.push('', 'LOAD NOTES', notes);
@@ -10442,7 +10497,7 @@
       body = T.hero(money0(tot), entries.length + (entries.length === 1 ? ' load' : ' loads') + ' | gross') + T.rows(list, 'No loads in this period.');
     } else if (mode === 'fees') {
       list = entries.map(function (e) { var r = base(e); var f = loadFee(e.load, e.pct); tot += f; r.v = money(f); r.vs = (e.pct != null ? plainNum(e.pct, 2).replace(/\.00$/, '') + '% of ' : 'of ') + money0(e.load.gross); return r; });
-      body = T.hero(money0(tot), 'Totni fees on ' + entries.length + ' loads') + T.rows(list, 'No loads in this period.') + T.fine('Fee = gross x the month fee %. ELD fees withheld by Totni are logged as expenses.');
+      body = T.hero(money0(tot), 'Summit fees on ' + entries.length + ' loads') + T.rows(list, 'No loads in this period.') + T.fine('Fee = gross x the month fee %. ELD fees withheld by Summit are logged as expenses.');
     } else if (mode === 'fuel' || mode === 'fuelmi') {
       var fl = exps.filter(function (x) { return catKey(x.category) === 'fuel'; });
       fl.forEach(function (x) { tot += Number(x.amount) || 0; });
@@ -10463,12 +10518,12 @@
       body = T.hero(money0(n), mode === 'margin' && g ? (n / g * 100).toFixed(1) + '% of ' + money0(g) + ' gross' : 'Net kept, before truck, trailer and insurance bills', n < 0 ? 'bad' : 'good') +
         T.rows([
           { t: 'Gross', s: entries.length + ' loads', v: money(g), vc: 'pos' },
-          { t: 'Totni fees', v: '-' + money(f).replace('-', ''), vc: 'neg' },
+          { t: 'Summit fees', v: '-' + money(f).replace('-', ''), vc: 'neg' },
           { t: 'Fuel', s: exps.filter(function (x) { return catKey(x.category) === 'fuel'; }).length + ' lines', v: '-' + money(fu).replace('-', ''), vc: 'neg' },
           { t: 'Non-fuel costs', s: exps.filter(function (x) { return catKey(x.category) !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
           { t: 'Net kept', v: money(n), cls: 'tl-tot', vc: n < 0 ? 'neg' : 'pos' }
         ]) +
-        T.sec('Each load (net EST after fee and fuel)') +
+        T.sec(entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; }) ? 'Each load (waterfall net, adds to ' + money0(entries.reduce(function (a, e) { return a + scoreLedgerLoad(e.load, e.pct).netVal; }, 0)) + ')' : 'Each load (net EST after fee and fuel)') +
         T.rows(entries.map(function (e) { var r = base(e); var sc = scoreLedgerLoad(e.load, e.pct); r.v = sc.netVal == null ? '--' : money0(sc.netVal); r.vc = sc.netVal < 0 ? 'neg' : ''; r.vs = 'gross ' + money0(e.load.gross); return r; }), 'No loads.') +
         '<div class="tl-btns">' + T.btn('Fuel lines', 'rp', 'fuel') + ' ' + T.btn('Non-fuel cost lines', 'rp', 'other') + '</div>' + T.fine('Each cost line is listed once, on its own sheet.');
     } else if (mode === 'rpm' || mode === 'allmi') {
@@ -10545,7 +10600,7 @@
     var c = tileCtx[scope]; if (!c) return;
     openLoadsSheet({ title: title, sub: c.label, entries: c.entries, expenses: c.expenses, mode: mode, from: c.from, to: c.to, headline: c.headline && c.headline[mode], headSub: c.headSub && c.headSub[mode] });
   }
-  var LD_TITLES = { gross: 'Gross', fees: 'Totni fees', fuel: 'Fuel', other: 'Non-fuel costs', net: 'Net kept', rpm: '$ / loaded mile', loads: 'Loads hauled', collected: 'Collected', owed: 'Still owed', allmi: 'Revenue / all-miles', dead: 'Deadhead', lpw: 'Loads per week', util: 'Truck utilization', margin: 'Net margin', fuelmi: 'Fuel per loaded mile' };
+  var LD_TITLES = { gross: 'Gross', fees: 'Summit fees', fuel: 'Fuel', other: 'Non-fuel costs', net: 'Net kept', rpm: '$ / loaded mile', loads: 'Loads hauled', collected: 'Collected', owed: 'Still owed', allmi: 'Revenue / all-miles', dead: 'Deadhead', lpw: 'Loads per week', util: 'Truck utilization', margin: 'Net margin', fuelmi: 'Fuel per loaded mile' };
   function initTiles() {
     var T = tl(); if (!T) return;
     T.on('rp', function (mode) { ctxOpen('reports', mode, LD_TITLES[mode] || 'Details'); });
@@ -10576,7 +10631,7 @@
       T.open({ title: 'Owed to us', sub: finMoney(d.income_pending_total, true) + ' not counted until it lands',
         body: T.hero(finMoney(d.income_pending_total, true), unpaid.length + ' unpaid item' + (unpaid.length === 1 ? '' : 's'), 'good') +
           (rows ? '<div class="tl-rows">' + rows + '</div>' : T.fine('Nothing owed right now.')) +
-          T.fine('Load nets are after the Totni 13% fee and land via Totni. The Bulk settlement is a direct check to Sand Lily Pad LLC, not through Totni.') });
+          T.fine('Load nets are after the Summit 13% fee and land via Summit. The Bulk settlement is a direct check to Black Ram (Demo), not through Summit.') });
     } else if (k === 'bills') {
       T.jump('fin-bills');
     } else if (k === 'proj') {
@@ -10616,7 +10671,7 @@
       }
       var fine = received
         ? ('Received ' + (i.received ? finDay(i.received, '') : '') + ' via ' + esc(i.via) + '.')
-        : (i.detail ? esc(i.detail) : ('Owed via Totni after the 13% fee. Lands in Bank through ' + esc(i.via || 'Totni') + '.'));
+        : (i.detail ? esc(i.detail) : ('Owed via Summit after the 13% fee. Lands in Bank through ' + esc(i.via || 'Summit') + '.'));
       T.open({ title: i.payer, sub: (settlement ? '' : 'Net via ') + esc(i.via), body: T.hero('+' + finMoney(i.amount, true), esc(String(i.status || '').toUpperCase()), 'good') +
         T.kv(kv) + T.fine(fine) });
     }

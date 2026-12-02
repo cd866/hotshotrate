@@ -14,7 +14,7 @@
   'use strict';
   var PFX = 'brdemo:';
   var NOTE = 'Sample numbers for demo, not actual financials';
-  var HIDDEN = { crm: 1, actions: 1, pdfs: 1, acct: 1, ins: 1, maint: 1, dot: 1, tax: 1, bills: 1, loans: 1, team: 1, driver: 1, callsheet: 1, fuelpay: 1, pretrip: 1 };
+  var HIDDEN = { };  // all More tabs are in the demo, with sample data
   window.BR_DEMO = { note: NOTE, hidden: HIDDEN };
 
   /* ---- 1. storage namespace ---- */
@@ -52,13 +52,29 @@
   function jsonResp(obj, status) {
     return new Response(JSON.stringify(obj), { status: status || 200, headers: { 'Content-Type': 'application/json', 'X-Demo': '1' } });
   }
-  function fakeRelay(u) {
+  function fakeRelay(u, init) {
     var p = u.pathname.replace(/\/+$/, '');
     window.BR_DEMO.blocked.push(u.hostname + p);
     var fin = window.BR_DEMO_FIN || null;
     if (p === '/financials' && fin) return jsonResp({ ok: true, data: fin, refresh: null, demo: true });
-    if (p === '/maintenance') return jsonResp({ ok: true, data: { entries: [] }, entries: [], demo: true });
-    if (p === '/reports') return jsonResp({ ok: true, reports: [], items: [], demo: true });
+    if (p === '/insurance' && fin) return jsonResp({ ok: true, data: fin, refresh: null, demo: true });
+    if (p === '/maintenance') return jsonResp({ ok: true, data: (fin && fin.maintenance) || { entries: [] }, entries: ((fin && fin.maintenance && fin.maintenance.applog && fin.maintenance.applog.entries) || []), demo: true });
+    var R = window.BR_DEMO_REPORTS || {};
+    if (p === '/reports') return jsonResp({ ok: true, data: R.index || { reports: [] }, demo: true });
+    if (p === '/report') {
+      try {
+        var body = init && init.body;
+        var req = typeof body === 'string' ? JSON.parse(body) : (body || {});
+        if (req.part === 'pdf' && R.pdf64) {
+          var bin = atob(R.pdf64), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return new Response(arr, { status: 200, headers: { 'Content-Type': 'application/pdf', 'X-Demo': '1' } });
+        }
+        return jsonResp({ ok: true, data: R.pages || { pages: [] }, demo: true });
+      } catch (e) {
+        return jsonResp({ ok: false, error: 'Turned off in the demo', demo: true }, 403);
+      }
+    }
     return jsonResp({ ok: false, error: 'Turned off in the demo', demo: true }, 403);
   }
   function classify(url) {
@@ -75,7 +91,7 @@
     var url = typeof input === 'string' ? input : (input && input.url) || String(input);
     var c = classify(url);
     if (c.kind === 'allow' && realFetch) return realFetch(input, init);
-    if (c.kind === 'relay') return Promise.resolve(fakeRelay(c.u));
+    if (c.kind === 'relay') return Promise.resolve(fakeRelay(c.u, init));
     window.BR_DEMO.blocked.push(String(url).slice(0, 120));
     return Promise.resolve(jsonResp({ ok: false, error: 'Turned off in the demo', demo: true }, 403));
   };
@@ -101,7 +117,7 @@
   } catch (e) { /* ignore */ }
 
   /* ---- 3. actions off ---- */
-  var BLOCK_IDS = /^(fin-bv-refresh|fin-refresh|fresh-pull|fresh-pull-go|refresh-btn|search-refresh-btn|search-pull|pull|df-reconnect|in-refresh|in-prog-refresh|ln-refresh|mt-refresh|mt-sync|dr-sync|ac-refresh|bw-refresh|deliver-sheet-confirm|relay-pin-save|relay-pin-clear|settings-relay-save|settings-relay-clear|callsheet-open|tab-callsheet|more-callsheet|tab-team|more-team|tab-driver|more-driver|load-fresh-pill|fresh-origin-gps)$/;
+  var BLOCK_IDS = /^(fin-bv-refresh|fin-refresh|fresh-pull|fresh-pull-go|refresh-btn|search-refresh-btn|search-pull|pull|df-reconnect|in-refresh|in-prog-refresh|ln-refresh|mt-refresh|mt-sync|dr-sync|ac-refresh|ac-csv|bw-refresh|bw-reset|deliver-sheet-confirm|relay-pin-save|relay-pin-clear|settings-relay-save|settings-relay-clear|load-fresh-pill|fresh-origin-gps)$/;
   var BLOCK_CLS = /\b(call-broker|call-sheet-btn|cc-call|book|deliver-btn|pu-btn|td-deliver|td-pickup)\b/;
   var BLOCK_TXT = /\b(refresh bluevine|refresh insurance|fresh pull|pull loads|pull now|run a pull|book( now)?|call|text|email|mark delivered|picked up|delivered\?|check off|sync|upload|send)\b/i;
   var toastT = null;
@@ -147,7 +163,7 @@
   }, true);
 
   /* ---- 5. sample tag ---- */
-  var MONEY_PANELS = ['panel-today', 'panel-fin', 'panel-kpis', 'panel-reports', 'panel-targets', 'panel-gallery', 'panel-check', 'panel-searches'];
+  var MONEY_PANELS = ['panel-today', 'panel-fin', 'panel-kpis', 'panel-reports', 'panel-targets', 'panel-gallery', 'panel-check', 'panel-searches', 'panel-crm', 'panel-actions', 'panel-pdfs', 'panel-acct', 'panel-ins', 'panel-maint', 'panel-dot', 'panel-tax', 'panel-bills', 'panel-loans', 'callsheet', 'tm-view', 'd3-view', 'p360-view'];
   function foot() {
     var p = document.createElement('p');
     p.className = 'demo-foot';

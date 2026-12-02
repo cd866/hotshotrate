@@ -4,9 +4,10 @@
     python3 scripts/share/verify_share.py [URL] [--shots DIR]
 
 URL defaults to a local server of this repo (free port) at /share/.
-Visits every visible section, logs every network request, fails on any request to a
-*.workers.dev host or to the real app outside /share/, and (with --shots) writes
-390 px wide, device-scale-3, lossless PNG screenshots of Today, Finance and Delivered.
+Visits every visible section (including restored More tabs), logs every network request,
+fails on any request to a *.workers.dev host or to the real app outside /share/, and
+(with --shots) writes 390 px wide, device-scale-3, lossless PNG screenshots of Today,
+Finance, Delivered, and the More sheet.
 Plain ASCII.
 """
 import json, os, re, subprocess, sys, time
@@ -28,7 +29,8 @@ if not url:
     url = 'http://127.0.0.1:%d/share/' % port
 share_path = re.sub(r'^https?://[^/]+', '', url)
 
-TABS = ['today', 'check', 'searches', 'gallery', 'stops', 'reports', 'kpis', 'targets', 'fin', 'rig']
+TABS = ['today', 'check', 'searches', 'gallery', 'stops', 'reports', 'kpis', 'targets', 'fin', 'rig',
+        'crm', 'team', 'bills', 'loans', 'tax', 'ins', 'maint', 'dot', 'driver', 'actions', 'acct', 'pdfs', 'callsheet']
 reqs, bad, errors = [], [], []
 try:
     with sync_playwright() as p:
@@ -60,13 +62,19 @@ try:
             except Exception:
                 pass
         def go(tab):
-            page.evaluate("t => { location.hash = '#' + t; var b = document.getElementById('tab-' + t); if (b) b.click(); }", tab)
+            page.evaluate("""t => {
+              var b = document.getElementById('tab-' + t);
+              if (t === 'team' || t === 'driver' || t === 'callsheet') { if (b) b.click(); return; }
+              location.hash = '#' + t; if (b) b.click();
+            }""", tab)
             page.wait_for_timeout(2500)
         for t in TABS:
             go(t)
-            info = page.evaluate("""t => { var p = document.getElementById('panel-' + t); return {
-                visible: !!(p && !p.hidden), text: p ? p.innerText.length : 0,
-                foot: !!(p && p.querySelector('.demo-foot')), pill: !!document.getElementById('demo-pill') }; }""", t)
+            info = page.evaluate("""t => {
+                var id = t === 'team' ? 'tm-view' : t === 'driver' ? 'd3-view' : t === 'callsheet' ? 'callsheet' : ('panel-' + t);
+                var p = document.getElementById(id);
+                return { visible: !!(p && !p.hidden), text: p ? (p.innerText || '').length : 0,
+                  foot: !!(p && p.querySelector('.demo-foot')), pill: !!document.getElementById('demo-pill'), id: id }; }""", t)
             print('tab %-9s %s' % (t, json.dumps(info)))
         # try a few actions: they must not reach the network
         go('searches')
@@ -85,6 +93,11 @@ try:
                 page.wait_for_timeout(3000 if t == 'gallery' else 1500)
                 page.screenshot(path=os.path.join(shots, name), full_page=True, type='png')
                 print('screenshot', os.path.join(shots, name))
+            # More sheet: restored tabs (CRM, Team, Bills, ...)
+            page.evaluate("() => { var b = document.getElementById('tab-more'); if (b) b.click(); }")
+            page.wait_for_timeout(800)
+            page.screenshot(path=os.path.join(shots, 'share-more.png'), full_page=False, type='png')
+            print('screenshot', os.path.join(shots, 'share-more.png'))
         b.close()
 finally:
     if srv:

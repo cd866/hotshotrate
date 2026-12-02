@@ -1,14 +1,101 @@
 {
  "schema": 1,
- "built_at": "2026-11-26",
- "rig": "2026 Ram 3500 DRW + Big Tex 25GN-40 gooseneck",
- "carrier": "Leased-on carrier",
- "driver": "Driver",
- "groups": [],
- "items": [],
+ "built_at": "2026-12-01",
+ "rig": "2026 Ram 3500 DRW + 40 ft gooseneck (sample)",
+ "carrier": "Summit Haul LLC (USDOT 8880001), leased on (sample)",
+ "driver": "Morgan Blake",
+ "groups": [
+  {
+   "id": "drv",
+   "name": "Driver (Morgan Blake)"
+  },
+  {
+   "id": "pap",
+   "name": "Paperwork in the cab"
+  },
+  {
+   "id": "eqp",
+   "name": "Emergency gear and marking"
+  },
+  {
+   "id": "veh",
+   "name": "Vehicle"
+  }
+ ],
+ "items": [
+  {
+   "id": "d-cdl",
+   "g": "drv",
+   "t": "CDL Class A, current",
+   "cfr": "49 CFR 383",
+   "s": "ok",
+   "w": 0,
+   "ev": "Sample: Morgan Blake holds a Class A CDL in this demo.",
+   "why": "Required for this rig (sample)."
+  },
+  {
+   "id": "d-med",
+   "g": "drv",
+   "t": "Medical certificate, current",
+   "cfr": "49 CFR 391.41",
+   "s": "ok",
+   "w": 0,
+   "ev": "Sample medical card on file.",
+   "why": "Required."
+  },
+  {
+   "id": "p-coi",
+   "g": "pap",
+   "t": "Current certificate of insurance in the cab",
+   "cfr": "49 CFR 387",
+   "s": "ok",
+   "w": 0,
+   "ev": "Sample COI from Harbor Agency.",
+   "why": "Brokers may ask."
+  },
+  {
+   "id": "p-lease",
+   "g": "pap",
+   "t": "Lease-on agreement copy",
+   "cfr": "49 CFR 376",
+   "s": "ok",
+   "w": 0,
+   "ev": "Sample lease with Summit Haul LLC.",
+   "why": "Required while leased on."
+  },
+  {
+   "id": "e-ext",
+   "g": "eqp",
+   "t": "Fire extinguisher and triangles",
+   "cfr": "49 CFR 393",
+   "s": "ok",
+   "w": 0,
+   "ev": "Sample: on the truck.",
+   "why": "CVSA Level I."
+  },
+  {
+   "id": "v-reg",
+   "g": "veh",
+   "t": "Registration and annual inspection",
+   "cfr": "49 CFR 396",
+   "s": "ok",
+   "w": 0,
+   "ev": "Sample current registration and inspection sticker.",
+   "why": "Required."
+  }
+ ],
  "cdl": {
-  "verdict": "",
-  "lines": []
+  "verdict": "Class A CDL required",
+  "lines": [
+   [
+    "Truck rating (GVWR)",
+    "about 14,000 lb (sample)"
+   ],
+   [
+    "Trailer rating (GVWR)",
+    "about 25,900 lb (sample)"
+   ]
+  ]
  },
  "sources": []
 }

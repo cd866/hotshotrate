@@ -1,6 +1,6 @@
 /* Black Ram Logistics - Targets tab (v44).
    Works back from a monthly take-home goal to the loads, miles and $/mi
-   needed, and compares structures (Totni 13%, other lease-on, own MC).
+   needed, and compares structures (Summit 13%, other lease-on, own MC).
    Uses only the public feed (loads, fixed costs) plus research numbers.
    No bank data. Inputs are saved in localStorage on this phone only. */
 (function () {
@@ -9,11 +9,11 @@
   var WEEKS = 52 / 12; // 4.33 weeks per month
   var DEF = {
     goal: 3250, partners: 3, rpm: 2.75, dead: 25, loadsWk: 3, miLoad: 350,
-    daysMo: 22, fee: 13, maint: 0.15, otherMo: 42, driverMo: 3250, structure: 'totni'
+    daysMo: 22, fee: 13, maint: 0.15, otherMo: 42, driverMo: 3250, structure: 'Summit'
   };
   // Research numbers (see /workspace/bigtex/reports/mc-options.pdf).
   var OWN = {
-    insuranceMo: 39394 / 12,   // Progressive own-authority quote via TAP, 10/26/2026 ($39,394/yr, 11-pay)
+    insuranceMo: 39394 / 12,   // Northfield own-authority quote via TAP, 10/26/2026 ($39,394/yr, 11-pay)
     factoringPct: 3,           // 2.5-4% typical small-carrier factoring (EST)
     complianceMo: 120,         // ELD, IRP, UCR, consortium, BOC-3 spread monthly (EST)
     startup: 1978 + 6575,      // filings/plates EST + 16.67% insurance down payment
@@ -43,7 +43,7 @@
     var out = {};
     var saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
-    // v71: restore Truckstop $42 (INV-4492445) in otherMo; charged 11/14 to company card ...0000, not paid by Totni.
+    // v71: restore Truckstop $42 (INV-4492445) in otherMo; charged 11/14 to company card ...0000, not paid by Summit.
     if (saved.droppedTruckstop42 && Number(saved.otherMo) === 0 && !saved.restoredTruckstop42) {
       saved.otherMo = 42;
       saved.restoredTruckstop42 = 1;
@@ -94,9 +94,9 @@
     var rate = o.rpm != null ? o.rpm : Number(tgt.rpm);
     var dead = Math.min(0.9, Math.max(0, Number(tgt.dead) / 100));
     var deadPerLoaded = dead / (1 - dead);
-    // Business break-even = covering expenses. Driver's $3,250/mo is a target paid ONLY from
-    // actual profit after all bills and expenses (Owner 11/26 1:24 PM CT). A shortfall is not
-    // a debt. Break-even incl. Driver is the target to fully cover that $3,250, not a liability.
+    // Business break-even = covering expenses. Morgan's $3,250/mo is a target paid ONLY from
+    // actual profit after all bills and expenses (Alex 11/26 1:24 PM CT). A shortfall is not
+    // a debt. Break-even incl. Morgan is the target to fully cover that $3,250, not a liability.
     var driverMo = Number(tgt.driverMo) || 0;
     var fixed = s.trailer + insurance + s.otherFixed + Number(tgt.otherMo) + extraFixed;
     var keep = 1 - feePct / 100;
@@ -163,7 +163,7 @@
       }).catch(function () { /* offline */ });
   }
 
-  // Plan CoC from the current sliders. Driver is paid only from actual profit; a shortfall is not accrued.
+  // Plan CoC from the current sliders. Morgan is paid only from actual profit; a shortfall is not accrued.
   function cocPlan(coc) {
     if (!coc || !coc.invested) return null;
     var m = model();
@@ -197,13 +197,13 @@
 
   function structures() {
     var s = costs();
-    var totni = model({ feePct: 13 });
+    var Summit = model({ feePct: 13 });
     var lease = model({ feePct: LEASE_PCT });
     var own = model({ feePct: OWN.factoringPct, insurance: OWN.insuranceMo, extraFixed: OWN.complianceMo });
     var ownRamp = model({ feePct: OWN.factoringPct, insurance: OWN.insuranceMo, extraFixed: OWN.complianceMo, loadsWk: Number(tgt.loadsWk) * OWN.rampShare });
-    // Own MC beats Totni once the 10-point fee saving covers the extra insurance + compliance.
+    // Own MC beats Summit once the 10-point fee saving covers the extra insurance + compliance.
     var crossGross = (OWN.insuranceMo - s.insurance + OWN.complianceMo) / ((13 - OWN.factoringPct) / 100);
-    return { totni: totni, lease: lease, own: own, ownRamp: ownRamp, crossGross: crossGross };
+    return { Summit: Summit, lease: lease, own: own, ownRamp: ownRamp, crossGross: crossGross };
   }
 
   // Actuals from the public ledger feed (latest month).
@@ -265,7 +265,7 @@
     var xs = [1, 2, 3, 4, 5, 6, 7];
     var s = costs();
     var lines = [
-      { name: 'Totni 13%', color: '#F2C94C', f: function (x) { return model({ feePct: 13, loadsWk: x }).net; } },
+      { name: 'Summit 13%', color: '#F2C94C', f: function (x) { return model({ feePct: 13, loadsWk: x }).net; } },
       { name: 'Lease-on ' + LEASE_PCT + '%', color: '#a78bfa', f: function (x) { return model({ feePct: LEASE_PCT, loadsWk: x }).net; } },
       { name: 'Own MC', color: '#34D399', dash: '5 4', f: function (x) { return model({ feePct: OWN.factoringPct, insurance: OWN.insuranceMo, extraFixed: OWN.complianceMo, loadsWk: x }).net; } }
     ];
@@ -296,7 +296,7 @@
       var d = xs.map(function (x, i) { return (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(l.f(x)).toFixed(1); }).join(' ');
       g += '<path d="' + d + '" fill="none" stroke="' + l.color + '" stroke-width="2.5"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>';
     });
-    // current marker on Totni line
+    // current marker on Summit line
     var cur = Number(tgt.loadsWk);
     if (cur >= 1 && cur <= 7) {
       var cv = model({ loadsWk: cur }).net;
@@ -324,7 +324,7 @@
       callouts.push('At $' + Number(tgt.rpm).toFixed(2) + '/mi every mile loses money after the fee, fuel and wear. Raise $/mi before adding loads.');
     } else {
       callouts.push('Need <b>' + num(m.beLoadsWk, 1) + ' loads/wk</b> at <b>$' + Number(tgt.rpm).toFixed(2) + '/mi</b> just to break even (' + money(m.beGross) + '/mo gross).');
-      callouts.push('Break-even <b>incl. Driver ' + money(tgt.driverMo) + '</b>: <b>' + num(m.beLoadsWkDriver, 1) + ' loads/wk</b> (' + money(m.beGrossDriver) + '/mo gross). His pay comes first from profit after expenses; any leftover is split in thirds (Driver\'s third is on top of his pay).');
+      callouts.push('Break-even <b>incl. Morgan ' + money(tgt.driverMo) + '</b>: <b>' + num(m.beLoadsWkDriver, 1) + ' loads/wk</b> (' + money(m.beGrossDriver) + '/mo gross). His pay comes first from profit after expenses; any leftover is split in thirds (Morgan\'s third is on top of his pay).');
       callouts.push('Hitting ' + money(m.goalNet) + '/mo take-home needs <b>' + num(m.goalLoadsWk, 1) + ' loads/wk</b> (' + money(m.goalGross / WEEKS) + ' gross a week).');
       callouts.push('At ' + num(+tgt.loadsWk, 1) + ' loads/wk you need at least <b>' + rpm(m.minRpmBE) + '</b> to break even and <b>' + rpm(m.minRpmGoal) + '</b> to hit the goal.');
       if (!reachable) callouts.push('That goal is about ' + num(m.goalAllMiWk, 0) + ' total mi/wk, past what one truck and driver can legally run (about 3,000). Raise $/mi or lower the goal.');
@@ -335,13 +335,13 @@
     var coc = readCoc();
     var plan = cocPlan(coc);
     if (plan && plan.loadsWk != null) {
-      callouts.push('To hit a <b>20% cash-on-cash</b> return (after Driver is paid from profit): <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at <b>' + rpm(+tgt.rpm) + '</b>, or <b>' + rpm(plan.minRpm) + '</b> at ' + num(+tgt.loadsWk, 1) + ' loads/wk. Plan at your inputs: <b>' + pctCoc(plan.coc_after) + '</b> after Driver (' + pctCoc(plan.coc_before) + ' before).');
+      callouts.push('To hit a <b>20% cash-on-cash</b> return (after Morgan is paid from profit): <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at <b>' + rpm(+tgt.rpm) + '</b>, or <b>' + rpm(plan.minRpm) + '</b> at ' + num(+tgt.loadsWk, 1) + ' loads/wk. Plan at your inputs: <b>' + pctCoc(plan.coc_after) + '</b> after Morgan (' + pctCoc(plan.coc_before) + ' before).');
     }
 
-    var headline = '<section class="big tg-head"><div class="tg-be1 tl-tap tl-chev tl-chev-top"' + TA('be', 'Break-even') + '><div class="kicker">Break-even PLAN at your inputs (Totni ' + tgt.fee + '%)</div>' +
+    var headline = '<section class="big tg-head"><div class="tg-be1 tl-tap tl-chev tl-chev-top"' + TA('be', 'Break-even') + '><div class="kicker">Break-even PLAN at your inputs (Summit ' + tgt.fee + '%)</div>' +
       '<span class="n phrase">' + (m.beGross != null ? money(m.beGross) + '/mo gross' : 'Not reachable') + '</span>' +
       '<p class="sub">' + (m.beLoadsWk != null ? num(m.beLoadsWk, 1) + ' loads/wk | ' + num(m.beMi / WEEKS, 0) + ' loaded mi/wk | bills ' + money(m.fixed) + '/mo' : 'Contribution per mile is negative') + '</p></div>' +
-      (m.beGrossDriver != null ? '<div class="tg-be2 tl-tap tl-chev tl-chev-top"' + TA('bed', 'Break-even including Driver') + '><div class="kicker">Break-even incl. Driver ' + money(tgt.driverMo) + '</div><span class="n phrase">' + money(m.beGrossDriver) + '/mo gross</span><p class="sub">' + num(m.beLoadsWkDriver, 1) + ' loads/wk | ' + num(m.beMiDriver / WEEKS, 0) + ' loaded mi/wk | expenses + his pay ' + money(m.fixedDriver) + '/mo</p></div>' : '') +
+      (m.beGrossDriver != null ? '<div class="tg-be2 tl-tap tl-chev tl-chev-top"' + TA('bed', 'Break-even including Morgan') + '><div class="kicker">Break-even incl. Morgan ' + money(tgt.driverMo) + '</div><span class="n phrase">' + money(m.beGrossDriver) + '/mo gross</span><p class="sub">' + num(m.beLoadsWkDriver, 1) + ' loads/wk | ' + num(m.beMiDriver / WEEKS, 0) + ' loaded mi/wk | expenses + his pay ' + money(m.fixedDriver) + '/mo</p></div>' : '') +
       cocBlock(coc, plan) + '</section>';
 
     var outs = '<div class="stats">' +
@@ -379,15 +379,15 @@
       slider('daysMo', 'Work days per month', 10, 28, 1, tgt.daysMo, FMT.daysMo) +
       slider('fee', 'Carrier fee', 0, 35, 1, tgt.fee, FMT.fee) +
       slider('maint', 'Tires and maintenance reserve (estimate, not spent)', 0, 0.4, 0.01, tgt.maint, FMT.maint) +
-      slider('driverMo', 'Driver pay (Driver, only from profit after bills)', 0, 6000, 100, tgt.driverMo, FMT.driverMo) +
+      slider('driverMo', 'Driver pay (Morgan, only from profit after bills)', 0, 6000, 100, tgt.driverMo, FMT.driverMo) +
       slider('otherMo', 'Other monthly (Truckstop $42 + phone, software)', 0, 500, 1, tgt.otherMo, FMT.otherMo) +
       '<p class="fine">Fuel and DEF: ' + (function () { var fp = fuelPm(s); var A = app(); return fp.live && A && A.fuelUsedText ? esc(A.fuelUsedText(fp.f)) : 'no diesel price on file, fallback ' + rpm(s.loadedCost) + ' loaded, ' + rpm(s.deadheadCost) + ' empty.'; })() + ' Bills: truck ' + money(s.otherFixed) + ', trailer ' + money(s.trailer) + ', insurance ' + money(s.insurance) +
         (Number(tgt.otherMo) ? ', other ' + money(tgt.otherMo) : '') +
         ' = ' + money(s.trailer + s.insurance + s.otherFixed + Number(tgt.otherMo)) +
-        '/mo. The Truckstop $42 is in Other monthly for the plan; in the Scoreboard and bottom line it is counted once, from the ledger. Driver ' + money(tgt.driverMo) + '/mo is paid first from profit after these bills; leftover is split in thirds (his third on top of his pay). Saved on this phone. <button type="button" class="tg-reset" id="tg-reset">Reset</button></p></details>';
+        '/mo. The Truckstop $42 is in Other monthly for the plan; in the Scoreboard and bottom line it is counted once, from the ledger. Morgan ' + money(tgt.driverMo) + '/mo is paid first from profit after these bills; leftover is split in thirds (his third on top of his pay). Saved on this phone. <button type="button" class="tg-reset" id="tg-reset">Reset</button></p></details>';
 
     var cmpRows = [
-      ['Stay on Totni (13%)', st.totni, 'Cheap fee, but brokers score Totni low (see below).'],
+      ['Stay on Summit (13%)', st.Summit, 'Cheap fee, but brokers score Summit low (see below).'],
       ['Lease-on, strong carrier (' + LEASE_PCT + '% EST)', st.lease, 'Typical hotshot split 20-30%. Their authority, often their freight.'],
       ['Own MC, after month 6', st.own, 'No carrier fee; ' + OWN.factoringPct + '% factoring; insurance ' + money(OWN.insuranceMo) + '/mo (real quote).'],
       ['Own MC, months 1-6', st.ownRamp, 'EST ' + Math.round(OWN.rampShare * 100) + '% of loads while many brokers block new MCs.']
@@ -399,8 +399,8 @@
         return '<div class="tg-cmp-row' + bestCls + '"><div><b>' + esc(r[0]) + '</b><span>' + esc(r[2]) + '</span></div>' +
           '<div class="tg-cmp-n"><b>' + money(r[1].net) + '</b><span>net/mo | BE ' + (r[1].beGross != null ? money(r[1].beGross) : '-') + '</span></div></div>';
       }).join('') +
-      '<p class="tg-call">Own MC only beats Totni once gross is over about <b>' + money(st.crossGross) + '/mo</b>, because own-authority insurance runs about ' + money(OWN.insuranceMo - s.insurance) + '/mo more than today. Startup cash about ' + money(OWN.startup) + ' (EST).</p>' +
-      '<p class="fine">Sources: Progressive own-authority quote via TAP 10/26/2026 ($39,394/yr); Landstar hotshot BCO 70% and Bennett/American Eagle hotshot 70% (keep), Adams Freight 75%, Kings of Hotshots and OnTime Logistics 75-80%; factoring 2.5-4%. Lease-on insurance kept the same as today (EST). Totni ELD fee ($50 seen once) not included. Full write-up: MC options PDF.</p></section>';
+      '<p class="tg-call">Own MC only beats Summit once gross is over about <b>' + money(st.crossGross) + '/mo</b>, because own-authority insurance runs about ' + money(OWN.insuranceMo - s.insurance) + '/mo more than today. Startup cash about ' + money(OWN.startup) + ' (EST).</p>' +
+      '<p class="fine">Sources: Northfield own-authority quote via TAP 10/26/2026 ($39,394/yr); Landstar hotshot BCO 70% and Bennett/American Eagle hotshot 70% (keep), Adams Freight 75%, Kings of Hotshots and OnTime Logistics 75-80%; factoring 2.5-4%. Lease-on insurance kept the same as today (EST). Summit ELD fee ($50 seen once) not included. Full write-up: MC options PDF.</p></section>';
 
     if (!$('tg-top') || !$('tg-in') || !$('tg-out')) {
       root.innerHTML =
@@ -426,11 +426,11 @@
         '<p class="sub">Unlock with the app PIN (Finance, Accounting or Daily PDFs) to see the loads/wk and $/mi that hit a 20% cash-on-cash return.</p></div>';
     }
     var need = (plan.loadsWk != null)
-      ? 'Need <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at ' + rpm(+tgt.rpm) + ', or <b>' + rpm(plan.minRpm) + '</b> at ' + num(+tgt.loadsWk, 1) + ' loads/wk, after Driver is paid from profit.'
+      ? 'Need <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at ' + rpm(+tgt.rpm) + ', or <b>' + rpm(plan.minRpm) + '</b> at ' + num(+tgt.loadsWk, 1) + ' loads/wk, after Morgan is paid from profit.'
       : 'Contribution per mile is negative, so a 20% return is not reachable at this $/mi.';
     return '<div class="tg-be2 tg-coc tl-tap tl-chev tl-chev-top"' + TA('coc', '20% cash-on-cash. Opens Accounting') + '><div class="kicker">20% cash-on-cash</div>' +
-      '<span class="n phrase">' + pctCoc(plan.coc_after) + ' plan after Driver</span>' +
-      '<p class="sub">' + need + ' Cash in ' + money(plan.invested) + '. Target ' + money(plan.needAnn) + '/yr (' + money(plan.needMo) + '/mo leftover). Before Driver: ' + pctCoc(plan.coc_before) + '.</p></div>';
+      '<span class="n phrase">' + pctCoc(plan.coc_after) + ' plan after Morgan</span>' +
+      '<p class="sub">' + need + ' Cash in ' + money(plan.invested) + '. Target ' + money(plan.needAnn) + '/yr (' + money(plan.needMo) + '/mo leftover). Before Morgan: ' + pctCoc(plan.coc_before) + '.</p></div>';
   }
 
   function metricBox(value, label, sub) {
@@ -502,7 +502,7 @@
 
   function billsList() {
     var s = costs();
-    return [{ label: 'Truck note (Chase)', amount: s.otherFixed }, { label: 'Trailer note (Synchrony)', amount: s.trailer }, { label: 'Insurance (Progressive)', amount: s.insurance }]
+    return [{ label: 'Truck note (First National)', amount: s.otherFixed }, { label: 'Trailer note (Summit Finance)', amount: s.trailer }, { label: 'Insurance (Northfield)', amount: s.insurance }]
       .concat(Number(tgt.otherMo) ? [{ label: 'Other monthly', amount: Number(tgt.otherMo) }] : []);
   }
   function drill(arg) {
@@ -516,14 +516,14 @@
     if (arg === 'be' || arg === 'bed') {
       var withD = arg === 'bed', fixed = withD ? m.fixedDriver : m.fixed, beMi = withD ? m.beMiDriver : m.beMi;
       var B = billsList(), BD = window.BlackRamBills;
-      if (BD) { B = BD.decorate(B); if (!BD.has()) BD.ensure(function (d) { if (d && document.querySelector('.tl-p[aria-label="' + (withD ? 'Break-even incl. Driver' : 'Break-even') + '"]')) drill(arg); }); }
-      if (withD) B.push({ label: 'Driver (from profit only)', amount: m.driverMo });
-      T.open({ title: withD ? 'Break-even incl. Driver' : 'Break-even', sub: 'At your Targets inputs', body:
+      if (BD) { B = BD.decorate(B); if (!BD.has()) BD.ensure(function (d) { if (d && document.querySelector('.tl-p[aria-label="' + (withD ? 'Break-even incl. Morgan' : 'Break-even') + '"]')) drill(arg); }); }
+      if (withD) B.push({ label: 'Morgan (from profit only)', amount: m.driverMo });
+      T.open({ title: withD ? 'Break-even incl. Morgan' : 'Break-even', sub: 'At your Targets inputs', body:
         T.hero(beMi != null ? money(beMi * Number(tgt.rpm)) + '/mo' : 'Not reachable', beMi != null ? num(beMi / WEEKS / Number(tgt.miLoad), 1) + ' loads/wk | ' + num(beMi / WEEKS, 0) + ' loaded mi/wk' : 'Contribution per mile is negative') +
         T.sec('Monthly bills to cover') + T.rows(B.map(function (b) { return { t: esc(b.label), s: b.dueHtml || '', v: money(b.amount), vc: 'neg' }; }).concat([{ t: 'Total', v: money(fixed), cls: 'tl-tot' }])) +
         T.sec('What each loaded mile keeps') + T.rows([
           { t: 'Rate', v: rpm(Number(tgt.rpm)) },
-          { t: 'Less Totni ' + m.feePct + '%', v: '-' + rpm(Number(tgt.rpm) * (1 - keep)), vc: 'neg' },
+          { t: 'Less Summit ' + m.feePct + '%', v: '-' + rpm(Number(tgt.rpm) * (1 - keep)), vc: 'neg' },
           { t: 'Less fuel + DEF', s: fp.live ? 'Load Boards diesel model' : 'Rate Check flat rate', v: '-' + rpm(fp.loaded + m.deadPerLoaded * fp.dead), vc: 'neg' },
           { t: 'Less tires + maintenance reserve', v: '-' + rpm((1 + m.deadPerLoaded) * Number(tgt.maint)), vc: 'neg' },
           { t: 'Keeps per loaded mile', v: rpm(m.contrib), cls: 'tl-tot', vc: m.contrib < 0 ? 'neg' : 'pos' }

@@ -10,7 +10,7 @@
    What is due next and what cash is left after each bill. PIN-gated: cash, bills, dates and
    owed load pay all come from the relay /financials payload (bills, loans.others, income,
    account), loaded through window.BlackRamBills.ensure (loans.js). Targets inputs supply only
-   the Other monthly and Driver amounts already shown on the Break-even sheets. Plain ASCII. */
+   the Other monthly and Morgan amounts already shown on the Break-even sheets. Plain ASCII. */
 (function () {
   'use strict';
   var FIN_KEY = 'blackram_fin_session_v1', PIN_KEY = 'blackram_relay_pin_v1', RANGE_KEY = 'blackram_billwf_range_v1', PRI_KEY = 'blackram_bill_priority_v1';
@@ -73,12 +73,12 @@
         if (rest > 0) out.push({ id: 'other-mo', name: 'Other monthly (phone, software)', amount: rest, why: 'date TBD', note: 'Targets ' + m0(om.amount) + ' less Truckstop $42' });
       }
       var M = T && T.model ? T.model() : null;
-      if (M && M.driverMo) out.push({ id: 'meshach', name: 'Driver (from profit only)', amount: M.driverMo, why: 'after bills', note: 'paid only from profit left after bills' });
+      if (M && M.driverMo) out.push({ id: 'meshach', name: 'Morgan (from profit only)', amount: M.driverMo, why: 'after bills', note: 'paid only from profit left after bills' });
     } catch (e) { /* ignore */ }
     return out;
   }
   /* v146: pending Bank debits not yet in the pulled balance (payload pending_debits, e.g. the 11/27
-     Progressive ACH). Dropped once a newer pull includes them: a bank line with the same amount within
+     Northfield ACH). Dropped once a newer pull includes them: a bank line with the same amount within
      5 days, a matching pending outgoing amount, or a bank as-of date later than the debit date. */
   function pendingAdj(d) {
     var asOf = String(d.bank_as_of || d.as_of || '').slice(0, 10), acct = d.account || {}, out = { total: 0, items: [] };
@@ -748,7 +748,7 @@
     var tbd = M.tbd.length ? '<div class="bw-sec">Date TBD (not in the bars)</div>' + M.tbd.map(function (x) {
       return '<div class="bw-row bw-tbd"><span>' + esc(x.why) + '</span><span>' + esc(x.name) + (x.est ? ' <em>EST</em>' : '') + (x.card ? ' <em>card</em>' : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span><span>' + m2(x.amount) + '</span><span></span></div>'; }).join('') : '';
     var asOf = String(M.asOf || '').slice(0, 10);
-    el.innerHTML = '<div class="bw-top"><div><div class="bw-k">Sand Lily Pad LLC</div><h2>Bill Waterfall</h2></div><button type="button" class="bw-btn" id="bw-refresh">Refresh</button></div>' +
+    el.innerHTML = '<div class="bw-top"><div><div class="bw-k">Black Ram (Demo)</div><h2>Bill Waterfall</h2></div><button type="button" class="bw-btn" id="bw-refresh">Refresh</button></div>' +
       '<section class="bw-card">' + seg + tiles + orderBar(M) + '</section>' +
       (st.reorder ? orderList(M) : carousel(d, M)) +
       '<details class="bw-fold" id="bw-chart-fold" open><summary>Waterfall chart</summary><div class="bw-fold-body">' + chart(M) + '</div></details>' +

@@ -257,7 +257,7 @@
     'fin-bv-refresh': function () { return 'Bank pull requested. It takes a few minutes.'; },
     'ac-refresh': function () { return 'Accounting updated'; },
     'in-refresh': function () { return 'Insurance updated'; },
-    'in-prog-refresh': function () { return 'Progressive pull requested. It takes a few minutes.'; },
+    'in-prog-refresh': function () { return 'Northfield pull requested. It takes a few minutes.'; },
     'mt-refresh': function () { return 'Maintenance updated'; },
     'ln-refresh': function () { return 'Loans updated'; }
   };

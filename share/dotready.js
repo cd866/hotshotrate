@@ -1,4 +1,4 @@
-/* Black Ram Logistics - DOT Ready tab (v87+). Roadside inspection readiness for the Ram 3500 + Big Tex 25GN, leased on Totni.
+/* Black Ram Logistics - DOT Ready tab (v87+). Roadside inspection readiness for the Ram 3500 + Big Tex 25GN, leased on Summit.
    Public part: data/dot_ready.json (items, 49 CFR cites, evidence found in the books and chats, fix, EST cost, no phones, emails,
    license numbers or full VIN). Statuses there are the starting point: OK only where there is evidence, UNKNOWN where there is not.
    Check-offs are saved the same way as the maintenance log: PIN-checked relay POST /maintenance (KV key maint_log, item_id "dot-<item>",
@@ -498,7 +498,7 @@
       sync + pinForm + secScore(rs, S) + secCdl() + secFix(rs) +
       (P.groups || []).map(function (g) { return secGroup(g, rs); }).join('') +
       '<section class="dr-card"><div class="dr-h"><h3>Sources</h3></div><ul class="dr-src">' + (P.sources || []).map(function (s2) { return '<li><a class="dr-link" href="' + esc(s2[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(s2[0]) + '</a></li>'; }).join('') + '</ul>' +
-      '<p class="dr-fine">Checklist, not legal advice. Evidence comes from the ledger, receipts and the partner chats up to 11/26/2026. Where there was none the item says UNKNOWN. Totni write-ups quoted here are from its public FMCSA record and may involve other trucks.</p></section>';
+      '<p class="dr-fine">Checklist, not legal advice. Evidence comes from the ledger, receipts and the partner chats up to 11/26/2026. Where there was none the item says UNKNOWN. Summit write-ups quoted here are from its public FMCSA record and may involve other trucks.</p></section>';
   }
   function bind() {
     var el = root(); if (!el || el.getAttribute('data-dr-bound')) return;

@@ -83,6 +83,18 @@
      "type": "image/png"
     }
    ]
+  },
+  {
+   "name": "DOT Ready",
+   "short_name": "DOT",
+   "url": "./#dot",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
   }
  ]
 }

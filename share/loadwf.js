@@ -1,5 +1,5 @@
 /* Black Ram Logistics - per-load money waterfall (v275).
-   One chart on every delivered load: Gross -> Totni fee -> Fuel + DEF -> each other cost on its own line
+   One chart on every delivered load: Gross -> Summit fee -> Fuel + DEF -> each other cost on its own line
    (ELD fees withheld, tolls, scales, lumper, ...) -> Net, plus what was actually paid or "expected, unpaid".
    Shown in: Delivered loads (card thumbnail + full-page detail), Finance load detail sheet (Money coming in),
    and the Today load money sheet.
@@ -65,8 +65,9 @@
     var c = lc.compute(l, priv), d = lc.dueOf(l, priv);
     var id = c.id, rp = priv.pay && priv.pay.loads ? priv.pay.loads[id] : null;
     var steps = [], flags = [];
+    var eldEst = !!(c.eld && c.eld.known && c.eld.a > 0.004 && c.eld.est);
     steps.push({ k: 'gross', label: 'Gross rate', sub: 'rate con total, incl. accessorials', a: c.gross });
-    steps.push({ k: 'fee', label: 'Totni ' + c.pct + '% fee', sub: 'lease-on fee', a: c.fee });
+    steps.push({ k: 'fee', label: 'Summit ' + c.pct + '% fee', sub: 'lease-on fee', a: c.fee });
     var fuelEst = !!c.fuel.est, defEst = !!c.def.est, fdSub;
     if (fuelEst && defEst) fdSub = 'no receipts tied to this load: ' + Math.round(c.mi).toLocaleString('en-US') + ' mi at 8 mpg x EIA diesel, DEF $0.034/mi';
     else if (!fuelEst && !defEst) fdSub = c.fuel.n + ' fuel + ' + c.def.n + ' DEF receipt' + (c.fuel.n + c.def.n === 1 ? '' : 's');
@@ -75,7 +76,7 @@
     steps.push({ k: 'fuel', label: 'Fuel + DEF', sub: fdSub, a: r2(c.fuel.a + c.def.a), est: fuelEst || defEst, estAll: fuelEst && defEst });
     if (c.eld && c.eld.known && c.eld.a > 0.004) {
       var eDate = rp && rp.date ? md(rp.date) : '';
-      steps.push({ k: 'eld', label: 'Paid - ELD fees (' + m2(c.eld.a) + ')', sub: (eDate ? eDate + ' ' : '') + 'withheld by Totni from the deposit' + (c.eld.est ? ', amount EST' : ''), a: c.eld.a, est: !!c.eld.est, estAll: !!c.eld.est });
+      steps.push({ k: 'eld', label: 'Paid - ELD fees (' + m2(c.eld.a) + ')', sub: (eDate ? eDate + ' ' : '') + 'withheld by Summit from the deposit' + (c.eld.est ? ', amount EST' : ''), a: c.eld.a, est: !!c.eld.est, estAll: !!c.eld.est });
     }
     var items = (c.other && c.other.items ? c.other.items : []).slice().sort(function (a, b) { return String(a.d || '') < String(b.d || '') ? -1 : String(a.d || '') > String(b.d || '') ? 1 : 0; });
     items.forEach(function (r) {
@@ -87,13 +88,13 @@
     steps[0].from = 0; steps[0].to = c.gross;
     if (Math.abs(run - c.net) > 0.011) flags.push('Bars add to ' + m2(run) + ' but the cost breakdown says ' + m2(c.net));
     var paid = d.kind !== 'pend';
-    var net = { k: 'net', from: 0, to: run, a: run, est: fuelEst || defEst, estAll: fuelEst, paid: paid };
+    var net = { k: 'net', from: 0, to: run, a: run, est: fuelEst || defEst || eldEst, estAll: fuelEst, paid: paid };
     steps.push(net);
     var diff = r2(c.gross - c.fee - d.expected);
     var pay = { kind: d.kind, paid: paid, deposit: d.expected, title: d.title, sub: d.sub, diff: diff, eld: d.eld || 0 };
     if (paid && Math.abs(diff - (d.eld || 0)) > 0.011) flags.push('Deposit ' + m2(d.expected) + ' is ' + m2(diff) + ' under gross less fee, records list ' + m2(d.eld || 0) + ' ELD');
     var hours = num(l.hours);
-    return { locked: false, gross: c.gross, l: l, c: c, d: d, steps: steps, net: run, est: fuelEst || defEst, pay: pay, flags: flags,
+    return { locked: false, gross: c.gross, l: l, c: c, d: d, steps: steps, net: run, est: fuelEst || defEst || eldEst, pay: pay, flags: flags,
       perMi: c.loaded > 0 ? run / c.loaded : null, perDay: run / c.days, days: c.days, perHr: hours ? run / hours : null, hours: hours };
   }
 
@@ -116,7 +117,7 @@
     else pos = 'right:' + (100 - left + 1.2).toFixed(2) + '%';
     var cls = isGross ? 'g' : isNet ? (s.a < 0 ? 'nn' : 'n') : 'd';
     var label = isNet ? (s.paid ? 'Net kept' : 'Net (expected, unpaid)') : s.label;
-    var sub = isNet ? (s.est ? 'after fuel + DEF EST' : (s.paid ? 'after all costs on file' : 'after all costs on file, not paid yet')) : (s.sub || '');
+    var sub = isNet ? (s.est ? 'after costs, some amounts EST' : (s.paid ? 'after all costs on file' : 'after all costs on file, not paid yet')) : (s.sub || '');
     var est = (s.est ? ' <em class="lwf-est">EST</em>' : '');
     var zero = dm.lo < 0 ? '<u class="lwf-z" style="left:' + ((0 - dm.lo) / dm.span * 100).toFixed(2) + '%"></u>' : '';
     return '<div class="lwf-r lwf-' + cls + '"><div class="lwf-l"><b>' + esc(label) + est + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +
@@ -125,7 +126,7 @@
   }
   function payHtml(m) {
     var p = m.pay, cls, txt, sub = p.sub || '';
-    if (!p.paid) { cls = 'warn'; txt = 'Unpaid. Expecting ' + m2(p.deposit) + ' from Totni'; sub = 'gross less ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ' less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.'; }
+    if (!p.paid) { cls = 'warn'; txt = 'Unpaid. Expecting ' + m2(p.deposit) + ' from Summit'; sub = 'gross less ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ' less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.'; }
     else if (p.kind === 'eld') { cls = 'warn'; txt = 'Paid ' + m2(p.deposit) + ', short ' + m2(p.diff) + ': ' + p.title; }
     else if (p.kind === 'short') { cls = 'bad'; txt = 'Paid ' + m2(p.deposit) + ', ' + p.title.toLowerCase(); sub = (sub ? sub + ' | ' : '') + 'no reason on file'; }
     else { cls = 'good'; txt = 'Paid ' + m2(p.deposit) + ' (gross less ' + m.c.pct + '% fee)'; }
@@ -161,7 +162,7 @@
 
   /* ---------- compact thumbnail (card) ---------- */
   function shortName(s) {
-    if (s.k === 'gross') return 'Gross'; if (s.k === 'fee') return 'Totni'; if (s.k === 'fuel') return 'Fuel+DEF';
+    if (s.k === 'gross') return 'Gross'; if (s.k === 'fee') return 'Summit'; if (s.k === 'fuel') return 'Fuel+DEF';
     if (s.k === 'eld') return 'ELD'; if (s.k === 'net') return 'Net';
     var w = String(s.cat || 'cost'); return w.charAt(0).toUpperCase() + w.slice(1, 7);
   }

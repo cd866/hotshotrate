@@ -1,7 +1,13 @@
 {
  "schema": 1,
  "as_of": "2026-12-01",
- "totni": {},
- "basis": [],
+ "Summit": {
+  "mc": "999001",
+  "liability_filed_usd": 1000000,
+  "note": "Sample lease-on carrier for the demo."
+ },
+ "basis": [
+  "Sample vetting only."
+ ],
  "brokers": []
 }

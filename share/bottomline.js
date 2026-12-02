@@ -1,6 +1,6 @@
 /* One bottom line per month (v180). Presentation only: every number comes from the same ledger math
    the Scoreboard and Targets already use.
-     Net kept     = gross - Totni fee - fuel - other ledger costs   (BlackRamApp.monthFigures)
+     Net kept     = gross - Summit fee - fuel - other ledger costs   (BlackRamApp.monthFigures)
      Bottom line  = net kept - monthly bills (Targets model().fixed: truck note, trailer note, insurance; the Truckstop $42 is already an overhead line, so billsFor() nets it out)
    The Accounting P&L is cash basis (notes actually paid, ELD withheld) and is bridged in Accounting, PIN only. */
 (function () {
@@ -109,7 +109,7 @@
     var f = d.fig, p = m.month.split('-'), mon = MON[+p[1] - 1];
     var steps = [
       { label: 'Gross', amount: f.gross, kind: 'start' },
-      { label: 'Totni ' + (isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : 13) + '%', amount: -f.fees, kind: 'delta' },
+      { label: 'Summit ' + (isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : 13) + '%', amount: -f.fees, kind: 'delta' },
       { label: 'Fuel', amount: -f.fuel, kind: 'delta' },
       { label: 'Net kept', amount: 0, kind: 'total' }
     ];
@@ -126,12 +126,12 @@
     return '<section class="bl-card" id="bl-card" aria-label="' + esc(mon) + ' bottom line">' +
       '<div class="bl-head"><div><span class="bl-kick">' + esc(mon) + ' bottom line' + esc(asOf) + '</span>' +
       '<b class="bl-big' + (neg ? ' bl-neg-t' : ' bl-pos-t') + '">' + esc(money(d.bottom)) + '</b></div>' +
-      '<span class="bl-sub">after Totni, fuel, costs and bills</span></div>' +
+      '<span class="bl-sub">after Summit, fuel, costs and bills</span></div>' +
       waterfall(steps, mon + ' waterfall: gross to bottom line') + need +
       '<button type="button" class="tl-go bl-go" data-ec-go="1">See every cost line (Economics)</button>' +
       '<details class="bl-how"><summary>How this adds up</summary>' +
-      '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Totni 13% - fuel - DEF and trips - overhead - one-time costs. Every line is listed once, in the Economics card.</p>' +
-      (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Synchrony note, Progressive insurance' + (overlap(m) ? '' : ', Truckstop') + '). Same number as the Scoreboard break-even.</p>' : '') +
+      '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Summit 13% - fuel - DEF and trips - overhead - one-time costs. Every line is listed once, in the Economics card.</p>' +
+      (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Summit Finance note, Northfield insurance' + (overlap(m) ? '' : ', Truckstop') + '). Same number as the Scoreboard break-even.</p>' : '') +
       '<p>The Accounting P&amp;L (PIN) is cash basis: it counts only notes actually paid this month plus ELD fees, so its net is different. Accounting shows the bridge.</p>' +
       (overlap(m) ? '<p>The $' + Math.round(overlap(m)) + ' Truckstop charge is counted once, as an overhead line. It is not repeated in monthly bills.</p>' : '') + '</details></section>';
   }
@@ -150,7 +150,7 @@
     steps.push({ label: 'P&L net', amount: 0, kind: 'total' });
     return '<section class="ac-card bl-bridge" id="ac-bridge"><div class="ac-h"><h3>How the nets connect</h3><span>' + esc(label || '') + '</span></div>' +
       waterfall(steps, 'Net kept to cash-basis P&L net') +
-      '<p class="ac-fine">Net kept is the nightly report (ledger costs). The P&amp;L is cash basis: it also takes ELD fees Totni withheld and the truck and trailer notes paid this month. Today and Scoreboard go one step further and subtract the full monthly bills (including the insurance due the 30th).</p></section>';
+      '<p class="ac-fine">Net kept is the nightly report (ledger costs). The P&amp;L is cash basis: it also takes ELD fees Summit withheld and the truck and trailer notes paid this month. Today and Scoreboard go one step further and subtract the full monthly bills (including the insurance due the 30th).</p></section>';
   }
 
   window.BlackRamBottom = { overlap: overlap, billsFor: billsFor, lastEntry: lastEntry, card: card, bridge: bridge, waterfall: waterfall, model: model, money: money };

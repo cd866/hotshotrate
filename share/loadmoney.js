@@ -1,6 +1,6 @@
 /* Black Ram Logistics - current load money sheet (v267).
    Tap the current/booked load on Today (Truck now card or the Next pickup tile) to see that load's money:
-   rate, Totni fee, net after Totni, fuel + DEF (receipts if on file, else EST from the app fuel model),
+   rate, Summit fee, net after Summit, fuel + DEF (receipts if on file, else EST from the app fuel model),
    every other cost listed by date, net, loaded vs deadhead miles, days, net/day, $/loaded mi vs break-even,
    and paid status. Reuses loadcosts.js compute()/dueOf(). All dollar figures are behind the app PIN.
    Plain ASCII. */
@@ -81,8 +81,8 @@
       '<div><span>Net / day</span><b>' + m2(c.netPerDay) + '</b><small>' + c.days + (c.days === 1 ? ' day' : ' days') + '</small></div></div>';
     h += '<div class="lm-sec">Money</div><div class="lm-rows">';
     h += line('Posted rate', m2(c.gross), l.rate_per_mi ? '' : '');
-    h += line('Totni ' + c.pct + '% fee', '-' + m2(c.fee));
-    h += line('Net after Totni', m2(afterFee), '', 'lm-sub');
+    h += line('Summit ' + c.pct + '% fee', '-' + m2(c.fee));
+    h += line('Net after Summit', m2(afterFee), '', 'lm-sub');
     var fuelSub = c.fuel.est ? ('8 mpg x ' + m2(c.price) + '/gal, ' + Math.round(c.mi) + ' mi') : (c.fuel.n + ' receipt' + (c.fuel.n === 1 ? '' : 's'));
     h += line('Fuel' + (c.fuel.est ? tag('EST', 'est') : tag('ACTUAL', 'act')), '-' + m2(c.fuel.a), fuelSub);
     h += line('DEF' + (c.def.est ? tag('EST', 'est') : tag('ACTUAL', 'act')), '-' + m2(c.def.a), c.def.est ? '$0.034/mi' : (c.def.n + ' receipt' + (c.def.n === 1 ? '' : 's')));

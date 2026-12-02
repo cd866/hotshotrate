@@ -507,7 +507,7 @@
 
 
   /* ---------- booking scoreboard (v151) ---------- */
-  var BE_WK = 2.3;                       /* loads per week to break even on Totni (MC rating plan, 11/27) */
+  var BE_WK = 2.3;                       /* loads per week to break even on Summit (MC rating plan, 11/27) */
   var TALLY_KEY = 'blackram_bk_tally_v1';
   var DAY = 86400000;
   function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -582,7 +582,7 @@
     return '<section class="td-card td-bk" aria-label="Booking scoreboard"><div class="td-h-row"><h2 class="td-h">Booking scoreboard</h2>' + pill(tone, s.thisWeek + ' of ' + BE_WK + ' this week') + '</div>' +
       '<div class="td-chart-wrap">' + bookChart(s) + '</div>' + tiles +
       '<p class="td-fine"><b>' + esc(hitLine) + '</b> The app has no contact log, so tap the result of each broker contact. Saved on this phone only.</p>' + btns +
-      '<p class="td-fine">Loads = ledger loads booked, in transit or delivered, by ledger date (weeks Mon-Sun). Break-even ' + BE_WK + ' a week on Totni. Avg = last full weeks.</p></section>';
+      '<p class="td-fine">Loads = ledger loads booked, in transit or delivered, by ledger date (weeks Mon-Sun). Break-even ' + BE_WK + ' a week on Summit. Avg = last full weeks.</p></section>';
   }
 
   function secBoards() {
@@ -705,7 +705,7 @@
       return;
     }
     el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secNow(f) + secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
-      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p>';
+      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Summit fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 

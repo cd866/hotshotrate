@@ -217,8 +217,8 @@
       if (BD) { B = BD.decorate(B); if (!BD.has()) BD.ensure(function (d) { if (d && document.querySelector('.tl-p[aria-label="Break-even"]')) drill('be'); }); }
       T.open({ title: 'Break-even', sub: esc(c.mLabel), body: T.hero(c.beTxt, 'Net kept ' + money(c.net) + ' vs ' + money(c.fixed) + ' monthly bills', c.net >= c.fixed ? 'good' : 'bad') +
         T.sec('Monthly bills | soonest due first') + T.rows(B.map(function (b) { return { t: esc(b.label), s: b.dueHtml || '', v: money(b.amount), vc: 'neg' }; }).concat([{ t: 'Total bills', v: money(tot || c.fixed), cls: 'tl-tot' }])) +
-        T.sec('Net kept so far') + T.rows([{ t: 'Gross - Totni fee - fuel - non-fuel costs', s: c.loadsM.length + ' loads', v: money(c.net), vc: c.net < 0 ? 'neg' : 'pos' }, { t: 'Still to cover', v: money(Math.max(0, c.fixed - c.net)), cls: 'tl-tot' }]) +
-        '<div><button type="button" class="tl-go" data-bd-go="bills">Bill waterfall: what is due next</button> ' + T.btn('See the loads and costs', 'sb', 'net') + '</div>' + T.fine('Bills come from the Targets tab inputs.' + (c.ovl ? ' The Truckstop $' + Math.round(c.ovl) + ' is counted once, as an overhead line.' : '') + ' Driver is paid only from profit left after these bills.') });
+        T.sec('Net kept so far') + T.rows([{ t: 'Gross - Summit fee - fuel - non-fuel costs', s: c.loadsM.length + ' loads', v: money(c.net), vc: c.net < 0 ? 'neg' : 'pos' }, { t: 'Still to cover', v: money(Math.max(0, c.fixed - c.net)), cls: 'tl-tot' }]) +
+        '<div><button type="button" class="tl-go" data-bd-go="bills">Bill waterfall: what is due next</button> ' + T.btn('See the loads and costs', 'sb', 'net') + '</div>' + T.fine('Bills come from the Targets tab inputs.' + (c.ovl ? ' The Truckstop $' + Math.round(c.ovl) + ' is counted once, as an overhead line.' : '') + ' Morgan is paid only from profit left after these bills.') });
       return;
     }
     var o = map[arg]; if (!o) return;
@@ -363,12 +363,12 @@
       targetText: 'Pace <b>' + num(loadsMoT * pace, 1) + '</b> by ' + md(asOf) + ' - ' + Math.max(0, Math.ceil(loadsMoT - loadsM)) + ' more for the month',
       trend: trend(loadsM, prevLoads, prevLbl, function (x) { return num(x, 0); }) }));
     tiles.push(tile({ attrs: TA('gross', 'Gross MTD'), extraCls: TAP, label: 'Gross MTD', actual: fig.gross, target: grossT, paceTarget: grossT * pace,
-      value: money(fig.gross), targetText: 'Plan <b>' + money(grossT) + '</b> - pace ' + money(grossT * pace) + (M && M.beGross ? ' - BE ' + money(M.beGross) + ', incl. Driver ' + money(M.beGrossDriver) : ''),
+      value: money(fig.gross), targetText: 'Plan <b>' + money(grossT) + '</b> - pace ' + money(grossT * pace) + (M && M.beGross ? ' - BE ' + money(M.beGross) + ', incl. Morgan ' + money(M.beGrossDriver) : ''),
       trend: trend(fig.gross, prevFig && prevFig.gross, prevLbl, money), spark: spark(col('gross')) }));
     tiles.push(tile({ attrs: TA('net', 'Net kept MTD'), extraCls: TAP, label: 'Net kept MTD', actual: fig.net, target: netT, paceTarget: netT != null ? netT * pace : null,
       value: money(fig.net), targetText: 'Plan <b>' + money(netT) + '</b> before bills - pace ' + money(netT != null ? netT * pace : null),
       trend: trend(fig.net, prevFig && prevFig.net, prevLbl, money), spark: spark(col('net')) }));
-    // Bills and expenses first; Driver's $3,250/mo only from actual profit after that (Owner 11/26 1:24 PM CT).
+    // Bills and expenses first; Morgan's $3,250/mo only from actual profit after that (Alex 11/26 1:24 PM CT).
     // Shortfall is not a debt. Target is the full $3,250, not prorated by days.
     var wage = t.driverMo || 0, billsMo = fixed || 0;
     var afterBills = fig.net - billsMo;                                   // profit after ALL expenses incl. notes (month's full bills)
@@ -439,7 +439,7 @@
     }
     // Cash and driver pay sit in the top glance, not this grid.
 
-    // Cash-on-cash: PIN-gated. After Driver uses pay actually paid from profit only.
+    // Cash-on-cash: PIN-gated. After Morgan uses pay actually paid from profit only.
     var coc = fin.data && fin.data.accounting && fin.data.accounting.coc;
     var cocTile;
     if (coc && coc.invested) {
@@ -466,10 +466,10 @@
       var need = coc.needed || {};
       var needLine = (plan && plan.loadsWk != null)
         ? '20% needs <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at your $/mi, or <b>' + rpmT(plan.minRpm) + '/mi</b> at ' + num(tg().loadsWk, 1) + ' loads/wk.'
-        : '20% target is <b>' + money(need.ann_after) + '/yr</b> leftover after Driver is paid from profit.';
+        : '20% target is <b>' + money(need.ann_after) + '/yr</b> leftover after Morgan is paid from profit.';
       cocTile = '<article class="sb-t wide sb-coc ' + cls + TAP + '"' + TA('coc', 'Cash on cash. Opens Accounting') + '><div class="sb-l"><span>Cash on cash</span><span class="sb-dot">' + (SLABEL[cls] || 'NO DATA') + '</span></div>' +
         '<div class="sb-v">' + pctCoc(after) + '</div>' +
-        '<p class="sb-tg">Target <b>' + pctCoc(target) + '</b> - since start, after Driver pay. Before Driver: <b>' + pctCoc(s.coc_before) + '</b>.</p>' +
+        '<p class="sb-tg">Target <b>' + pctCoc(target) + '</b> - since start, after Morgan pay. Before Morgan: <b>' + pctCoc(s.coc_before) + '</b>.</p>' +
         '<div class="sb-coc-rows">' + rows + '</div>' +
         '<p class="sb-coc-sub">White mark is 20%. Cash invested <b class="num-yellow">' + money(coc.invested) + '</b>' + (coc.back ? ', cash back to date <b class="num-yellow">' + money(coc.back.to_date) + '</b> net after bills' : '') + ' (' + parts + '). ' + needLine + '</p></article>';
     } else {
@@ -494,7 +494,7 @@
       '<div class="sb-big">' + (beRatio != null && beRatio >= 1 ? 'Past break-even' : money(fixed - fig.net) + ' to go') + '</div>' +
       '<p>Net kept ' + money(fig.net) + ' vs ' + money(fixed) + ' monthly bills. Pace mark ' + pct(pace) + '. ' +
       (M && M.beLoadsWk ? 'Break-even is about ' + num(M.beLoadsWk, 1) + ' loads/wk at your Targets inputs.' : '') + '</p>' +
-      (M && M.beGrossDriver != null ? '<p class="sb-be2"><b>Break-even incl. Driver ' + money(t.driverMo) + ':</b> ' + money(M.beGrossDriver) + '/mo gross, ' + num(M.beLoadsWkDriver, 1) + ' loads/wk. His $3,250 is a target to cover from profit after bills, not a debt. Leftover is split in thirds. ' + money(Math.max(0, fixed + t.driverMo - fig.net)) + ' to go.</p>' : '') + '</div></section>';
+      (M && M.beGrossDriver != null ? '<p class="sb-be2"><b>Break-even incl. Morgan ' + money(t.driverMo) + ':</b> ' + money(M.beGrossDriver) + '/mo gross, ' + num(M.beLoadsWkDriver, 1) + ' loads/wk. His $3,250 is a target to cover from profit after bills, not a debt. Leftover is split in thirds. ' + money(Math.max(0, fixed + t.driverMo - fig.net)) + ' to go.</p>' : '') + '</div></section>';
 
     // Callouts: the three biggest gaps, one line each.
     var calls = [];

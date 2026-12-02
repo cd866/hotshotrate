@@ -467,7 +467,7 @@ details.expenses summary {
 }
 .footer p { margin: 0 0 4px; }
 /* Legal DBA line stays on other tabs; hide it on the Today home screen
-   and the Rate Check hero so Sand Lily Pad LLC is not on those mains. */
+   and the Rate Check hero so Black Ram (Demo) is not on those mains. */
 html[data-tab="today"] .footer-slp,
 html[data-tab="check"] .footer-slp { display: none; }
 
@@ -6387,7 +6387,7 @@ body .search-actions .trip-plan-btn::after {
 }
 .ld-wf-track { fill: rgba(255, 255, 255, 0.05); }
 .ld-wf-bar.ld-wf-rate { fill: var(--c-gold, #F2C94C); }
-.ld-wf-bar.ld-wf-totni { fill: #F87171; }
+.ld-wf-bar.ld-wf-Summit { fill: #F87171; }
 .ld-wf-bar.ld-wf-fuel { fill: #FB923C; }
 .ld-wf-bar.ld-wf-def { fill: #E879F9; }
 .ld-wf-bar.ld-wf-net { fill: #34D399; }

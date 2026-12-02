@@ -76,7 +76,7 @@
    "posted_rate": 1800.0,
    "rate_per_mi": 1.81,
    "net_est": 851.44,
-   "math": "Rate $1,800.00 x 0.87 = $1,566.00 after the 13% Totni fee ($234.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,015 mi (loaded+empty) = $714.56. Net EST $851.44.",
+   "math": "Rate $1,800.00 x 0.87 = $1,566.00 after the 13% Summit fee ($234.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,015 mi (loaded+empty) = $714.56. Net EST $851.44.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -217,7 +217,7 @@
    "posted_rate": 1500.0,
    "rate_per_mi": 2.28,
    "net_est": 828.39,
-   "math": "Rate $1,500.00 x 0.87 = $1,305.00 after the 13% Totni fee ($195.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 677 mi (loaded+empty) = $476.61. Net EST $828.39.",
+   "math": "Rate $1,500.00 x 0.87 = $1,305.00 after the 13% Summit fee ($195.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 677 mi (loaded+empty) = $476.61. Net EST $828.39.",
    "fit_flags": [
     "12,501-15,300 lb, scale check, load centered just ahead of trailer axles",
     "too cold at drop - low 38 F, would idle overnight"
@@ -344,7 +344,7 @@
    "posted_rate": 2300.0,
    "rate_per_mi": 1.63,
    "net_est": 976.68,
-   "math": "Rate $2,300.00 x 0.87 = $2,001.00 after the 13% Totni fee ($299.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,455 mi (loaded+empty) = $1,024.32. Net EST $976.68.",
+   "math": "Rate $2,300.00 x 0.87 = $2,001.00 after the 13% Summit fee ($299.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,455 mi (loaded+empty) = $1,024.32. Net EST $976.68.",
    "fit_flags": [
     "too cold at drop - low 34 F, would idle overnight"
    ],
@@ -481,7 +481,7 @@
    "posted_rate": 2000.0,
    "rate_per_mi": 1.8,
    "net_est": 944.48,
-   "math": "Rate $2,000.00 x 0.87 = $1,740.00 after the 13% Totni fee ($260.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,130 mi (loaded+empty) = $795.52. Net EST $944.48.",
+   "math": "Rate $2,000.00 x 0.87 = $1,740.00 after the 13% Summit fee ($260.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,130 mi (loaded+empty) = $795.52. Net EST $944.48.",
    "fit_flags": [
     "too cold at drop - low 35 F, would idle overnight"
    ],
@@ -624,7 +624,7 @@
    "posted_rate": 500.0,
    "rate_per_mi": 3.57,
    "net_est": 232.95,
-   "math": "Rate $500.00 x 0.87 = $435.00 after the 13% Totni fee ($65.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 287 mi (loaded+empty) = $202.05. Net EST $232.95.",
+   "math": "Rate $500.00 x 0.87 = $435.00 after the 13% Summit fee ($65.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 287 mi (loaded+empty) = $202.05. Net EST $232.95.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -737,7 +737,7 @@
    "posted_rate": 500.0,
    "rate_per_mi": 2.38,
    "net_est": 221.69,
-   "math": "Rate $500.00 x 0.87 = $435.00 after the 13% Totni fee ($65.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 303 mi (loaded+empty) = $213.31. Net EST $221.69.",
+   "math": "Rate $500.00 x 0.87 = $435.00 after the 13% Summit fee ($65.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 303 mi (loaded+empty) = $213.31. Net EST $221.69.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -859,7 +859,7 @@
    "posted_rate": 450.0,
    "rate_per_mi": 1.97,
    "net_est": 216.91,
-   "math": "Rate $450.00 x 0.87 = $391.50 after the 13% Totni fee ($58.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 248 mi (loaded+empty) = $174.59. Net EST $216.91.",
+   "math": "Rate $450.00 x 0.87 = $391.50 after the 13% Summit fee ($58.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 248 mi (loaded+empty) = $174.59. Net EST $216.91.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -978,7 +978,7 @@
    "posted_rate": 1900.0,
    "rate_per_mi": 1.37,
    "net_est": 599.82,
-   "math": "Rate $1,900.00 x 0.87 = $1,653.00 after the 13% Totni fee ($247.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,496 mi (loaded+empty) = $1,053.18. Net EST $599.82.",
+   "math": "Rate $1,900.00 x 0.87 = $1,653.00 after the 13% Summit fee ($247.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,496 mi (loaded+empty) = $1,053.18. Net EST $599.82.",
    "fit_flags": [
     "Step deck - not our gooseneck flatbed - cannot haul",
     "net per day under $300",
@@ -1117,7 +1117,7 @@
    "posted_rate": 1100.0,
    "rate_per_mi": 1.52,
    "net_est": 371.98,
-   "math": "Rate $1,100.00 x 0.87 = $957.00 after the 13% Totni fee ($143.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 831 mi (loaded+empty) = $585.02. Net EST $371.98.",
+   "math": "Rate $1,100.00 x 0.87 = $957.00 after the 13% Summit fee ($143.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 831 mi (loaded+empty) = $585.02. Net EST $371.98.",
    "fit_flags": [
     "Over 15,300 lb payload - cannot haul",
     "net per day under $300",
@@ -1251,7 +1251,7 @@
    "posted_rate": 400.0,
    "rate_per_mi": 3.88,
    "net_est": 173.41,
-   "math": "Rate $400.00 x 0.87 = $348.00 after the 13% Totni fee ($52.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 248 mi (loaded+empty) = $174.59. Net EST $173.41.",
+   "math": "Rate $400.00 x 0.87 = $348.00 after the 13% Summit fee ($52.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 248 mi (loaded+empty) = $174.59. Net EST $173.41.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -1375,7 +1375,7 @@
    "posted_rate": 410.0,
    "rate_per_mi": 3.31,
    "net_est": 167.32,
-   "math": "Rate $410.00 x 0.87 = $356.70 after the 13% Totni fee ($53.30). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 269 mi (loaded+empty) = $189.38. Net EST $167.32.",
+   "math": "Rate $410.00 x 0.87 = $356.70 after the 13% Summit fee ($53.30). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 269 mi (loaded+empty) = $189.38. Net EST $167.32.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -1499,7 +1499,7 @@
    "posted_rate": 375.0,
    "rate_per_mi": 3.47,
    "net_est": 148.14,
-   "math": "Rate $375.00 x 0.87 = $326.25 after the 13% Totni fee ($48.75). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 253 mi (loaded+empty) = $178.11. Net EST $148.14.",
+   "math": "Rate $375.00 x 0.87 = $326.25 after the 13% Summit fee ($48.75). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 253 mi (loaded+empty) = $178.11. Net EST $148.14.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -1617,7 +1617,7 @@
    "posted_rate": 350.0,
    "rate_per_mi": 3.18,
    "net_est": 124.98,
-   "math": "Rate $350.00 x 0.87 = $304.50 after the 13% Totni fee ($45.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 255 mi (loaded+empty) = $179.52. Net EST $124.98.",
+   "math": "Rate $350.00 x 0.87 = $304.50 after the 13% Summit fee ($45.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 255 mi (loaded+empty) = $179.52. Net EST $124.98.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -1741,7 +1741,7 @@
    "posted_rate": 345.0,
    "rate_per_mi": 3.14,
    "net_est": 120.63,
-   "math": "Rate $345.00 x 0.87 = $300.15 after the 13% Totni fee ($44.85). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 255 mi (loaded+empty) = $179.52. Net EST $120.63.",
+   "math": "Rate $345.00 x 0.87 = $300.15 after the 13% Summit fee ($44.85). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 255 mi (loaded+empty) = $179.52. Net EST $120.63.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -1865,7 +1865,7 @@
    "posted_rate": 290.0,
    "rate_per_mi": 4.39,
    "net_est": 103.76,
-   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Totni fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 211 mi (loaded+empty) = $148.54. Net EST $103.76.",
+   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Summit fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 211 mi (loaded+empty) = $148.54. Net EST $103.76.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -1983,7 +1983,7 @@
    "posted_rate": 290.0,
    "rate_per_mi": 3.97,
    "net_est": 98.83,
-   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Totni fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 218 mi (loaded+empty) = $153.47. Net EST $98.83.",
+   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Summit fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 218 mi (loaded+empty) = $153.47. Net EST $98.83.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -2101,7 +2101,7 @@
    "posted_rate": 290.0,
    "rate_per_mi": 3.92,
    "net_est": 98.12,
-   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Totni fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 219 mi (loaded+empty) = $154.18. Net EST $98.12.",
+   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Summit fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 219 mi (loaded+empty) = $154.18. Net EST $98.12.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -2219,7 +2219,7 @@
    "posted_rate": 290.0,
    "rate_per_mi": 3.37,
    "net_est": 89.68,
-   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Totni fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 231 mi (loaded+empty) = $162.62. Net EST $89.68.",
+   "math": "Rate $290.00 x 0.87 = $252.30 after the 13% Summit fee ($37.70). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 231 mi (loaded+empty) = $162.62. Net EST $89.68.",
    "fit_flags": [
     "Over 40 ft deck - cannot haul",
     "weight not listed",
@@ -2343,7 +2343,7 @@
    "posted_rate": 1800.0,
    "rate_per_mi": 1.01,
    "net_est": 269.94,
-   "math": "Rate $1,800.00 x 0.87 = $1,566.00 after the 13% Totni fee ($234.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,841 mi (loaded+empty) = $1,296.06. Net EST $269.94.",
+   "math": "Rate $1,800.00 x 0.87 = $1,566.00 after the 13% Summit fee ($234.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,841 mi (loaded+empty) = $1,296.06. Net EST $269.94.",
    "fit_flags": [
     "weight not listed",
     "full truckload with no size listed - likely a semi load, cannot haul on 40 ft hotshot",
@@ -2484,7 +2484,7 @@
    "posted_rate": 300.0,
    "rate_per_mi": 1.08,
    "net_est": 51.21,
-   "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 298 mi (loaded+empty) = $209.79. Net EST $51.21.",
+   "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Summit fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 298 mi (loaded+empty) = $209.79. Net EST $51.21.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -2608,7 +2608,7 @@
    "posted_rate": 2450.0,
    "rate_per_mi": 0.9,
    "net_est": 208.88,
-   "math": "Rate $2,450.00 x 0.87 = $2,131.50 after the 13% Totni fee ($318.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,731 mi (loaded+empty) = $1,922.62. Net EST $208.88.",
+   "math": "Rate $2,450.00 x 0.87 = $2,131.50 after the 13% Summit fee ($318.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,731 mi (loaded+empty) = $1,922.62. Net EST $208.88.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -2743,7 +2743,7 @@
    "posted_rate": 600.0,
    "rate_per_mi": 0.8,
    "net_est": -17.26,
-   "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 766 mi (loaded+empty) = $539.26. Net EST -$17.26.",
+   "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Summit fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 766 mi (loaded+empty) = $539.26. Net EST -$17.26.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -2873,7 +2873,7 @@
    "posted_rate": 450.0,
    "rate_per_mi": 0.78,
    "net_est": -36.53,
-   "math": "Rate $450.00 x 0.87 = $391.50 after the 13% Totni fee ($58.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 608 mi (loaded+empty) = $428.03. Net EST -$36.53.",
+   "math": "Rate $450.00 x 0.87 = $391.50 after the 13% Summit fee ($58.50). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 608 mi (loaded+empty) = $428.03. Net EST -$36.53.",
    "fit_flags": [
     "weight not listed",
     "net per day under $300"
@@ -2998,7 +2998,7 @@
    "posted_rate": 900.0,
    "rate_per_mi": 0.73,
    "net_est": -95.59,
-   "math": "Rate $900.00 x 0.87 = $783.00 after the 13% Totni fee ($117.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,248 mi (loaded+empty) = $878.59. Net EST -$95.59.",
+   "math": "Rate $900.00 x 0.87 = $783.00 after the 13% Summit fee ($117.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,248 mi (loaded+empty) = $878.59. Net EST -$95.59.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -3133,7 +3133,7 @@
    "posted_rate": 1000.0,
    "rate_per_mi": 0.73,
    "net_est": -120.53,
-   "math": "Rate $1,000.00 x 0.87 = $870.00 after the 13% Totni fee ($130.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,407 mi (loaded+empty) = $990.53. Net EST -$120.53.",
+   "math": "Rate $1,000.00 x 0.87 = $870.00 after the 13% Summit fee ($130.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,407 mi (loaded+empty) = $990.53. Net EST -$120.53.",
    "fit_flags": [
     "net per day under $300",
     "too cold at drop - low 37 F, would idle overnight"
@@ -3271,7 +3271,7 @@
    "posted_rate": 325.0,
    "rate_per_mi": 0.66,
    "net_est": -81.22,
-   "math": "Rate $325.00 x 0.87 = $282.75 after the 13% Totni fee ($42.25). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 517 mi (loaded+empty) = $363.97. Net EST -$81.22.",
+   "math": "Rate $325.00 x 0.87 = $282.75 after the 13% Summit fee ($42.25). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 517 mi (loaded+empty) = $363.97. Net EST -$81.22.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -3395,7 +3395,7 @@
    "posted_rate": 325.0,
    "rate_per_mi": 0.75,
    "net_est": -81.92,
-   "math": "Rate $325.00 x 0.87 = $282.75 after the 13% Totni fee ($42.25). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 518 mi (loaded+empty) = $364.67. Net EST -$81.92.",
+   "math": "Rate $325.00 x 0.87 = $282.75 after the 13% Summit fee ($42.25). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 518 mi (loaded+empty) = $364.67. Net EST -$81.92.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -3525,7 +3525,7 @@
    "posted_rate": 600.0,
    "rate_per_mi": 0.8,
    "net_est": -82.03,
-   "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 858 mi (loaded+empty) = $604.03. Net EST -$82.03.",
+   "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Summit fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 858 mi (loaded+empty) = $604.03. Net EST -$82.03.",
    "fit_flags": [
     "net per day under $300",
     "too cold at drop - low 36 F, would idle overnight"
@@ -3652,7 +3652,7 @@
    "posted_rate": 600.0,
    "rate_per_mi": 0.83,
    "net_est": -88.37,
-   "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Totni fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 867 mi (loaded+empty) = $610.37. Net EST -$88.37.",
+   "math": "Rate $600.00 x 0.87 = $522.00 after the 13% Summit fee ($78.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 867 mi (loaded+empty) = $610.37. Net EST -$88.37.",
    "fit_flags": [
     "Step deck - not our gooseneck flatbed - cannot haul",
     "net per day under $300"
@@ -3777,7 +3777,7 @@
    "posted_rate": 300.0,
    "rate_per_mi": 0.64,
    "net_est": -106.49,
-   "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 522 mi (loaded+empty) = $367.49. Net EST -$106.49.",
+   "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Summit fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 522 mi (loaded+empty) = $367.49. Net EST -$106.49.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -3901,7 +3901,7 @@
    "posted_rate": 700.0,
    "rate_per_mi": 0.52,
    "net_est": -350.55,
-   "math": "Rate $700.00 x 0.87 = $609.00 after the 13% Totni fee ($91.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,363 mi (loaded+empty) = $959.55. Net EST -$350.55.",
+   "math": "Rate $700.00 x 0.87 = $609.00 after the 13% Summit fee ($91.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,363 mi (loaded+empty) = $959.55. Net EST -$350.55.",
    "fit_flags": [
     "net per day under $300"
    ],
@@ -4042,7 +4042,7 @@
    "posted_rate": 440.0,
    "rate_per_mi": 0.38,
    "net_est": -454.96,
-   "math": "Rate $440.00 x 0.87 = $382.80 after the 13% Totni fee ($57.20). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,190 mi (loaded+empty) = $837.76. Net EST -$454.96.",
+   "math": "Rate $440.00 x 0.87 = $382.80 after the 13% Summit fee ($57.20). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 1,190 mi (loaded+empty) = $837.76. Net EST -$454.96.",
    "fit_flags": [
     "net per day under $300",
     "too cold at drop - low 44 F, would idle overnight"
@@ -4180,7 +4180,7 @@
    "posted_rate": 1100.0,
    "rate_per_mi": 0.4,
    "net_est": -974.78,
-   "math": "Rate $1,100.00 x 0.87 = $957.00 after the 13% Totni fee ($143.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,744 mi (loaded+empty) = $1,931.78. Net EST -$974.78.",
+   "math": "Rate $1,100.00 x 0.87 = $957.00 after the 13% Summit fee ($143.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 2,744 mi (loaded+empty) = $1,931.78. Net EST -$974.78.",
    "fit_flags": [
     "weight not listed",
     "net per day under $300"
@@ -4316,7 +4316,7 @@
    "posted_rate": 300.0,
    "rate_per_mi": 0.36,
    "net_est": -396.54,
-   "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Totni fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 934 mi (loaded+empty) = $657.54. Net EST -$396.54.",
+   "math": "Rate $300.00 x 0.87 = $261.00 after the 13% Summit fee ($39.00). Diesel $5.360/gal (EIA Lower Atlantic (PADD 1C) $5.378 + our pump premium -$0.018) at 8.0 mpg plus $0.034/mi DEF = $0.704/mi. Fuel $0.704 x 934 mi (loaded+empty) = $657.54. Net EST -$396.54.",
    "fit_flags": [
     "net per day under $300"
    ],

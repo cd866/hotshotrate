@@ -20,13 +20,13 @@
     targets: ['Targets', 'goal break-even rate per mile loads per week plan bills'],
     fin: ['Finance', 'bank balance bills cash owed income bluevine'],
     acct: ['Accounting', 'p&l profit loss waterfall partners capital loans amex ar'],
-    ins: ['Insurance', 'coi policy liability cargo progressive tire warranty trailergard claim anti-theft'],
+    ins: ['Insurance', 'coi policy liability cargo progressive tire warranty TrailerCare claim anti-theft'],
     maint: ['Maintenance', 'service oil tires brakes bearings torque lube schedule mark done log checklists manuals'],
     dot: ['DOT Ready', 'roadside inspection cfr cdl medical card fire extinguisher triangles registration temp tag'],
     tax: ['Tax', 'tax filing irs 1065 k-1 1099 estimated quarterly franchise ifta 2290 deductions depreciation cpa due dates'],
     actions: ['Action Items', 'to do todo tasks sign documents release waiting on partners checklist open items'],
     bills: ['Bill Waterfall', 'bills due next waterfall cash left upcoming payments due dates bluevine owed overdue'],
-    loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase synchrony payoff interest principal balance apr due dates insurance progressive payments bills']
+    loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase Summit Finance payoff interest principal balance apr due dates insurance progressive payments bills']
   };
   var KIND = { tab: 'Section', load: 'Load', board: 'On the boards', mt: 'Maintenance', dot: 'DOT', tax: 'Tax', ai: 'Action item', chk: 'Checklist', man: 'Manual', rig: 'Our rig', act: 'Action' };
 
@@ -43,18 +43,18 @@
     Object.keys(TABS).forEach(function (t) { if (document.getElementById('panel-' + t)) add('tab', TABS[t][0], 'Open section', TABS[t][1], { tab: t }); });
     add('act', 'Pre-trip checklist', 'Maintenance | check off on this phone', 'pretrip pre-trip walkaround inspection', { jump: 'mt-chk', tab: 'maint' });
     add('act', 'Broker call sheet', 'MC, DOT, insurance and equipment facts', 'call sheet broker packet mc dot coi', { call: 1 });
-    add('act', 'About Us', 'Who we are: Black Ram Logistics, a Texas City / Houston area hotshot team', 'about us company who we are black ram logistics totni texas city houston hotshot team rig values no idle on time safety', { about: 1 });
-    add('act', 'Team', 'Owner Dias, Partner, Driver, Felix Onyango, Ms. Vee, Esther, Mike Piazza, CJ, Christy, and Cindy Escobar', 'team partners totni felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy cindy escobar tap insurance senior producer commercial rhome spanish 360', { team: 1 });
-    add('act', 'Owner Dias 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
-    add('act', 'Partner 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });
-    add('act', 'Driver 360', 'Driver | loads, miles, on-time', 'driver meshach riley 360 profile', { driver: 1 });
-    add('act', 'Felix Onyango 360', 'Totni owner | MC 1122113, 13% cut', 'felix onyango totni carrier mc lease', { team: 'felix' });
-    add('act', 'Ms. Vee 360', 'Title, Registration and DOT Compliance - Totni', 'ms vee miss v virginia totni title registration reg dot compliance filings permits records', { team: 'vee' });
-    add('act', 'Esther 360', 'Dispatch - Totni', 'esther totni dispatch load board', { team: 'esther' });
-    add('act', 'Mike Piazza 360', 'Trailer dealer | Big Tex, 25GN', 'mike piazza big tex trailer dealer gooseneck 25GN gear oil', { team: 'mike' });
-    add('act', 'CJ 360', 'Truck sales - Mark Dodge', 'cj mark dodge truck sales', { team: 'cj' });
-    add('act', 'Christy 360', 'Title and registration - Mark Dodge', 'christy christie mark dodge title registration titling reg dealership', { team: 'christy' });
-    add('act', 'Cindy Escobar 360', 'Senior Producer - TAP Insurance Agency', 'cindy escobar tap insurance senior producer commercial texas oklahoma rhome spanish hablo', { team: 'cindy' });
+    add('act', 'About Us', 'Who we are: Black Ram Logistics, a Texas City / Houston area hotshot team', 'about us company who we are black ram logistics Summit texas city houston hotshot team rig values no idle on time safety', { about: 1 });
+    add('act', 'Team', 'Alex Rivera, Casey Nguyen, Morgan Blake, Sam Okoye, Dana West, Priya Shah, Chris Lang, CJ, Quinn Ellis, and Nina Brooks', 'team partners Summit felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy cindy escobar tap insurance senior producer commercial rhome spanish 360', { team: 1 });
+    add('act', 'Alex Rivera 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
+    add('act', 'Casey Nguyen 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });
+    add('act', 'Driver 360', 'Morgan Blake | loads, miles, on-time', 'driver meshach riley 360 profile', { driver: 1 });
+    add('act', 'Sam Okoye 360', 'Summit owner | MC 999001, 13% cut', 'felix onyango Summit carrier mc lease', { team: 'felix' });
+    add('act', 'Dana West 360', 'Title, Registration and DOT Compliance - Summit', 'ms vee miss v virginia Summit title registration reg dot compliance filings permits records', { team: 'vee' });
+    add('act', 'Priya Shah 360', 'Dispatch - Summit', 'esther Summit dispatch load board', { team: 'esther' });
+    add('act', 'Chris Lang 360', 'Trailer dealer | Big Tex, 25GN', 'mike piazza big tex trailer dealer gooseneck 25GN gear oil', { team: 'mike' });
+    add('act', 'CJ 360', 'Truck sales - Lakeside Dodge', 'cj Lakeside Dodge truck sales', { team: 'cj' });
+    add('act', 'Quinn Ellis 360', 'Title and registration - Lakeside Dodge', 'christy christie Lakeside Dodge title registration titling reg dealership', { team: 'christy' });
+    add('act', 'Nina Brooks 360', 'Senior Producer - Harbor Agency', 'cindy escobar tap insurance senior producer commercial texas oklahoma rhome spanish hablo', { team: 'cindy' });
     add('act', 'Trailer diagram', 'Big Tex labeled diagram', 'trailer diagram big tex parts', { diagram: 1 });
     var f = A().getFeed ? A().getFeed() : null;
     ((f && f.months) || []).forEach(function (m) {

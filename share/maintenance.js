@@ -626,7 +626,7 @@
       '<p class="mt-fine">Per mile uses ' + n0(miles) + ' miles driven since delivery' + (O.est ? ' (EST, a floor, so cost per mile is a ceiling)' : '') + '. ' +
       (t.est ? 'Includes estimated amounts (oil change) until the final invoices are posted. ' : '') +
       (t.unk ? t.unk + ' job' + (t.unk > 1 ? 's' : '') + ' with no cost on file (the 11/11 tire; the warranty may have paid). ' : '') +
-      'Fuel and the TrailerGard contract are not maintenance spend. The rate model budgets DEF at $0.034 a mile.</p>');
+      'Fuel and the TrailerCare contract are not maintenance spend. The rate model budgets DEF at $0.034 a mile.</p>');
   }
   function tapT(html, arg, label) {
     var T = window.BlackRamTiles; if (!T) return html;
@@ -659,7 +659,7 @@
     var title = { month: MON[now.getMonth()] + ' maintenance spend', all: 'Maintenance spend since start', cpm: 'Maintenance cost per mile', svc: 'Service and repair', def: 'DEF', excl: 'Setup and detail (not counted)' }[id] || 'Spend';
     T.open({ title: title, sub: 'PIN-gated', body: T.hero(id === 'cpm' && miles ? '$' + (tot / miles).toFixed(3) + '/mi' : m2(tot), id === 'cpm' && miles ? m2(tot) + ' over ' + n0(miles) + ' mi' + (O.est ? ' (EST, a floor)' : '') : L.length + ' jobs') +
       T.rows(L.map(function (x) { return { d: md(x.e.date), t: esc(x.e.job), s: unitName(x.e.unit) + (x.e.vendor ? ' | ' + esc(x.e.vendor) : '') + (x.by ? ' | paid by ' + esc(x.by) : ''), v: x.cost == null ? 'cost?' : m2(x.cost), vc: x.cost == null ? 'warn' : '', vs: x.est ? 'EST' : '' }; }), 'No jobs with a cost in this view.') +
-      T.fine('Fuel and the TrailerGard contract are not maintenance spend. A job with no cost on file shows cost?.') });
+      T.fine('Fuel and the TrailerCare contract are not maintenance spend. A job with no cost on file shows cost?.') });
   }
   function secSpend(P, O) {
     if (st.priv) return spendHtml(P, O);
@@ -683,7 +683,7 @@
       bars + '<p class="mt-fine">Basic coverage also ends by time on ' + ymd(basicEnd) + ', whichever comes first. At the recent pace miles will run out first. ' + esc(W.ram_src) + '</p>' +
       '<div class="mt-sub">What keeps it valid</div><ul class="mt-list">' + W.rules.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
       '<p class="mt-fine">' + esc(W.lds) + '</p></div>' +
-      '<div class="mt-in"><div class="mt-in-h"><b>Trailer tires: TrailerGard</b>' + pill('ok', 'On file') + '</div>' +
+      '<div class="mt-in"><div class="mt-in-h"><b>Trailer tires: TrailerCare</b>' + pill('ok', 'On file') + '</div>' +
       '<p class="mt-fine">' + esc(W.tire_note) + '</p>' +
       '<button type="button" class="btn" id="mt-go-ins">Open Insurance tab: tire warranty</button></div>');
   }
@@ -723,7 +723,7 @@
       '<div class="mt-sub">Manuals</div><ul class="mt-list mt-list-s">' + docs + '</ul><p class="mt-fine">Tap a page cite to open that manual at the page.</p>');
   }
   function secNeed(P) {
-    return card('mt-need', 'Need from Owner (' + P.need.length + ')', 'Fills the gaps',
+    return card('mt-need', 'Need from Alex (' + P.need.length + ')', 'Fills the gaps',
       '<ul class="mt-list">' + P.need.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
   }
   function secSources(P) {
@@ -751,7 +751,7 @@
     if (!st.priv && st.error !== 'wrongpin') st.priv = fromCache();
     var P = st.pub;
     if (!P) {
-      el.innerHTML = '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div></div>' +
+      el.innerHTML = '<div class="mt-top"><div><div class="mt-kicker">Black Ram (Demo)</div><h2>Maintenance</h2></div></div>' +
         '<section class="mt-card' + (st.pubErr ? ' err-card' : '') + '"' + (st.pubErr ? ' role="alert"' : '') + '>' + (st.pubErr ? '<b>Could not load</b>' : '') + '<p class="mt-fine">' + esc(st.pubErr ? 'Maintenance records did not load. Check the connection.' : 'Loading maintenance records...') + '</p>' +
         (st.pubErr ? '<button type="button" class="btn err-retry" id="mt-retry">Try again</button>' : '') + '</section>';
       var rt = document.getElementById('mt-retry'); if (rt) rt.addEventListener('click', function () { st.pub = null; st.pubErr = ''; loadPublic(); render(); });
@@ -762,7 +762,7 @@
     var built = P.built_at ? new Date(P.built_at) : null;
     var stamp = built && !isNaN(built.getTime()) ? ' Records built ' + built.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT.' : '';
     el.innerHTML =
-      '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div>' +
+      '<div class="mt-top"><div><div class="mt-kicker">Black Ram (Demo)</div><h2>Maintenance</h2></div>' +
       '<div class="mt-acts"><button type="button" class="mt-btn" id="mt-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       toastHtml() + secTiles(rows) + secOdoGlance(P, O, rows) + secDue(rows) +
       '<nav class="mt-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-mt-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +

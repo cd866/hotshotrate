@@ -60,14 +60,17 @@ atomic: if the leak check fails, the committed share/ is published unchanged.
     /financials from demo-fin.js, everything else refused. Other hosts: only public
     map, weather and routing (arcgisonline, open-meteo, OSRM, OpenStreetMap, komoot).
     Same-origin requests outside /share/ are refused.
-  * Actions off: load pulls/Refresh, Bluevine/insurance refresh, booking, call/text/
+  * Actions off: load pulls/Refresh, bank/insurance refresh, booking, call/text/
     email links, check-offs, PIN forms, deliver/picked-up posts.
-  * Private sections hidden: CRM, Action items, Daily PDFs, Accounting, Insurance,
-    Maintenance, DOT, Tax, Bills, Loans, Team, Driver 360, Call Sheet.
-* Private tab scripts are replaced by one-line stubs: accounting, insurance, loans, crm,
-  team, driver360, reports (Daily PDFs).
-* Real figures baked into the JS/HTML are swapped (truck/trailer/insurance defaults,
-  driver pay target, card digits, partner names, "Bluevine").
+  * More tabs are included (CRM, Team, Bills, Loans, Tax, Insurance, Maintenance,
+    DOT, Driver 360, Action items, Accounting, Daily PDFs, Call Sheet) and filled
+    with seeded fake sample data only. Fake names, 555-01xx phones, example.com
+    emails, VIN-free maintenance, fake brokers/lenders/insurer. Every money screen
+    (and these tabs) carries the Sample numbers tag.
+* Tab scripts ship with name and figure swaps (truck/trailer/insurance defaults,
+  driver pay target, card digits, partner names, lenders, "Bluevine"). Real
+  portraits are replaced with initials avatars. Daily PDFs are a one-page sample
+  report answered locally from demo-fin.js (BR_DEMO_REPORTS).
 * Own manifest: "Black Ram (Demo)", id/start_url/scope ./ (= /hotshotrate/share/).
 * Own service worker share/sw.js: cache `blackram-demo-<ver>-<date>`, scope /share/,
   only ever deletes older `blackram-demo-*` caches. Installing the demo never touches
@@ -82,7 +85,7 @@ expenses, fixed costs) and, when run on the box, from the private files
 1573.04, 434.84, 1221.62, 14250, 11339.78, 10994.57). Any amount with cents is searched
 in $1,234.56 / 1234.56 / 1234.5 forms in every share text file (public stop lists, map
 geometry, vendor and 3D files excluded). Also flags phones, emails, VIN-shaped strings,
-card endings and partner names. The sample generator avoids every real figure.
+card endings, and a curated list of real partner, driver, broker, insurer and lender names plus contacts found in those private files. The sample generator avoids every real figure.
 Round-dollar figures (e.g. 870) are too common to test blindly: check them by hand
 (grep -rn 870 share/data) - expected hits are map coordinates and public board math.
 

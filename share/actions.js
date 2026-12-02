@@ -14,7 +14,7 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var PR = { high: ['High', 0, '#F87171'], med: ['Medium', 1, '#F2C94C'], low: ['Low', 2, '#8F86B8'] };
-  var OWN_COL = { Owner: '#F2C94C', Partner: '#60A5FA', Driver: '#34D399' };
+  var OWN_COL = { Alex: '#F2C94C', Casey: '#60A5FA', Morgan: '#34D399' };
   var PII = /[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
   var st = { pub: null, pubErr: '', pubLoading: false, srv: null, loading: false, flushing: false, syncMsg: '', toast: '', showDone: false, sheetId: '', owner: '', adding: false };
   var toastTimer = 0, flushTimer = 0;
@@ -120,7 +120,7 @@
       var m = /^\[new\] ?([\s\S]*)$/.exec(e.note || ''); if (!m) return;
       var j = null; try { j = JSON.parse(m[1]); } catch (x) { j = null; }
       if (!j || !j.t) return;
-      out.push({ id: String(e.item_id).slice(4), t: String(j.t), owner: OWN_COL[j.o] ? j.o : 'Owner', due: /^\d{4}-\d{2}-\d{2}$/.test(j.d || '') ? j.d : null, p: PR[j.p] ? j.p : 'med', cat: 'Added', why: String(j.w || ''), steps: [], go: '', covers: [], user: true, entryId: e.id, pending: !!e.pending, added: e.date });
+      out.push({ id: String(e.item_id).slice(4), t: String(j.t), owner: OWN_COL[j.o] ? j.o : 'Alex', due: /^\d{4}-\d{2}-\d{2}$/.test(j.d || '') ? j.d : null, p: PR[j.p] ? j.p : 'med', cat: 'Added', why: String(j.w || ''), steps: [], go: '', covers: [], user: true, entryId: e.id, pending: !!e.pending, added: e.date });
     });
     return out;
   }
@@ -153,7 +153,7 @@
   }
   function counts() {
     var c = { open: 0, done: 0, high: 0, owners: {} };
-    ((st.pub && st.pub.owners) || ['Owner', 'Partner', 'Driver']).forEach(function (o) { c.owners[o] = { open: 0, done: 0 }; });
+    ((st.pub && st.pub.owners) || ['Alex', 'Casey', 'Morgan']).forEach(function (o) { c.owners[o] = { open: 0, done: 0 }; });
     rows().forEach(function (x) {
       if (x.r.done) c.done++; else { c.open++; if (x.it.p === 'high') c.high++; }
       var o = c.owners[x.it.owner] || (c.owners[x.it.owner] = { open: 0, done: 0 });
@@ -175,7 +175,7 @@
     var t = ascii(f.t).trim().slice(0, 90), w = ascii(f.w).trim().slice(0, 120);
     if (!t) { toast('Type what needs doing.'); return false; }
     if (PII.test(t) || PII.test(w)) { toast('No phone numbers or emails in action items.'); return false; }
-    var j = { t: t, o: OWN_COL[f.o] ? f.o : 'Owner', d: /^\d{4}-\d{2}-\d{2}$/.test(f.d || '') ? f.d : '', p: PR[f.p] ? f.p : 'med', w: w };
+    var j = { t: t, o: OWN_COL[f.o] ? f.o : 'Alex', d: /^\d{4}-\d{2}-\d{2}$/.test(f.d || '') ? f.d : '', p: PR[f.p] ? f.p : 'med', w: w };
     var note = '[new] ' + JSON.stringify(j);
     while (note.length > 290 && j.w) { j.w = j.w.slice(0, -10); note = '[new] ' + JSON.stringify(j); }
     push(entry('u-' + rnd(), note));
@@ -242,7 +242,7 @@
       (P ? '<button type="button" class="btn primary btn-glow ai-add" data-ai-add="1">+ Add an action item</button>' :
         '<form class="dr-pin" data-ai-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN to check off or add" aria-label="App PIN" /><button type="submit" class="btn primary btn-glow">Unlock</button></form>') + '</section>';
     var form = st.adding && P ? addForm() : '';
-    var filt = '<div class="ai-filt" role="group" aria-label="Filter by owner">' + ['', 'Owner', 'Partner', 'Driver'].map(function (o) {
+    var filt = '<div class="ai-filt" role="group" aria-label="Filter by owner">' + ['', 'Alex', 'Casey', 'Morgan'].map(function (o) {
       return '<button type="button" class="ai-fb' + (st.owner === o ? ' on' : '') + '" data-ai-owner="' + esc(o) + '">' + esc(o || 'All') + '</button>';
     }).join('') + '</div>';
     var listHtml = '<section class="dr-card" aria-label="Action Items"><div class="dr-h"><h3>' + (st.owner ? esc(st.owner) + "'s items" : 'To do') + '</h3><span>tap for why and where</span></div>' + filt +
@@ -250,11 +250,11 @@
       (nDone ? '<button type="button" class="dr-more" data-ai-done="1">' + (st.showDone ? 'Hide done' : 'Show ' + nDone + ' done') + '</button>' : '') +
       (P ? '' : '<p class="dr-fine">Check-offs and private detail (amounts) need the app PIN.</p>') + '</section>';
     el.innerHTML = (st.toast ? '<div class="dr-toast"><span>' + esc(st.toast) + '</span></div>' : '') +
-      '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Action Items</h2></div></div>' + sync + top + form + listHtml +
+      '<div class="dr-top"><div><div class="dr-kicker">Black Ram (Demo)</div><h2>Action Items</h2></div></div>' + sync + top + form + listHtml +
       '<p class="dr-fine">From our records as of ' + esc(md(st.pub.as_of || todayIso())) + '. ' + esc(st.pub.note || '') + '</p>';
   }
   function addForm() {
-    var o = ['Owner', 'Partner', 'Driver'].map(function (n) { return '<option>' + n + '</option>'; }).join('');
+    var o = ['Alex', 'Casey', 'Morgan'].map(function (n) { return '<option>' + n + '</option>'; }).join('');
     return '<section class="dr-card" aria-label="Add an action item"><div class="dr-h"><h3>Add an action item</h3><span>syncs with the PIN</span></div>' +
       '<form class="ai-form" data-ai-form="1" autocomplete="off">' +
       '<label><small>What needs doing</small><input name="t" maxlength="90" required placeholder="e.g. Sign the trailer title" /></label>' +

@@ -49,9 +49,9 @@
      Static meshes are merged per material (fewer draw calls).
    - v137: opens on the full Rig 360 every time; paint reads true Diamond Black
      (envMapIntensity now actually applied); 17 in black DRW wheels with machined
-     eyelets like Owner's photo (WHEEL_IN / NIGHT_BADGE switches); black RAM door
+     eyelets like Alex's photo (WHEEL_IN / NIGHT_BADGE switches); black RAM door
      badge; toolbox lid stops under the neck rails (no clipping); MEGA hold-downs.
-   - v142: S5 Coupler Lock rebuilt to Owner's photos: 6 x 5 x 8 in gloss-black
+   - v142: S5 Coupler Lock rebuilt to Alex's photos: 6 x 5 x 8 in gloss-black
      box with rounded welds, open top and slotted latch plate, C-shaped 3.5 in
      boss with stacked hasp tabs, chrome TRIMAX THP XL puck (hidden when the box
      is off), brushed 'S5 Coupler Locks' label, two drain holes. Zinc safety
@@ -99,11 +99,11 @@
      chain eyelets, two empty forward tie-down cups, 2x5 waffle wall.
      gooseneck is lengthened and angled so the neck clears the tailgate
      with a visible gap (coupler stays on the bed ball). Trailer detail
-     is tightened to Owner's 25GN: solid neck, BigTex / 25GN HD
+     is tightened to Alex's 25GN: solid neck, BigTex / 25GN HD
      decals, DOT tape, square-foot jacks, wood deck, MEGA ramps, 48 in
      spread axles and oil-bath hubs. No serials or plates.
    - v159: Gooseneck side plates are solid black steel, with the
-     triangular web cutouts removed to match Owner's 25GN photos.
+     triangular web cutouts removed to match Alex's 25GN photos.
      The 360 arrow, height and zoom pads are DualSense-style sticks
      (orbit; height) with shoulder zoom and a face-button cluster
      (reset, fullscreen), no brand marks.
@@ -151,7 +151,7 @@
      safety-chain U-loops are smooth round tubes. The amber mirror
      marker sits on the top of the housing cap. Truck and trailer
      mud flaps are thin flat black rubber with rounded corners;
-     the truck flaps carry a Mark Dodge wordmark.
+     the truck flaps carry a Lakeside Dodge wordmark.
    v185: orbit controls match a standard product viewer (OrbitControls /
      model-viewer). One-finger drag orbits around the rig center so the
      model follows the finger (drag left = surface moves left). Pinch
@@ -171,7 +171,7 @@
      one on the nose) and the 25GN HD badge at the drop, placed just
      outside the plate so they read clearly. Stake pockets along both
      deck rails are open rectangular frames with a dark cavity, like
-     the row of holes on Owner's 25GN. Load Gallery sheets stack the
+     the row of holes on Alex's 25GN. Load Gallery sheets stack the
      photo full-width over a tall 3D stage; cargo models are tighter
      to the load photos (corrugated containers with doors and corner
      castings, a JCB-style telehandler, slatted crates, stacked planks).
@@ -2491,7 +2491,7 @@
   }
 
   function logoTex(THREE, outline) {
-    // Yellow italic BigTex wordmark, drawn to match Owner's 25GN photos
+    // Yellow italic BigTex wordmark, drawn to match Alex's 25GN photos
     // (no external logo fetch). Used on the gooseneck and the MEGA ramps.
     return canvasTex(THREE, 1024, 256, function (g, w, h) {
       g.clearRect(0, 0, w, h);
@@ -2585,7 +2585,7 @@
       g.fillRect(40, 260, w - 80, 18);
     });
   }
-  // Mark Dodge (Lake Charles, LA) dealer wordmark for the truck flaps.
+  // Lakeside Dodge (Lake Charles, LA) dealer wordmark for the truck flaps.
   // White / chrome print on black rubber, based on the "Mark" building
   // sign and the dealership name (refs in blackram-shots/ref/markdodge-*).
   function markDodgeFlapTex(THREE) {
@@ -2980,7 +2980,7 @@
   }
 
   function wheelFaceTex(THREE, kind) {
-    // 'night': 17 in glossy black steel DRW wheel (Owner's duals photo):
+    // 'night': 17 in glossy black steel DRW wheel (Alex's duals photo):
     // solid dish, stamped rings, black cap area. Lug nuts are 3D.
     // 'steel': black steel trailer wheel with round holes.
     return canvasTex(THREE, 256, 256, function (g, w, h) {
@@ -3406,11 +3406,11 @@
        body-color grille surround and bumpers, gloss-black billet grille insert,
        black badges, black mirrors, black headlamp and taillamp bezels, 17 in
        black-painted wheels with machined eyelets (DRW). */
-    /* v137 truck config. Owner confirmed Mega Cab with the 6 ft 4 in box (matches the
+    /* v137 truck config. Alex confirmed Mega Cab with the 6 ft 4 in box (matches the
        app data); the cab/bed constants below (CAB_F/CAB_R, BX0/BX1) are that layout.
        WHEEL_IN: Ram builds the 3500 DRW Night Edition with 17 in black-painted wheels
        with machined eyelets (WFQ); the 20 in black wheel (WF3) is SRW only, and
-       Owner's truck photo shows the 17s. Set 20 here to preview 20s.
+       Alex's truck photo shows the 17s. Set 20 here to preview 20s.
        NIGHT_BADGE: Ram HD Night Edition has blacked-out badges and no NIGHT emblem;
        true adds a black NIGHT badge on the front fenders. */
     var WHEEL_IN = 17, NIGHT_BADGE = false;
@@ -4042,7 +4042,7 @@
       var b2 = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.17), hd);
       if (s < 0) b2.rotation.y = Math.PI;
       add(b2, 4.6, 3.75, s * 3.405);
-      // black RAM badge low on the front door (Owner's truck photo)
+      // black RAM badge low on the front door (Alex's truck photo)
       var b3 = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.2), ramDoor);
       if (s < 0) b3.rotation.y = Math.PI;
       add(b3, 2.6 - CAB_F, 2.05, s * (3.346 - CAB_SIDE), doorG);
@@ -4208,7 +4208,7 @@
     // puck holes in a rectangle, a center CURT gooseneck ball with a blue latch
     // grip, and two gold safety-chain U-loops.
     var BALL_X = -6.9;
-    // B&W Turnoverball hardware, matched to Owner's bed photos:
+    // B&W Turnoverball hardware, matched to Alex's bed photos:
     // black flush trim rings, a gold-zinc ball with a folded flat U-handle
     // and blue B&W grip, two solid cast folding U-loop chain eyelets, and
     // two empty tie-down cups up near the front wall.
@@ -4414,7 +4414,7 @@
 
     // Mud flaps: thin flat black rubber, rounded corners, hanging vertically
     // just behind each wheel on steel brackets. Rear pair is wide enough to
-    // cover both duals. Mark Dodge dealer wordmark on the truck flaps
+    // cover both duals. Lakeside Dodge dealer wordmark on the truck flaps
     // (rear and front); trailer flaps stay plain black.
     function roundedFlapGeo(wid, ht, thick, rad) {
       var sh = new THREE.Shape();
@@ -4448,7 +4448,7 @@
       add(mesh, xBack - (logoFacing < 0 ? 0 : thick), midY, z);
       // Plane decals (proper 0-1 UVs — ExtrudeGeometry uses shape-unit UVs
       // that only sample a corner of the canvas). Both faces, MeshBasic, so
-      // MARK DODGE stays readable in the shadow under the bed.
+      // LAKESIDE DODGE stays readable in the shadow under the bed.
       if (mat === M.markDodgeFlap && M.markDodgeFlap.map) {
         var decMat = new THREE.MeshBasicMaterial({ map: M.markDodgeFlap.map, side: THREE.DoubleSide, depthWrite: false });
         [ -0.005, thick + 0.005 ].forEach(function (lz, idx) {
@@ -4490,15 +4490,15 @@
       [D0 + 0.25, DECK_Y + 0.45], [D0 + 0.25, DECK_Y], [D0 + 1.45, DECK_Y],
       [BOOM_X + 1.15, 5.48], [-8.7, 5.58]
     ]);
-    // Solid side plates — Owner's 25GN has no web cutouts or lightening holes in the neck.
+    // Solid side plates — Alex's 25GN has no web cutouts or lightening holes in the neck.
     // v135: two side rails (black I-beam risers) and a lower center spine, so
-    // the spare can lie flat between the rails over the spine (Owner's photo).
+    // the spare can lie flat between the rails over the spine (Alex's photo).
     [-1, 1].forEach(function (s) { extrude(neck, 0.3, M.frame, s * 1.45, 0.04); });
     extrude(shape([[NECK_F, 5.28], [NECK_F, 5.95], [BOOM_X + 0.2, 5.95], [D0 + 0.8, DECK_Y + 1.2], [D0 + 0.8, DECK_Y + 1.02], [BOOM_X + 1.15, 5.48]]), 0.7, M.frame, 0, 0.04);
     box(0.3, 1.3, 3.2, M.frame, NECK_F - 0.1, 5.75, 0);                    // front cross plate
     [-8.0, -10.2, -12.4].forEach(function (x) { box(0.25, 0.3, 2.6, M.frame, x, 6.15, 0); }); // cross members
     // v142: yellow Demco 2-5/16 in gooseneck coupler and the S5 Coupler Locks
-    // anti-theft box, sized from Owner's photos (no serial, QR or phone/URL).
+    // anti-theft box, sized from Alex's photos (no serial, QR or phone/URL).
     // Box is about 6 x 5 in by 8 in tall, gloss black, open top, rounded welds.
     var CPL_X = BALL_X;
     var IN = 1 / 12;
@@ -4898,7 +4898,7 @@
     // Main deck
     var deckMats = [M.frame, M.frame, M.wood, M.frame, M.frame, M.frame];
     add(new THREE.Mesh(new THREE.BoxGeometry(35, 0.16, HALF_W * 2 - 0.3), deckMats), (D0 + D1) / 2, DECK_Y - 0.08, 0);
-    // v135 (Owner's photos): diamond-plate strips on the wood deck: a full-width
+    // v135 (Alex's photos): diamond-plate strips on the wood deck: a full-width
     // section at the front by the gooseneck and a center strip down the deck.
     var dpMat = M.diamond.clone(); dpMat.map = M.diamond.map.clone(); dpMat.map.needsUpdate = true;
     dpMat.map.repeat.set(8, 1.2);
@@ -4925,7 +4925,7 @@
       extrude(beam, 0.3, M.frame, s * 1.65);
     });
     // Stake pockets along both rails: rectangular frames with a dark
-    // open face, like the row of cutout holes on Owner's 25GN. Two
+    // open face, like the row of cutout holes on Alex's 25GN. Two
     // instanced meshes (34 + 34) stay cheap on a phone.
     var pw = 0.32, ph = 0.52, pd = 0.18, hw = 0.18, hh = 0.36;
     var pSh = new THREE.Shape();
@@ -5016,7 +5016,7 @@
     });
     // MEGA ramps folded flat over the dovetail (its top surface): two side-by-side
     // black diamond-plate panels with rows of round holes, DOT tape on the rear
-    // edges, yellow MEGA decal and Big Tex logo on the sides (Owner's photos).
+    // edges, yellow MEGA decal and Big Tex logo on the sides (Alex's photos).
     var rampMat = new THREE.MeshStandardMaterial({ map: canvasTex(THREE, 256, 256, function (g, w, h) {
       g.fillStyle = '#141417'; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(150,150,160,0.32)'; g.lineWidth = 3;
@@ -5314,7 +5314,7 @@
       { id: 'jacks', p: [JACK_X, 2.0, 2.05], n: [0, 0, 1], subj: 'rig trailer', t: 'Landing gear', l: ['Dual 2-speed 50K landing gear', 'Raised when hitched; down, pads on the ground, when the trailer is parked'] },
       { id: 'deck', p: [(D0 + D1) / 2 + 4, DECK_Y + 0.15, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Big Tex 25GN-40D5A-MRBK', l: ['40 ft deck incl. about 5 ft dovetail', '102 in wide, 34 in deck height, treated wood floor', 'GVWR 25,900 lb: 8,770 lb empty, 17,130 lb capacity', 'Stake pockets, rubrail, sliding winch track'] },
       { id: 'axles', p: [(AX1 + AX2) / 2, TT + 0.85, HALF_W + 0.1], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer axles', l: ['Tandem 12,000 lb dual-wheel axles', 'Electric brakes, forward self-adjusting', '30K HD adjustable suspension'] },
-      { id: 'ttires', p: [AX2, TT, 4.0], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer tires', l: ['ST235/80R16 LR-E radials on black steel wheels', '80 psi cold', 'TrailerGard warranty to 10/5/2033', 'Spare tire and mount'] },
+      { id: 'ttires', p: [AX2, TT, 4.0], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer tires', l: ['ST235/80R16 LR-E radials on black steel wheels', '80 psi cold', 'TrailerCare warranty to 10/5/2033', 'Spare tire and mount'] },
       { id: 'dovetail', p: [D1 - 2.5, DECK_Y - 0.1, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail', 'MEGA ramps with hold-down latches, folded flat on the dovetail'] }
     ];
     var trailerFront = NECK_F;

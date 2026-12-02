@@ -18,18 +18,9 @@
   font: 600 13px/1.3 "Nunito Sans", system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
 }
 #demo-toast.show { opacity: 1; transform: translate(-50%, 0); }
-/* private sections are not part of the demo */
-#tab-crm, #tab-actions, #tab-pdfs, #tab-acct, #tab-ins, #tab-maint, #tab-dot, #tab-tax, #tab-bills, #tab-loans,
-#tab-team, #tab-driver, #tab-callsheet, #callsheet-open, #more-callsheet, #more-team, #more-driver, #hdr-wx,
-.more-item[data-goto="crm"], .more-item[data-goto="actions"], .more-item[data-goto="pdfs"], .more-item[data-goto="acct"],
-.more-item[data-goto="ins"], .more-item[data-goto="maint"], .more-item[data-goto="dot"], .more-item[data-goto="tax"],
-.more-item[data-goto="bills"], .more-item[data-goto="loans"],
-#panel-crm, #panel-actions, #panel-pdfs, #panel-acct, #panel-ins, #panel-maint, #panel-dot, #panel-tax, #panel-bills, #panel-loans,
-#callsheet, #relay-connect-panel, #fin-bv-refresh, .fin-refresh-row, #fresh-pull-form, #df-reconnect { display: none !important; }
-/* Today: shortcuts and cards that belong to private sections */
-.td-q[data-td-q="bills"], .td-q[data-td-q="fuelpay"], .td-q[data-td-q="maint"], .td-q[data-td-q="dot"],
-.td-q[data-td-q="callsheet"], .td-q[data-td-q="crm"], .td-q[data-td-q="pretrip"],
-section[aria-label="Ready to roll"], section[aria-label="Action Items"], section[aria-label="Action items"],
-.fin-foot #fin-refresh { display: none !important; }
-/* Load Boards: no pulls in the demo */
-#search-refresh-btn, .plc-refresh { display: none !important; }
+/* actions that would write or reach the real bank stay off */
+#relay-connect-panel, #fin-bv-refresh, .fin-refresh-row, #fresh-pull-form, #df-reconnect,
+#search-refresh-btn, .plc-refresh, #refresh-btn, #in-refresh, #in-prog-refresh, #ln-refresh,
+#mt-refresh, #mt-sync, #dr-sync, #ac-refresh, #bw-refresh { display: none !important; }
+/* keep fuel-paydown (no tab) off; Ready to roll / pre-trip stay visible */
+.td-q[data-td-q="fuelpay"], .fin-foot #fin-refresh { display: none !important; }

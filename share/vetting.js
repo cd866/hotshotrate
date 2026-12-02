@@ -1,8 +1,8 @@
 /* Black Ram Logistics - Broker vetting flags (v151).
-   Badge for whether a broker is likely to accept Totni's MC: Likely OK / Strict / Unknown.
+   Badge for whether a broker is likely to accept Summit's MC: Likely OK / Strict / Unknown.
    Source: data/broker_vetting.json (broker business names and MC/DOT only, one-line reason each).
-   Likely OK = already booked Sand Lily Pad (ledger). Strict = publishes a $1M liability minimum
-   (Totni's FMCSA filing is $750K) or vets through Highway, where Totni's out-of-service rates show.
+   Likely OK = already booked Black Ram (Demo) (ledger). Strict = publishes a $1M liability minimum
+   (Summit's FMCSA filing is $750K) or vets through Highway, where Summit's out-of-service rates show.
    Anything else is Unknown. Cards only emit an empty placeholder; this file fills it in and
    keeps new cards filled (MutationObserver), so a card never waits for the JSON.
    Plain ASCII. No personal contacts. */
@@ -70,7 +70,7 @@
     var open = el.getAttribute('data-bk-open') === '1';
     el.setAttribute('data-bk-done', key);
     el.innerHTML =
-      '<button type="button" class="bk-badge bk-' + j.flag + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="Totni MC vetting: ' + LABEL[j.flag] + '. Tap for why.">' +
+      '<button type="button" class="bk-badge bk-' + j.flag + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="Summit MC vetting: ' + LABEL[j.flag] + '. Tap for why.">' +
         '<span class="bk-pill"><span class="bk-k">MC</span> ' + LABEL[j.flag] + '</span></button>' +
       (el.classList.contains('bk-named') && q.name ? '<span class="bk-nm">' + esc(shortName(q.name)) + '</span>' : '') +
       '<p class="bk-why" role="status"' + (open ? '' : ' hidden') + '>' + esc(j.reason) + '</p>';
@@ -101,7 +101,7 @@
   function renderSheet() {
     var box = document.getElementById('callsheet-vet');
     if (!box) return;
-    var html = '<h3 class="callsheet-h">Broker vs Totni MC</h3>';
+    var html = '<h3 class="callsheet-h">Broker vs Summit MC</h3>';
     if (ctx.length) {
       html += ctx.map(function (q) {
         var j = judge(q);
@@ -113,9 +113,9 @@
       html += '<p class="fine">Open the call sheet from a load to see that broker here.</p>';
     }
     if (data) {
-      var t = data.totni || {};
+      var t = data.Summit || {};
       html += '<details class="bk-all"><summary>All brokers on the list (' + data.brokers.length + ')</summary>' +
-        '<p class="fine">Totni: $' + Number(t.liability_filed_usd || 0).toLocaleString('en-US') + ' liability filed, vehicle out-of-service ' + esc(t.vehicle_oos_pct) + '%, driver ' + esc(t.driver_oos_pct) + '%.</p>' +
+        '<p class="fine">Summit: $' + Number(t.liability_filed_usd || 0).toLocaleString('en-US') + ' liability filed, vehicle out-of-service ' + esc(t.vehicle_oos_pct) + '%, driver ' + esc(t.driver_oos_pct) + '%.</p>' +
         data.brokers.map(function (b) {
           return '<div class="bk-sheet-one"><span class="bk-sheet-n">' + esc(b.name) + '</span>' +
             '<div class="bk-row bk-open" data-bk-n="' + esc(b.name) + '" data-bk-mc="' + esc((b.mc || [])[0] || '') + '" data-bk-dot="' + esc((b.dot || [])[0] || '') + '"></div></div>';

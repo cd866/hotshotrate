@@ -1,15 +1,58 @@
 {
  "schema": 1,
- "as_of": "2026-11-26",
+ "as_of": "2026-12-01",
  "year": 2026,
  "entity": {
-  "name": "Demo"
+  "name": "Black Ram Logistics (sample LLC)",
+  "state": "Sample state filing",
+  "tax": "Partnership: Form 1065 + K-1s (sample)"
  },
- "items": [],
- "rules": [],
- "docs": [],
+ "items": [
+  {
+   "id": "yearend",
+   "kind": "task",
+   "cat": "Books",
+   "title": "Year-end close (sample)",
+   "form": "Books",
+   "due": "2026-12-31",
+   "applies": "yes",
+   "status": "ip",
+   "who": "Alex Rivera (tax contact)",
+   "what": "Sample year-end close task for the demo. Not a real filing."
+  },
+  {
+   "id": "k1",
+   "kind": "task",
+   "cat": "Returns",
+   "title": "Issue sample K-1s",
+   "form": "1065",
+   "due": "2027-03-15",
+   "applies": "yes",
+   "status": "open",
+   "who": "CPA (sample)",
+   "what": "Sample K-1 reminder. Not a real due date for a real entity."
+  }
+ ],
+ "rules": [
+  {
+   "id": "r-1065",
+   "t": "Partnership return (1065 + K-1s)",
+   "a": "yes",
+   "why": "Sample multi-member LLC, 3 members at 1/3."
+  }
+ ],
+ "docs": [
+  {
+   "id": "d-receipts",
+   "t": "Receipts for every sample expense",
+   "s": "ok",
+   "n": "Demo receipts live in the sample ledger."
+  }
+ ],
  "questions": [],
  "sources": {},
- "deduction_notes": {},
- "disclaimer": "Demo"
+ "deduction_notes": {
+  "fee": "Carrier 13% fee: fully deductible (sample note)."
+ },
+ "disclaimer": "Sample numbers for demo, not actual financials. Not tax advice."
 }

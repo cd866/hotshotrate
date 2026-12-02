@@ -4,12 +4,12 @@
    ASSUMPTION (Targets "Tires and maintenance reserve", default $0.15/mi) shown apart from actual cash.
    Definitions (same everywhere):
      RPM loaded        = gross / loaded miles          RPM all-mile = gross / (loaded + empty miles)
-     Variable cost     = Totni fee + fuel + DEF + trip costs (parking, scale, travel, maintenance, tolls)
+     Variable cost     = Summit fee + fuel + DEF + trip costs (parking, scale, travel, maintenance, tolls)
      Fixed (run-rate)  = monthly bills (truck, trailer, insurance) + recurring overhead lines
      One-time          = title and registration, equipment, safety equipment, LLC/legal admin
      Reserve           = tires and maintenance estimate x all miles (assumption, never in actual cash)
-     Break-even RPM    = (fixed run-rate + fuel/DEF/trip + reserve) / (loaded mi x (1 - Totni %))
-   Driver's $3,250/mo is a flat amount paid from profit after expenses, never per mile: it is shown
+     Break-even RPM    = (fixed run-rate + fuel/DEF/trip + reserve) / (loaded mi x (1 - Summit %))
+   Morgan's $3,250/mo is a flat amount paid from profit after expenses, never per mile: it is shown
    as its own tier on top of break-even. Plain ASCII. */
 (function () {
   'use strict';
@@ -100,7 +100,7 @@
   var COL = { fee: '#A78BFA', fuel: '#F59E0B', def: '#FBBF24', trip: '#FB923C', bills: '#60A5FA', over: '#38BDF8', one: '#64748B', res: '#94A3B8', earn: '#34D399' };
   function perMileChart(d) {
     var W = 340, bw = W - 8, items = [
-      ['Totni ' + num(d.feePct, 0) + '%', d.S.fee / d.total, COL.fee], ['Fuel', d.S.fuel / d.total, COL.fuel], ['DEF', d.S.def / d.total, COL.def], ['Trip costs', d.S.trip / d.total, COL.trip],
+      ['Summit ' + num(d.feePct, 0) + '%', d.S.fee / d.total, COL.fee], ['Fuel', d.S.fuel / d.total, COL.fuel], ['DEF', d.S.def / d.total, COL.def], ['Trip costs', d.S.trip / d.total, COL.trip],
       ['Bills', d.S.bills / d.total, COL.bills], ['Overhead', d.S.over / d.total, COL.over], ['One-time', d.S.one / d.total, COL.one]
     ].filter(function (x) { return x[1] > 0.0005; });
     var cost = items.reduce(function (a, x) { return a + x[1]; }, 0), mx = Math.max(d.rpmAll, cost + d.reserveRate) * 1.02;
@@ -130,14 +130,14 @@
     o.push('<line x1="' + X(d.beRpm).toFixed(1) + '" x2="' + X(d.beRpm).toFixed(1) + '" y1="40" y2="72" class="ec-tick"/>');
     o.push('<text x="' + Math.min(X(d.beRpm), W - 60).toFixed(1) + '" y="86" text-anchor="' + (X(d.beRpm) > W - 60 ? 'start' : 'middle') + '" class="ec-t ec-b">Break-even ' + pr(d.beRpm) + '</text>');
     o.push('<line x1="' + X(d.beRpmDrv).toFixed(1) + '" x2="' + X(d.beRpmDrv).toFixed(1) + '" y1="40" y2="72" class="ec-tick ec-tick2"/>');
-    o.push('<text x="' + (W - 4) + '" y="18" text-anchor="end" class="ec-t ec-gold">+ Driver $3k flat ' + pr(d.beRpmDrv) + '</text>');
+    o.push('<text x="' + (W - 4) + '" y="18" text-anchor="end" class="ec-t ec-gold">+ Morgan $3k flat ' + pr(d.beRpmDrv) + '</text>');
     o.push('</svg>');
     return o.join('');
   }
   function milesChart(d) {
     if (d.needLoaded == null) return '<p class="ec-call ec-bad">Each loaded mile loses ' + pr(-d.contribL) + ' at this rate and empty share. More miles cannot fix it; the rate has to rise.</p>';
     var W = 340, rows = [['This month', d.loaded, COL.earn], ['Needed (bills + overhead)', d.needLoaded, '#F87171']];
-    if (d.needLoadedDrv != null) rows.push(['Needed + Driver $3k', d.needLoadedDrv, '#FBBF24']);
+    if (d.needLoadedDrv != null) rows.push(['Needed + Morgan $3k', d.needLoadedDrv, '#FBBF24']);
     var mx = Math.max.apply(null, rows.map(function (r) { return r[1]; })) * 1.02, o = ['<svg class="ec-svg" viewBox="0 0 ' + W + ' ' + (rows.length * 40 + 4) + '" role="img" aria-label="Loaded miles this month against loaded miles needed">'];
     rows.forEach(function (r, i) {
       var y = i * 40 + 4, w = Math.max(2, (W - 8) * r[1] / mx);
@@ -179,7 +179,7 @@
     var check = T.sec('Check') + T.rows([
       { t: 'Ledger lines', s: n + ' lines: fuel, DEF + trips, overhead, one-time', v: m2(led) },
       { t: 'Monthly bills', s: d.bills.length + ' bills', v: m2(d.S.bills) },
-      { t: 'Totni ' + num(d.feePct, 0) + '% fee', s: 'not a ledger line', v: m2(d.S.fee) },
+      { t: 'Summit ' + num(d.feePct, 0) + '% fee', s: 'not a ledger line', v: m2(d.S.fee) },
       { t: 'All costs', v: m2(led + d.S.bills + d.S.fee), cls: 'tl-tot' },
       { t: 'Gross less all costs', s: 'the bottom line', v: m2(d.fig.gross - led - d.S.bills - d.S.fee), cls: 'tl-tot' }
     ]);
@@ -198,7 +198,7 @@
       '<b class="ec-big ' + (below ? 'ec-neg' : 'ec-pos') + '">' + pr(d.rpmL) + ' <small>vs ' + pr(d.beRpm) + ' break-even</small></b>' +
       '<span class="ec-sub">per loaded mile at ' + num(d.deadPct * 100, 0) + '% empty miles' + (d.deadEst ? ' (assumed)' : '') + '</span></div>';
     var call = below
-      ? '<p class="ec-call ec-bad">Rate is <b>' + pr(d.beRpm - d.rpmL) + '</b> under break-even. A loaded mile keeps <b>' + pr(d.contribL) + '</b> after Totni, fuel, DEF, trips and reserve.</p>'
+      ? '<p class="ec-call ec-bad">Rate is <b>' + pr(d.beRpm - d.rpmL) + '</b> under break-even. A loaded mile keeps <b>' + pr(d.contribL) + '</b> after Summit, fuel, DEF, trips and reserve.</p>'
       : '<p class="ec-call ec-good">Rate is <b>' + pr(d.rpmL - d.beRpm) + '</b> over break-even. A loaded mile keeps <b>' + pr(d.contribL) + '</b> toward fixed costs.</p>';
     var gapCall = d.gap > 0
       ? '<p class="ec-call ec-bad">This month needs <b>' + m0(d.gap) + '</b> more to break even: <b>+' + pr(d.gapPerLoaded) + '</b> per loaded mi' + (d.gapLoaded != null ? ' or <b>' + num(d.gapLoaded) + '</b> more loaded mi at today\'s margin' : '') + '.</p>'
@@ -218,7 +218,7 @@
     }
     return '<section class="ec-card" id="ec-card" aria-label="Unit economics">' + head + call +
       '<h3 class="ec-h3">Per mile: earned vs cost</h3>' + perMileChart(d) +
-      '<p class="ec-fine">Fixed run-rate ' + esc(m0(d.fixedRR)) + '/mo = bills ' + esc(m0(d.S.bills)) + ' + overhead ' + esc(m0(d.S.over)) + ' (' + pr(d.cpmFixed) + '/mi). One-time ' + esc(m0(d.S.one)) + ' is shown apart. Driver $3,250/mo is flat from profit: +' + pr(d.drv / d.total) + '/mi if counted.</p>' +
+      '<p class="ec-fine">Fixed run-rate ' + esc(m0(d.fixedRR)) + '/mo = bills ' + esc(m0(d.S.bills)) + ' + overhead ' + esc(m0(d.S.over)) + ' (' + pr(d.cpmFixed) + '/mi). One-time ' + esc(m0(d.S.one)) + ' is shown apart. Morgan $3,250/mo is flat from profit: +' + pr(d.drv / d.total) + '/mi if counted.</p>' +
       '<h3 class="ec-h3">Rate per loaded mile vs break-even</h3>' + gaugeChart(d) +
       '<h3 class="ec-h3">Loaded miles per month to cover fixed costs</h3>' + milesChart(d) + gapCall + tiles + trend +
       '<div class="ec-btns"><button type="button" class="tl-go" ' + be + '>Bills and break-even sheet</button></div>' + folds(d) +

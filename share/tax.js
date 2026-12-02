@@ -1,5 +1,5 @@
 /* Black Ram Logistics - Tax tab (v98+). Filing calendar, does-it-apply, deductions, documents and CPA questions
-   for Sand Lily Pad LLC (Texas LLC taxed as a partnership).
+   for Black Ram (Demo) (Texas LLC taxed as a partnership).
    Public part: data/tax.json (dates, rules, reasoning, official sources; no amounts, no full EIN/SSN, no addresses).
    Amounts: computed in the browser from the PIN-gated /financials payload (accounting key), same session as Finance
    and Accounting. Nothing financial is in this repo. Status changes (not started / in progress / filed / paid / N/A) use
@@ -170,7 +170,7 @@
       .then(function () { st.finLoading = false; st.finFailAt = st.fin ? 0 : Date.now(); render(); });
   }
   var BUCKETS = [
-    ['fee', 'Totni 13% fee', 1], ['fuel', 'Fuel', 1], ['insurance', 'Insurance', 1], ['def', 'DEF', 1], ['eld', 'ELD (Totni)', 1],
+    ['fee', 'Summit 13% fee', 1], ['fuel', 'Fuel', 1], ['insurance', 'Insurance', 1], ['def', 'DEF', 1], ['eld', 'ELD (Summit)', 1],
     ['tolls', 'Tolls, scales, parking', 1], ['repairs', 'Repairs', 1], ['legal', 'Formation and legal', 1], ['travel', 'Travel (flight)', 1],
     ['equip', 'Small equipment, supplies', 1], ['admin', 'Load board, dispatch, bank', 1], ['software', 'Software (incl. Grok Bot AI)', 1], ['meals', 'Meals (50%)', 0.5]
   ];
@@ -313,7 +313,7 @@
       '<div class="tx-ndr tl-tap tl-chev"' + ta('nd:dep', 'Depreciation') + '><b>Depreciation (truck + trailer)</b><small>Basis EST ' + m0(D.basis) + '. 100% bonus or Sec. 179 possible. CPA decides.</small></div>' +
       (D.nd.unk ? '<div class="tx-ndr tl-tap tl-chev"' + ta('nd:unk', 'Unconfirmed') + '><b>Category unconfirmed</b><small>' + m0(D.nd.unk) + ' not counted until confirmed</small></div>' : '') +
       '<div class="tx-ndr tl-tap tl-chev"' + ta('nd:perdiem', 'Per diem') + '><b>Per diem (driver days away)</b><small>$80/day x 80% for HOS drivers. Days away: <em>not on file</em></small></div>' +
-      '<div class="tx-ndr tl-tap tl-chev"' + ta('nd:drv', 'Driver pay') + '><b>Driver driver pay</b><small>' + m0(D.drvPaid) + ' paid in ' + esc((st.pub && st.pub.year) || 2026) + '. Guaranteed payment or profit share: ask CPA</small></div></div>';
+      '<div class="tx-ndr tl-tap tl-chev"' + ta('nd:drv', 'Driver pay') + '><b>Morgan driver pay</b><small>' + m0(D.drvPaid) + ' paid in ' + esc((st.pub && st.pub.year) || 2026) + '. Guaranteed payment or profit share: ask CPA</small></div></div>';
     return '<section class="dr-card" id="tx-ded" aria-label="Deductions"><div class="dr-h"><h3>' + esc(title) + '</h3><span>from the ledger, EST</span></div>' + tiles + dedBars(D) +
       '<div class="tx-sub">Not in the total</div>' + nd + '<p class="dr-fine">' + esc(N.meals || '') + '</p></section>';
   }
@@ -354,7 +354,7 @@
     var rs = rows(), q = queue().length;
     var sync = q ? '<div class="dr-sync"><span>' + q + ' waiting to sync' + (st.syncMsg ? '. ' + esc(st.syncMsg) : '') + '</span><button type="button" class="dr-mini" data-tx-sync="1">' + (st.flushing ? 'Sending...' : 'Sync now') + '</button></div>' : (st.syncMsg ? '<p class="dr-fine">' + esc(st.syncMsg) + '</p>' : '');
     el.innerHTML = (st.toast ? '<div class="dr-toast"><span>' + esc(st.toast) + '</span></div>' : '') +
-      '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Tax</h2></div></div>' +
+      '<div class="dr-top"><div><div class="dr-kicker">Black Ram (Demo)</div><h2>Tax</h2></div></div>' +
       '<p class="tx-disc"><b>Estimates.</b> Confirm with the CPA. Not tax advice.</p>' + sync +
       secNext(rs) + secCal(rs) + secRules() + secDed() + secDocs() + secQs() + secEntity() + secSources();
   }
@@ -415,13 +415,13 @@
     if (kind === 'nd') {
       var map = { notes: ['Note payments', N.notes, D.ndl.notes], cap: ['Capitalized items', N.title + ' Trailer cash at purchase is part of the trailer cost.', D.ndl.cap], unk: ['Category unconfirmed', 'Not counted until the category is confirmed.', D.ndl.unk],
         dep: ['Depreciation', N.dep + ' Basis EST ' + m0(D.basis) + ' (truck at amount financed plus trailer at cost; the CPA sets the real basis).', null], perdiem: ['Per diem', N.perdiem, null],
-        drv: ['Driver driver pay', 'Partners are not employees: no W-2 and no 1099. If it is a guaranteed payment it goes on his K-1 (box 4) and is deductible to the LLC; if it is a share of profit it is not. Paid so far in ' + st.pub.year + ': ' + m0(D.drvPaid) + '.', null] };
+        drv: ['Morgan driver pay', 'Partners are not employees: no W-2 and no 1099. If it is a guaranteed payment it goes on his K-1 (box 4) and is deductible to the LLC; if it is a share of profit it is not. Paid so far in ' + st.pub.year + ': ' + m0(D.drvPaid) + '.', null] };
       var m = map[k]; if (!m) return;
       t.open({ title: m[0], sub: 'Not in the deductible total', body: '<p class="dr-p">' + esc(m[1] || '') + '</p>' + (m[2] ? lineRows(m[2]) : '') + '<p class="tl-fine">' + esc(st.pub.disclaimer) + '</p>' });
       return;
     }
     if (kind === 'sum') {
-      var body = k === 'gross' ? '<p class="dr-p">Gross load revenue booked by pickup month (cash books). Totni\'s 1099 should match this total; check it in January.</p>'
+      var body = k === 'gross' ? '<p class="dr-p">Gross load revenue booked by pickup month (cash books). Summit\'s 1099 should match this total; check it in January.</p>'
         : (k === 'ded' ? lineRows(D.list.map(function (y) { return { date: '', t: y.label, a: y.ded }; }))
         : '<p class="dr-p">Gross minus deductible expenses, before depreciation, loan interest and per diem. Each partner gets 1/3 on his K-1 (the 2026 split depends on the Oct 15 admission - CPA question).</p>');
       var big = k === 'gross' ? D.gross : (k === 'ded' ? D.ded : D.net);
