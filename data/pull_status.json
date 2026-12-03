@@ -2,10 +2,10 @@
   "state": "live",
   "pct": 100,
   "origin": "Miami, FL",
-  "started_at": "2026-12-02 13:48 CT",
-  "updated_at": "2026-12-02 13:55 CT",
+  "started_at": "2026-12-03 00:18 CT",
+  "updated_at": "2026-12-03 00:18 CT",
   "counts": {
-    "truckstop": 63,
+    "truckstop": 27,
     "df": 0,
     "uship": 0,
     "fits": 0
