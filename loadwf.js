@@ -112,7 +112,11 @@
     var left = (a - dm.lo) / dm.span * 100, wid = Math.max((b - a) / dm.span * 100, 1.2);
     var val = isGross ? m2(s.a) : isNet ? m2(s.a) : '-' + m2(s.a);
     var inside = wid >= 30, pos;
-    if (inside) pos = 'left:' + left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%;text-align:center';
+    /* Hatched EST bars keep the stripes, but the amount sits on a solid chip
+       at the right end of the bar so the hatch does not run through the digits. */
+    var chip = inside && !!s.estAll;
+    if (chip) pos = 'right:' + Math.max(0.8, (100 - (left + wid)) + 1.6).toFixed(2) + '%';
+    else if (inside) pos = 'left:' + left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%;text-align:center';
     else if (left + wid <= 62) pos = 'left:' + (left + wid + 1.2).toFixed(2) + '%';
     else pos = 'right:' + (100 - left + 1.2).toFixed(2) + '%';
     var cls = isGross ? 'g' : isNet ? (s.a < 0 ? 'nn' : 'n') : 'd';
@@ -122,7 +126,7 @@
     var zero = dm.lo < 0 ? '<u class="lwf-z" style="left:' + ((0 - dm.lo) / dm.span * 100).toFixed(2) + '%"></u>' : '';
     return '<div class="lwf-r lwf-' + cls + '"><div class="lwf-l"><b>' + esc(label) + est + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +
       '<div class="lwf-t">' + zero + '<i class="lwf-b' + (s.estAll ? ' hatch' : '') + '" style="left:' + left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%"></i>' +
-      '<span class="lwf-v' + (inside ? ' in' : '') + '" style="' + pos + '">' + esc(val) + '</span></div></div>';
+      '<span class="lwf-v' + (inside ? ' in' : '') + (chip ? ' chip' : '') + '" style="' + pos + '">' + esc(val) + '</span></div></div>';
   }
   function payHtml(m) {
     var p = m.pay, cls, txt, sub = p.sub || '';
@@ -220,8 +224,11 @@
     if (body.querySelector(':scope > .lwf')) return;
     var no = galleryLoadNo(); if (!no) return;
     var el = makeWrap(no, 'Money waterfall');
-    var anchor = body.querySelector(':scope > .lr-3dwrap');
-    if (anchor) body.insertBefore(el, anchor); else body.appendChild(el);
+    var pair = body.querySelector(':scope > .lr-pair');
+    var anchor = pair || body.querySelector(':scope > .lr-3dwrap');
+    if (pair && pair.nextSibling) body.insertBefore(el, pair.nextSibling);
+    else if (anchor) body.insertBefore(el, anchor);
+    else body.appendChild(el);
     el.innerHTML = '<div class="lwf-h"><b>Money waterfall</b></div><p class="lwf-none">Loading...</p>';
     needData(function () { renderOne(el); });
   }
@@ -318,6 +325,8 @@
       '.lwf-b.hatch,.lwf-mb.hatch{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.34) 0 4px,transparent 4px 8px)}' +
       '.lwf-v{position:absolute;top:0;line-height:26px;font-size:12px;font-weight:900;white-space:nowrap;color:var(--c-text-1,#f4f2fa)}.lwf-v.in{color:#0b0a14;text-shadow:0 0 3px rgba(255,255,255,.35)}' +
       '.lwf-n .lwf-v.in{color:#042b1f}.lwf-nn .lwf-v.in{color:#2a0a0a}' +
+      '.lwf-v.chip{z-index:2;top:3px;height:20px;line-height:20px;padding:0 8px;border-radius:5px;background:#f4fff8;color:#04281a;text-shadow:none;font-size:13px;box-shadow:0 0 0 1px rgba(4,40,26,.35)}' +
+      '.lwf-nn .lwf-v.chip{background:#fff6f6;color:#3b0a0a;box-shadow:0 0 0 1px rgba(59,10,10,.35)}' +
       '.lwf-z{position:absolute;top:0;bottom:0;width:2px;background:var(--c-text-2,#d2cce4);opacity:.6}' +
       '.lwf-n,.lwf-nn{padding:8px;margin:2px -8px 0;border-radius:var(--radius-md,12px);background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.35)}' +
       '.lwf-none,.lwf-fine{margin:8px 0 0;font-size:11px;font-weight:600;line-height:1.4;color:var(--c-text-3,#a9a2c2)}' +

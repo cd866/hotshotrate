@@ -1,4 +1,4 @@
-/* Black Ram Logistics: 3D cargo on the Big Tex 25GN deck (v274).
+/* Black Ram Logistics: 3D cargo on the Big Tex 25GN deck (v279).
    Each load is a parametric model shaped from its delivery photos:
    a towable generator on its own tandem trailer, ISO containers with
    real corrugated walls, doors and castings, a compact telehandler,
@@ -139,6 +139,22 @@
     }, key);
   }
 
+  function strapTex() {
+    var t = canvasTex(256, 64, function (g, w, h) {
+      g.fillStyle = '#F2C230';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#C49212';
+      g.fillRect(0, 0, w, 5);
+      g.fillRect(0, h - 5, w, 5);
+      g.fillStyle = 'rgba(90, 60, 0, 0.18)';
+      for (var i = 0; i < 16; i++) g.fillRect(8 + i * 16, 8, 2, h - 16);
+      g.fillStyle = 'rgba(255, 236, 160, 0.35)';
+      g.fillRect(0, 8, w, 4);
+    }, 'strapTex');
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    return t;
+  }
+
   function mats() {
     var key = 'mats';
     if (CACHE[key]) return CACHE[key];
@@ -149,7 +165,7 @@
     var M = {
       wood: mat('#ffffff', 0.02, 0.85, { map: wt }),
       woodDark: mat('#ffffff', 0.02, 0.88, { map: wd }),
-      strap: mat('#F2C230', 0.02, 0.5),
+      strap: mat('#ffffff', 0.04, 0.55, { map: strapTex() }),
       strapEdge: mat('#C99A12', 0.05, 0.5),
       chain: mat('#D8AE3A', 0.85, 0.28),
       binder: mat('#F4C51C', 0.25, 0.38),
@@ -261,6 +277,8 @@
     [1, -1].forEach(function (s) {
       /* top edge to the rail, slight flare out */
       bar(parent, [x, topY, s * hw], [x, y0, s * rz], w, t, M.strap);
+      /* short tail past the rail, the way the photos hang */
+      box(parent, w * 0.9, 1.15, t, M.strap, x, y0 - 0.55, s * (rz + 0.03));
       if (s === (opts.ratchetSide || 1)) {
         box(parent, 0.22, 0.36, 0.14, M.ratchet, x, deck.y + (topY - deck.y) * 0.32, s * (hw + (rz - hw) * 0.32 + 0.05));
       }
@@ -915,84 +933,92 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* load 3: new excavator bucket, standing on its teeth + back        */
-  /* opening faces the passenger side (+z), width runs along the deck  */
+  /* load 3: new gray excavator bucket on wood                         */
+  /* The photo looks along the deck boards into the open mouth, pin    */
+  /* ears up, bucket on wood. Width (the tooth line) runs across the   */
+  /* deck. The mouth faces the rear (dovetail). Depth runs along it.   */
   /* ---------------------------------------------------------------- */
   function buildBucket(g, deck, spec, M) {
     var y0 = deck.y;
-    var col = mat(spec.color || '#8D918E', 0.35, 0.42, { side: T.DoubleSide });
-    var colDark = mat('#6E7270', 0.4, 0.45);
-    var W = spec.width || 6.5, D = spec.depth || 4.6, H = spec.height || 4.2;
-    var x = deck.d0 - (spec.feetFromFront == null ? 10 : spec.feetFromFront) - W / 2;
-    var zc = spec.z == null ? -0.6 : spec.z;
-    var t = 0.1, R = 1.6;
-    var zB = zc - D / 2, zF = zc + D / 2; /* back / cutting edge */
-    var yb = y0 + 0.22;                    /* shell bottom (on the edge + heel) */
-    /* floor */
-    box(g, W, t, D - R, col, x, yb + t / 2, zF - (D - R) / 2);
-    /* curved heel */
-    var curve = new T.Mesh(new T.CylinderGeometry(R, R, W, 20, 1, true, Math.PI, Math.PI / 2), col);
-    curve.rotation.z = Math.PI / 2;
-    curve.rotation.order = 'ZXY';
-    curve.position.set(x, yb + R, zB + R);
-    curve.castShadow = true; curve.receiveShadow = true;
+    var shell = mat(spec.color || '#8D918E', 0.58, 0.34, { side: T.DoubleSide });
+    var dark = mat('#4A504E', 0.7, 0.38);
+    var W = spec.width || 6.5;
+    var D = spec.depth || 4.6;
+    var H = spec.height || 4.2;
+    var ff = spec.feetFromFront == null ? 10 : spec.feetFromFront;
+    var xB = deck.d0 - ff;
+    var xF = xB - D;
+    var yb = y0 + 0.4;
+    var t = 0.1;
+    var R = Math.min(1.5, D * 0.36);
+    var floorLen = Math.max(0.5, D - R);
+    box(g, floorLen, t, W, shell, xF + floorLen / 2, yb + t / 2, 0);
+    /* heel between the floor and the back wall, open toward the mouth */
+    var curve = new T.Mesh(new T.CylinderGeometry(R, R, W, 28, 1, true, 0, Math.PI / 2), shell);
+    curve.rotation.x = Math.PI / 2;
+    curve.position.set(xB - R, yb + R, 0);
+    curve.castShadow = true;
+    curve.receiveShadow = true;
     g.add(curve);
-    /* back + top plates */
-    box(g, W, H - R - 0.3, t, col, x, yb + R + (H - R - 0.3) / 2, zB + t / 2);
-    var topW = D * 0.42;
-    box(g, W, t, topW, col, x, yb + H, zB + topW / 2);
-    bar(g, [x, yb + H - 0.3, zB + t / 2], [x, yb + H, zB + 0.35], W, t, col);
-    /* side plates (zy outline extruded along x) */
+    var backH = Math.max(0.4, H - R - 0.05);
+    box(g, t, backH, W, shell, xB - t / 2, yb + R + backH / 2, 0);
+    var topLen = D * 0.4;
+    box(g, topLen, t, W, shell, xB - topLen / 2, yb + H - t / 2, 0);
+    /* solid side cheeks. The mouth stays open toward the rear. */
     var sp = new T.Shape();
-    sp.moveTo(zF + 0.05, 0);
-    sp.lineTo(zB + R, 0);
-    sp.absarc(zB + R, R, R, -Math.PI / 2, Math.PI, true);
-    sp.lineTo(zB, H);
-    sp.lineTo(zB + topW, H);
-    sp.lineTo(zF - 0.35, 0.55);
+    sp.moveTo(xF - 0.02, yb);
+    sp.lineTo(xB - R, yb);
+    sp.absarc(xB - R, yb + R, R, -Math.PI / 2, 0, false);
+    sp.lineTo(xB, yb + H);
+    sp.lineTo(xB - topLen, yb + H);
+    sp.lineTo(xF + 0.15, yb + 0.42);
     sp.closePath();
-    [1, -1].forEach(function (s) {
-      extrudeX(g, sp, 0.16, colDark, x + s * (W / 2 - 0.06), yb, 0, 12);
-      /* side cutter */
-      box(g, 0.2, 0.45, 0.9, colDark, x + s * (W / 2 + 0.02), yb + 0.25, zF - 0.5);
+    [-1, 1].forEach(function (s) {
+      extrudeZ(g, sp, 0.12, dark, 0, 0, s * (W / 2 - 0.02), 10);
     });
-    /* hinge ears with pin bores */
-    var ear = new T.Shape();
-    ear.moveTo(-0.55, 0);
-    ear.lineTo(0.75, 0);
-    ear.lineTo(0.55, 0.75);
-    ear.absarc(0, 0.85, 0.5, 0, Math.PI, false);
-    ear.closePath();
-    var hole = new T.Path();
-    hole.absarc(0, 0.85, 0.2, 0, Math.PI * 2, true);
-    ear.holes.push(hole);
-    [-0.95, -0.55, 0.55, 0.95].forEach(function (ex) {
-      extrudeX(g, ear, 0.18, colDark, x + ex * (W / 6.5) * 1.6, yb + H + t / 2, zB + 0.75, 12);
-    });
-    /* cutting edge + adapters + teeth */
-    box(g, W, 0.22, 0.55, colDark, x, yb + 0.12, zF - 0.1);
     var nT = spec.teeth || 6;
-    var toothGeo = new T.CylinderGeometry(0.06, 0.2, 0.85, 4);
-    for (var i = 0; i < nT; i++) {
-      var tx = x - W / 2 + 0.45 + i * (W - 0.9) / (nT - 1);
-      box(g, 0.36, 0.3, 0.5, colDark, tx, yb + 0.15, zF + 0.25);
+    var toothGeo = new T.CylinderGeometry(0.05, 0.15, 0.62, 5);
+    for (var k = 0; k < nT; k++) {
+      var tz = -W / 2 + 0.4 + (nT < 2 ? 0 : k * (W - 0.8) / (nT - 1));
+      box(g, 0.36, 0.24, 0.28, dark, xF + 0.08, yb + 0.08, tz);
       var tooth = new T.Mesh(toothGeo, M.satin);
-      tooth.rotation.x = Math.PI / 2;
-      tooth.rotation.y = Math.PI / 4;
-      tooth.position.set(tx, yb + 0.14, zF + 0.85);
+      tooth.rotation.z = Math.PI / 2;
+      tooth.position.set(xF - 0.32, yb + 0.08, tz);
       tooth.castShadow = true;
       g.add(tooth);
     }
-    /* wood under the heel */
-    box(g, W + 0.6, 0.22, 0.6, M.wood, x, y0 + 0.11, zB + 0.8);
-    box(g, W + 0.6, 0.22, 0.6, M.wood, x, y0 + 0.11, zF - 0.2);
-    /* yellow strap along the teeth to deck rings, gold chains to the rails */
-    var ys = yb + 0.42, zs = zF + 0.55;
-    strapPath(g, [[x - W / 2 - 2.0, y0 + 0.02, zs + 0.4], [x - W / 2 - 0.1, ys, zs], [x + W / 2 + 0.1, ys, zs], [x + W / 2 + 2.0, y0 + 0.02, zs + 0.4]], M);
-    chainTie(g, [x - W / 2 + 0.2, yb + 0.6, zB + 0.6], anchor(deck, x - W / 2 - 2.2, -1), M, 0.5);
-    chainTie(g, [x + W / 2 - 0.2, yb + 0.6, zB + 0.6], anchor(deck, x + W / 2 + 2.2, -1), M, 0.5);
-    chainTie(g, [x - W / 2 + 0.2, yb + 0.3, zF - 0.3], anchor(deck, x - W / 2 - 1.6, 1), M, 0.5);
-    chainTie(g, [x + W / 2 - 0.2, yb + 0.3, zF - 0.3], anchor(deck, x + W / 2 + 1.6, 1), M, 0.5);
+    [-1, 1].forEach(function (s) {
+      box(g, 0.55, 0.32, 0.12, dark, xF + 0.1, yb + 0.18, s * (W / 2));
+    });
+    var ear = new T.Shape();
+    var ex0 = xB - 0.9, ey0 = yb + H - 0.05;
+    ear.moveTo(ex0, ey0);
+    ear.lineTo(ex0 + 1.15, ey0);
+    ear.lineTo(ex0 + 0.95, ey0 + 0.45);
+    ear.absarc(ex0 + 0.55, ey0 + 0.55, 0.38, 0, Math.PI, false);
+    ear.lineTo(ex0 + 0.05, ey0 + 0.12);
+    ear.closePath();
+    var eh = new T.Path();
+    eh.absarc(ex0 + 0.55, ey0 + 0.55, 0.14, 0, Math.PI * 2, true);
+    ear.holes.push(eh);
+    [-1, 1].forEach(function (s) {
+      extrudeZ(g, ear, 0.14, dark, 0, 0, s * (W * 0.13), 10);
+    });
+    cyl(g, 0.09, W * 0.36, 12, M.satin, ex0 + 0.55, ey0 + 0.55, 0, 'z');
+    var woodW = Math.min(W + 0.3, 8.1);
+    box(g, 0.8, 0.38, woodW, M.wood, xB - 0.45, y0 + 0.19, 0);
+    box(g, 0.8, 0.38, woodW, M.wood, xF + 0.55, y0 + 0.19, 0);
+    var ys = yb + 0.2, xs = xF - 0.02;
+    strapPath(g, [
+      [xs, y0 + 0.05, -(W / 2) - 1.1],
+      [xs, ys, -(W / 2) + 0.15],
+      [xs, ys, (W / 2) - 0.15],
+      [xs, y0 + 0.05, (W / 2) + 1.1]
+    ], M);
+    chainTie(g, [xB - 0.3, yb + 0.5, -(W / 2) + 0.2], anchor(deck, xB + 1.3, -1), M, 0.45);
+    chainTie(g, [xB - 0.3, yb + 0.5, (W / 2) - 0.2], anchor(deck, xB + 1.3, 1), M, 0.45);
+    chainTie(g, [xF + 0.4, yb + 0.28, -(W / 2) + 0.2], anchor(deck, xF - 1.4, -1), M, 0.45);
+    chainTie(g, [xF + 0.4, yb + 0.28, (W / 2) - 0.2], anchor(deck, xF - 1.4, 1), M, 0.45);
   }
 
   /* ---------------------------------------------------------------- */
@@ -1217,8 +1243,9 @@
     for (var i = 0; i < layers; i++) {
       var y = y0 + th / 2 + i * (th + gap);
       [1, -1].forEach(function (s) {
-        var l = len - 0.4 - rnd() * 1.6;
-        var off = (rnd() - 0.5) * 1.4;
+        /* Photo shows full-length mats with only a small end stagger. */
+        var l = len - rnd() * 0.45;
+        var off = (rnd() - 0.5) * 0.5;
         var m = matsByTone[Math.floor(rnd() * matsByTone.length)];
         var mesh = box(g, l, th, half - 0.03, m, x + off, y, s * (half / 2 + 0.01));
         mesh.rotation.y = (rnd() - 0.5) * 0.02;
@@ -1300,6 +1327,10 @@
     if (fn) {
       try { fn(g, deck, spec, mats()); } catch (e) { if (window.console) console.warn('cargo3d', spec.type, e); }
     }
+    /* Extra warm fill only while a delivered load is on the deck. */
+    var sun = new T.DirectionalLight(0xfff4e4, 0.42);
+    sun.position.set(16, 26, 12);
+    g.add(sun);
     return g;
   }
 

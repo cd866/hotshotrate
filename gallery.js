@@ -226,7 +226,7 @@
           '<div><b>' + money(tot.gross) + '</b><span>Gross</span></div>' +
         '</div>' +
         barChart(chartItems) +
-        '<p class="gal-head-note">Newest first. Tap a card for the full-page photo and 3D rig.</p>' +
+        '<p class="gal-head-note">Newest first. One tap opens the photo and the 3D rig together.</p>' +
       '</header>' +
       '<div class="gal-grid">' + items.map(card).join('') + '</div>';
   }
@@ -244,9 +244,14 @@
     else if (t === 'steel_part' || t === 'beams') { v.zoom = 1.32; v.elev = 18; }
     else if (t === 'conduit') { v.zoom = 1.75; v.elev = 16; }
     else if (t === 'generator_trailer') { v.zoom = 2.6; v.az = -0.5; v.elev = 10; }
-    /* v274: per-load camera from data/gallery.json (matches the photo angle) */
+    /* Angle and height come from the load. Zoom and pan are fitted so the
+       whole rig and the cargo stay in frame (v279). Saved zoom values were
+       tight crops and are not applied. */
     var c = l && l.cargo && l.cargo.cam;
-    if (c) Object.keys(c).forEach(function (k) { if (typeof c[k] === 'number') v[k] = c[k]; });
+    if (c) Object.keys(c).forEach(function (k) {
+      if (k === 'zoom' || k === 'panX' || k === 'panY') return;
+      if (typeof c[k] === 'number') v[k] = c[k];
+    });
     return v;
   }
 
@@ -277,7 +282,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js?v=274';
+    var cargoSrc = 'cargo3d.js?v=279';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');
@@ -304,7 +309,9 @@
         st.viewer = api;
         if (api.specs) api.specs(false);
         if (api.resize) api.resize();
-        if (api && api.setView) api.setView(cargoCam(l));
+        var cam = cargoCam(l);
+        if (api.fitCargo) api.fitCargo(cam);
+        else if (api.setView) api.setView(cam);
         if (api.update) api.update();
       });
     }).catch(function (e) {
@@ -332,7 +339,6 @@
   function closePage(opts) {
     opts = opts || {};
     disposeViewer();
-    unbindPhotoView();
     st.openId = 0;
     st.photoI = 0;
     var page = $('load-render-page');
@@ -391,7 +397,6 @@
     try { var back = $('load-render-back'); if (back) back.focus(); } catch (e) { /* ignore */ }
     mountViewer(l);
     bindPage(l);
-    layoutPhoto();
   }
   function openSheet(id) { openPage(id); }
 
@@ -414,18 +419,17 @@
             arrows +
           '</div>' +
           (p.caption ? '<p class="lr-cap">' + esc(ascii(p.caption)) + '</p>' : '') +
-          '<p class="lr-hint">Fit to the screen width. Tap the photo to view at 100% and pan, or pinch to zoom.</p>' +
         '</div>';
     } else {
-      photoBlock = '<div class="gal-nophoto gal-nophoto-lg"><span>No photo on file</span><small>The 3D view is built from the rate-con cargo description.</small></div>';
+      photoBlock = '<div class="lr-photo"><div class="gal-nophoto gal-nophoto-lg"><span>No photo on file</span><small>The 3D view is built from the rate-con cargo description.</small></div></div>';
     }
     var dates = 'Picked up ' + md(l.date) + (l.delivery_date ? '  Delivered ' + md(l.delivered_date || l.delivery_date) : '');
-    return photoBlock +
+    return '<div class="lr-pair">' + photoBlock +
       '<div class="lr-3dwrap">' +
         '<h2 class="lr-h2">3D rig</h2>' +
         '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
         '<p class="gal-3d-hint">Drag to orbit. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
-      '</div>' +
+      '</div></div>' +
       '<dl class="gal-facts">' +
         '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
         '<div><dt>Dates</dt><dd>' + esc(dates) + '</dd></div>' +
@@ -438,182 +442,6 @@
       '</dl>';
   }
 
-  var photoView = null;
-  function unbindPhotoView() {
-    if (photoView && photoView.destroy) photoView.destroy();
-    photoView = null;
-  }
-  function layoutPhoto() {
-    var stage = $('lr-stage');
-    var img = $('lr-img');
-    if (!stage || !img) return;
-    unbindPhotoView();
-    photoView = bindPhotoView(stage, img);
-  }
-
-  function bindPhotoView(stage, img) {
-    var scale = 1, tx = 0, ty = 0;
-    var pts = [];
-    var lastTap = 0;
-    var moved = false;
-    var pinch0 = null;
-    var swipe0 = null;
-    var raf = 0;
-    function actualScale() {
-      var w = stage.clientWidth || 1;
-      return Math.max(1, (img.naturalWidth || w) / w);
-    }
-    function fitH() {
-      var w = stage.clientWidth || 1;
-      var nw = img.naturalWidth || w, nh = img.naturalHeight || 1;
-      return Math.max(160, Math.round(nh / nw * w));
-    }
-    function clamp() {
-      var max = Math.max(actualScale(), 3);
-      if (scale < 1) scale = 1;
-      if (scale > max) scale = max;
-      var sw = stage.clientWidth, sh = stage.clientHeight;
-      var w = sw * scale, h = fitH() * scale;
-      var minTx = Math.min(0, sw - w), minTy = Math.min(0, sh - h);
-      if (w <= sw) tx = (sw - w) / 2;
-      else tx = Math.min(0, Math.max(minTx, tx));
-      if (h <= sh) ty = (sh - h) / 2;
-      else ty = Math.min(0, Math.max(minTy, ty));
-    }
-    function apply() {
-      clamp();
-      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
-      stage.classList.toggle('is-zoomed', scale > 1.02);
-      stage.setAttribute('data-zoom', scale > 1.02 ? 'actual' : 'fit');
-    }
-    function setFit() { scale = 1; tx = 0; ty = 0; apply(); }
-    function setActual(cx, cy) {
-      var next = actualScale();
-      var rect = stage.getBoundingClientRect();
-      var px = (cx != null ? cx - rect.left : stage.clientWidth / 2) - tx;
-      var py = (cy != null ? cy - rect.top : stage.clientHeight / 2) - ty;
-      var k = next / (scale || 1);
-      tx = tx - px * (k - 1);
-      ty = ty - py * (k - 1);
-      scale = next;
-      apply();
-    }
-    function sizeStage() {
-      stage.style.height = fitH() + 'px';
-      img.style.width = '100%';
-      img.style.height = 'auto';
-      img.style.transformOrigin = '0 0';
-      apply();
-    }
-    function onLoad() { sizeStage(); }
-    function toggle(cx, cy) {
-      if (scale > 1.05) setFit();
-      else setActual(cx, cy);
-    }
-    function dist(a, b) {
-      var dx = a.x - b.x, dy = a.y - b.y;
-      return Math.sqrt(dx * dx + dy * dy);
-    }
-    function onDown(ev) {
-      if (ev.target && ev.target.closest && ev.target.closest('[data-lr-nav], .lr-nav, .lr-count')) return;
-      if (ev.button != null && ev.button !== 0) return;
-      stage.setPointerCapture && ev.pointerId != null && stage.setPointerCapture(ev.pointerId);
-      pts.push({ id: ev.pointerId, x: ev.clientX, y: ev.clientY });
-      moved = false;
-      if (pts.length === 2) {
-        pinch0 = { d: dist(pts[0], pts[1]), s: scale, tx: tx, ty: ty, midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2 };
-        swipe0 = null;
-      } else if (pts.length === 1) {
-        swipe0 = { x: ev.clientX, y: ev.clientY, tx: tx, ty: ty, t: Date.now() };
-      }
-      ev.preventDefault();
-    }
-    function onMove(ev) {
-      var i, p;
-      for (i = 0; i < pts.length; i++) if (pts[i].id === ev.pointerId) { pts[i].x = ev.clientX; pts[i].y = ev.clientY; p = pts[i]; }
-      if (!p) return;
-      if (pts.length === 2 && pinch0) {
-        var d = dist(pts[0], pts[1]);
-        var next = pinch0.s * (d / (pinch0.d || 1));
-        var rect = stage.getBoundingClientRect();
-        var mx = (pts[0].x + pts[1].x) / 2;
-        var my = (pts[0].y + pts[1].y) / 2;
-        var px = (pinch0.midX - rect.left) - pinch0.tx;
-        var py = (pinch0.midY - rect.top) - pinch0.ty;
-        var k = next / (pinch0.s || 1);
-        scale = next;
-        tx = pinch0.tx - px * (k - 1) + (mx - pinch0.midX);
-        ty = pinch0.ty - py * (k - 1) + (my - pinch0.midY);
-        moved = true;
-        apply();
-        ev.preventDefault();
-        return;
-      }
-      if (pts.length === 1 && swipe0) {
-        var dx = ev.clientX - swipe0.x, dy = ev.clientY - swipe0.y;
-        if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
-        if (scale > 1.02) {
-          tx = swipe0.tx + dx;
-          ty = swipe0.ty + dy;
-          apply();
-        }
-        ev.preventDefault();
-      }
-    }
-    function onUp(ev) {
-      var i;
-      for (i = pts.length - 1; i >= 0; i--) if (pts[i].id === ev.pointerId) pts.splice(i, 1);
-      if (pts.length < 2) pinch0 = null;
-      if (pts.length === 0) {
-        if (!moved) {
-          var now = Date.now();
-          toggle(ev.clientX, ev.clientY);
-          lastTap = now;
-        } else if (scale <= 1.02 && swipe0) {
-          var dx = ev.clientX - swipe0.x, dy = ev.clientY - swipe0.y;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-            var dir = dx < 0 ? 1 : -1;
-            var btn = stage.querySelector(dir > 0 ? '[data-lr-nav="1"]' : '[data-lr-nav="-1"]');
-            if (btn) btn.click();
-          }
-        }
-        swipe0 = null;
-      }
-    }
-    function onWheel(ev) {
-      ev.preventDefault();
-      var next = scale * (ev.deltaY < 0 ? 1.12 : 1 / 1.12);
-      var rect = stage.getBoundingClientRect();
-      var px = ev.clientX - rect.left - tx;
-      var py = ev.clientY - rect.top - ty;
-      var k = next / (scale || 1);
-      tx = tx - px * (k - 1);
-      ty = ty - py * (k - 1);
-      scale = next;
-      apply();
-    }
-    function onResize() { sizeStage(); }
-    img.addEventListener('load', onLoad);
-    img.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    stage.addEventListener('pointerdown', onDown);
-    stage.addEventListener('pointermove', onMove);
-    stage.addEventListener('pointerup', onUp);
-    stage.addEventListener('pointercancel', onUp);
-    stage.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('resize', onResize);
-    if (img.complete && img.naturalWidth) sizeStage();
-    return {
-      destroy: function () {
-        img.removeEventListener('load', onLoad);
-        stage.removeEventListener('pointerdown', onDown);
-        stage.removeEventListener('pointermove', onMove);
-        stage.removeEventListener('pointerup', onUp);
-        stage.removeEventListener('pointercancel', onUp);
-        stage.removeEventListener('wheel', onWheel);
-        window.removeEventListener('resize', onResize);
-      }
-    };
-  }
 
   function showPhoto(l, i) {
     var photos = l.photos || [];
@@ -627,7 +455,6 @@
     body.innerHTML = pageHtml(l);
     mountViewer(l);
     bindPage(l);
-    layoutPhoto();
   }
 
   function bindPage(l) {
