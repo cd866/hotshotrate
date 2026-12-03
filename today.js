@@ -10,7 +10,8 @@
   'use strict';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var st = { showAll: false, timer: null };
+  var st = { showAll: false, timer: null, dieselBusy: false };
+  var diesel = null;
 
   function A() { return window.BlackRamApp || {}; }
   function T() { return window.BlackRamTiles; }
@@ -138,6 +139,138 @@
     else return '';
     return '<p class="td-next">' + esc(txt) + '</p>';
   }
+  /* Public cost waterfall for the current load. Same split as Boards and the
+     delivered-load chart: gross, Totni fee, fuel EST, DEF EST, net EST.
+     Fuel uses the pickup state's EIA diesel plus the pump premium, 8 mpg,
+     and $0.034/mi DEF, on loaded and deadhead miles. Deadhead is the miles
+     stored on the load (deadhead_mi, else empty_mi_est). */
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function m2(n) {
+    if (n == null || !isFinite(n)) return '-';
+    var a = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n < -0.004 ? '-$' : '$') + a;
+  }
+  function mi1(n) {
+    if (n == null || !isFinite(Number(n))) return '-';
+    return (Math.round(Number(n) * 10) / 10).toFixed(1);
+  }
+  function numOr(v) { var n = Number(v); return v != null && v !== '' && isFinite(n) ? n : null; }
+  function ensureDiesel() {
+    if (diesel || st.dieselBusy) return;
+    st.dieselBusy = true;
+    fetch('data/diesel_prices.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { st.dieselBusy = false; if (j) { diesel = j; if (onToday()) render(); } })
+      .catch(function () { st.dieselBusy = false; });
+  }
+  function pickupFuel(l) {
+    if (!diesel || !diesel.eia || !diesel.eia.regions) return null;
+    var hits = String(l.pickup_place || l.lane || '').match(/\b[A-Z]{2}\b/g) || [];
+    var map = diesel.state_to_region || {}, code = 'US', i;
+    for (i = 0; i < hits.length; i++) if (map[hits[i]]) { code = map[hits[i]]; break; }
+    var info = diesel.eia.regions[code] || diesel.eia.regions.US;
+    if (!info || info.usd_gal == null) return null;
+    var prem = diesel.pump_premium_usd_gal != null ? Number(diesel.pump_premium_usd_gal) : 0;
+    return {
+      gal: Math.round((Number(info.usd_gal) + prem) * 1000) / 1000,
+      mpg: Number(diesel.mpg) > 0 ? Number(diesel.mpg) : 8,
+      def: diesel.def_per_mi != null ? Number(diesel.def_per_mi) : 0.034
+    };
+  }
+  function costModel(l, pct) {
+    var gross = numOr(l.gross);
+    if (gross == null) return null;
+    var loaded = numOr(l.loaded_mi) || 0;
+    var dead = numOr(l.deadhead_mi);
+    if (dead == null) dead = numOr(l.empty_mi_est);
+    if (dead == null) dead = 0;
+    var mi = loaded + dead;
+    var feePct = isFinite(pct) ? pct : 13;
+    var fee = r2(gross * feePct / 100);
+    var fuel = null, def = null, gal = null, mpg = 8, defRate = 0.034;
+    var reg = pickupFuel(l);
+    if (reg && mi > 0) {
+      gal = reg.gal; mpg = reg.mpg; defRate = reg.def;
+      fuel = r2(mi / mpg * gal);
+      def = r2(mi * defRate);
+    } else if (numOr(l.fuel_est) != null && numOr(l.def_est) != null) {
+      fuel = Number(l.fuel_est);
+      def = Number(l.def_est);
+      gal = numOr(l.diesel_usd_gal);
+      if (numOr(l.mpg) != null) mpg = Number(l.mpg);
+      if (numOr(l.def_per_mi) != null) defRate = Number(l.def_per_mi);
+    } else return null;
+    var net = r2(gross - fee - fuel - def);
+    var days = numOr(l.days);
+    if (days == null || days < 1) days = numOr(l.days_span);
+    if (days == null || days < 1) {
+      var a = String(l.pickup_date || l.date || '').slice(0, 10);
+      var b = String(l.delivery_date || a).slice(0, 10);
+      days = (a.length === 10 && b.length === 10) ? Math.max(1, daysBetween(a, b) + 1) : 1;
+    }
+    var hours = (numOr(l.hours) != null && Number(l.hours) > 0) ? Number(l.hours) : (mi > 0 ? mi / 50 + 2 : null);
+    var w = numOr(l.weight_lb), wTxt = 'Weight not listed';
+    if (w != null && w > 15300) wTxt = n0(w) + ' lb PASS (over 15,300 lb)';
+    else if (w != null && w > 12500) wTxt = n0(w) + ' lb MAYBE (scale check)';
+    else if (w != null) wTxt = n0(w) + ' lb OK';
+    return {
+      gross: gross, fee: fee, fuel: fuel, def: def, net: net, pct: feePct,
+      loaded: loaded, dead: dead, mi: mi, gal: gal, mpg: mpg, defRate: defRate,
+      days: days, hours: hours,
+      perLoaded: loaded > 0 ? gross / loaded : null,
+      perDay: net / days,
+      perHr: hours > 0 ? net / hours : null,
+      wTxt: wTxt,
+      paid: numOr(l.net_received) != null && Number(l.net_received) > 0
+    };
+  }
+  function wfBar(kind, label, sub, amt, from, to, hi) {
+    var a = Math.min(from, to), b = Math.max(from, to);
+    var left = hi > 0 ? (a / hi) * 100 : 0;
+    var wid = hi > 0 ? Math.max((b - a) / hi * 100, 1.2) : 1.2;
+    var grow = kind === 'g' || kind === 'n';
+    var val = grow ? m2(amt) : ('-' + m2(amt));
+    var pos = grow
+      ? 'left:' + left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%;text-align:center'
+      : 'right:4px';
+    return '<div class="td-wf-r td-wf-' + kind + '"><div class="td-wf-l"><b>' + esc(label) + '</b>' +
+      (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><div class="td-wf-t"><i style="left:' +
+      left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%"></i><span class="' + (grow ? 'in' : 'pill') +
+      '" style="' + pos + '">' + (grow ? '<em>' + esc(val) + '</em>' : esc(val)) + '</span></div></div>';
+  }
+  function waterfallHtml(l, pct, feedObj) {
+    ensureDiesel();
+    var m = costModel(l, pct);
+    if (!m) return '';
+    var hi = Math.max(m.gross, m.net, 1);
+    var mpgTxt = (Math.round(m.mpg * 10) % 10 === 0) ? String(Math.round(m.mpg)) : m.mpg.toFixed(1);
+    var galTxt = m.gal != null ? ('$' + m.gal.toFixed(2) + '/gal EIA') : 'EIA diesel';
+    var fuelSub = mi1(m.mi) + ' mi at ' + mpgTxt + ' mpg x ' + galTxt;
+    var rows = wfBar('g', 'Gross rate', 'rate con total', m.gross, 0, m.gross, hi) +
+      wfBar('d', 'Totni ' + m.pct + '% fee', 'lease-on fee', m.fee, m.gross - m.fee, m.gross, hi) +
+      wfBar('f', 'Fuel EST', fuelSub, m.fuel, m.net + m.def, m.net + m.def + m.fuel, hi) +
+      wfBar('f', 'DEF EST', '$' + m.defRate.toFixed(3) + '/mi on loaded + deadhead', m.def, m.net, m.net + m.def, hi) +
+      wfBar('n', 'Net EST', 'after Totni fee, fuel and DEF', m.net, 0, m.net, hi);
+    var pu = city(l.pickup_place || l.lane), dr = city(l.drop_place || l.lane);
+    var origin = ascii(l.empty_from || '');
+    var miles = 'Miles EST: ' + mi1(m.dead) + ' deadhead' + (origin ? ' ' + origin + ' to ' + pu : '') +
+      ' + ' + mi1(m.loaded) + ' loaded to ' + dr;
+    var bits = [];
+    if (m.perLoaded != null) bits.push(m2(m.perLoaded) + ' gross / loaded mi');
+    if (m.perDay != null) bits.push(m2(m.perDay) + ' net / day over ' + m.days + (m.days === 1 ? ' day' : ' days'));
+    if (m.perHr != null) bits.push(m2(m.perHr) + ' / hr');
+    bits.push(m.wTxt);
+    var rig = feedObj && feedObj.rig && feedObj.rig.trailer ? ascii(feedObj.rig.trailer) : '';
+    var trailer = l.trailer_req ? ('Trailer req ' + ascii(l.trailer_req) + '.' + (rig ? ' Our trailer: ' + rig + '.' : '')) : '';
+    var desc = l.desc ? '<p class="td-wf-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | Load ' + esc(l.load_no) : '') + '</p>' : '';
+    return '<section class="td-wf" aria-label="Money waterfall from gross to net">' +
+      '<div class="td-wf-h"><b>Money waterfall</b><span class="td-wf-chip">' + (m.paid ? 'Paid' : 'Unpaid') + '</span></div>' +
+      desc + rows +
+      '<p class="td-wf-mi">' + esc(miles) + '</p>' +
+      '<p class="td-wf-stat">' + esc(bits.join('   ')) + '</p>' +
+      (trailer ? '<p class="td-wf-mi">' + esc(trailer) + '</p>' : '') +
+      '</section>';
+  }
+
   function secNow(f) {
     var list = allLoads(f).map(function (e) { return { e: e, l: resolved(e.load) }; });
     var live = list.filter(function (x) { return A().isLiveRunStatus ? A().isLiveRunStatus(x.l.status) : (x.l.status === 'in_transit' || x.l.status === 'booked'); })
@@ -158,8 +291,10 @@
       body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
         '<div class="td-money" role="button" tabindex="0" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '" aria-label="Load ' + esc(l.load_no || '') + '. Show the money">' +
         '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
+        (l.desc ? '<p class="td-now-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | #' + esc(l.load_no) : '') + '</p>' : '') +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
         '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
+        waterfallHtml(l, cur.e.pct, f) +
         loadNextHtml(l, st) +
         statusBtns +
         (function () {
@@ -813,6 +948,25 @@
       '.td-now-top{display:flex;align-items:center;gap:var(--s-1);flex-wrap:wrap}.td-now-when{font-size:var(--fs-sm);font-weight:800;color:var(--c-text-2)}' +
       '.td-now-sub{margin:0;font-size:var(--fs-md);font-weight:800;color:var(--c-text-1)}' +
       '.td-now-loc{margin:0 0 8px;font-size:var(--fs-sm);font-weight:800;color:var(--c-gold,#F2C94C)}' +
+      '.td-now-desc{margin:2px 0 0;font-size:12px;font-weight:800;color:var(--c-text-2)}' +
+      '.td-wf{margin-top:4px;padding:12px;border:1px solid var(--c-line-strong,#4a3f72);border-radius:var(--radius-lg,16px);background:var(--c-surface-2,#14141a)}' +
+      '.td-wf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}' +
+      '.td-wf-h b{font-size:15px;font-weight:900}' +
+      '.td-wf-chip{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;border:1px solid var(--c-gold,#F2C94C);color:var(--c-gold,#F2C94C)}' +
+      '.td-wf-desc{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--c-text-3)}' +
+      '.td-wf-r{display:flex;flex-direction:column;gap:3px;margin-top:8px}' +
+      '.td-wf-l b{font-size:13px;font-weight:800;color:var(--c-text-1)}.td-wf-l small{display:block;font-size:11px;font-weight:600;color:var(--c-text-3)}' +
+      '.td-wf-t{position:relative;height:26px;border-radius:7px;background:var(--c-surface-1,#1c1c22)}' +
+      '.td-wf-t i{position:absolute;top:3px;bottom:3px;border-radius:5px;min-width:4px}' +
+      '.td-wf-g i{background:#34D399}.td-wf-d i,.td-wf-f i{background:#F87171}' +
+      '.td-wf-n i{background:#34D399;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.28) 0 4px,transparent 4px 8px)}' +
+      '.td-wf-t span{position:absolute;top:0;line-height:26px;font-size:12px;font-weight:900;white-space:nowrap;color:var(--c-text-1)}' +
+      '.td-wf-t span.in{color:#0b0a14}.td-wf-n span.in{color:#04281a}' +
+      '.td-wf-t span.pill{right:4px;left:auto;top:3px;height:20px;line-height:20px;padding:0 8px;border-radius:5px;background:#F87171;color:#2a0a0a}' +
+      '.td-wf-t span em{font-style:normal;display:inline-block;padding:0 8px;border-radius:5px;line-height:20px;background:rgba(255,255,255,.92);color:#0b0a14}' +
+      '.td-wf-n span em{background:#f4fff8;color:#04281a}' +
+      '.td-wf-mi{margin:8px 0 0;font-size:11px;font-weight:700;line-height:1.4;color:var(--c-text-3)}' +
+      '.td-wf-stat{margin:4px 0 0;font-size:12px;font-weight:800;line-height:1.4;color:var(--c-gold,#F2C94C)}' +
       '.td-lane{display:flex;align-items:center;gap:var(--s-1);font-size:var(--fs-lg);color:var(--c-text-1)}.td-lane i{flex:1;height:2px;background:linear-gradient(90deg,var(--c-accent),var(--c-gold));border-radius:2px;min-width:20px}' +
       '.td-now-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-1)}.td-now-kv span{font-size:11px;font-weight:700;color:var(--c-text-3);display:flex;flex-direction:column}.td-now-kv b{font-size:var(--fs-md);color:var(--c-text-1);font-weight:900;overflow-wrap:anywhere}' +
       '.td-btns{display:flex;gap:var(--s-1);flex-wrap:wrap}' +

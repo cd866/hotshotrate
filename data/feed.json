@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-02T02:22:01Z",
+  "generated_at": "2026-12-03T19:50:00Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3565,6 +3565,133 @@
         {
           "date": "2026-11-30",
           "text": ": kept $820 as his income for bills. Booked as November driver pay (the $820 EST of load money he was holding as of 11/9)"
+        }
+      ]
+    },
+    {
+      "month": "2026-12",
+      "as_of": "2026-12-03",
+      "fee_pct": 13,
+      "loads": [
+        {
+          "date": "2026-12-03",
+          "desc": "Backhoe",
+          "lane": "Pompano Beach, FL to Montgomery, AL",
+          "weight_lb": 14800,
+          "loaded_mi": 650.3,
+          "gross": 1200.0,
+          "delivery_date": "2026-12-06",
+          "delivery_window": "8:00 AM-3:00 PM",
+          "pickup_date": "2026-12-04",
+          "pickup_window": "8:00 AM-3:00 PM",
+          "deadhead_mi": 34.7,
+          "miles_estimate": true,
+          "broker": "Rapid Transport Services LLC",
+          "load_no": "229262",
+          "notes": "Rapid Transport Services LLC rate confirmation load 229262, dated 12/03/2026. Rate $1,200. Commodity Backhoe. Weight 14,800 lb MAYBE (scale check, load centered just ahead of the trailer axles). Trailer req on the rate con is Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck flatbed. Pickup Fri 12/04/2026 8:00 AM-3:00 PM at United Rentals, Pompano Beach, FL. Delivery Sun 12/06/2026 8:00 AM-3:00 PM at Alabama Cemetery Services LLC, Montgomery, AL. PPE required. Chains and binders required. Deadhead EST 34.7 mi from the truck in Miami, FL (set 12/2) to Pompano Beach, not from the last drop in Cutler Bay. Loaded EST 650.3 mi. Fuel EST $458.95 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 685.0 loaded and deadhead miles. DEF EST $23.29 at $0.034/mi. Totni 13% fee $156.00. Net EST $561.76. Payment not received.",
+          "status": "booked",
+          "pay_status": "unpaid",
+          "trailer_req": "Stepdeck 24",
+          "shipper": "United Rentals, Pompano Beach, FL",
+          "consignee": "Alabama Cemetery Services LLC, Montgomery, AL",
+          "rate_per_mi": 1.85,
+          "pickup_place": "Pompano Beach, FL",
+          "drop_place": "Montgomery, AL",
+          "pickup_coord": {
+            "lat": 26.24,
+            "lon": -80.12
+          },
+          "drop_coord": {
+            "lat": 32.37,
+            "lon": -86.3
+          },
+          "empty_from": "Miami, FL",
+          "empty_from_coord": {
+            "lat": 25.76,
+            "lon": -80.19
+          },
+          "empty_inferred_from": "truck",
+          "empty_mi_est": 34.7,
+          "total_mi_est": 685.0,
+          "gross_per_mile": 1.75,
+          "net_est": 561.76,
+          "fuel_est": 458.95,
+          "def_est": 23.29,
+          "diesel_usd_gal": 5.36,
+          "mpg": 8,
+          "def_per_mi": 0.034,
+          "net_per_mile": 0.82,
+          "hours": 15.7,
+          "per_hour": 35.78,
+          "days_span": 3,
+          "days": 3,
+          "net_per_day": 187.25,
+          "flags": [
+            "12,501-15,300 lb, scale check",
+            "net per day under $300"
+          ],
+          "route": {
+            "legs": [
+              {
+                "kind": "deadhead",
+                "path": [
+                  [
+                    25.76,
+                    -80.19
+                  ],
+                  [
+                    26.24,
+                    -80.12
+                  ]
+                ],
+                "source": "estimate"
+              },
+              {
+                "kind": "loaded",
+                "path": [
+                  [
+                    26.24,
+                    -80.12
+                  ],
+                  [
+                    32.37,
+                    -86.3
+                  ]
+                ],
+                "source": "estimate"
+              }
+            ],
+            "points": [
+              {
+                "kind": "truck",
+                "label": "Miami, FL",
+                "lat": 25.76,
+                "lon": -80.19
+              },
+              {
+                "kind": "pickup",
+                "label": "Pompano Beach, FL",
+                "lat": 26.24,
+                "lon": -80.12,
+                "n": 1
+              },
+              {
+                "kind": "drop",
+                "label": "Montgomery, AL",
+                "lat": 32.37,
+                "lon": -86.3,
+                "n": 2
+              }
+            ]
+          }
+        }
+      ],
+      "expenses": [],
+      "cancelled": [],
+      "day_notes": [
+        {
+          "date": "2026-12-03",
+          "text": "Rapid Transport Services LLC load 229262 booked: backhoe, Pompano Beach FL to Montgomery AL, pickup Fri 12/04 8:00 AM-3:00 PM, delivery Sun 12/06 8:00 AM-3:00 PM, $1,200 gross. Weight 14,800 lb MAYBE (scale check). Trailer req Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck. Deadhead EST 34.7 mi from Miami FL. Loaded EST 650.3 mi. Net EST $561.76 after the 13% fee, fuel and DEF. Payment not received."
         }
       ]
     }

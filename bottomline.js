@@ -57,8 +57,10 @@
   /* Newest dated entry in a month (load, delivery, expense, note). The feed's as_of is the books date the
      pace math uses (11/25 for Nov); expenses can be entered after it, so the chips say "last entry". */
   function lastEntry(m) {
+    var now = new Date(), today = now.getFullYear() + '-' + (now.getMonth() < 9 ? '0' : '') + (now.getMonth() + 1) + '-' + (now.getDate() < 10 ? '0' : '') + now.getDate();
     var best = '';
-    function see(d) { d = String(d || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > best) best = d; }
+    /* A future delivery date is a plan, not an entry already on the books. */
+    function see(d) { d = String(d || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today && d > best) best = d; }
     ['loads', 'expenses', 'cancelled', 'day_notes'].forEach(function (k) { (m[k] || []).forEach(function (r) { see(r.date); see(r.delivery_date); see(r.delivered_date); }); });
     see(m.as_of);
     return best;
