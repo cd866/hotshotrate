@@ -675,8 +675,13 @@
     var rearMode = 'seats';
     try { if (localStorage.getItem(REAR_KEY) === 'bed') rearMode = 'bed'; } catch (e) { /* ignore */ }
     function applyRearMode() {
-      if (rig.rearSeats) rig.rearSeats.visible = rearMode !== 'bed';
-      if (rig.rearBed) rig.rearBed.visible = rearMode === 'bed';
+      var bed = rearMode === 'bed';
+      // Cushions stay. Upright backs hide. The folded backs and the
+      // mattress show together, so the bed rests on the seats.
+      if (rig.rearSeats) rig.rearSeats.visible = true;
+      if (rig.rearBacks) rig.rearBacks.visible = !bed;
+      if (rig.rearFold) rig.rearFold.visible = bed;
+      if (rig.rearBed) rig.rearBed.visible = bed;
     }
     function setRearMode(mode, save) {
       rearMode = mode === 'bed' ? 'bed' : 'seats';
@@ -783,6 +788,14 @@
         // Laramie seats filling both door openings, headrests in the glass.
         return { look: worldAt(0.4, 3.9, 0, ang), cam: worldAt(3.2, 6.6, 22.0, ang), angle: 0.08 };
       }
+      if (kind === 'plug') {
+        // Inside the bed, close on the driver-side rear wall plug panel.
+        return {
+          look: worldAt(-10.05, 4.45, -2.35, ang),
+          cam: worldAt(-7.7, 5.15, -0.55, ang),
+          angle: 2.05
+        };
+      }
       var tb = rig.tb;
       // Truck-side 3/4 of the chest: the lid lifts toward the deck and
       // stays in the pocket under the gooseneck, no protrusion.
@@ -797,7 +810,12 @@
       camera.updateProjectionMatrix();
     }
     function applyPartPose(open) {
-      if (rig.tailgate) rig.tailgate.rotation.z = (inspectKind === 'tailgate' ? open : 0) * (Math.PI / 2);
+      if (rig.tailgate) {
+        var tg = 0;
+        if (inspectKind === 'tailgate') tg = open;
+        else if (inspectKind === 'plug') tg = open * 0.7;
+        rig.tailgate.rotation.z = tg * (Math.PI / 2);
+      }
       if (rig.toolboxLid) {
         var t = (inspectKind === 'toolbox' ? open : 0);
         rig.toolboxLid.rotation.z = t * TB_OPEN;
@@ -814,7 +832,7 @@
       if (rig.cabinLights) {
         rig.cabinLights.forEach(function (L) { L.intensity = cabAmt * (L.userData.gain || 1); });
       }
-      if (rig.ballLight) rig.ballLight.intensity = (inspectKind === 'tailgate' ? open : 0) * 2.2;
+      if (rig.ballLight) rig.ballLight.intensity = ((inspectKind === 'tailgate' || inspectKind === 'plug') ? open : 0) * 2.2;
       setHood(inspectKind === 'hood' ? open : 0);
       setLock(inspectKind === 'lock' ? open : 0);
       renderer.shadowMap.needsUpdate = true;
@@ -1543,6 +1561,7 @@
         '<button type="button" data-rear="bed" aria-pressed="false">Bed</button>' +
       '</div>' +
       '<button type="button" data-part="lock" aria-pressed="false" aria-label="Coupler lock: take the S5 box off or put it back">Coupler lock</button>' +
+      '<button type="button" data-part="plug" aria-pressed="false" aria-label="Show the bed electrical hookup">Plug</button>' +
       '<button type="button" data-specs aria-pressed="false" aria-label="Show spec dots">Specs</button>';
     if (!standalone) {
       stg.appendChild(partsBar);
@@ -1564,7 +1583,7 @@
     function updatePartButtons() {
       var truckOn = !(subject === 'trailer');
       var trailOn = !(subject === 'truck');
-      var map = { tailgate: truckOn, toolbox: trailOn, hood: truckOn, doors: truckOn, lock: subject === 'trailer' };
+      var map = { tailgate: truckOn, toolbox: trailOn, hood: truckOn, doors: truckOn, lock: subject === 'trailer', plug: truckOn };
       var btns = partsBar.querySelectorAll('button[data-part]');
       for (var i = 0; i < btns.length; i++) {
         var kind = btns[i].getAttribute('data-part');
@@ -2963,10 +2982,10 @@
         for (i = 0; i < n; i++) g.fillText(text, (i + 0.5) * slot, y);
         g.restore();
       }
-      // Low-V sidewall (bead near v=0): size near bead, brand mid-wall.
+      // Low-V sidewall (bead near v=0) and high-V sidewall (bead near v=1).
+      // Drawn in reading order. Both outside faces read NEXEN left to right.
       band(h * 0.20, Math.round(h * 0.055), 'LT235/80R17', 3);
       band(h * 0.28, Math.round(h * 0.09), 'NEXEN', 3);
-      // High-V sidewall (bead near v=1).
       band(h * 0.72, Math.round(h * 0.09), 'NEXEN', 3);
       band(h * 0.80, Math.round(h * 0.055), 'LT235/80R17', 3);
     }
@@ -3829,37 +3848,48 @@
       col.rotation.z = 0.22;
     })();
 
-    // Rear Mega Cab 60/40 bench (default) or a slim sleeper platform.
-    // The bench is hidden (not stacked) when the bed is on, so nothing
-    // bulky clips out of the door openings. The mattress stays inboard
-    // of the B/C pillar trim (z ±2.55) and low, below the belt line.
+    // Rear Mega Cab 60/40 bench (default) or a sleeper on the folded bench.
+    // Cushions stay. Upright backs and headrests hide in bed mode. A folded
+    // seatback lies on the cushions, and the mattress sits on that stack,
+    // not on the cab floor.
     var rearSeatsG = new THREE.Group();
     rearSeatsG.userData.dyn = true;
     group.add(rearSeatsG);
+    var rearBacksG = new THREE.Group();
+    rearBacksG.userData.dyn = true;
+    rearSeatsG.add(rearBacksG);
+    var rearFoldG = new THREE.Group();
+    rearFoldG.userData.dyn = true;
+    rearFoldG.visible = false;
+    rearSeatsG.add(rearFoldG);
     var rxC = -1.42;
     // 40 percent, driver (-z)
     box(1.58, CUSH_H, 2.22, leather, rxC, CUSH_TOP - CUSH_H / 2, -1.58, rearSeatsG);
     quiltPad(1.28, 0.08, 1.70, rxC, CUSH_TOP + 0.02, -1.58, 0, 0, 0, rearSeatsG);
-    var rb40 = box(0.48, 2.00, 2.22, leather, rxC - 0.70, 4.16, -1.58, rearSeatsG);
+    var rb40 = box(0.48, 2.00, 2.22, leather, rxC - 0.70, 4.16, -1.58, rearBacksG);
     rb40.rotation.z = 0.14;
-    quiltPad(0.16, 1.42, 1.55, rxC - 0.52, 4.10, -1.58, 0, 0, 0.14, rearSeatsG);
-    laramieScript(rxC - 0.54, 5.00, -1.58, 0, rearSeatsG);
+    quiltPad(0.16, 1.42, 1.55, rxC - 0.52, 4.10, -1.58, 0, 0, 0.14, rearBacksG);
+    laramieScript(rxC - 0.54, 5.00, -1.58, 0, rearBacksG);
     // 60 percent, passenger (+z)
     box(1.58, CUSH_H, 3.10, leather, rxC, CUSH_TOP - CUSH_H / 2, 1.14, rearSeatsG);
     quiltPad(1.28, 0.08, 2.40, rxC, CUSH_TOP + 0.02, 1.14, 0, 0, 0, rearSeatsG);
-    var rb60 = box(0.48, 2.00, 3.10, leather, rxC - 0.70, 4.16, 1.14, rearSeatsG);
+    var rb60 = box(0.48, 2.00, 3.10, leather, rxC - 0.70, 4.16, 1.14, rearBacksG);
     rb60.rotation.z = 0.14;
-    quiltPad(0.16, 1.42, 2.30, rxC - 0.52, 4.10, 1.14, 0, 0, 0.14, rearSeatsG);
-    laramieScript(rxC - 0.54, 5.00, 1.55, 0, rearSeatsG);
+    quiltPad(0.16, 1.42, 2.30, rxC - 0.52, 4.10, 1.14, 0, 0, 0.14, rearBacksG);
+    laramieScript(rxC - 0.54, 5.00, 1.55, 0, rearBacksG);
     // Three headrests
-    headrestAt(rxC - 0.82, 5.62, -1.70, rearSeatsG);
-    headrestAt(rxC - 0.82, 5.62, 0.00, rearSeatsG);
-    headrestAt(rxC - 0.82, 5.62, 1.70, rearSeatsG);
+    headrestAt(rxC - 0.82, 5.62, -1.70, rearBacksG);
+    headrestAt(rxC - 0.82, 5.62, 0.00, rearBacksG);
+    headrestAt(rxC - 0.82, 5.62, 1.70, rearBacksG);
     // Fold-down center armrest (down, in the 60 next to the split)
-    box(0.85, 0.14, 0.48, leatherSoft, rxC + 0.15, CUSH_TOP + 0.28, 0.22, rearSeatsG);
-    box(0.70, 0.04, 0.36, quilt, rxC + 0.15, CUSH_TOP + 0.36, 0.22, rearSeatsG);
-    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.10, rearSeatsG);
-    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.34, rearSeatsG);
+    box(0.85, 0.14, 0.48, leatherSoft, rxC + 0.15, CUSH_TOP + 0.28, 0.22, rearBacksG);
+    box(0.70, 0.04, 0.36, quilt, rxC + 0.15, CUSH_TOP + 0.36, 0.22, rearBacksG);
+    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.10, rearBacksG);
+    cyl(0.05, 0.05, 0.06, 12, M.satin, 'y', rxC + 0.40, CUSH_TOP + 0.34, 0.34, rearBacksG);
+    // Seatbacks folded flat on the cushions. Slightly larger than the
+    // mattress so a leather edge shows around the sheet.
+    var FOLD_T = 0.42;
+    box(3.62, FOLD_T, 5.28, leather, -1.95, CUSH_TOP + FOLD_T / 2, 0, rearFoldG);
     // Rear belts at the C / B pillars stay with the cab (not the bench).
     [-1.7, 0, 1.7].forEach(function (z) {
       box(0.04, 2.2, 0.02, beltWeb, C_PILLAR + 0.22, 4.05, z);
@@ -3898,9 +3928,9 @@
     var blanketFold = new THREE.MeshStandardMaterial({ color: 0x3a4452, roughness: 0.84, metalness: 0 });
     var MX = -1.95, MZ = 0;
     var MLX = 3.42, MLY = 0.75, MLZ = 5.04; // 9 in thick, fills the rear
-    var platH = 0.10, platTop = 1.86; // just above the carpet (top ~1.72)
-    box(MLX + 0.06, platH, MLZ + 0.08, M.satin, MX, platTop - platH / 2, MZ, rearBedG);
-    var mattY = platTop + MLY / 2;
+    // On the folded seatbacks (cushion top 3.26 + 0.42), below the door glass.
+    var platTop = CUSH_TOP + 0.42;
+    var mattY = platTop + MLY / 2 + 0.012;
     var cr = 0.10;
     box(MLX - 2 * cr, MLY, MLZ, sheet, MX, mattY, MZ, rearBedG);
     box(MLX, MLY, MLZ - 2 * cr, sheet, MX, mattY, MZ, rearBedG);
@@ -4086,15 +4116,16 @@
       box(BL, 1.78, 0.22, M.paint, BC, FLOOR_Y + 0.89, s * 3.2);
       box(BL, 0.1, 0.42, M.liner, BC, RAIL_Y, s * 3.22); // spray-in wraps over the rail tops
       box(BL - 0.4, 1.5, 0.04, M.liner, BC, FLOOR_Y + 0.86, s * 3.08); // smooth coated inner walls
-      // Rounded wheel-well humps inside the bed only (51 in between wells).
-      // Quarter-pipe at the wall/floor corner so the well does not poke
-      // through the exterior dually fender.
+      // Wheel-well hump over the axle. A dome (no flat end cap facing
+      // the tailgate). Crown is in the bed, over the tire; the outer
+      // side tucks into the wall. The old quarter-pipe stood the cut
+      // face toward the bed, so the protrusion pointed the wrong way.
       var well = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.05, 1.05, 2.5, 24, 1, false, s > 0 ? Math.PI / 2 : 0, Math.PI / 2),
+        new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
         M.liner
       );
-      well.rotation.z = Math.PI / 2;
-      add(well, RX, FLOOR_Y, s * 3.06);
+      well.scale.set(1.35, 0.92, 0.78);
+      add(well, RX, FLOOR_Y, s * 2.62);
       // Square tie-down cutouts near the top of the front corners.
       box(0.16, 0.16, 0.06, M.hole, BX1 - 0.35, RAIL_Y - 0.35, s * 3.05);
     });
@@ -4235,27 +4266,31 @@
       return new THREE.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 1, curveSegments: 12 });
     }
     function chainULoop(x, z) {
-      blackRing(x, z, 0.22, 0.11);
-      // Rounded hinge barrels in the ring (not boxy lugs).
-      cyl(0.035, 0.035, 0.10, 20, M.brass, 'z', x, FLOOR_Y + 0.055, z);
-      cyl(0.022, 0.022, 0.16, 16, M.chrome, 'z', x, FLOOR_Y + 0.055, z);
-      // Smooth round U-loop: TubeGeometry along a U, high segment counts.
-      // Opening faces front/rear so a chain hooks through, as on the B&W photos.
-      var tubeR = 0.040, loopR = 0.072, leg = 0.050;
+      blackRing(x, z, 0.18, 0.075);
+      // Hinge pin through two barrels, seated in the ring. The U's legs
+      // end on that pin so the loop, ring, and pin are one piece.
+      var pinY = FLOOR_Y + 0.048;
+      cyl(0.030, 0.030, 0.07, 16, M.brass, 'z', x, pinY, z - 0.055);
+      cyl(0.030, 0.030, 0.07, 16, M.brass, 'z', x, pinY, z + 0.055);
+      cyl(0.016, 0.016, 0.20, 12, M.chrome, 'z', x, pinY, z);
+      // U opens fore/aft (chain passes along x). Legs come down onto the pin.
+      var tubeR = 0.028, loopR = 0.11;
       var pts = [];
-      pts.push(new THREE.Vector3(-loopR, 0.002, 0));
-      pts.push(new THREE.Vector3(-loopR, leg * 0.45, 0));
-      for (var i = 0; i <= 24; i++) {
-        var a = Math.PI - (i / 24) * Math.PI;
-        pts.push(new THREE.Vector3(Math.cos(a) * loopR, leg + Math.sin(a) * loopR, 0));
+      var i;
+      // Arch up (sin from 0 to PI). Legs land on the hinge pin.
+      for (i = 0; i <= 20; i++) {
+        var a = (i / 20) * Math.PI;
+        pts.push(new THREE.Vector3(0, Math.sin(a) * loopR, Math.cos(a) * loopR));
       }
-      pts.push(new THREE.Vector3(loopR, leg * 0.45, 0));
-      pts.push(new THREE.Vector3(loopR, 0.002, 0));
       var path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-      var u = new THREE.Mesh(new THREE.TubeGeometry(path, 48, tubeR, 24, false), M.brass);
-      u.rotation.y = Math.PI / 2;
-      u.position.set(x, FLOOR_Y + 0.085, z);
+      var u = new THREE.Mesh(new THREE.TubeGeometry(path, 40, tubeR, 16, false), M.brass);
+      u.position.set(x, pinY, z);
       group.add(u);
+      // One chain link threaded through the U (ring in the XY plane,
+      // U in the YZ plane) so the metals interlock instead of clipping.
+      var link = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 10, 18), M.cadmium);
+      link.position.set(x, pinY + loopR * 0.45, z);
+      group.add(link);
     }
     function emptyCup(x, z) { blackRing(x, z, 0.20, 0.11); }
     var bedFill = new THREE.PointLight(0xfff6e8, 22, 7.5, 2);
@@ -4263,7 +4298,7 @@
     // Layout from the owner photo: ball slightly forward of mid-bed (BALL_X
     // already sits ahead of the axle); U-loops left/right, slightly rearward,
     // near the wheel-well line; empty cups forward near the front wall.
-    var LOOP_X = BALL_X - 0.62, LOOP_Z = 1.88;
+    var LOOP_X = BALL_X - 0.62, LOOP_Z = 1.55;
     chainULoop(LOOP_X, LOOP_Z);
     chainULoop(LOOP_X, -LOOP_Z);
     emptyCup(BX1 - 0.75, 1.58);
@@ -4667,8 +4702,9 @@
     }
     var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
     var chainsHitched = chainSet([-1, 1].map(function (s) {
-      var a = CH_EYES[s < 0 ? 0 : 1], b = V(LOOP_X, FLOOR_Y + 0.18, -s * LOOP_Z); // hook through the standing U-loops
-      return [a, V((a.x + b.x) / 2 - 0.05, FLOOR_Y + 0.35, (a.z + b.z) / 2 + s * 0.12), b];
+      // Stop at the grab-hook link (just +x of the U), not inside the ring.
+      var a = CH_EYES[s < 0 ? 0 : 1], b = V(LOOP_X + 0.05, FLOOR_Y + 0.10, -s * LOOP_Z);
+      return [a, V((a.x + b.x) / 2, Math.max(a.y, b.y) - 0.35, (a.z + b.z) / 2), b];
     }));
     var chainsParked = chainSet([-1, 1].map(function (s) {
       var a = CH_EYES[s < 0 ? 0 : 1];
@@ -4713,17 +4749,19 @@
       umbTex.wrapS = umbTex.wrapT = THREE.RepeatWrapping;
       umbTex.repeat.set(1, 10);
       var umbMat = new THREE.MeshStandardMaterial({ map: umbTex, roughness: 0.65, metalness: 0.06 });
+      // Stay inboard of the chain U-loops, and arch over the chain
+      // so the red/black harness does not cut through the loop or the links.
       var pts = [
-        new THREE.Vector3(CPL_X - 0.12, 4.20, -0.48),
-        new THREE.Vector3(CPL_X + 0.20, 3.50, -1.15),
-        new THREE.Vector3(CPL_X + 0.55, FLOOR_Y + 0.22, -1.65),
-        new THREE.Vector3(RX, FLOOR_Y + 0.22, -1.62),
-        new THREE.Vector3(RX - 1.60, FLOOR_Y + 0.22, -1.68),
-        new THREE.Vector3(BX0 + 1.85, FLOOR_Y + 0.22, -2.15),
-        new THREE.Vector3(BX0 + 1.00, FLOOR_Y + 0.30, -2.12),
-        new THREE.Vector3(PIN7.x + 0.10, FLOOR_Y + 1.05, -2.25),
-        new THREE.Vector3(PIN7.x - 0.14, PIN7.y + 0.18, -2.72),
-        new THREE.Vector3(PIN7.x - 0.14, PIN7.y, PIN7.z + 0.22)
+        new THREE.Vector3(CPL_X - 0.12, 4.20, -0.42),
+        new THREE.Vector3(CPL_X + 0.15, 3.55, -0.70),
+        new THREE.Vector3(CPL_X + 0.35, FLOOR_Y + 0.55, -0.85),
+        new THREE.Vector3(LOOP_X + 0.85, FLOOR_Y + 0.72, -0.90),
+        new THREE.Vector3(LOOP_X - 0.55, FLOOR_Y + 0.28, -0.95),
+        new THREE.Vector3(BX0 + 2.4, FLOOR_Y + 0.24, -1.15),
+        new THREE.Vector3(BX0 + 1.35, FLOOR_Y + 0.28, -2.05),
+        new THREE.Vector3(PIN7.x + 0.15, FLOOR_Y + 1.15, -2.35),
+        new THREE.Vector3(PIN7.x - 0.14, PIN7.y + 0.12, -2.55),
+        new THREE.Vector3(PIN7.x - 0.14, PIN7.y, PIN7.z + 0.28)
       ];
       umbHitched = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.042, 8, false), umbMat);
       umbHitched.userData.dyn = true;
@@ -5303,9 +5341,9 @@
     var hotspots = [
       { id: 'engine', p: [6.6, 5.2, 0], subj: 'truck rig', t: 'Cummins 6.7L HO turbo diesel', l: ['430 hp @ 2,800 rpm, 1,075 lb-ft @ 1,800 rpm', 'TorqueFlite HD 8-speed automatic', 'Oil: every 5,000 mi (our rule; Ram max 15,000 mi / 12 mo)', 'Tap Hood to see the engine bay'] },
       { id: 'wheels', p: [FX, TR + 0.2, 3.55], n: [0, 0, 1], subj: 'truck rig', t: 'Front wheels and tires', l: ['Nexen LT235/80R17 E all-season, 31.8 in tall', '17 in glossy black steel dually wheels, black center cap and lug nuts', '6,000 lb front axle with hub extension (DRW group)'] },
-      { id: 'rear', p: [RX, TR + 0.3, 4.15], n: [0, 0, 1], subj: 'truck rig', t: 'Rear axle and duals', l: ['12.0 in DRW rear axle, Mopar 75W-140 only (OM p. 353)', '4 rear Nexen LT235/80R17 E all-season on steel dually wheels', 'GVWR 14,000 lb, GCWR 41,950 lb', 'Max trailer 32,890 lb, max payload 5,380 lb (Ram chart, our config)'] },
-      { id: 'hitch', p: [BALL_X, FLOOR_Y + 0.9, 0], subj: 'truck', t: 'Gooseneck hitch', l: ['B&W Turnoverball, gold-zinc 2-5/16 in ball', 'Ram factory puck system: 37,100 lb trailer, 5,565 lb pin (OM p. 200)', 'The lower rating rules: 37,100 lb', 'Two solid folding U-loop chain eyelets; two empty forward tie-down cups; trailer GVWR 25,900 lb'] },
-      { id: 'bed', p: [-9.6, 4.95, -1.6], n: [0, 1, 0], subj: 'truck', t: 'Bed: 6 ft 4 in box', l: ['76.3 in floor length, 66.4 in wall to wall', '51.0 in between the wheel wells, 20.1 in deep', 'Mopar spray-in liner (XMF); B&W Turnoverball puck system'] },
+      { id: 'rear', p: [RX, TR + 0.3, 4.15], n: [0, 0, 1], subj: 'truck rig', t: 'Rear axle and duals', l: ['Rear GAWR 9,750 lb. GVWR 14,000 lb', 'GCWR 41,950 lb. Max gooseneck 32,890 lb', '4 rear Nexen LT235/80R17 E tires', 'Base payload 5,380 lb is the published base, not a scale of this truck'] },
+      { id: 'hitch', p: [BALL_X, FLOOR_Y + 0.9, 0], subj: 'truck', t: 'Gooseneck hitch', l: ['CURT 60638 ball in the Ram factory puck system', '38,000 lb gross trailer weight, 9,500 lb vertical', 'Safety chain anchors in the bed', 'Cargo ceiling is 15,300 lb. The 14,000 lb truck GVWR binds'] },
+      { id: 'bed', p: [-9.6, 4.95, -1.6], n: [0, 1, 0], subj: 'truck', t: 'Bed: 6 ft 4 in box', l: ['76.3 in floor length, 66.4 in wall to wall', '51.0 in between the wheel wells, 20.1 in deep', 'Mopar spray-in liner; CURT 60638 ball in the factory puck system'] },
       { id: 'mirrors', p: [3.4, 6.05, 4.15], subj: 'truck rig', t: 'Mirrors and lights', l: ['Black trailer-tow mirrors (Night Edition, GT4)', 'Outboard LED running / turn strip, under-mirror puddle lamps', 'Forward utility and rear guidance lights, blind-spot indicator in the glass'] },
       { id: 'coupler', p: [CPL_X, 4.75, 0.45], subj: 'rig trailer', t: 'Coupler, chains, breakaway', l: ['Demco 2-5/16 in gooseneck coupler', 'Latch closed and pinned before every trip', '2 safety chains, crossed, hooked to the truck', 'Zip breakaway cable on its own anchor'] },
       { id: 'lock', p: [CPL_X, 3.72, -0.42], n: [0, 0, -1], subj: 'trailer', t: 'S5 Coupler Lock + Trimax THP XL', l: ['S5 Coupler Lock + Trimax THP XL puck lock - blocks the gooseneck coupler when parked/unhooked', 'Steel box over the Demco coupler, puck lock in the side shroud', 'Lube the puck lock every 3 months; keep the key off the trailer'] },
@@ -5320,11 +5358,12 @@
     var trailerFront = NECK_F;
     var res = {
       deck: { d0: D0, d1: D1, dv: DV, y: DECK_Y, halfW: HALF_W },
-      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbContents: tbContents, tbLight: tbLight, rearDoors: rearDoors, rearSeats: rearSeatsG, rearBed: rearBedG, domeLight: domeLight, cabinLights: cabinLamps,
+      group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbContents: tbContents, tbLight: tbLight, rearDoors: rearDoors, rearSeats: rearSeatsG, rearBacks: rearBacksG, rearFold: rearFoldG, rearBed: rearBedG, domeLight: domeLight, cabinLights: cabinLamps,
       hood: hood, struts: struts, hoodPivot: HOOD_PIVOT, lock: lock, lockY0: LOCK_Y0, lockH: LB.y, puck: puck,
       hitchedOnly: [chainsHitched, cableHitched, umbHitched], parkedOnly: [chainsParked, cableParked, lock],
       jackLegs: jackLegs, jackYDown: JACK_Y_DOWN, jackYUp: JACK_Y_UP, jackBlobs: jackBlobs,
       glows: glows, hotspots: hotspots, ballLight: ballLight, ballX: BALL_X, tb: TB,
+      plug: { x: PIN7.x, y: PIN7.y, z: PIN7.z },
       rigOffset: -mid, trailerOffset: -(trailerFront + back) / 2, truckOffset: -(front + BX0 - 0.4) / 2
     };
     group.position.x = res.rigOffset;

@@ -19,8 +19,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=278" />
-  <link rel="stylesheet" href="desktop.css?v=278" />
+  <link rel="stylesheet" href="styles.css?v=280" />
+  <link rel="stylesheet" href="desktop.css?v=280" />
   <script>
     try {
       var h0 = String(location.hash || '').replace(/^#/, '');
@@ -89,62 +89,234 @@
       <div class="logo-wrap"><svg role="img" aria-label="Black Ram Logistics" xmlns="http://www.w3.org/2000/svg" width="720" height="190" viewBox="0 0 720 190"><rect width="720" height="190" fill="#0f0d17"/><g transform="translate(10,10) scale(.9)"><circle cx="100" cy="100" r="96" fill="#0f0d17" stroke="#D4A62A" stroke-width="5"/><path d="M84,72 C46,38 10,62 18,104 C24,140 62,144 64,116 C65,98 46,94 42,108" fill="none" stroke="#D4A62A" stroke-width="13" stroke-linecap="round"/><g transform="translate(200,0) scale(-1,1)"><path d="M84,72 C46,38 10,62 18,104 C24,140 62,144 64,116 C65,98 46,94 42,108" fill="none" stroke="#D4A62A" stroke-width="13" stroke-linecap="round"/></g><polygon points="80,62 120,62 134,96 120,158 100,176 80,158 66,96" fill="#2A2A2E" stroke="#D4A62A" stroke-width="5" stroke-linejoin="round"/>
 <polygon points="78,100 94,106 80,112" fill="#F2C94C"/><polygon points="122,100 106,106 120,112" fill="#F2C94C"/>
 <path d="M92,150 L100,160 L108,150" fill="none" stroke="#D4A62A" stroke-width="4"/></g><text x="205" y="105" style="font-family:Oswald,'Antonio',sans-serif;font-weight:700;font-size:78px;letter-spacing:5px" fill="#F5F1E6">BLACK RAM</text><text x="208" y="152" style="font-family:Oswald,'Antonio',sans-serif;font-weight:500;font-size:32px;letter-spacing:10px" fill="#D4A62A">LOGISTICS</text></svg></div>
-      <section class="rig-card" aria-label="Our rig. 360 view: Rig, Truck or Trailer. Drag to orbit or pinch to zoom.">
-        <figure class="rig-figure">
-          <div class="rig-stage">
-            <div class="rig-floor" aria-hidden="true"></div>
+      <section class="rig-card" aria-label="Our rig. Max cargo, why that is the limit, a labeled truck, and the specs.">
+        <div class="rig-max">
+          <h1 class="rig-max-k">Max cargo on a load</h1>
+          <p class="rig-max-n">15,300 <span class="unit">lb</span></p>
+          <p class="rig-max-why">The Ram truck GVWR of 14,000 lb fills up first. The trailer does not.</p>
+          <ol class="rig-math">
+            <li><b>14,000 lb</b><span>truck GVWR</span></li>
+            <li><b>&minus; 10,940 lb</b><span>already on the truck</span></li>
+            <li><b>= 3,060 lb</b><span>pin weight left</span></li>
+            <li><b>&divide; 20%</b><span>normal pin share</span></li>
+            <li class="is-result"><b>= 15,300 lb</b><span>max cargo</span></li>
+          </ol>
+          <p class="rig-max-note">CAT scale, Oct 7, 2026. Truck and empty Big Tex, full tank, hitched. Steer 5,300 lb plus drive 5,640 lb is 10,940 lb on the truck. Trailer axles 7,620 lb. Gross 18,560 lb.</p>
+          <p class="rig-max-note">Trailer rated capacity is 17,130 lb (25,900 minus 8,770). That is not the limit.</p>
+          <ul class="rig-fit">
+            <li class="ok"><b>Up to 12,500 lb</b><span>OK</span></li>
+            <li class="maybe"><b>12,501&ndash;15,300 lb</b><span>MAYBE. Scale check. Center the load just ahead of the trailer axles.</span></li>
+            <li class="pass"><b>Over 15,300 lb</b><span>PASS</span></li>
+          </ul>
+        </div>
+
+        <figure class="rig-truck">
+          <figcaption class="rig-truck-cap">2026 Ram 3500 Mega Cab 4x4 DRW, Laramie, Diamond Black. The numbers on the truck match the specs under it.</figcaption>
+          <div class="rig-truck-stage">
+            <svg class="rig-truck-svg" viewBox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="trkBody" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4a4754"/>
+                  <stop offset="42%" stop-color="#221f28"/>
+                  <stop offset="100%" stop-color="#0c0b10"/>
+                </linearGradient>
+                <linearGradient id="trkGlass" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e4e0f0"/>
+                  <stop offset="100%" stop-color="#6a6480"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="500" cy="300" rx="440" ry="12" fill="rgba(0,0,0,0.5)"/>
+              <path fill="url(#trkBody)" stroke="#E2B33A" stroke-width="2.5" d="M46 216 C38 184 54 156 92 144 L156 126 C204 114 236 118 268 134 L304 116 L342 70 C358 54 386 46 424 46 L636 46 C666 46 686 58 700 82 L720 126 L754 120 L908 134 L956 150 L970 180 L970 230 L906 246 L118 246 C78 246 54 234 46 216 Z"/>
+              <path d="M110 148 C190 132 236 136 286 122" fill="none" stroke="#F2C94C" stroke-width="3" stroke-linecap="round"/>
+              <path fill="url(#trkGlass)" d="M314 114 L348 60 L424 58 L438 120 Z"/>
+              <path fill="url(#trkGlass)" d="M452 58 L556 58 L556 120 L452 120 Z"/>
+              <path fill="url(#trkGlass)" d="M570 58 L684 58 L696 120 L570 120 Z"/>
+              <path d="M444 58 V216 M564 58 V216" stroke="#2a2832" stroke-width="3" fill="none"/>
+              <rect x="408" y="158" width="20" height="6" rx="2" fill="#F2C94C"/>
+              <rect x="516" y="158" width="20" height="6" rx="2" fill="#F2C94C"/>
+              <rect x="636" y="158" width="20" height="6" rx="2" fill="#F2C94C"/>
+              <path d="M404 86 V48 H446 V78" fill="#16141c" stroke="#F2C94C" stroke-width="2"/>
+              <path d="M736 132 L952 146 L952 198 L728 190 Z" fill="#0e0d12" stroke="#3d3a48"/>
+              <rect x="868" y="188" width="24" height="9" rx="2" fill="#8d7340"/>
+              <circle cx="880" cy="178" r="12" fill="#e6c56a" stroke="#F2C94C" stroke-width="2"/>
+              <rect x="598" y="172" width="24" height="32" rx="4" fill="#14131a" stroke="#F2C94C" stroke-width="2"/>
+              <rect x="50" y="166" width="28" height="16" rx="3" fill="#F5D76A"/>
+              <rect x="52" y="186" width="20" height="8" rx="2" fill="#fff6cc"/>
+              <path d="M44 156 V224 M60 150 V230" stroke="#F2C94C" stroke-width="4" stroke-linecap="round"/>
+              <rect x="160" y="228" width="540" height="12" rx="5" fill="#0a090c"/>
+              <g transform="translate(178,254)">
+                <circle r="50" fill="#101014" stroke="#323038" stroke-width="3"/>
+                <circle r="31" fill="#2a2a30"/>
+                <circle r="16" fill="#141418" stroke="#F2C94C" stroke-width="3"/>
+                <circle r="5" fill="#F2C94C"/>
+              </g>
+              <g transform="translate(748,254)">
+                <circle r="50" fill="#0c0c10" stroke="#2a2a30" stroke-width="3"/>
+                <circle r="30" fill="#222228"/>
+              </g>
+              <g transform="translate(796,254)">
+                <circle r="50" fill="#141418" stroke="#3a3a44" stroke-width="3"/>
+                <circle r="31" fill="#2c2c34"/>
+                <circle r="16" fill="#141418" stroke="#F2C94C" stroke-width="3"/>
+                <circle r="5" fill="#F2C94C"/>
+              </g>
+            </svg>
+            <span class="rig-mk" style="left:23%;top:36%">1</span>
+            <span class="rig-mk" style="left:17.8%;top:79%">2</span>
+            <span class="rig-mk is-limit" style="left:49%;top:38%">3</span>
+            <span class="rig-mk" style="left:61%;top:58%">4</span>
+            <span class="rig-mk" style="left:79.6%;top:79%">5</span>
+            <span class="rig-mk" style="left:88%;top:52%">6</span>
           </div>
+          <ul class="rig-calls">
+            <li>
+              <span class="n">1</span>
+              <span class="t"><b>6.7L HO Cummins</b><span>8-speed <span class="rig-src rig-src-spec">Spec</span></span></span>
+            </li>
+            <li>
+              <span class="n">2</span>
+              <span class="t"><b>Front GAWR 6,000 lb</b><span>Front axle <span class="rig-src rig-src-spec">Spec</span></span></span>
+            </li>
+            <li class="is-limit">
+              <span class="n">3</span>
+              <span class="t"><b>GVWR 14,000 lb</b><span>This is the limit <span class="rig-src rig-src-spec">Spec</span></span></span>
+            </li>
+            <li>
+              <span class="n">4</span>
+              <span class="t"><b>31 gal tank</b><span>Fuel tank <span class="rig-src rig-src-spec">Spec</span></span></span>
+            </li>
+            <li>
+              <span class="n">5</span>
+              <span class="t"><b>Rear GAWR 9,750 lb</b><span>Dual rear wheels <span class="rig-src rig-src-spec">Spec</span></span></span>
+            </li>
+            <li>
+              <span class="n">6</span>
+              <span class="t"><b>CURT 60638 ball</b><span>38,000 lb gross trailer weight. 9,500 lb vertical. <span class="rig-src rig-src-spec">Spec</span></span></span>
+            </li>
+          </ul>
+          <p class="rig-truck-also">Also spec: GCWR 41,950 lb. Max gooseneck 32,890 lb. Base payload 5,380 lb is the published base, not a scale of this truck.</p>
         </figure>
-        <details class="rig-specs-panel">
-          <summary class="rig-specs-toggle"><span class="rig-specs-show">Specs</span><span class="rig-specs-hide">Hide</span></summary>
+
+        <div class="rig-specs-panel">
           <div class="rig-specs-body">
-            <h2 class="rig-specs-title">Our rig</h2>
+            <h2 class="rig-specs-title">Specs</h2>
+
+            <h3 class="rig-h3">Truck</h3>
             <dl class="rig-spec-grid">
               <div class="rig-spec rig-spec-wide">
                 <dt>Truck</dt>
                 <dd>2026 Ram 3500 Mega Cab 4x4 DRW Cummins HO Laramie, Diamond Black, 31 gal tank</dd>
               </div>
+              <div class="rig-spec">
+                <dt>Engine</dt>
+                <dd>6.7L HO, 8-speed <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Tank</dt>
+                <dd>31 gal <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>GVWR</dt>
+                <dd>14,000 lb. This is the limit. <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Front GAWR</dt>
+                <dd>6,000 lb <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Rear GAWR</dt>
+                <dd>9,750 lb <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>GCWR</dt>
+                <dd>41,950 lb <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Max gooseneck</dt>
+                <dd>32,890 lb <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec rig-spec-wide">
+                <dt>Base payload</dt>
+                <dd>5,380 lb. Published base figure, not a scale of this truck. <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec rig-spec-wide">
+                <dt>Hitch</dt>
+                <dd>CURT 60638 ball in the factory puck system. 38,000 lb gross trailer weight, 9,500 lb vertical. <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+            </dl>
+
+            <h3 class="rig-h3">CAT scale, Oct 7, 2026</h3>
+            <p class="rig-scale-lead">Truck plus empty Big Tex, full tank, hitched.</p>
+            <dl class="rig-spec-grid">
+              <div class="rig-spec">
+                <dt>Steer</dt>
+                <dd>5,300 lb <span class="rig-src rig-src-scale">Scale</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Drive</dt>
+                <dd>5,640 lb <span class="rig-src rig-src-scale">Scale</span></dd>
+              </div>
+              <div class="rig-spec rig-spec-wide">
+                <dt>Truck axles</dt>
+                <dd>10,940 lb. 3,060 lb left under the 14,000 lb GVWR. <span class="rig-src rig-src-scale">Scale</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Trailer axles</dt>
+                <dd>7,620 lb <span class="rig-src rig-src-scale">Scale</span></dd>
+              </div>
+              <div class="rig-spec">
+                <dt>Gross</dt>
+                <dd>18,560 lb <span class="rig-src rig-src-scale">Scale</span></dd>
+              </div>
+              <div class="rig-spec rig-spec-wide">
+                <dt>Solo curb</dt>
+                <dd>About 9,790 lb, from 18,560 minus the 8,770 lb trailer. Not weighed alone. Not a certified solo weight. <span class="rig-src rig-src-est">Estimate</span></dd>
+              </div>
+            </dl>
+
+            <h3 class="rig-h3">Trailer</h3>
+            <dl class="rig-spec-grid">
               <div class="rig-spec rig-spec-wide">
                 <dt>Trailer</dt>
-                <dd>Big Tex 25GN-40D5A-MRBK gooseneck</dd>
+                <dd>2027 Big Tex 25GN-40D5A-MRBK gooseneck</dd>
               </div>
-              <div class="rig-spec">
+              <div class="rig-spec rig-spec-wide">
                 <dt>Deck</dt>
-                <dd>40 ft long, 102 in wide, 34 in high</dd>
-              </div>
-              <div class="rig-spec">
-                <dt>Dovetail</dt>
-                <dd>About 5 ft, with mega ramps</dd>
+                <dd>40 ft total, about 35 ft flat plus 5 ft dovetail with mega ramps. 102 in wide. 34 in deck height.</dd>
               </div>
               <div class="rig-spec">
                 <dt>Trailer GVWR</dt>
-                <dd>25,900 lb</dd>
+                <dd>25,900 lb, invoice <span class="rig-src rig-src-spec">Spec</span></dd>
               </div>
               <div class="rig-spec">
-                <dt>Empty / capacity</dt>
-                <dd>8,770 lb empty, 17,130 lb capacity</dd>
+                <dt>Empty</dt>
+                <dd>8,770 lb, invoice <span class="rig-src rig-src-spec">Spec</span></dd>
+              </div>
+              <div class="rig-spec rig-spec-wide">
+                <dt>Capacity</dt>
+                <dd>17,130 lb (25,900 minus 8,770). The trailer is not what limits a load. <span class="rig-src rig-src-spec">Spec</span></dd>
               </div>
               <div class="rig-spec rig-spec-wide">
                 <dt>Axles</dt>
-                <dd>Tandem 12,000 lb dual-wheel electric-brake (25GN-40D5A standard). The 22GN/25GN brochure lists 10,000 or 12,000 lb.</dd>
+                <dd>Tandem 12,000 lb <span class="rig-src rig-src-spec">Spec</span></dd>
               </div>
-              <div class="rig-spec">
-                <dt>Truck GVWR</dt>
-                <dd>14,000 lb, empty about 10,940 lb</dd>
-              </div>
-              <div class="rig-spec">
-                <dt>Max cargo</dt>
-                <dd>About 15,000 lb</dd>
+              <div class="rig-spec rig-spec-wide">
+                <dt>Load fit</dt>
+                <dd>Up to 12,500 lb is OK. 12,501-15,300 lb is MAYBE, with a scale check and the load centered just ahead of the trailer axles. Over 15,300 lb is a PASS.</dd>
               </div>
               <div class="rig-spec">
                 <dt>Lease</dt>
                 <dd>Totni 13%</dd>
               </div>
-              <div class="rig-spec rig-spec-wide">
-                <dt>Weight guide</dt>
-                <dd>Up to 12,500 lb is OK. 12,501-15,300 lb is Maybe, with a scale check and the load centered just ahead of the trailer axles. Over 15,300 lb is a Pass.</dd>
-              </div>
             </dl>
+
+            <h3 class="rig-h3" id="rig-360-h">360 view</h3>
+            <p class="rig-scale-lead">Spin the rig, the truck, or the trailer. A dot on the model opens a short note.</p>
+            <figure class="rig-figure">
+              <div class="rig-stage">
+                <div class="rig-floor" aria-hidden="true"></div>
+              </div>
+            </figure>
 
             <figure class="rig-diagram">
               <div class="rig-diagram-frame">
@@ -159,57 +331,58 @@
               <figcaption>Big Tex 22GN / 25GN labeled features. Our trailer is the 25GN-40D5A-MRBK.</figcaption>
             </figure>
 
-            <section class="rig-block" aria-labelledby="rig-features-h">
-              <h3 id="rig-features-h" class="rig-h3">Trailer features</h3>
-              <ul class="rig-list">
-                <li>2-5/16 in Demco EZ Latch gooseneck coupler</li>
-                <li>12 in x 19 lb I-beam neck risers and low-profile pierced I-beam frame</li>
-                <li>34 in deck height, 102 in width</li>
-                <li>6 in channel outer frame</li>
-                <li>Treated wood floor</li>
-                <li>Mega ramps with hold-down latches</li>
-                <li>Chain spools, rubrail, and stake pockets</li>
-                <li>Lockable mega front storage box with chain holder</li>
-                <li>Sliding winch track</li>
-                <li>Retractable side steps</li>
-                <li>Dual 2-speed 50K landing gear</li>
-                <li>30K HD adjustable suspension</li>
-                <li>ST235/80R16 LR-E radials on black steel wheels</li>
-                <li>Spare tire and mount</li>
-                <li>Tandem electric-brake axles with forward self-adjusting brakes (brochure: 10,000 or 12,000 lb; our 25GN-40D5A is 12,000 lb)</li>
-                <li>Valcrum oil caps</li>
-                <li>Flushmount LED lights and integrated work lights</li>
-                <li>Sealed cold-weather wiring harness</li>
-                <li>Zip breakaway cable</li>
-                <li>TwistGuard frame</li>
-              </ul>
-            </section>
-
-            <section class="rig-block" aria-labelledby="rig-gear-h">
-              <h3 id="rig-gear-h" class="rig-h3">Our gear</h3>
-              <ul class="rig-list">
-                <li>CURT 60638 gooseneck ball (38,000 lb, 9,500 lb pin) in the Ram factory puck system, with safety chain anchors</li>
-                <li>8 flat hook straps with sewn loops</li>
-                <li>S5 Coupler Locks steel box sleeve over the Demco 2-5/16 in gooseneck coupler, locked with a Trimax THP XL puck lock in the side shroud (on hand)</li>
-                <li>1 Big Tex Hot Shot Kit
-                  <ul class="rig-list">
-                    <li>10 x 4 in x 30 ft winch strap, flat hook, 5,400 lb WLL</li>
-                    <li>10 x 4 in storable sliding winch, bottom-mount, 5,500 lb WLL</li>
-                    <li>1 x black combo winch bar with square head, 42.58 in</li>
-                    <li>20 x plastic corner protectors, fit straps up to 4 in</li>
-                    <li>6 x 5/16 in x 20 ft grade 70 transport chain with clevis grab hooks, 4,700 lb WLL</li>
-                    <li>6 x 5/16-3/8 in heavy-duty ratchet binder, 6,600 lb WLL</li>
-                    <li>2 in x 30 ft ratchet straps with flat hooks (qty TBD)</li>
-                  </ul>
-                </li>
-                <li>2 tarps</li>
-                <li>Gloves, safety vest, and rain jacket and pants (qty TBD)</li>
-              </ul>
-            </section>
-
-            <p class="rig-note">The $/hr estimate is net estimate divided by hours. Hours are (loaded miles + empty miles) / 50 mph, plus 2 hours to load and unload for each load. The net $/mi estimate is net estimate divided by (loaded miles + empty miles).</p>
+            <details class="rig-more" id="rig-more">
+              <summary>Trailer features and gear</summary>
+              <section class="rig-block" aria-labelledby="rig-features-h">
+                <h3 id="rig-features-h" class="rig-h3">Trailer features</h3>
+                <ul class="rig-list">
+                  <li>2-5/16 in Demco EZ Latch gooseneck coupler</li>
+                  <li>12 in x 19 lb I-beam neck risers and low-profile pierced I-beam frame</li>
+                  <li>34 in deck height, 102 in width</li>
+                  <li>6 in channel outer frame</li>
+                  <li>Treated wood floor</li>
+                  <li>Mega ramps with hold-down latches</li>
+                  <li>Chain spools, rubrail, and stake pockets</li>
+                  <li>Lockable mega front storage box with chain holder</li>
+                  <li>Sliding winch track</li>
+                  <li>Retractable side steps</li>
+                  <li>Dual 2-speed 50K landing gear</li>
+                  <li>30K HD adjustable suspension</li>
+                  <li>ST235/80R16 LR-E radials on black steel wheels</li>
+                  <li>Spare tire and mount</li>
+                  <li>Tandem electric-brake axles with forward self-adjusting brakes (brochure: 10,000 or 12,000 lb; our 25GN-40D5A is 12,000 lb)</li>
+                  <li>Valcrum oil caps</li>
+                  <li>Flushmount LED lights and integrated work lights</li>
+                  <li>Sealed cold-weather wiring harness</li>
+                  <li>Zip breakaway cable</li>
+                  <li>TwistGuard frame</li>
+                </ul>
+              </section>
+              <section class="rig-block" aria-labelledby="rig-gear-h">
+                <h3 id="rig-gear-h" class="rig-h3">Our gear</h3>
+                <ul class="rig-list">
+                  <li>CURT 60638 gooseneck ball (38,000 lb, 9,500 lb pin) in the Ram factory puck system, with safety chain anchors</li>
+                  <li>8 flat hook straps with sewn loops</li>
+                  <li>S5 Coupler Locks steel box sleeve over the Demco 2-5/16 in gooseneck coupler, locked with a Trimax THP XL puck lock in the side shroud (on hand)</li>
+                  <li>1 Big Tex Hot Shot Kit
+                    <ul class="rig-list">
+                      <li>10 x 4 in x 30 ft winch strap, flat hook, 5,400 lb WLL</li>
+                      <li>10 x 4 in storable sliding winch, bottom-mount, 5,500 lb WLL</li>
+                      <li>1 x black combo winch bar with square head, 42.58 in</li>
+                      <li>20 x plastic corner protectors, fit straps up to 4 in</li>
+                      <li>6 x 5/16 in x 20 ft grade 70 transport chain with clevis grab hooks, 4,700 lb WLL</li>
+                      <li>6 x 5/16-3/8 in heavy-duty ratchet binder, 6,600 lb WLL</li>
+                      <li>2 in x 30 ft ratchet straps with flat hooks (qty TBD)</li>
+                    </ul>
+                  </li>
+                  <li>2 tarps</li>
+                  <li>Gloves, safety vest, and rain jacket and pants (qty TBD)</li>
+                </ul>
+              </section>
+              <p class="rig-note">The $/hr estimate is net estimate divided by hours. Hours are (loaded miles + empty miles) / 50 mph, plus 2 hours to load and unload for each load. The net $/mi estimate is net estimate divided by (loaded miles + empty miles).</p>
+            </details>
           </div>
-        </details>
+        </div>
       </section>
     </header>
 
@@ -438,9 +611,7 @@
 <section id="panel-crm" class="panel crm-panel" role="tabpanel" aria-labelledby="tab-crm" hidden>
         <div id="crm-root" aria-live="polite"></div>
       </section>
-      <section id="panel-rig" class="panel" role="tabpanel" aria-labelledby="tab-rig" hidden>
-        <h1 class="sr-only">Our rig</h1>
-      </section>
+      <section id="panel-rig" class="panel" role="tabpanel" aria-labelledby="tab-rig" hidden></section>
 
       <section id="panel-stops" class="panel" role="tabpanel" aria-labelledby="tab-stops" hidden>
         <header class="page-head"><h1 class="page-h1">Stops</h1></header>
@@ -558,8 +729,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v278</p>
-        <p class="fine app-version-note">v278: simpler bar and screens. Same tools, grouped under More.</p>
+        <p class="app-version" id="app-version">v280</p>
+        <p class="fine app-version-note">v280: Our Rig shows the 15,300 lb cargo ceiling, why the truck GVWR is the limit, the specs, and a labeled Ram. The 360 sleeper, chains, wheel wells, and bed plug were corrected.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -771,21 +942,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=278"></script>
-  <script defer src="tiles.js?v=278"></script>
-  <script defer src="wxicons.js?v=278"></script>
-  <script defer src="truckloc.js?v=278"></script>
-  <script defer src="vetting.js?v=278"></script>
-  <script defer src="app.js?v=278"></script>
-  <script defer src="pullbar.js?v=278"></script>
-  <script defer src="gallery.js?v=278"></script>
-  <script defer src="targets.js?v=278"></script>
-  <script defer src="econ.js?v=278"></script>
-  <script defer src="maintenance.js?v=278"></script>
-  <script defer src="dotready.js?v=278"></script>
-  <script defer src="tax.js?v=278"></script>
-  <script defer src="actions.js?v=278"></script>
-  <script defer src="billwf.js?v=278"></script>
+  <script defer src="relaycache.js?v=280"></script>
+  <script defer src="tiles.js?v=280"></script>
+  <script defer src="wxicons.js?v=280"></script>
+  <script defer src="truckloc.js?v=280"></script>
+  <script defer src="vetting.js?v=280"></script>
+  <script defer src="app.js?v=280"></script>
+  <script defer src="pullbar.js?v=280"></script>
+  <script defer src="gallery.js?v=280"></script>
+  <script defer src="targets.js?v=280"></script>
+  <script defer src="econ.js?v=280"></script>
+  <script defer src="maintenance.js?v=280"></script>
+  <script defer src="dotready.js?v=280"></script>
+  <script defer src="tax.js?v=280"></script>
+  <script defer src="actions.js?v=280"></script>
+  <script defer src="billwf.js?v=280"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -815,7 +986,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=278';
+        m.src = 'maps.js?v=280';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -839,7 +1010,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=278';
+        s.src = 'rig360.js?v=280';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -850,7 +1021,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '277';
+      var V = '280';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -909,7 +1080,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=278', function () {
+        window.BlackRamLoadScript('search.js?v=280', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -927,12 +1098,12 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=278"></script>
-  <script defer src="today.js?v=278"></script>
-  <script defer src="loadmoney.js?v=278"></script>
-  <script defer src="loadwf.js?v=278"></script>
-  <script defer src="wxbar.js?v=278"></script>
-  <script defer src="fold.js?v=278"></script>
+  <script defer src="bottomline.js?v=280"></script>
+  <script defer src="today.js?v=280"></script>
+  <script defer src="loadmoney.js?v=280"></script>
+  <script defer src="loadwf.js?v=280"></script>
+  <script defer src="wxbar.js?v=280"></script>
+  <script defer src="fold.js?v=280"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

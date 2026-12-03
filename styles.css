@@ -8017,3 +8017,250 @@ button.btn,
 .bwp-r-none .bwp-k { color: #FCA5A5; }
 .bwp-fine { margin: 6px 0 0; font-size: 11px; color: var(--muted, #a9a2c2); }
 .bwf-none { padding: 8px 10px; }
+
+/* Our rig: max cargo, labeled truck, specs. Visible without opening Specs. */
+html.br-ourrig header.top > .logo-wrap { display: none; }
+html.br-ourrig header.top { padding-bottom: calc(var(--bnav-h) + 16px); }
+html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h) + 8px); }
+
+.rig-max {
+  margin: 0;
+  padding: 14px 14px 6px;
+}
+.rig-max-k {
+  margin: 0;
+  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+}
+.rig-max-n {
+  margin: 2px 0 6px;
+  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: #F2C94C;
+}
+.rig-max-n .unit { font-size: 0.42em; letter-spacing: 0; }
+.rig-max-why {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.35;
+  color: #f4f2fa;
+}
+.rig-math {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.rig-math li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #14111f;
+}
+.rig-math b {
+  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #F2C94C;
+  font-variant-numeric: tabular-nums;
+}
+.rig-math span { font-size: 15px; font-weight: 700; color: #f4f2fa; }
+.rig-math .is-result {
+  background: #3d3412;
+  border: 1px solid #F2C94C;
+}
+.rig-max-note {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #f4f2fa;
+}
+.rig-fit {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.rig-fit li { border-radius: 12px; padding: 10px 12px; }
+.rig-fit b { display: block; font-size: 16px; font-weight: 800; }
+.rig-fit span { display: block; margin-top: 2px; font-size: 15px; font-weight: 750; line-height: 1.3; }
+.rig-fit .ok { background: #065F46; color: #A7F3D0; }
+.rig-fit .maybe { background: #92400E; color: #FDE68A; }
+.rig-fit .pass { background: #9F1239; color: #FECACA; }
+
+.rig-truck { margin: 8px 0 0; padding: 4px 12px 8px; }
+.rig-truck-cap {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
+  color: #f4f2fa;
+}
+.rig-truck-stage { position: relative; width: 100%; max-width: 920px; margin: 0 auto; }
+.rig-truck-svg { display: block; width: 100%; height: auto; }
+.rig-mk {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #F2C94C;
+  color: #17120a;
+  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.rig-mk.is-limit {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  font-size: 18px;
+  line-height: 30px;
+  box-shadow: 0 0 0 4px rgba(242, 201, 76, 0.45);
+}
+.rig-calls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rig-calls li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #4a3f72;
+  border-radius: 10px;
+  background: #241f33;
+  color: #f4f2fa;
+}
+.rig-calls .n {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #F2C94C;
+  color: #17120a;
+  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 28px;
+  text-align: center;
+}
+.rig-calls .t { min-width: 0; }
+.rig-calls .t b {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #F2C94C;
+}
+.rig-calls .t span { display: block; margin-top: 2px; font-size: 14px; font-weight: 700; line-height: 1.3; color: #f4f2fa; }
+.rig-calls .is-limit { grid-column: 1 / -1; border-color: #F2C94C; background: #3d3412; }
+.rig-truck-also {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #f4f2fa;
+}
+.rig-src {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.45;
+  vertical-align: 1px;
+}
+.rig-src-spec { background: #3b3260; color: #f3e8ff; }
+.rig-src-scale { background: #4a3b12; color: #FDE68A; }
+.rig-src-est { background: #4a3020; color: #FDE68A; }
+.rig-scale-lead {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #f4f2fa;
+}
+.rig-specs-body .rig-spec dd {
+  color: #f4f2fa;
+  text-shadow: none;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 750;
+}
+.rig-specs-body .rig-spec dt { color: #c4b5fd; }
+.rig-more {
+  margin: 14px 0 4px;
+  border: 1px solid #4a3f72;
+  border-radius: 12px;
+  background: #1a1726;
+}
+.rig-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #f4f2fa;
+}
+.rig-more > summary::-webkit-details-marker,
+.rig-more > summary::marker { display: none; }
+.rig-more > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid #F2C94C;
+  border-bottom: 2px solid #F2C94C;
+  transform: rotate(45deg);
+}
+.rig-more[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.rig-more > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.rig-more .rig-list {
+  color: #f4f2fa;
+  text-shadow: none;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+@media (min-width: 900px) {
+  .rig-max-n { font-size: 84px; }
+  .rig-math { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rig-math li { flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; }
+  .rig-fit { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
