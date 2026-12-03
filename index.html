@@ -19,8 +19,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=279" />
-  <link rel="stylesheet" href="desktop.css?v=279" />
+  <link rel="stylesheet" href="styles.css?v=280" />
+  <link rel="stylesheet" href="desktop.css?v=280" />
   <script>
     try {
       var h0 = String(location.hash || '').replace(/^#/, '');
@@ -558,8 +558,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v279</p>
-        <p class="fine app-version-note">v279: delivered-load photos and 3D models open together, and the models fit the view.</p>
+        <p class="app-version" id="app-version">v280</p>
+        <p class="fine app-version-note">v280: Waiting for pickup time is a load status. Pickup and dropoff times save on this phone.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -671,6 +671,31 @@
       </form>
     </div>
   </div>
+  <div id="clock-sheet" class="sheet deliver-sheet" role="dialog" aria-modal="true" aria-labelledby="clock-sheet-title" hidden>
+    <div class="sheet-inner">
+      <div class="sheet-top">
+        <button type="button" class="about-btn" id="clock-sheet-close">Close</button>
+      </div>
+      <h2 id="clock-sheet-title">Pickup and dropoff times</h2>
+      <p class="fine" id="clock-sheet-lane"></p>
+      <p class="fine">What time did you pick up, and what time did you drop off? Leave either one blank if it has not happened yet.</p>
+      <form id="clock-sheet-form" action="#" class="deliver-sheet-form">
+        <label class="field full">
+          <span class="lbl">Pickup date and time</span>
+          <input id="clock-pickup-at" name="picked_up_at" type="datetime-local" />
+        </label>
+        <label class="field full">
+          <span class="lbl">Dropoff date and time</span>
+          <input id="clock-dropoff-at" name="dropped_off_at" type="datetime-local" />
+        </label>
+        <p class="fine">Saved on this phone. A blank field stays blank. The pickup window is not used as the time.</p>
+        <div class="sheet-actions deliver-sheet-actions">
+          <button type="button" class="btn" id="clock-sheet-cancel">Cancel</button>
+          <button type="submit" class="btn primary" id="clock-sheet-save">Save times</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <section id="load-render-page" class="lr-page" hidden aria-hidden="true">
     <header class="lr-bar">
       <button type="button" class="lr-back" id="load-render-back">Back</button>
@@ -771,21 +796,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=279"></script>
-  <script defer src="tiles.js?v=279"></script>
-  <script defer src="wxicons.js?v=279"></script>
-  <script defer src="truckloc.js?v=279"></script>
-  <script defer src="vetting.js?v=279"></script>
-  <script defer src="app.js?v=279"></script>
-  <script defer src="pullbar.js?v=279"></script>
-  <script defer src="gallery.js?v=279"></script>
-  <script defer src="targets.js?v=279"></script>
-  <script defer src="econ.js?v=279"></script>
-  <script defer src="maintenance.js?v=279"></script>
-  <script defer src="dotready.js?v=279"></script>
-  <script defer src="tax.js?v=279"></script>
-  <script defer src="actions.js?v=279"></script>
-  <script defer src="billwf.js?v=279"></script>
+  <script defer src="relaycache.js?v=280"></script>
+  <script defer src="tiles.js?v=280"></script>
+  <script defer src="wxicons.js?v=280"></script>
+  <script defer src="truckloc.js?v=280"></script>
+  <script defer src="vetting.js?v=280"></script>
+  <script defer src="app.js?v=280"></script>
+  <script defer src="pullbar.js?v=280"></script>
+  <script defer src="gallery.js?v=280"></script>
+  <script defer src="targets.js?v=280"></script>
+  <script defer src="econ.js?v=280"></script>
+  <script defer src="maintenance.js?v=280"></script>
+  <script defer src="dotready.js?v=280"></script>
+  <script defer src="tax.js?v=280"></script>
+  <script defer src="actions.js?v=280"></script>
+  <script defer src="billwf.js?v=280"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -815,7 +840,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=279';
+        m.src = 'maps.js?v=280';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -839,7 +864,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=279';
+        s.src = 'rig360.js?v=280';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -909,7 +934,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=279', function () {
+        window.BlackRamLoadScript('search.js?v=280', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -927,12 +952,12 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=279"></script>
-  <script defer src="today.js?v=279"></script>
-  <script defer src="loadmoney.js?v=279"></script>
-  <script defer src="loadwf.js?v=279"></script>
-  <script defer src="wxbar.js?v=279"></script>
-  <script defer src="fold.js?v=279"></script>
+  <script defer src="bottomline.js?v=280"></script>
+  <script defer src="today.js?v=280"></script>
+  <script defer src="loadmoney.js?v=280"></script>
+  <script defer src="loadwf.js?v=280"></script>
+  <script defer src="wxbar.js?v=280"></script>
+  <script defer src="fold.js?v=280"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
