@@ -162,7 +162,10 @@
         '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
         loadNextHtml(l, st) +
         statusBtns +
-        loadTimelineHtml(l, st);
+        (function () {
+          var tl = loadTimelineHtml(l, st);
+          return tl ? '<details class="td-fold"><summary>Stops and times</summary>' + tl + '</details>' : '';
+        })();
     } else {
       var tagHasDrop = !!(window.BlackRamTruck && window.BlackRamTruck.get() && /last drop/i.test(String(window.BlackRamTruck.get().tag || '')));
       var lastTxt = 'No delivered load on file';
@@ -415,7 +418,7 @@
     }).join('');
     var more = list.length > 5 ? '<button type="button" class="td-more" data-td-all="1">' + (st.showAll ? 'Show top 5' : 'Show all ' + list.length) + '</button>' : '';
     var empty = loading ? '<p class="td-fine">Checking DOT and maintenance...</p>' : '<p class="td-ok">All clear. Nothing overdue, missing or waiting.</p>';
-    return '<section class="td-card" aria-label="Needs attention"><div class="td-h-row"><h2 class="td-h">Needs attention</h2>' +
+    return '<section class="td-card" id="td-alerts" aria-label="Needs attention"><div class="td-h-row"><h2 class="td-h">Needs attention</h2>' +
       (list.length ? pill(bad ? 'bad' : 'warn', String(list.length)) : '') + '</div>' + (list.length ? '<div class="td-als">' + rows + '</div>' + more : empty) + '</section>';
   }
 
@@ -695,6 +698,24 @@
     if (!isNaN(g)) age = ' Saved ' + ageTxt(Math.max(0, (Date.now() - g) / 3600000)) + ' ago.';
     return '<div class="td-off" role="status"><b>Offline copy</b><span>Showing what this phone saved.' + age + ' Cash, bills and load boards need a connection.</span></div>';
   }
+  function restSummary(f) {
+    var bits = [];
+    var list = alerts(f);
+    if (list.length) bits.push(list.length + (list.length === 1 ? ' alert' : ' alerts'));
+    var AC = window.BlackRamActions;
+    if (AC && AC.ready && AC.ready() && AC.counts) {
+      var c = AC.counts();
+      if (c && c.open) bits.push(c.open + ' open');
+    }
+    bits.push(bookStats(f).thisWeek + ' booked');
+    return bits.join(' · ');
+  }
+  function secPeek(f) {
+    var bad = alerts(f).filter(function (x) { return x.tone === 'bad'; });
+    if (!bad.length) return '';
+    return '<button type="button" class="td-peek" data-td-rest="td-alerts"><b>' + bad.length +
+      (bad.length === 1 ? ' needs a look' : ' need a look') + '</b><span>' + esc(ascii(bad[0].t)) + '</span></button>';
+  }
   function render() {
     var el = root(); if (!el) return;
     var f = feed();
@@ -704,8 +725,10 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secNow(f) + secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
-      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p>';
+    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secNow(f) + secPeek(f) +
+      '<details class="td-rest" id="td-rest"><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
+      secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
+      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p></div></details>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 
@@ -866,6 +889,20 @@
       '.td-gl-meter{display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:var(--c-surface-3);overflow:hidden}' +
       '.td-gl-meter i{display:block;height:100%;background:var(--c-gold,#F2C94C);border-radius:99px;min-width:2px}' +
       '.td-gl-warn b{color:var(--c-maybe)}.td-gl-info b{color:var(--c-accent-hi)}.td-gl-bad b{color:#FCA5A5}.td-gl-good b{color:var(--c-take)}.td-gl-muted b{color:var(--c-text-2)}' +
+      '.td-peek{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:10px 14px;border-radius:var(--radius-lg);border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.1);color:var(--c-text-1);font:inherit;text-align:left;cursor:pointer}' +
+      '.td-peek b{flex:none;font-size:13px;font-weight:900;color:#FCA5A5}.td-peek span{flex:1;min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.td-rest{border:1px solid var(--c-line);border-radius:var(--radius-lg);background:var(--c-surface-1)}' +
+      '.td-rest>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:12px 16px;cursor:pointer;font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1)}' +
+      '.td-rest>summary::-webkit-details-marker{display:none}' +
+      '.td-rest>summary::after{content:"";flex:none;width:7px;height:7px;margin-left:8px;border-right:2px solid var(--c-accent-hi);border-bottom:2px solid var(--c-accent-hi);transform:rotate(45deg) translateY(-2px)}' +
+      '.td-rest[open]>summary::after{transform:rotate(-135deg) translateY(2px)}' +
+      '.td-rest-sub{font-size:12px;font-weight:700;color:var(--c-text-3);text-align:right}' +
+      '.td-rest-body{display:flex;flex-direction:column;gap:var(--s-1h);padding:0 12px 12px}' +
+      '.td-fold{border-top:1px solid var(--c-line);margin-top:4px}' +
+      '.td-fold>summary{list-style:none;min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:800;color:var(--c-accent-hi)}' +
+      '.td-fold>summary::-webkit-details-marker{display:none}' +
+      '.td-fold>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}' +
+      '.td-fold[open]>summary::after{transform:rotate(-135deg)}' +
       '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}.td-glance{grid-template-columns:repeat(4,1fr)}}';
     document.head.appendChild(s);
   }
@@ -875,6 +912,13 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
       b = e.target.closest('[data-td-money]'); if (b && window.BlackRamLoadMoney) { window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || ''); return; }
+      b = e.target.closest('[data-td-rest]'); if (b) {
+        var det = document.getElementById('td-rest');
+        if (det) det.open = true;
+        var spot = document.getElementById(b.getAttribute('data-td-rest') || '');
+        if (spot && spot.scrollIntoView) spot.scrollIntoView({ block: 'start' });
+        return;
+      }
       b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
