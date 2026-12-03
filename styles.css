@@ -4730,7 +4730,8 @@ nav.tabbar.bnav {
   grid-template-columns: none;
 }
 nav.tabbar.bnav.is-stuck { padding-top: 6px; }
-nav.tabbar.bnav > button {
+nav.tabbar.bnav > button,
+nav.tabbar.bnav > details.tb-fold > button {
   flex: 1 1 0;
   min-width: 0;
   min-height: 52px;
@@ -4751,17 +4752,26 @@ nav.tabbar.bnav > button {
   box-shadow: none;
 }
 nav.tabbar.bnav > button.tb-overflow { display: none; }
-nav.tabbar.bnav > button .tb-ico { display: block; width: 24px; height: 24px; }
-nav.tabbar.bnav > button .tb-ico svg { width: 24px; height: 24px; display: block; }
-nav.tabbar.bnav > button .tb-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Phone: secondary sections are grouped in More, not a second row on the bar. */
+nav.tabbar.bnav > details.tb-fold { display: none; }
+nav.tabbar.bnav > button .tb-ico,
+nav.tabbar.bnav > details.tb-fold > button .tb-ico { display: block; width: 24px; height: 24px; }
+nav.tabbar.bnav > button .tb-ico svg,
+nav.tabbar.bnav > details.tb-fold > button .tb-ico svg { width: 24px; height: 24px; display: block; }
+nav.tabbar.bnav > button .tb-lbl,
+nav.tabbar.bnav > details.tb-fold > button .tb-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 nav.tabbar.bnav > button[aria-selected="true"],
-nav.tabbar.bnav > button.tb-more.is-active {
+nav.tabbar.bnav > button.tb-more.is-active,
+nav.tabbar.bnav > details.tb-fold > button[aria-selected="true"],
+nav.tabbar.bnav > details.tb-fold > button.tb-side.is-active {
   color: var(--c-accent-hi);
   background: rgba(167, 139, 250, 0.16);
   border: 0;
 }
 nav.tabbar.bnav > button[aria-selected="true"] .tb-ico,
-nav.tabbar.bnav > button.tb-more.is-active .tb-ico { color: var(--c-gold); }
+nav.tabbar.bnav > button.tb-more.is-active .tb-ico,
+nav.tabbar.bnav > details.tb-fold > button[aria-selected="true"] .tb-ico,
+nav.tabbar.bnav > details.tb-fold > button.tb-side.is-active .tb-ico { color: var(--c-gold); }
 .tabbar-sentinel { display: none; }
 
 /* More sheet */
@@ -4785,12 +4795,24 @@ nav.tabbar.bnav > button.tb-more.is-active .tb-ico { color: var(--c-gold); }
 @media (prefers-reduced-motion: reduce) { .more-panel { animation: none; } }
 .more-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--c-line-strong); margin: 0 auto var(--s-1); }
 .more-title { margin: 0 0 var(--s-1h); font-size: var(--fs-sm); font-weight: var(--fw-black); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-3); }
+.more-group { margin: 0 0 var(--s-2); }
+.more-group:last-child { margin-bottom: 0; }
+.more-group-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: var(--fw-black);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
 .more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-1); }
 .more-grid + .more-grid { margin-top: var(--s-1); padding-top: var(--s-1); border-top: 1px solid var(--c-line); }
 /* Phone 3-col: last tile fills a short last row so nothing sits alone. Desktop extras stay 2-col. */
 @media (max-width: 1023px) {
   .more-grid > :last-child:nth-child(3n+1) { grid-column: span 3; }
   .more-grid > :last-child:nth-child(3n+2) { grid-column: span 2; }
+  /* Grouped More keeps every tile the same size. */
+  .more-group .more-grid > :last-child { grid-column: auto; }
 }
 .more-item {
   min-height: 76px;
@@ -7955,6 +7977,31 @@ button.btn,
 .bwp-part u { background: #FBBF24; }
 .bwp-left { background: #F2C94C; }
 .bwp-call { margin-top: 6px; font-size: 13px; font-weight: 800; }
+.ld-reason { margin: 0 0 8px; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--c-text-2, #d2cce4); }
+.ld-more { margin: 8px 0; border: 1px solid var(--line, #2e2940); border-radius: 12px; }
+.ld-more > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--c-accent-hi, #c4b5fd);
+}
+.ld-more > summary::-webkit-details-marker { display: none; }
+.ld-more > summary::after {
+  content: '';
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+.ld-more[open] > summary::after { transform: rotate(-135deg) translateY(1px); }
+.ld-more > :not(summary) { margin-left: 10px; margin-right: 10px; }
 .bwp-good { color: #6EE7B7; }
 .bwp-warn { color: #FCD34D; }
 .bwp-bad { color: #FCA5A5; }

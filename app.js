@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v277';
+  var APP_VERSION = 'v278';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -8245,6 +8245,13 @@
       routeBlock(routePayload(row), loadMapsUrl(row), (origin + ' to ' + dest + ' route map')) +
       '</div>';
 
+    var reason = verdictReason(row);
+    var secondary = (scrubNotes(row.notes) ? notesHtml(row.notes) : '') +
+      econChipHtml(row, verd) + whyBoxHtml(row) + routeWxHtml(row);
+    var moreHtml = secondary.replace(/<[^>]+>/g, '').trim()
+      ? '<details class="ld-more"><summary>Notes and why</summary>' + secondary + '</details>'
+      : '';
+
     return '<article class="search-card ' + esc(verd) + (isNew ? ' is-new' : '') + (collapse ? ' collapsible is-collapsed' : '') + '" data-load-key="' + esc(key) + '">' +
       (collapse ? collapsedSummaryHtml(origin + ' to ' + dest, row.net_est, rowNetPerDay(row, 1), row, row.verdict) +
         '<div class="cs-extra">' + timesMiniHtml(row.pickup_window, row.drop_window) + notesHtml(row.notes) + '</div>' : '') +
@@ -8257,19 +8264,17 @@
         '<div class="lane">' + esc(origin) + ' to ' + esc(dest) + '</div>' +
         '<span class="verdict-pill ' + esc(verd) + '">' + esc(displayVerdict(row.verdict || 'PASS')) + '</span>' +
       '</div>' +
+      (reason ? '<p class="ld-reason">' + esc(reason) + '</p>' : '') +
       timesRowHtml(row.pickup_window, row.drop_window) +
-      notesHtml(row.notes) +
       netBlock(row.net_est, perHourValue(row), netPerMileValue(row), '', row) +
       milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
         { emptyFrom: searchOriginLabel() }) +
-      econChipHtml(row, verd) +
       boardWfHtml(row) +
       truckHintSlot(row, verd) +
       fitBadgesHtml(row) +
       vetSlotNamed(row) +
       alsoHtml +
-      whyBoxHtml(row) +
-      routeWxHtml(row) +
+      moreHtml +
       searchActions(row, true) +
       detailsHtml +
       '</article>';
@@ -8568,6 +8573,10 @@
       '</div>';
     var cCollapse = verd === 'pass';
     var cTitle = label + ': ' + comboLoads.map(function (r) { return whyShortLane(r); }).join(' + ');
+    var trip = comboTimelineHtml(combo) + comboLegRowsHtml(combo) + whyBoxHtml(combo, { combo: true }) + routeWxHtml(combo);
+    var tripHtml = trip.replace(/<[^>]+>/g, '').trim()
+      ? '<details class="ld-more"><summary>Trip, legs, and why</summary>' + trip + '</details>'
+      : '';
     return '<article class="combo-card cc ' + esc(verd) + (cCollapse ? ' collapsible is-collapsed' : '') + '"' + (cid ? ' id="' + esc(cid) + '"' : '') + '>' +
       (cCollapse ? collapsedSummaryHtml(cTitle, combo.net_est, rowNetPerDay(combo, nLegs), combo, combo.verdict, true) +
         comboCollapsedExtraHtml(combo) : '') +
@@ -8579,11 +8588,8 @@
       '</div>' +
       comboHeaderLine(combo, nLegs) +
       fitRow +
-      comboTimelineHtml(combo) +
-      comboLegRowsHtml(combo) +
       boardWfHtml(combo) +
-      whyBoxHtml(combo, { combo: true }) +
-      routeWxHtml(combo) +
+      tripHtml +
       '<div class="search-actions"><button type="button" class="call-sheet-btn">Call Sheet</button><button type="button" class="details-toggle-btn" aria-expanded="false">Map &amp; math</button></div>' +
       detailsHtml +
       '</article>';
@@ -9045,15 +9051,15 @@
           '<span>' + (deadheadFromTruck()
             ? ' | next load, deadhead and combos start here' + (truckIsScanOrigin() ? '' : ' (miles redone from the truck)')
             : ' | scan miles start at ' + esc(scanOriginName()) + '.') + '</span></p>' +
-        '<p class="wx-hint">' + (weatherOn()
-          ? 'Weather ON: drops at 45 F or colder are PASS; snow, ice or 50+ mph gusts turn TAKE into MAYBE.'
-          : 'Weather OFF: verdicts ignore weather; cold and storm warnings show as amber notes.') + '</p>' +
         (Number(data.hidden_heavy || counts.hidden_heavy || 0) > 0
           ? '<p class="fine hidden-heavy">' + esc(String(Number(data.hidden_heavy || counts.hidden_heavy))) +
             ' loads 20,000 lb+ hidden</p>'
           : '') +
         '<details class="score-help"><summary>How loads are scored</summary>' +
           '<p class="fine">' + esc(formula) + '. ' + esc(bar) + '</p>' +
+          '<p class="wx-hint">' + (weatherOn()
+            ? 'Weather ON: drops at 45 F or colder are PASS; snow, ice or 50+ mph gusts turn TAKE into MAYBE.'
+            : 'Weather OFF: verdicts ignore weather; cold and storm warnings show as amber notes.') + '</p>' +
           rateLegend() +
         '</details>' +
         head +
@@ -9724,7 +9730,33 @@
     return (bar ? bar.getBoundingClientRect().height : 0) + 8;
   }
 
-  var NAV_PRIMARY = ['today', 'check', 'searches', 'reports'];
+  /* v278: daily screens stay on the phone bar. Reports moves into More so it does not compete with them. */
+  var NAV_PRIMARY = ['today', 'check', 'searches', 'gallery'];
+  var NAV_DAILY = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery'];
+  var NAV_FOLDS = [
+    { id: 'loads', label: 'Loads', ids: ['tab-reports', 'tab-crm', 'tab-stops', 'tab-actions', 'tab-pdfs', 'tab-callsheet'] },
+    { id: 'money', label: 'Money', ids: ['tab-kpis', 'tab-targets', 'tab-fin', 'tab-acct', 'tab-tax', 'tab-bills', 'tab-loans'] },
+    { id: 'rig', label: 'Rig and compliance', ids: ['tab-ins', 'tab-maint', 'tab-dot', 'tab-rig'] },
+    { id: 'people', label: 'People', ids: ['tab-team', 'tab-driver', 'tab-about'] }
+  ];
+  var MORE_GROUPS = [
+    { id: 'loads', label: 'Loads', items: [
+      { tab: 'reports' }, { tab: 'crm' }, { tab: 'stops' }, { tab: 'actions' }, { tab: 'pdfs' },
+      { id: 'more-callsheet', label: 'Call sheet', icon: 'callsheet' }
+    ]},
+    { id: 'money', label: 'Money', items: [
+      { tab: 'kpis' }, { tab: 'targets' }, { tab: 'fin' }, { tab: 'acct' }, { tab: 'tax' }, { tab: 'bills' }, { tab: 'loans' }
+    ]},
+    { id: 'rig', label: 'Rig and compliance', items: [
+      { tab: 'ins' }, { tab: 'maint' }, { tab: 'dot' },
+      { id: 'more-rig', label: 'Our rig', icon: 'rig' }
+    ]},
+    { id: 'people', label: 'People', items: [
+      { id: 'more-team', label: 'Team', icon: 'team' },
+      { id: 'more-driver', label: 'Driver 360', icon: 'driver' },
+      { id: 'about-open', label: 'About Us', icon: 'about' }
+    ]}
+  ];
   var NAV_SHORT = { today: 'Today', check: 'Rate Check', searches: 'Boards', reports: 'Reports', targets: 'Targets', kpis: 'Scoreboard', fin: 'Finance', acct: 'Accounting', ins: 'Insurance', maint: 'Maint.', dot: 'DOT', tax: 'Tax', actions: 'Actions', loans: 'Loans', bills: 'Bills', stops: 'Stops', crm: 'CRM', pdfs: 'PDFs', gallery: 'Delivered' };
   var NAV_ICON_PATHS = {
     today: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
@@ -9789,6 +9821,7 @@
       nav.appendChild(more);
     }
     ensureSideExtras();
+    groupNav();
     updateNavActive();
     syncSideActive();
   }
@@ -9820,14 +9853,56 @@
     var leftover = document.getElementById('tb-side-label');
     if (leftover && leftover.parentNode) leftover.parentNode.removeChild(leftover);
     var more = document.getElementById('tab-more');
-    var items = [];
-    SIDE_EXTRAS.forEach(function (it) { items.push(ensureSideBtn(it[0], it[1], it[2])); });
-    var anchor = more;
-    for (var i = items.length - 1; i >= 0; i--) {
-      if (anchor) nav.insertBefore(items[i], anchor);
-      else if (items[i].parentNode !== nav) nav.appendChild(items[i]);
-      anchor = items[i];
-    }
+    SIDE_EXTRAS.forEach(function (it) {
+      var btn = ensureSideBtn(it[0], it[1], it[2]);
+      if (!btn.parentNode) {
+        if (more) nav.insertBefore(btn, more);
+        else nav.appendChild(btn);
+      }
+    });
+  }
+
+  function placeBefore(parent, node, before) {
+    if (!node || !parent) return;
+    if (node.parentNode === parent && node.nextSibling === (before || null)) return;
+    parent.insertBefore(node, before || null);
+  }
+
+  /* Desktop sidebar: daily screens stay listed. The rest sit in labeled groups, closed until opened.
+     Phone hides the groups (styles.css); those sections are the More sheet. */
+  function groupNav() {
+    var nav = document.querySelector('.tabbar');
+    if (!nav) return;
+    var more = document.getElementById('tab-more');
+    NAV_FOLDS.forEach(function (g) {
+      var fold = document.getElementById('nav-fold-' + g.id);
+      if (!fold) {
+        fold = document.createElement('details');
+        fold.className = 'tb-fold';
+        fold.id = 'nav-fold-' + g.id;
+        var sum = document.createElement('summary');
+        sum.textContent = g.label;
+        fold.appendChild(sum);
+        if (more && more.parentNode === nav) nav.insertBefore(fold, more);
+        else nav.appendChild(fold);
+      }
+      g.ids.forEach(function (id) {
+        var btn = document.getElementById(id);
+        if (btn && btn.parentNode !== fold) fold.appendChild(btn);
+      });
+    });
+    var anchor = nav.querySelector('details.tb-fold') || more;
+    NAV_DAILY.forEach(function (id) {
+      placeBefore(nav, document.getElementById(id), anchor);
+    });
+    if (more && more.parentNode === nav && more !== nav.lastElementChild) nav.appendChild(more);
+    syncNavFolds();
+  }
+
+  function syncNavFolds() {
+    document.querySelectorAll('nav.tabbar details.tb-fold').forEach(function (d) {
+      if (d.querySelector('button[aria-selected="true"], button.is-active')) d.open = true;
+    });
   }
 
   function syncSideActive() {
@@ -9865,6 +9940,7 @@
       if (btn.getAttribute('data-tab') === state.tab) inMore = true;
     });
     more.classList.toggle('is-active', inMore);
+    syncNavFolds();
     var cur = inMore ? document.querySelector('.tabbar button[data-tab="' + state.tab + '"]') : null;
     var lbl = more.querySelector('.tb-lbl');
     if (lbl) lbl.textContent = cur ? (NAV_SHORT[state.tab] || cur.getAttribute('data-label') || 'More') : 'More';
@@ -9878,19 +9954,53 @@
     } catch (err) { /* ignore */ }
   }
 
+  function moreSpecialOn(id) {
+    if (id === 'more-rig') return state.tab === 'rig';
+    if (id === 'more-team') {
+      var team = document.getElementById('tm-view');
+      var person = document.getElementById('p360-view');
+      return !!((team && !team.hidden) || (person && !person.hidden));
+    }
+    if (id === 'more-driver') {
+      var driver = document.getElementById('d3-view');
+      return !!(driver && !driver.hidden);
+    }
+    if (id === 'about-open') {
+      var about = document.getElementById('au-view');
+      return !!(about && !about.hidden);
+    }
+    return false;
+  }
+
   function renderMoreSheet() {
-    var box = document.getElementById('more-tabs');
+    var box = document.getElementById('more-groups');
     if (!box) return;
-    var items = [];
+    var listed = { rig: 1 };
+    var html = MORE_GROUPS.map(function (g) {
+      var items = g.items.map(function (spec) {
+        if (spec.tab) {
+          listed[spec.tab] = 1;
+          var btn = document.querySelector('.tabbar button[data-tab="' + spec.tab + '"]');
+          var label = btn ? (btn.getAttribute('data-label') || spec.tab) : spec.tab;
+          return '<button type="button" class="more-item' + (spec.tab === state.tab ? ' is-active' : '') + '" data-goto="' + esc(spec.tab) + '">' +
+            '<span class="mi-ico">' + navIcon(spec.tab) + '</span><span class="mi-lbl">' + esc(label) + '</span></button>';
+        }
+        return '<button type="button" class="more-item' + (moreSpecialOn(spec.id) ? ' is-active' : '') + '" id="' + esc(spec.id) + '">' +
+          '<span class="mi-ico">' + navIcon(spec.icon) + '</span><span class="mi-lbl">' + esc(spec.label) + '</span></button>';
+      }).join('');
+      return '<section class="more-group" aria-label="' + esc(g.label) + '"><h3 class="more-group-label">' + esc(g.label) + '</h3><div class="more-grid">' + items + '</div></section>';
+    }).join('');
+    var extra = [];
     document.querySelectorAll('.tabbar button.tb-overflow[data-tab]').forEach(function (btn) {
       var tab = btn.getAttribute('data-tab');
-      if (tab === 'rig') return; // v271: Our rig lives in the extras group, not the overflow grid
-      items.push('<button type="button" class="more-item' + (tab === state.tab ? ' is-active' : '') + '" data-goto="' + esc(tab) + '">' +
+      if (!tab || listed[tab]) return;
+      extra.push('<button type="button" class="more-item' + (tab === state.tab ? ' is-active' : '') + '" data-goto="' + esc(tab) + '">' +
         '<span class="mi-ico">' + navIcon(tab) + '</span><span class="mi-lbl">' + esc(btn.getAttribute('data-label') || tab) + '</span></button>');
     });
-    box.innerHTML = items.join('');
-    var rig = document.getElementById('more-rig');
-    if (rig) rig.classList.toggle('is-active', state.tab === 'rig');
+    if (extra.length) {
+      html += '<section class="more-group" aria-label="Also"><h3 class="more-group-label">Also</h3><div class="more-grid">' + extra.join('') + '</div></section>';
+    }
+    box.innerHTML = html;
   }
 
   function openMoreSheet() {
@@ -10028,7 +10138,7 @@
         if (ev.target.closest('#more-team')) { closeMoreSheet(); if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open(); return; }
         if (ev.target.closest('#more-driver')) { closeMoreSheet(); if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open(); return; }
         if (ev.target.closest('#more-rig')) { showTab('rig'); return; }
-        if (ev.target.closest('#about-open')) closeMoreSheet();
+        if (ev.target.closest('#about-open')) { openAbout(); return; }
       });
     }
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closeMoreSheet(); closeAboutUs(); } });
@@ -10764,7 +10874,8 @@
     $('tarp-yes').addEventListener('click', function () { setTarp(true); });
     $('tarp-no').addEventListener('click', function () { setTarp(false); });
     $('clear-offer').addEventListener('click', clearOffer);
-    $('about-open').addEventListener('click', openAbout);
+    var aboutOpen = $('about-open');
+    if (aboutOpen) aboutOpen.addEventListener('click', openAbout);
     $('about-close').addEventListener('click', closeAbout);
     $('about-done').addEventListener('click', closeAbout);
     var auClose = $('au-close');
