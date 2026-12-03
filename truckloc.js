@@ -141,7 +141,7 @@
     var out = { live: null, drop: null, booked: null, here: null, enroute: null };
     var live = all.filter(function (l) { return l.status === 'in_transit' || l.status === 'picked_up'; });
     var enroute = all.filter(function (l) { return l.status === 'en_route_pu'; });
-    var booked = all.filter(function (l) { return l.status === 'booked'; });
+    var booked = all.filter(function (l) { return l.status === 'booked' || l.status === 'waiting_pu_time'; });
     var done = all.filter(function (l) { return l.status === 'delivered'; })
       .sort(function (a, b) { return dropDate(a) < dropDate(b) ? 1 : -1; });
     var c;

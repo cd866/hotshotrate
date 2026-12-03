@@ -106,10 +106,15 @@
     var drWhen = md(l.delivery_date || l.delivered_date) || '';
     var puWin = windowTxt(l.pickup_window);
     var drWin = windowTxt(l.delivery_window);
+    var clocks = A().loadClock ? A().loadClock(l) : null;
+    var puActual = clocks && clocks.picked_up_at && A().formatClock ? A().formatClock(clocks.picked_up_at) : '';
+    var drActual = clocks && clocks.dropped_off_at && A().formatClock ? A().formatClock(clocks.dropped_off_at) : '';
     var pu = [puPlace, puWhen, puWin].filter(Boolean).join(', ');
     var dr = [drPlace, drWhen, drWin].filter(Boolean).join(', ');
-    var step = 1; // booked: pickup is the current step, booked is already done
-    if (st === 'en_route_pu') step = 1;
+    if (puActual) pu = (pu ? pu + '. Picked up ' : 'Picked up ') + puActual;
+    if (drActual) dr = (dr ? dr + '. Dropped off ' : 'Dropped off ') + drActual;
+    var step = 1; // booked or waiting: pickup is the current step, booked is already done
+    if (st === 'booked' || st === 'waiting_pu_time' || st === 'en_route_pu') step = 1;
     else if (st === 'picked_up' || st === 'in_transit') step = 2;
     else if (st === 'delivered') step = 3;
     function item(i, label, detail) {
@@ -128,7 +133,12 @@
     var dr = city(l.drop_place || l.lane) || 'the drop';
     var drWhen = [md(l.delivery_date), windowTxt(l.delivery_window)].filter(Boolean).join(', ');
     var txt;
-    if (st === 'booked' || st === 'in_transit') {
+    if (st === 'waiting_pu_time') {
+      var wDay = md(l.pickup_date || l.date) || '';
+      var wWin = windowTxt(l.pickup_window);
+      txt = 'Next: pickup window' + (wDay ? ' ' + wDay : '') + (wWin ? ', ' + wWin : '') + '. Actual pickup time is not on file.';
+    }
+    else if (st === 'booked' || st === 'in_transit') {
       var puDay = md(l.pickup_date || l.date) || '';
       var isToday = String(l.pickup_date || l.date || '').slice(0, 10) === todayIso();
       var puWin = windowTxt(l.pickup_window);
@@ -283,9 +293,17 @@
       var l = cur.l, st = l.status || 'booked';
       var isTransit = st === 'in_transit' || st === 'picked_up';
       var isEnroute = st === 'en_route_pu';
-      var pillTone = isTransit ? 'warn' : (isEnroute ? 'info' : 'info');
+      var isWait = st === 'waiting_pu_time';
+      var pillTone = isTransit ? 'warn' : 'info';
       var pillText = st === 'booked' ? 'AWAITING PICKUP' : (A().loadStatusLabel ? A().loadStatusLabel(st) : st).toUpperCase();
-      var whenTxt = isTransit ? ('Due ' + esc(md(l.delivery_date) || 'not on file')) : ('Pickup ' + esc(md(l.pickup_date || l.date)));
+      var whenTxt = isTransit ? ('Due ' + esc(md(l.delivery_date) || 'not on file')) : (isWait
+        ? ('Window ' + esc(md(l.pickup_date || l.date) || 'not on file') + (windowTxt(l.pickup_window) ? ', ' + esc(windowTxt(l.pickup_window)) : ''))
+        : ('Pickup ' + esc(md(l.pickup_date || l.date))));
+      var clocks = A().loadClock ? A().loadClock(l) : null;
+      var clockBits = [];
+      if (clocks && clocks.picked_up_at && A().formatClock) clockBits.push('Picked up ' + A().formatClock(clocks.picked_up_at));
+      if (clocks && clocks.dropped_off_at && A().formatClock) clockBits.push('Dropped off ' + A().formatClock(clocks.dropped_off_at));
+      var clockHtml = clockBits.length ? '<p class="td-clock">' + esc(clockBits.join(' | ')) + '</p>' : '';
       var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
       var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));
       body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
@@ -293,6 +311,7 @@
         '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
         (l.desc ? '<p class="td-now-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | #' + esc(l.load_no) : '') + '</p>' : '') +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
+        clockHtml +
         '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
         waterfallHtml(l, cur.e.pct, f) +
         loadNextHtml(l, st) +
@@ -405,6 +424,7 @@
     if (cur) {
       var l = cur.l, isT = l.status === 'in_transit' || l.status === 'picked_up';
       var isEn = l.status === 'en_route_pu';
+      var isWait = l.status === 'waiting_pu_time';
       loadBig = esc(city(isT ? (l.drop_place || l.lane) : (l.pickup_place || l.lane)));
       if (isT) {
         loadSub = 'Due ' + (md(l.delivery_date) || 'not on file');
@@ -414,6 +434,10 @@
         loadSub = 'On the way, PU ' + (md(l.pickup_date || l.date) || 'not on file');
         var pWinEn = windowTxt(l.pickup_window);
         if (pWinEn) loadSub += ', ' + pWinEn;
+      } else if (isWait) {
+        loadSub = 'Window ' + (md(l.pickup_date || l.date) || 'not on file');
+        var pWinW = windowTxt(l.pickup_window);
+        if (pWinW) loadSub += ', ' + pWinW;
       } else {
         loadSub = (String(l.pickup_date || l.date || '').slice(0, 10) === todayIso() ? 'Today' : ('Pickup ' + (md(l.pickup_date || l.date) || 'not on file')));
         var pWin = windowTxt(l.pickup_window);
@@ -428,7 +452,7 @@
       loadBig = 'No load';
       loadSub = idle == null ? 'Find a load' : (idle === 0 ? 'Dropped today' : idle + ' d idle');
     }
-    var loadTile = glanceTile(cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'Next load' : (cur.l.status === 'en_route_pu' ? 'On the way to PU' : 'Next pickup')) : 'Next load', loadBig, loadSub, loadGo, loadTone, false);
+    var loadTile = glanceTile(cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'Next load' : (cur.l.status === 'en_route_pu' ? 'On the way to PU' : (cur.l.status === 'waiting_pu_time' ? 'Waiting for pickup time' : 'Next pickup'))) : 'Next load', loadBig, loadSub, loadGo, loadTone, false);
 
     var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
     if (!BL || !BL.has || !BL.has()) {
@@ -655,7 +679,7 @@
     var tIso = todayIso(), cur = mondayOf(tIso), counts = {}, first = null;
     allLoads(f).forEach(function (e) {
       var l = resolved(e.load);
-      if (l.status !== 'delivered' && l.status !== 'in_transit' && l.status !== 'booked' && l.status !== 'en_route_pu' && l.status !== 'picked_up') return;
+      if (l.status !== 'delivered' && l.status !== 'in_transit' && l.status !== 'booked' && l.status !== 'waiting_pu_time' && l.status !== 'en_route_pu' && l.status !== 'picked_up') return;
       var d = String(l.date || '').slice(0, 10);
       if (d.length !== 10) return;
       var w = mondayOf(d);
@@ -943,7 +967,7 @@
       '.td-h-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1)}' +
       '.td-h-sub{font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-align:right}.td-h-sub b{font-size:var(--fs-sm)}' +
       '.td-good{color:var(--c-take);font-weight:900}' +
-      '.td-pill{display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:var(--radius-pill);font-size:11px;font-weight:900;letter-spacing:.04em;flex:none}' +
+      '.td-pill{display:inline-flex;align-items:center;min-height:22px;padding:4px 9px;border-radius:var(--radius-pill);font-size:11px;font-weight:900;letter-spacing:.04em;flex:none;max-width:100%;white-space:normal;line-height:1.2;text-align:center}' +
       '.td-pill.td-good{background:var(--c-take-bg);color:var(--c-take)}.td-pill.td-warn{background:var(--c-maybe-bg);color:var(--c-maybe)}.td-pill.td-bad{background:rgba(248,113,113,.15);color:#FCA5A5}.td-pill.td-info{background:rgba(167,139,250,.16);color:var(--c-accent-hi)}.td-pill.td-muted{background:var(--c-pass-bg);color:var(--c-text-2)}' +
       '.td-now-top{display:flex;align-items:center;gap:var(--s-1);flex-wrap:wrap}.td-now-when{font-size:var(--fs-sm);font-weight:800;color:var(--c-text-2)}' +
       '.td-now-sub{margin:0;font-size:var(--fs-md);font-weight:800;color:var(--c-text-1)}' +
@@ -988,7 +1012,9 @@
       '.td-tl-v{font-size:13px;font-weight:800;color:var(--c-text-1);line-height:1.3}' +
       '.td-next{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.35);font-size:14px;font-weight:800;color:var(--c-gold,#F2C94C)}' +
       '.td-now .deliver-sync-note{margin:6px 0 0;font-size:11px;font-weight:600;color:var(--c-text-3);line-height:1.35}' +
-      '.td-now .load-progress{display:none}' +
+      '.td-clock{margin:0;font-size:13px;font-weight:800;line-height:1.35;color:var(--c-accent-hi,#c4b5fd)}' +
+      '.td-now .load-progress{display:flex;flex-wrap:wrap}' +
+      '.td-now .load-progress span.wide{flex:1 1 100%}' +
       '.td-now .load-progress span{flex:1;min-width:64px;min-height:28px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line)}' +
       '.td-now .load-progress span.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
       '.td-now .load-progress span.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
@@ -1100,6 +1126,7 @@
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
       b = e.target.closest('[data-td-all]'); if (b) { st.showAll = !st.showAll; render(); return; }
+      b = e.target.closest('[data-load-clock]'); if (b && A().openClockSheet) { A().openClockSheet(b.getAttribute('data-load-clock')); return; }
       b = e.target.closest('[data-td-deliver]'); if (b && A().openDeliverSheet) { A().openDeliverSheet(b.getAttribute('data-td-deliver')); return; }
       b = e.target.closest('[data-load-status]'); if (b && A().setLoadStatus) { A().setLoadStatus(b.getAttribute('data-load-id') || '', b.getAttribute('data-load-status') || ''); return; }
       b = e.target.closest('[data-td-status-undo]'); if (b && A().undoLoadStatus) { A().undoLoadStatus(b.getAttribute('data-td-status-undo') || ''); return; }
