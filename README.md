@@ -109,7 +109,7 @@ Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, crea
 
 v277: Boards cards (single loads and combos) show the waterfall inline: a cost waterfall (rate, Totni 13%, fuel, DEF, net EST; public, from waterfallModel in app.js) and, with the PIN session, a bill waterfall (the load net poured through the next 30 days of dated bills in due-date order; billwf.js pourHtml). Without the PIN only a lock line shows, no dollars.
 
-v281: The Big Tex dovetail slopes down about 12.6 in over the last 5 ft, and the folded MEGA ramps follow that slope. The main deck stays at 34 in. Every delivered-load 3D view uses that trailer.
+v281: The Big Tex dovetail top drops only about 4 in over the last 5 ft, so it stays tucked under the cargo. The side rail is a wedge: the lower edge, with the red and white tape, falls farther and the rear tip stays about 10 in off the ground. The folded MEGA ramps follow the mild top. Every delivered-load 3D view uses that trailer.
 
 v279: Delivered loads. One tap opens the photo and the 3D rig together (side by side on a wide screen, stacked on a phone). Card photos share one height so titles and money line up. The 3D view fits the whole truck, trailer and cargo. Load 3's bucket mouth faces along the deck, the way the photo does. The expected-net amount sits on a solid chip so the EST hatch does not run through it.
 
