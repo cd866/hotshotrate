@@ -289,7 +289,7 @@
       var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
       var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));
       body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
-        '<div class="td-money" role="button" tabindex="0" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '" aria-label="Load ' + esc(l.load_no || '') + '. Show the money">' +
+        '<div class="td-money" role="button" tabindex="0" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '" aria-label="Load ' + esc(l.load_no || '') + '. Money waterfall is on this card">' +
         '<div class="td-lane"><b>' + esc(city(l.pickup_place || l.lane)) + '</b><i aria-hidden="true"></i><b>' + esc(city(l.drop_place || l.lane)) + '</b></div>' +
         (l.desc ? '<p class="td-now-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | #' + esc(l.load_no) : '') + '</p>' : '') +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
@@ -921,7 +921,7 @@
       if (F && F.openFuelPaydown) F.openFuelPaydown();
       return;
     }
-    if (q === 'money') { if (window.BlackRamLoadMoney) window.BlackRamLoadMoney.open(''); return; }
+    if (q === 'money') { revealLoadMoney(); return; }
     if (q === 'now') {
       var n = document.getElementById('td-now');
       if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' });
@@ -1061,11 +1061,34 @@
     document.head.appendChild(s);
   }
 
+  /* The rate, fee, fuel, DEF and net are already on the Truck now card.
+     Tapping the load scrolls to that waterfall. It does not open the money
+     sheet, which covers the card and locks page scrolling. */
+  function revealLoadMoney() {
+    var sheet = document.getElementById('tl-sheet');
+    var titleEl = sheet && !sheet.hidden ? sheet.querySelector('.tl-h b') : null;
+    var title = titleEl ? String(titleEl.textContent || '').trim() : '';
+    if (/money$/i.test(title) && window.BlackRamTiles && window.BlackRamTiles.close) window.BlackRamTiles.close();
+    var el = document.querySelector('#td-now .td-wf') || document.getElementById('td-now');
+    if (!el) return false;
+    var bar = 56;
+    try {
+      var n = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--appbar-h'), 10);
+      if (n > 0) bar = n;
+    } catch (e) { /* keep the default bar height */ }
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var top = el.getBoundingClientRect().top + y - (bar + 8);
+    var behavior = 'smooth';
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) behavior = 'auto'; } catch (e2) { behavior = 'auto'; }
+    window.scrollTo({ top: Math.max(0, top), behavior: behavior });
+    return true;
+  }
+
   function bind() {
     var el = root(); if (!el) return;
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
-      b = e.target.closest('[data-td-money]'); if (b && window.BlackRamLoadMoney) { window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || ''); return; }
+      b = e.target.closest('[data-td-money]'); if (b) { revealLoadMoney(); return; }
       b = e.target.closest('[data-td-rest]'); if (b) {
         var det = document.getElementById('td-rest');
         if (det) det.open = true;
@@ -1092,7 +1115,7 @@
       b = e.target.closest && e.target.closest('[data-td-money]');
       if (b && e.target === b && !/^(BUTTON|A|INPUT)$/.test(e.target.tagName)) {
         e.preventDefault();
-        if (window.BlackRamLoadMoney) window.BlackRamLoadMoney.open(b.getAttribute('data-td-money') || '');
+        revealLoadMoney();
       }
     });
   }
@@ -1130,6 +1153,6 @@
     warm();
     render();
   }
-  window.BlackRamToday = { render: render, city: city, act: act };
+  window.BlackRamToday = { render: render, city: city, act: act, revealMoney: revealLoadMoney };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
