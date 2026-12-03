@@ -348,7 +348,8 @@
   function webglOk() {
     try {
       var c = document.createElement('canvas');
-      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+      if (c.getContext('webgl2')) return true;
+      return !!document.createElement('canvas').getContext('webgl');
     } catch (e) { return false; }
   }
 
@@ -550,6 +551,7 @@
     // so zooming stays under the fingers.
     var ZOOM_MIN = 0.5, ZOOM_MAX = 5;
     var zoom = 1, panX = 0, panY = 0, baseDist = 80, halfLen = 33.5;
+    var cargoFit = null; // delivered-load framing; resize keeps the rig in frame
     var ELEV0 = THREE.MathUtils.degToRad(11);
     var ELEV_MIN = THREE.MathUtils.degToRad(6), ELEV_MAX = THREE.MathUtils.degToRad(85);
     var ELEV = ELEV0;
@@ -629,6 +631,7 @@
       camHold = null;
       velocity = 0; elevVel = 0; iVelY = 0; iVelE = 0;
       var toAng = -0.62;
+      cargoFit = null;
       if (!animate || reduceMotion) {
         anim = null;
         inspectKind = null;
@@ -1102,10 +1105,16 @@
       // full-width band, so it must not force the long rig to shrink.
       var sticks = stg.querySelectorAll('.r360-stick-wrap');
       for (var i = 0; i < sticks.length; i++) bump(sticks[i], 'bottom');
+      /* Chrome must not eat a short phone stage. Keep a real window
+         for the rig or the fit pushes the camera past the far plane. */
+      topPx = Math.min(topPx, (cargoFit ? 0.08 : 0.22) * h);
+      bottomPx = Math.min(bottomPx, (cargoFit ? 0.12 : 0.28) * h);
       var xMin = -1 + 2 * sidePx / Math.max(1, w);
       var xMax =  1 - 2 * sidePx / Math.max(1, w);
       var yMax =  1 - 2 * topPx / Math.max(1, h);
       var yMin = -1 + 2 * bottomPx / Math.max(1, h);
+      if (yMax - yMin < 0.4) { yMin = -0.82; yMax = 0.86; }
+      if (xMax - xMin < 0.4) { xMin = -0.9; xMax = 0.9; }
       var mx = 0.02 * (xMax - xMin);
       var my = 0.02 * (yMax - yMin);
       return { xMin: xMin + mx, xMax: xMax - mx, yMin: yMin + my, yMax: yMax - my };
@@ -1135,6 +1144,45 @@
       }
       return true;
     }
+    /* Same test at an arbitrary pose. Used to fit a delivered load so the
+       truck, trailer and cargo all stay inside the stage. */
+    function cornersFitPose(elev, az, z, px, py, ndc) {
+      var pose = cameraRigPose(elev, az, z, px, py);
+      _fitFwd.copy(pose.look).sub(pose.cam);
+      var zlen = _fitFwd.length();
+      if (zlen < 1e-4) return false;
+      _fitFwd.multiplyScalar(1 / zlen);
+      _fitUp.copy(pose.up).normalize();
+      _fitRight.crossVectors(_fitFwd, _fitUp).normalize();
+      _fitUp.crossVectors(_fitRight, _fitFwd).normalize();
+      var halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      var halfH = halfV * Math.max(0.2, camera.aspect);
+      for (var i = 0; i < _fitCorners.length; i++) {
+        var p = _fitCorners[i];
+        var dx = p.x - pose.cam.x, dy = p.y - pose.cam.y, dz = p.z - pose.cam.z;
+        var zz = dx * _fitFwd.x + dy * _fitFwd.y + dz * _fitFwd.z;
+        if (zz <= 0.2) return false;
+        var x = (dx * _fitRight.x + dy * _fitRight.y + dz * _fitRight.z) / (zz * halfH);
+        var y = (dx * _fitUp.x + dy * _fitUp.y + dz * _fitUp.z) / (zz * halfV);
+        if (x < ndc.xMin || x > ndc.xMax || y < ndc.yMin || y > ndc.yMax) return false;
+      }
+      return true;
+    }
+    function searchFitZoom(elev, az) {
+      collectFitCorners();
+      var ndc = fitNdcBounds();
+      if (_fitCorners.length < 8 || !w || !h) return 1;
+      var lo = ZOOM_MIN, hi = 2.4;
+      if (!cornersFitPose(elev, az, lo, 0, 0, ndc)) return lo;
+      var best = lo;
+      for (var n = 0; n < 14; n++) {
+        var mid = (lo + hi) / 2;
+        if (cornersFitPose(elev, az, mid, 0, 0, ndc)) { best = mid; lo = mid; }
+        else hi = mid;
+      }
+      /* Fill the stage. A 6% pull-back left the rig small in the frame. */
+      return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, best * 0.995));
+    }
     function computeFitDistance() {
       collectFitCorners();
       var ndc = fitNdcBounds();
@@ -1149,9 +1197,9 @@
         maxAbs = Math.max(maxAbs, Math.abs(c.x), Math.abs(c.z));
       }
       halfLen = maxAbs;
-      var lo = 8, hi = 360;
+      var lo = 8, hi = 240;
       if (cornersFitDefault(lo, ndc)) return lo;
-      if (!cornersFitDefault(hi, ndc)) return Math.max(fallback, hi);
+      if (!cornersFitDefault(hi, ndc)) return Math.min(fallback, 200);
       for (var n = 0; n < 18; n++) {
         var mid = (lo + hi) / 2;
         if (cornersFitDefault(mid, ndc)) hi = mid;
@@ -1167,12 +1215,18 @@
       w = nw; h = nh;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prCap));
       renderer.setSize(w, h, false);
+      if (cvs) { cvs.style.width = '100%'; cvs.style.height = '100%'; }
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       // Fit the visible subject to the stg from the default 3/4 pose,
       // using the bounding box, the camera FOV, and the actual aspect,
       // with a little air and room for the on-stg chrome.
       baseDist = computeFitDistance();
+      if (cargoFit) {
+        zoom = searchFitZoom(ELEV, camAz);
+        panX = 0;
+        panY = 0;
+      }
       if (inspectOrbiting()) applyInspectOrbit();
       else if (inspectKind && inspectOpen > 0.5 && !anim) applyInspectCamera(1, angle, angle, camera.position, currentLookAt());
       else if (camHold) applyHeldCam();
@@ -2233,6 +2287,16 @@
     }
 
 
+    if (window.ResizeObserver && stg) {
+      var ro = new ResizeObserver(function () {
+        var rw = Math.round(stg.clientWidth), rh = Math.round(stg.clientHeight);
+        if (rh < 40 || (rw === w && rh === h)) return;
+        w = 0;
+        resize();
+      });
+      ro.observe(stg);
+    }
+
     var api = {
       perf: perf,
       toggleHood: function () { toggleInspect('hood'); },
@@ -2249,6 +2313,7 @@
         rig.truck.visible = !t;
         rig.trailer.visible = !k;
         rig.group.position.x = t ? rig.trailerOffset : k ? rig.truckOffset : rig.rigOffset;
+        if (rig.trailer && !cargoGroup) rig.trailer.position.x = 0;
         // Hitched (Rig): chains and breakaway to the truck. Parked (Trailer): chains
         // hang, cable coiled, S5 lock on the coupler.
         rig.hitchedOnly.forEach(function (o) { o.visible = !t; });
@@ -2299,6 +2364,20 @@
         var d = rig.jackLegs && rig.jackLegs[0];
         if (!d) return null;
         return { footY: d.position.y, yDown: rig.jackYDown, yUp: rig.jackYUp, x: d.parent.position.x, z: d.parent.position.z, groupX: rig.group.position.x };
+      },
+      fitCargo: function (opts) {
+        opts = opts || {};
+        cargoFit = opts;
+        if (opts.angle != null) angle = opts.angle;
+        if (opts.az != null) camAz = opts.az;
+        if (opts.elev != null) ELEV = THREE.MathUtils.degToRad(Math.max(6, Math.min(85, opts.elev)));
+        panX = 0; panY = 0; pedY = 0;
+        lastInput = performance.now();
+        if (!w || !h) resize();
+        zoom = searchFitZoom(ELEV, camAz);
+        applyCamera();
+        render();
+        update();
       },
       setView: function (opts) {
         opts = opts || {};
@@ -2382,6 +2461,7 @@
           if (cargoGroup.parent) cargoGroup.parent.remove(cargoGroup);
           cargoGroup = null;
         }
+        if (rig.trailer) rig.trailer.position.x = spec ? 2.2 : 0;
         if (!spec) { render(); return; }
         var C = window.BlackRamCargo;
         if (!C || !C.build) return;
@@ -5351,7 +5431,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js?v=274';
+      s.src = 'cargo3d.js?v=279';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);

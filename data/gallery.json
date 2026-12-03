@@ -414,7 +414,7 @@
         "height": 8.5,
         "color": "#E0D0A6",
         "dunnage": true,
-        "straps": 2,
+        "straps": 4,
         "label": "two cream 20 ft containers on dunnage",
         "cam": {
           "angle": 3.14159,
