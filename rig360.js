@@ -209,7 +209,10 @@
      in a centered 3/4 (or the current angle if it already looks
      good), hides the on-screen controls, and saves a lossless
      opaque PNG on a dark purple lot backdrop so it shares cleanly
-     on iPhone. The body is Diamond Black crystal-pearl clearcoat
+     on iPhone. That PNG is a new high-resolution render of the
+     model (long side up to 8192 px, with a 300 dpi tag), not a
+     scaled-up copy of the on-screen view. The live view keeps
+     its pixel-ratio cap. The body is Diamond Black crystal-pearl clearcoat
      with studio reflections, chrome and gloss-black trim, and
      tinted reflective glass. A tighter contact shadow and a
      slightly stronger under-body AO plant the rig on the lot.
@@ -543,6 +546,7 @@
     var lastX = 0, lastY = 0, lastT = 0;
     var elevVel = 0;
     var raf = 0, lastFrame = 0;
+    var saveLock = false; // holds the live loop while a still is rendered
     var shown = false;
     var w = 0, h = 0;
 
@@ -1272,6 +1276,7 @@
 
     function frame(t) {
       raf = 0;
+      if (saveLock) return;
       var dt = lastFrame ? Math.min(0.05, (t - lastFrame) / 1000) : 0;
       if (lastFrame && t - lastFrame < 200) {
         ftEma = ftEma * 0.95 + (t - lastFrame) * 0.05;
@@ -2186,6 +2191,172 @@
       }
       return hi;
     }
+    function glMaxDim() {
+      var maxTex = (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096;
+      var maxRb = maxTex;
+      try {
+        var gl = renderer.getContext();
+        if (gl && gl.MAX_RENDERBUFFER_SIZE) {
+          var rb = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+          if (rb) maxRb = rb;
+        }
+      } catch (e) { /* ignore */ }
+      return Math.max(1024, Math.min(maxTex, maxRb));
+    }
+    function iosMajorVersion() {
+      if (!isIosSafari()) return 0;
+      try {
+        var ua = navigator.userAgent || '';
+        var m = ua.match(/OS (\d+)[_\.]/) || ua.match(/Version\/(\d+)\./);
+        return m ? (parseInt(m[1], 10) || 0) : 0;
+      } catch (e2) { return 0; }
+    }
+    function savePixelBudget() {
+      // Print-sized still. 8192 px is about 27 in at 300 dpi.
+      // WebKit blanks a canvas past its area cap (it does not cap each edge).
+      // iOS 17 and earlier: 4096*4096. iOS 18+: 8192*8192
+      // (WebKit 276145@main, March 2024). Unknown iOS stays on the old cap
+      // so a save cannot come back blank. Desktop stays under ~28 MP so the
+      // one-shot buffer, with MSAA, does not take down the live view.
+      var edge = Math.min(8192, glMaxDim());
+      var area = Math.min(edge * edge, 28000000);
+      if (isIosSafari() && iosMajorVersion() < 18) area = Math.min(area, 15500000);
+      return { edge: edge, area: area };
+    }
+    function savePixelRatios(cssW, cssH) {
+      var budget = savePixelBudget();
+      var longCss = Math.max(cssW, cssH);
+      function clamp(p) {
+        if (longCss * p > budget.edge) p = budget.edge / longCss;
+        if (cssW * cssH * p * p > budget.area) p = Math.sqrt(budget.area / (cssW * cssH));
+        // Stay under the cap after Math.floor on each edge.
+        return Math.max(1, p * 0.99);
+      }
+      var full = clamp(8192 / longCss);
+      var steps = [full];
+      var mid = clamp(full * 0.62);
+      if (mid < full * 0.85) steps.push(mid);
+      // Previous save: pixel ratio 2 to 3, about 1200 px on the long side.
+      // Kept as the last try when the GPU refuses the print-sized buffer.
+      var dpr = window.devicePixelRatio || 1;
+      var oldPr = Math.max(2, Math.min(dpr, 3));
+      if (longCss * oldPr < 1200) oldPr = Math.min(3, 1200 / longCss);
+      var legacy = clamp(oldPr);
+      if (legacy < steps[steps.length - 1] * 0.85) steps.push(legacy);
+      return steps;
+    }
+    function boostSaveDetail() {
+      // Sharper textures and a denser shadow map for this one render.
+      // Restored before the live view draws again.
+      var maxAniso = 8;
+      try { maxAniso = renderer.capabilities.getMaxAnisotropy() || 8; } catch (e) { /* ignore */ }
+      var savedTex = [];
+      var seen = [];
+      function bumpTex(tex) {
+        if (!tex || !tex.isTexture || tex.isRenderTargetTexture) return;
+        if (seen.indexOf(tex) !== -1) return;
+        seen.push(tex);
+        if (tex.anisotropy === maxAniso) return;
+        savedTex.push({ tex: tex, aniso: tex.anisotropy || 1 });
+        tex.anisotropy = maxAniso;
+        tex.needsUpdate = true;
+      }
+      var keys = ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'emissiveMap', 'aoMap'];
+      scene.traverse(function (o) {
+        if (!o.material) return;
+        var mats = [].concat(o.material);
+        for (var i = 0; i < mats.length; i++) {
+          if (!mats[i]) continue;
+          for (var k = 0; k < keys.length; k++) bumpTex(mats[i][keys[k]]);
+        }
+      });
+      var sh = shadowLight.shadow;
+      var prevMap = sh.mapSize.x;
+      var want = isIosSafari() ? 2048 : 4096;
+      var map = Math.max(prevMap, Math.min(want, glMaxDim()));
+      var p2 = 256;
+      while (p2 * 2 <= map) p2 *= 2;
+      if (p2 !== prevMap) {
+        sh.mapSize.set(p2, p2);
+        if (sh.map) { sh.map.dispose(); sh.map = null; }
+      }
+      renderer.shadowMap.needsUpdate = true;
+      return function restoreDetail() {
+        for (var i = 0; i < savedTex.length; i++) {
+          savedTex[i].tex.anisotropy = savedTex[i].aniso;
+          savedTex[i].tex.needsUpdate = true;
+        }
+        if (sh.mapSize.x !== prevMap) {
+          sh.mapSize.set(prevMap, prevMap);
+          if (sh.map) { sh.map.dispose(); sh.map = null; }
+        }
+        renderer.shadowMap.needsUpdate = true;
+      };
+    }
+    function pngCrc32(bytes) {
+      var table = pngCrc32.table;
+      if (!table) {
+        table = new Uint32Array(256);
+        for (var n = 0; n < 256; n++) {
+          var c = n;
+          for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          table[n] = c >>> 0;
+        }
+        pngCrc32.table = table;
+      }
+      var crc = 0xFFFFFFFF;
+      for (var i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function pngChunk(type, data) {
+      var out = new Uint8Array(12 + data.length);
+      var len = data.length;
+      out[0] = (len >>> 24) & 255; out[1] = (len >>> 16) & 255; out[2] = (len >>> 8) & 255; out[3] = len & 255;
+      for (var i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+      out.set(data, 8);
+      var crc = pngCrc32(out.subarray(4, 8 + data.length));
+      out[8 + len] = (crc >>> 24) & 255; out[9 + len] = (crc >>> 16) & 255; out[10 + len] = (crc >>> 8) & 255; out[11 + len] = crc & 255;
+      return out;
+    }
+    function pngWithDpi(blob, dpi) {
+      // pHYs is pixels per meter. 300 dpi = 11811 px/m.
+      var ppm = Math.round((dpi || 300) / 0.0254);
+      function bytesOf(b) {
+        if (b.arrayBuffer) return b.arrayBuffer();
+        return new Promise(function (resolve, reject) {
+          var fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = function () { reject(fr.error || new Error('read failed')); };
+          fr.readAsArrayBuffer(b);
+        });
+      }
+      return bytesOf(blob).then(function (buf) {
+        var src = new Uint8Array(buf);
+        if (src.length < 24 || src[0] !== 0x89 || src[1] !== 0x50 || src[2] !== 0x4E || src[3] !== 0x47) return blob;
+        var i = 8;
+        while (i + 12 <= src.length) {
+          var len = src[i] * 16777216 + src[i + 1] * 65536 + src[i + 2] * 256 + src[i + 3];
+          var type = String.fromCharCode(src[i + 4], src[i + 5], src[i + 6], src[i + 7]);
+          if (type === 'pHYs') return blob;
+          if (type === 'IHDR') {
+            var after = i + 12 + len;
+            var phys = new Uint8Array(9);
+            phys[0] = (ppm >>> 24) & 255; phys[1] = (ppm >>> 16) & 255; phys[2] = (ppm >>> 8) & 255; phys[3] = ppm & 255;
+            phys[4] = phys[0]; phys[5] = phys[1]; phys[6] = phys[2]; phys[7] = phys[3];
+            phys[8] = 1;
+            var chunk = pngChunk('pHYs', phys);
+            var out = new Uint8Array(src.length + chunk.length);
+            out.set(src.subarray(0, after), 0);
+            out.set(chunk, after);
+            out.set(src.subarray(after), after + chunk.length);
+            return new Blob([out], { type: 'image/png' });
+          }
+          if (type === 'IEND') break;
+          i += 12 + len;
+        }
+        return blob;
+      }).catch(function () { return blob; });
+    }
     function savePicture(saveOpts) {
       saveOpts = saveOpts || {};
       var filename = saveFileName();
@@ -2200,6 +2371,8 @@
       var useAz = odd ? 0 : camAz;
       var useElev = odd ? THREE.MathUtils.degToRad(13) : ELEV;
       stg.classList.add('r360-saving');
+      saveLock = true;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       lastInput = 1e15;
       velocity = 0; elevVel = 0;
       anim = null; camHold = null; arrowAnim = null;
@@ -2216,12 +2389,6 @@
         cssW = Math.max(1, Math.round(br.width));
         cssH = Math.max(1, Math.round(br.height));
       }
-      var dpr = window.devicePixelRatio || 1;
-      var pr = Math.max(2, Math.min(dpr, 3));
-      var long = Math.max(cssW, cssH);
-      if (long * pr < 1200) pr = Math.min(3, 1200 / long);
-      var cap = (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096;
-      if (long * pr > cap) pr = Math.max(1, cap / long);
       camera.aspect = cssW / Math.max(1, cssH);
       camera.updateProjectionMatrix();
       var box = subjectWorldBox();
@@ -2247,11 +2414,10 @@
       }
       var dist = saveFitDistance(look, useElev, useAz);
       applySaveCamera(look, useElev, useAz, dist);
-      renderer.setPixelRatio(pr);
-      renderer.setSize(cssW, cssH, false);
-      renderer.shadowMap.needsUpdate = true;
-      renderer.render(scene, camera);
+      var restoreDetail = null;
+      var flat = null;
       function restore() {
+        saveLock = false;
         stg.classList.remove('r360-saving');
         angle = snap.angle;
         camAz = snap.camAz;
@@ -2275,14 +2441,42 @@
           applyCamera();
         }
         render();
+        update();
       }
-      return canvasPngBlob().then(function (blob) {
-        var out = { filename: filename, blob: blob, width: Math.round(cssW * pr), height: Math.round(cssH * pr), odd: odd };
+      try {
+        restoreDetail = boostSaveDetail();
+        var steps = savePixelRatios(cssW, cssH);
+        for (var si = 0; si < steps.length; si++) {
+          var pr = steps[si];
+          renderer.setPixelRatio(pr);
+          renderer.setSize(cssW, cssH, false);
+          var gl = renderer.getContext();
+          if (!gl || (gl.isContextLost && gl.isContextLost())) break;
+          var wantW = Math.max(1, Math.floor(cssW * pr));
+          var wantH = Math.max(1, Math.floor(cssH * pr));
+          var bw = gl.drawingBufferWidth || cvs.width;
+          var bh = gl.drawingBufferHeight || cvs.height;
+          // A clamped buffer must not be scaled up into a bigger PNG.
+          if (bw < wantW * 0.98 || bh < wantH * 0.98) continue;
+          renderer.shadowMap.needsUpdate = true;
+          renderer.render(scene, camera);
+          var shot = null;
+          try { shot = flattenSaveCanvas(); } catch (eShot) { shot = null; }
+          if (shot && shot.width >= wantW * 0.98 && shot.height >= wantH * 0.98) {
+            flat = shot;
+            break;
+          }
+        }
+      } catch (eSave) { flat = null; }
+      try { if (restoreDetail) restoreDetail(); } catch (eDet) { /* ignore */ }
+      try { restore(); } catch (eRes) { saveLock = false; }
+      if (!flat) return Promise.reject(new Error('Could not save picture'));
+      return blobFromCanvas(flat).then(function (blob) {
+        return pngWithDpi(blob, 300);
+      }).then(function (blob) {
+        var out = { filename: filename, blob: blob, width: flat.width, height: flat.height, odd: odd };
         var done = saveOpts.skipShare ? Promise.resolve() : shareOrDownload(blob, filename);
-        return Promise.resolve(done).then(function () { restore(); return out; });
-      }).catch(function (err) {
-        try { restore(); } catch (e2) { /* ignore */ }
-        throw err;
+        return Promise.resolve(done).then(function () { return out; });
       });
     }
 
