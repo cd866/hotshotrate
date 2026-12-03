@@ -1,9 +1,10 @@
-/* Black Ram Logistics - current load money sheet (v267).
-   Tap the current/booked load on Today (Truck now card or the Next pickup tile) to see that load's money:
-   rate, Totni fee, net after Totni, fuel + DEF (receipts if on file, else EST from the app fuel model),
-   every other cost listed by date, net, loaded vs deadhead miles, days, net/day, $/loaded mi vs break-even,
-   and paid status. Reuses loadcosts.js compute()/dueOf(). All dollar figures are behind the app PIN.
-   Plain ASCII. */
+/* Black Ram Logistics - current load money (v267).
+   On Today the public waterfall is already on the Truck now card. Tapping the
+   load scrolls to that waterfall and does not cover it with a sheet.
+   open() still builds the PIN sheet for a load that is not on the Today card.
+   That sheet does not lock page scrolling. If the breakdown is taller than the
+   sheet, the sheet body scrolls. Reuses loadcosts.js compute()/dueOf().
+   Dollar figures past the public estimate stay behind the app PIN. Plain ASCII. */
 (function () {
   'use strict';
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
@@ -135,7 +136,7 @@
       body = moneyView(l, fin);
       if (st.msg) body += '<p class="lm-err" role="alert">' + esc(st.msg) + '</p>';
     }
-    t.open({ title: title, sub: sub, body: '<div class="lm">' + body + '</div>', bind: bind });
+    t.open({ title: title, sub: sub, body: '<div class="lm">' + body + '</div>', bind: bind, lock: false });
     if (pin && !fin && !st.busy) fetchFin(pin, render);
   }
   function bind(root) {
@@ -148,6 +149,11 @@
     });
   }
   function open(id) {
+    var onToday = document.documentElement.getAttribute('data-tab') === 'today';
+    if (onToday && document.getElementById('td-now') && window.BlackRamToday && window.BlackRamToday.revealMoney) {
+      window.BlackRamToday.revealMoney();
+      return;
+    }
     st.id = id || ''; st.msg = '';
     if (!st.id && A().currentRollingLoad) { var c = A().currentRollingLoad(); if (c && A().loadId) st.id = A().loadId(c); }
     ensureCosts(render);
