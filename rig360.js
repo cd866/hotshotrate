@@ -348,7 +348,8 @@
   function webglOk() {
     try {
       var c = document.createElement('canvas');
-      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+      if (c.getContext('webgl2')) return true;
+      return !!document.createElement('canvas').getContext('webgl');
     } catch (e) { return false; }
   }
 
@@ -1106,8 +1107,8 @@
       for (var i = 0; i < sticks.length; i++) bump(sticks[i], 'bottom');
       /* Chrome must not eat a short phone stage. Keep a real window
          for the rig or the fit pushes the camera past the far plane. */
-      topPx = Math.min(topPx, 0.22 * h);
-      bottomPx = Math.min(bottomPx, 0.28 * h);
+      topPx = Math.min(topPx, (cargoFit ? 0.08 : 0.22) * h);
+      bottomPx = Math.min(bottomPx, (cargoFit ? 0.12 : 0.28) * h);
       var xMin = -1 + 2 * sidePx / Math.max(1, w);
       var xMax =  1 - 2 * sidePx / Math.max(1, w);
       var yMax =  1 - 2 * topPx / Math.max(1, h);
@@ -1171,7 +1172,7 @@
       collectFitCorners();
       var ndc = fitNdcBounds();
       if (_fitCorners.length < 8 || !w || !h) return 1;
-      var lo = ZOOM_MIN, hi = 1.45;
+      var lo = ZOOM_MIN, hi = 2.4;
       if (!cornersFitPose(elev, az, lo, 0, 0, ndc)) return lo;
       var best = lo;
       for (var n = 0; n < 14; n++) {
@@ -1179,8 +1180,8 @@
         if (cornersFitPose(elev, az, mid, 0, 0, ndc)) { best = mid; lo = mid; }
         else hi = mid;
       }
-      /* A little air so the tires and the top of the cargo are not clipped. */
-      return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, best * 0.94));
+      /* Fill the stage. A 6% pull-back left the rig small in the frame. */
+      return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, best * 0.995));
     }
     function computeFitDistance() {
       collectFitCorners();
@@ -1214,6 +1215,7 @@
       w = nw; h = nh;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prCap));
       renderer.setSize(w, h, false);
+      if (cvs) { cvs.style.width = '100%'; cvs.style.height = '100%'; }
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       // Fit the visible subject to the stg from the default 3/4 pose,
@@ -2285,6 +2287,16 @@
     }
 
 
+    if (window.ResizeObserver && stg) {
+      var ro = new ResizeObserver(function () {
+        var rw = Math.round(stg.clientWidth), rh = Math.round(stg.clientHeight);
+        if (rh < 40 || (rw === w && rh === h)) return;
+        w = 0;
+        resize();
+      });
+      ro.observe(stg);
+    }
+
     var api = {
       perf: perf,
       toggleHood: function () { toggleInspect('hood'); },
@@ -2301,6 +2313,7 @@
         rig.truck.visible = !t;
         rig.trailer.visible = !k;
         rig.group.position.x = t ? rig.trailerOffset : k ? rig.truckOffset : rig.rigOffset;
+        if (rig.trailer && !cargoGroup) rig.trailer.position.x = 0;
         // Hitched (Rig): chains and breakaway to the truck. Parked (Trailer): chains
         // hang, cable coiled, S5 lock on the coupler.
         rig.hitchedOnly.forEach(function (o) { o.visible = !t; });
@@ -2448,6 +2461,7 @@
           if (cargoGroup.parent) cargoGroup.parent.remove(cargoGroup);
           cargoGroup = null;
         }
+        if (rig.trailer) rig.trailer.position.x = spec ? 2.2 : 0;
         if (!spec) { render(); return; }
         var C = window.BlackRamCargo;
         if (!C || !C.build) return;

@@ -73,7 +73,8 @@
     else if (!fuelEst && !defEst) fdSub = c.fuel.n + ' fuel + ' + c.def.n + ' DEF receipt' + (c.fuel.n + c.def.n === 1 ? '' : 's');
     else if (fuelEst) fdSub = 'fuel EST ' + m2(c.fuel.a) + ' + DEF ' + c.def.n + ' receipt' + (c.def.n === 1 ? '' : 's') + ' ' + m2(c.def.a);
     else fdSub = 'fuel ' + c.fuel.n + ' receipt' + (c.fuel.n === 1 ? '' : 's') + ' ' + m2(c.fuel.a) + ' + DEF EST ' + m2(c.def.a);
-    steps.push({ k: 'fuel', label: 'Fuel + DEF', sub: fdSub, a: r2(c.fuel.a + c.def.a), est: fuelEst || defEst, estAll: fuelEst && defEst });
+    steps.push({ k: 'fuel', label: 'Fuel', sub: fdSub, a: r2(c.fuel.a), est: fuelEst, estAll: fuelEst });
+    steps.push({ k: 'def', label: 'DEF', sub: defEst ? 'DEF EST, $0.034/mi' : (c.def.n + ' DEF receipt' + (c.def.n === 1 ? '' : 's')), a: r2(c.def.a), est: defEst, estAll: defEst });
     if (c.eld && c.eld.known && c.eld.a > 0.004) {
       var eDate = rp && rp.date ? md(rp.date) : '';
       steps.push({ k: 'eld', label: 'Paid - ELD fees (' + m2(c.eld.a) + ')', sub: (eDate ? eDate + ' ' : '') + 'withheld by Totni from the deposit' + (c.eld.est ? ', amount EST' : ''), a: c.eld.a, est: !!c.eld.est, estAll: !!c.eld.est });
@@ -103,6 +104,39 @@
     var lo = 0, hi = m.gross;
     m.steps.forEach(function (s) { lo = Math.min(lo, s.from, s.to); hi = Math.max(hi, s.from, s.to); });
     return { lo: lo, hi: hi, span: (hi - lo) || 1 };
+  }
+
+  /* ---------- Boards-style columns (card and detail) ---------- */
+  function colLabel(s) {
+    if (s.k === 'gross') return 'Rate';
+    if (s.k === 'fee') return 'Totni';
+    if (s.k === 'fuel') return 'Fuel';
+    if (s.k === 'def') return 'DEF';
+    if (s.k === 'eld') return 'ELD';
+    if (s.k === 'net') return 'Net EST';
+    var w = String(s.cat || s.label || 'Cost').replace(/\s+/g, ' ').trim();
+    return w.length > 10 ? w.slice(0, 9) + '.' : w;
+  }
+  function columnsHtml(m) {
+    var dm = domain(m), H = 54;
+    var cols = m.steps.map(function (s) {
+      var a = Math.min(s.from, s.to), b = Math.max(s.from, s.to);
+      var bot = (a - dm.lo) / dm.span * H, hh = Math.max((b - a) / dm.span * H, 2);
+      var cls = s.k === 'gross' ? 'bwm-r' : s.k === 'net' ? (s.a < 0 ? 'bwm-nn' : 'bwm-n') : 'bwm-d';
+      var val = (s.k === 'gross' || s.k === 'net') ? m0(s.a) : ('-' + m0(s.a));
+      return '<div class="bwm-c"><div class="bwm-a" style="height:' + (H + 14) + 'px"><i class="bwm-b ' + cls + '" style="bottom:' + bot.toFixed(1) + 'px;height:' + hh.toFixed(1) + 'px"></i>' +
+        '<span class="bwm-v" style="bottom:' + (bot + hh + 1).toFixed(1) + 'px">' + esc(val) + '</span></div><small>' + esc(colLabel(s)) + '</small></div>';
+    }).join('');
+    var aria = m.steps.map(function (s) { return colLabel(s) + ' ' + m0(s.a); }).join(', ');
+    return '<div class="bwm" role="img" aria-label="' + esc('Cost waterfall: ' + aria) + '">' + cols + '</div>';
+  }
+  function billsHtml(m) {
+    var BW = window.BlackRamBillWaterfall;
+    if (!BW || !BW.pourHtml) return '';
+    try { return BW.pourHtml(m.net); } catch (e) { return ''; }
+  }
+  function boardsWf(m) {
+    return '<div class="bwf"><div class="bwf-h"><b>Waterfall</b><span>rate to net</span></div>' + columnsHtml(m) + billsHtml(m) + '</div>';
   }
 
   /* ---------- full chart (detail) ---------- */
@@ -150,12 +184,9 @@
       (st.msg ? '<p class="lwf-err" role="alert">' + esc(st.msg) + '</p>' : '') + '</div>';
   }
   function fullHtml(m, title) {
-    var h = '<div class="lwf-h"><b>' + esc(title || 'Money waterfall') + '</b>';
-    if (!m.locked) h += '<span class="lwf-chip ' + (m.pay.paid ? (m.pay.kind === 'ok' ? 'good' : 'warn') : 'warn') + '">' + (m.pay.paid ? (m.pay.kind === 'ok' ? 'Paid' : 'Paid short') : 'Unpaid') + '</span>';
-    h += '</div>';
-    if (m.locked) return h + lockHtml(m);
-    var dm = domain(m);
-    h += '<div class="lwf-chart" role="img" aria-label="Money waterfall from gross to net">' + m.steps.map(function (s) { return rowHtml(s, m, dm); }).join('') + '</div>';
+    if (m.locked) return '<div class="lwf-h"><b>Waterfall</b></div>' + lockHtml(m);
+    var h = boardsWf(m);
+    void title;
     if (!m.steps.some(function (s) { return s.k === 'other'; })) h += '<p class="lwf-none">No tolls, scales, lumper or repairs tied to this load on file.</p>';
     h += payHtml(m) + noteHtml(m);
     if (m.est) h += '<p class="lwf-fine">EST = no fuel or DEF receipt tied to this load yet (EIA diesel, 8 mpg, $0.034/mi DEF) or the amount is a pro-rata estimate. Driver pay is monthly, not per load.</p>';
@@ -165,23 +196,9 @@
   }
 
   /* ---------- compact thumbnail (card) ---------- */
-  function shortName(s) {
-    if (s.k === 'gross') return 'Gross'; if (s.k === 'fee') return 'Totni'; if (s.k === 'fuel') return 'Fuel+DEF';
-    if (s.k === 'eld') return 'ELD'; if (s.k === 'net') return 'Net';
-    var w = String(s.cat || 'cost'); return w.charAt(0).toUpperCase() + w.slice(1, 7);
-  }
   function miniHtml(m) {
     if (m.locked) return '';
-    var dm = domain(m), H = 56, n = m.steps.length;
-    var cols = m.steps.map(function (s) {
-      var a = Math.min(s.from, s.to), b = Math.max(s.from, s.to);
-      var bot = (a - dm.lo) / dm.span * H, hh = Math.max((b - a) / dm.span * H, 2);
-      var cls = s.k === 'gross' ? 'g' : s.k === 'net' ? (s.a < 0 ? 'nn' : 'n') : 'd';
-      var val = s.k === 'gross' || s.k === 'net' ? m0(s.a) : '-' + m0(s.a);
-      return '<div class="lwf-mc"><div class="lwf-ma" style="height:' + (H + 14) + 'px"><i class="lwf-mb lwf-' + cls + (s.estAll ? ' hatch' : '') + '" style="bottom:' + bot.toFixed(1) + 'px;height:' + hh.toFixed(1) + 'px"></i>' +
-        '<span class="lwf-mv" style="bottom:' + (bot + hh + 1).toFixed(1) + 'px">' + esc(val) + '</span></div><small>' + esc(shortName(s)) + '</small></div>';
-    }).join('');
-    return '<div class="lwf-mini" data-n="' + n + '" role="img" aria-label="Money waterfall: gross ' + m0(m.gross) + ', net ' + m0(m.net) + '">' + cols + '</div>';
+    return boardsWf(m);
   }
 
   /* ---------- mounting ---------- */
@@ -238,11 +255,11 @@
     var cards = root.querySelectorAll('.gal-card[data-gal]');
     if (!cards.length || !getPin()) return;
     var todo = false;
-    Array.prototype.forEach.call(cards, function (card) { if (!card.querySelector('.lwf-mini')) todo = true; });
+    Array.prototype.forEach.call(cards, function (card) { if (!card.querySelector('.bwf')) todo = true; });
     if (!todo) return;
     needData(function () {
       Array.prototype.forEach.call(root.querySelectorAll('.gal-card[data-gal]'), function (card) {
-        if (card.querySelector('.lwf-mini')) return;
+        if (card.querySelector('.bwf')) return;
         var gl = G.find(card.getAttribute('data-gal')); if (!gl) return;
         var l = feedLoad(gl.load_no); if (!l) return;
         var m = model(l); if (m.locked) return;
@@ -280,7 +297,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.lwf[data-lwf-no]'), renderOne);
     var root = $('gallery-root');
     if (root && privOf()) {
-      Array.prototype.forEach.call(root.querySelectorAll('.lwf-mini'), function (x) { x.parentNode.removeChild(x); });
+      Array.prototype.forEach.call(root.querySelectorAll('.gal-card .bwf'), function (x) { x.parentNode.removeChild(x); });
       ensureCards();
     }
   }
@@ -312,6 +329,8 @@
     var s = document.createElement('style'); s.id = 'lwf-css';
     s.textContent =
       '.lwf{margin:12px 16px 4px;padding:14px 12px 12px;border:1px solid var(--c-line-strong,#4a3f72);border-radius:var(--radius-lg,16px);background:var(--c-surface-1,#18152a);box-sizing:border-box;color:var(--c-text-1,#f4f2fa)}' +
+      '.lwf:has(> .bwf){padding:0;border:0;background:transparent}' +
+      '.gal-card .bwf{margin:10px 12px 12px}' +
       '.tl-body>.lwf{margin:10px 0 4px}' +
       '.lwf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.lwf-h b{font-size:15px;font-weight:900;letter-spacing:.01em}' +
       '.lwf-chip{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px}.lwf-chip.good{background:var(--c-take-bg,rgba(52,211,153,.13));color:var(--c-take,#34D399)}.lwf-chip.warn{background:var(--c-maybe-bg,rgba(251,191,36,.13));color:var(--c-maybe,#FBBF24)}' +

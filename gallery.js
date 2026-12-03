@@ -190,7 +190,7 @@
     } else {
       pinRow = '<div class="gal-pin gal-pin-lock"><span>PIN for net EST and days</span></div>';
     }
-    return '<button type="button" class="gal-card" data-gal="' + l.id + '" aria-label="Load ' + l.id + ', ' + esc(ascii(l.desc)) + '">' +
+    return '<article class="gal-card" data-gal="' + l.id + '" tabindex="0" role="button" aria-label="Load ' + l.id + ', ' + esc(ascii(l.desc)) + '">' +
       '<div class="gal-media">' + media + '<span class="gal-3dtag">3D</span></div>' +
       '<div class="gal-body">' +
         '<div class="gal-kicker">Load ' + l.id + ' <span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></div>' +
@@ -203,7 +203,7 @@
         '<div class="gal-pay"><b>' + money(l.gross) + '</b><span>' + rpm(l.rate_per_mi) + ' loaded</span></div>' +
         pinRow +
       '</div>' +
-    '</button>';
+    '</article>';
   }
 
   function render() {
@@ -235,23 +235,12 @@
     var t = (l && l.cargo && l.cargo.type) || '';
     /* angle 0 = model aligned (no leftover 3/4 turntable yaw).
        az < 0 = camera toward the dovetail, passenger 3/4 of the deck. */
-    var v = { angle: 0, az: -0.48, elev: 14, zoom: 1.48, panX: 0, panY: 0.25 };
-    if (t === 'bucket') { v.zoom = 1.85; v.az = -0.55; v.elev = 16; }
-    else if (t === 'telehandler') { v.zoom = 1.7; v.az = -0.5; v.elev = 13; }
-    else if (t === 'container' || t === 'two_containers' || t === 'open_top') {
-      v.zoom = 1.38; v.az = -0.42; v.elev = 15;
-    } else if (t === 'wood_mats' || t === 'crates') { v.zoom = 1.55; }
-    else if (t === 'steel_part' || t === 'beams') { v.zoom = 1.32; v.elev = 18; }
-    else if (t === 'conduit') { v.zoom = 1.75; v.elev = 16; }
-    else if (t === 'generator_trailer') { v.zoom = 2.6; v.az = -0.5; v.elev = 10; }
-    /* Angle and height come from the load. Zoom and pan are fitted so the
-       whole rig and the cargo stay in frame (v279). Saved zoom values were
-       tight crops and are not applied. */
+    /* Side view, low, so the length fills the stage and the hitch reads
+       as one rig. Saved 3/4 zooms made the truck look small and apart. */
+    var v = { angle: 0, az: -0.34, elev: 9, zoom: 1, panX: 0, panY: 0 };
     var c = l && l.cargo && l.cargo.cam;
-    if (c) Object.keys(c).forEach(function (k) {
-      if (k === 'zoom' || k === 'panX' || k === 'panY') return;
-      if (typeof c[k] === 'number') v[k] = c[k];
-    });
+    if (c && typeof c.angle === 'number') v.angle = c.angle;
+    if (t === 'container' || t === 'two_containers' || t === 'open_top' || t === 'crates') v.elev = 10;
     return v;
   }
 
@@ -310,9 +299,14 @@
         if (api.specs) api.specs(false);
         if (api.resize) api.resize();
         var cam = cargoCam(l);
-        if (api.fitCargo) api.fitCargo(cam);
-        else if (api.setView) api.setView(cam);
-        if (api.update) api.update();
+        function frame() {
+          if (api.resize) api.resize();
+          if (api.fitCargo) api.fitCargo(cam);
+          else if (api.setView) api.setView(cam);
+          if (api.update) api.update();
+        }
+        frame();
+        requestAnimationFrame(function () { requestAnimationFrame(frame); });
       });
     }).catch(function (e) {
       stage.innerHTML = '<p class="gal-msg">Could not open the 3D view.</p>';
@@ -485,8 +479,17 @@
     var root = $('gallery-root');
     if (root) {
       root.addEventListener('click', function (ev) {
+        if (ev.target.closest && ev.target.closest('.bwf, .bwp, summary, details')) return;
         var btn = ev.target.closest && ev.target.closest('[data-gal]');
         if (!btn) return;
+        ev.preventDefault();
+        openPage(btn.getAttribute('data-gal'));
+      });
+      root.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        if (ev.target.closest && ev.target.closest('.bwf, summary, details')) return;
+        var btn = ev.target.closest && ev.target.closest('[data-gal]');
+        if (!btn || ev.target !== btn) return;
         ev.preventDefault();
         openPage(btn.getAttribute('data-gal'));
       });
