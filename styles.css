@@ -610,6 +610,7 @@ html.splash-seen #about:not(.open) { display: none; }
 .pay-unpaid { background: var(--pass); color: var(--cream); }
 .pay-in_transit { background: #7EB6FF; color: #0E0E10; }
 .pay-booked { background: #7EB6FF; color: #0E0E10; }
+.pay-waiting_pu_time { background: #c4b5fd; color: #1a1030; }
 .pay-delivered { background: #3D8B6E; color: #F4F0E6; }
 .load h3 .pay { vertical-align: 4px; }
 .seg.stops-corridor { margin-top: 10px; grid-template-columns: 1fr 1fr 1fr; }
@@ -1637,6 +1638,7 @@ article.load.load-pay-paid {
   border-left-color: #047857;
 }
 article.load.load-booked,
+article.load.load-waiting-pu-time,
 article.load.load-in-transit,
 article.load.load-pay-in-transit {
   border-left-color: #B45309;
@@ -1747,6 +1749,7 @@ article.load.load-pay-paid {
 .combo-card.maybe,
 .combo-leg.maybe,
 article.load.load-booked,
+article.load.load-waiting-pu-time,
 article.load.load-in-transit,
 article.load.load-pay-in-transit {
   border-left-color: var(--stripe-maybe);
@@ -1783,6 +1786,7 @@ article.load.load-pay-paid {
   border-left-color: var(--stripe-take);
 }
 article.load.load-booked,
+article.load.load-waiting-pu-time,
 article.load.load-in-transit,
 article.load.load-pay-in-transit {
   border-left-color: var(--stripe-maybe);
@@ -2452,12 +2456,18 @@ button.search-count:focus-visible {
 
 
 /* v31: mark delivered on booked / in-transit ledger cards */
-#deliver-sheet {
+#deliver-sheet,
+#clock-sheet {
   display: none;
   z-index: 50;
 }
-#deliver-sheet.open {
+#deliver-sheet.open,
+#clock-sheet.open {
   display: flex;
+}
+/* Sit above the app bar (2100) and the bottom tab bar (2700) so Close and Save stay tappable. */
+#clock-sheet.open {
+  z-index: 3200;
 }
 .deliver-sheet-form {
   display: flex;
@@ -7504,22 +7514,29 @@ article.load.load-picked-up {
   margin: 10px 0 0;
 }
 .load-progress span {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 64px;
+  max-width: 100%;
   min-height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 4px 6px;
+  padding: 4px 8px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.03em;
+  line-height: 1.15;
   text-transform: uppercase;
+  white-space: normal;
+  overflow-wrap: anywhere;
   background: rgba(255, 255, 255, 0.04);
   color: var(--c-text-3, #8A8AA3);
   border: 1px solid rgba(167, 139, 250, 0.18);
+}
+.load-progress span.wide {
+  flex: 1 1 100%;
 }
 .load-progress span.done {
   color: var(--c-accent-hi, #c4b5fd);
