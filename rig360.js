@@ -5076,9 +5076,11 @@
     [-1, 1].forEach(function (s) {
       cyl(0.07, 0.07, 0.06, 10, M.amber, 'z', D0 - 0.3, DECK_Y - 0.55, s * (HALF_W + 0.04));
     });
-    // Dovetail (about 5 ft), v135: only a slight drop from the deck (about 6 in),
-    // with the MEGA ramps folded flat on top.
-    var dvDrop = 0.5;
+    // Dovetail (about 5 ft). The real Big Tex drops the deck toward the rear
+    // and the folded MEGA ramps follow that slope (Load 10 photos): about
+    // 12.6 in down over 5 ft, near 12 degrees. The main deck stays at 34 in.
+    // The rear tip stays about 9 in off the ground, not dragging.
+    var dvDrop = 1.05;
     var dvLen = Math.sqrt(25 + dvDrop * dvDrop), dvAng = Math.atan2(dvDrop, 5);
     var dv = new THREE.Group();
     dv.position.set(D1, DECK_Y, 0);
@@ -5132,7 +5134,9 @@
       add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.024, 5, false), M.frame), 0, 0, 0, dv);
     });
     [-3.3, -2.15, -0.95, 0.95, 2.15, 3.3].forEach(function (z) {
-      box(0.1, 0.85, 0.12, M.frame, -dvLen + 0.5, -1.05, z, dv);
+      // Short feet under the sloped rail. Taller ones would touch the ground
+      // once the dovetail is at the photo angle.
+      box(0.1, 0.32, 0.12, M.frame, -dvLen + 0.5, -0.78, z, dv);
     });
     box(0.05, 0.55, 1.0, M.frame, -dvLen - 0.2, -0.95, 2.55, dv);       // plate bracket (blank)
     box(0.04, 0.48, 0.98, M.satin, -dvLen - 0.23, -0.95, 2.55, dv);
@@ -5395,7 +5399,7 @@
       { id: 'deck', p: [(D0 + D1) / 2 + 4, DECK_Y + 0.15, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Big Tex 25GN-40D5A-MRBK', l: ['40 ft deck incl. about 5 ft dovetail', '102 in wide, 34 in deck height, treated wood floor', 'GVWR 25,900 lb: 8,770 lb empty, 17,130 lb capacity', 'Stake pockets, rubrail, sliding winch track'] },
       { id: 'axles', p: [(AX1 + AX2) / 2, TT + 0.85, HALF_W + 0.1], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer axles', l: ['Tandem 12,000 lb dual-wheel axles', 'Electric brakes, forward self-adjusting', '30K HD adjustable suspension'] },
       { id: 'ttires', p: [AX2, TT, 4.0], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer tires', l: ['ST235/80R16 LR-E radials on black steel wheels', '80 psi cold', 'TrailerGard warranty to 10/5/2033', 'Spare tire and mount'] },
-      { id: 'dovetail', p: [D1 - 2.5, DECK_Y - 0.1, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail', 'MEGA ramps with hold-down latches, folded flat on the dovetail'] }
+      { id: 'dovetail', p: [D1 - 2.5, DECK_Y - 0.4, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail, sloping down toward the rear', 'MEGA ramps folded on that slope, hold-down latches at the deck'] }
     ];
     var trailerFront = NECK_F;
     var res = {
