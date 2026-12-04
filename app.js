@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v280';
+  var APP_VERSION = 'v281';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1670,8 +1670,8 @@
   function loadStatusProgressHtml(status) {
     var cur = statusStepIndex(status);
     var bits = LOAD_STATUS_STEPS.map(function (key, i) {
-      var cls = (i < cur ? 'done' : (i === cur ? 'cur' : '')) + (key === 'waiting_pu_time' ? ' wide' : '');
-      return '<span class="' + cls.trim() + '" role="listitem">' + esc(LOAD_STATUS_LABELS[key] || key) + '</span>';
+      var cls = i < cur ? 'done' : (i === cur ? 'cur' : '');
+      return '<span' + (cls ? ' class="' + cls + '"' : '') + ' role="listitem"' + (i === cur ? ' aria-current="step"' : '') + '>' + esc(LOAD_STATUS_LABELS[key] || key) + '</span>';
     }).join('');
     return '<div class="load-progress" role="list" aria-label="Load progress: ' + esc(LOAD_STATUS_LABELS[status] || status) + '">' + bits + '</div>';
   }
@@ -1706,15 +1706,18 @@
     if (autoDelivered) {
       return loadStatusProgressHtml(st);
     }
-    var goldCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary load-status-btn btn-glow';
-    var purpleCls = variant === 'today' ? 'td-btn purple btn-glow' : 'btn load-status-btn load-status-btn-accent btn-glow';
-    var undoCls = variant === 'today' ? 'td-btn' : 'btn load-status-btn';
-    var delCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary mark-delivered-btn btn-glow';
-    var quietCls = variant === 'today' ? 'td-btn quiet' : undoCls;
-    var bits = loadStatusProgressHtml(st);
+    /* Today actions are rectangular controls, not a second copy of the gold step pills. */
+    var goldCls = variant === 'today' ? 'td-btn act act-next' : 'btn primary load-status-btn btn-glow';
+    var purpleCls = variant === 'today' ? 'td-btn act act-clock' : 'btn load-status-btn load-status-btn-accent btn-glow';
+    var undoCls = variant === 'today' ? 'td-btn act' : 'btn load-status-btn';
+    var delCls = variant === 'today' ? 'td-btn act act-next' : 'btn primary mark-delivered-btn btn-glow';
+    var quietCls = variant === 'today' ? 'td-btn act' : undoCls;
+    var track = loadStatusProgressHtml(st);
     var noteHtml = '';
+    var syncHtml = '';
+    var metaHtml = '';
     var meta = loadStatusMetaText(load);
-    if (meta) bits += '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
+    if (meta) metaHtml = '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
     var btns = '';
     var clockBtn = '<button type="button" class="' + purpleCls + '" data-load-clock="' + esc(id) + '">Pickup and dropoff times</button>';
     var waitingBtn = '<button type="button" class="' + quietCls + '" data-load-status="waiting_pu_time" data-load-id="' + esc(id) + '">Waiting for pickup time</button>';
@@ -1732,7 +1735,7 @@
       } else if (!getRelayPin()) {
         syncText = 'Saved on this phone - enter PIN in Connect to send to Grok Bot';
       }
-      bits += '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
+      syncHtml = '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
       btns += clockBtn;
       btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" data-load-id="' + esc(id) + '">Undo</button>';
     } else if (isLiveRunStatus(st)) {
@@ -1765,9 +1768,12 @@
       }
     }
     if (variant === 'today' && opts.extraToday) btns += opts.extraToday;
-    if (!btns && !noteHtml) return bits;
-    var wrapCls = variant === 'today' ? 'td-status-btns' : 'load-status-btns';
-    return bits + (btns ? '<div class="' + wrapCls + '">' + btns + '</div>' : '') + (noteHtml || '');
+    var actions = btns ? '<div class="' + (variant === 'today' ? 'td-status-btns' : 'load-status-btns') + '">' + btns + '</div>' : '';
+    var notes = (noteHtml || '') + syncHtml;
+    if (!actions && !notes) return track + metaHtml;
+    /* Today: pickup note, then these actions, then one even step track. */
+    if (variant === 'today') return actions + notes + track + metaHtml;
+    return track + metaHtml + actions + notes;
   }
 
 
@@ -10184,16 +10190,27 @@
     if (more) more.setAttribute('aria-expanded', 'false');
   }
 
-  /* v141: phones show 'Pulled 1h ago'; when the weather chip leaves less room, shorten to 'Pulled 1h', '1h ago', '1h' */
+  /* Show the clock and age when they fit. If the chip would end in an ellipsis,
+     switch to a complete freshness line: 'Pulled 11h ago', then shorter. */
   function fitStatusText() {
     var txt = document.getElementById('appbar-status-text');
+    var bar = document.getElementById('appbar-status');
     var ph = txt && txt.querySelector('.as-ph');
-    if (!ph || ph.offsetParent === null) return;
-    var full = ph.getAttribute('data-full') || ph.textContent;
-    var opts = [full, full.replace(/ ago$/, ''), full.replace(/^Pulled /, ''), full.replace(/^Pulled /, '').replace(/ ago$/, '')];
+    if (!txt || !bar || !ph) return;
+    var full = ph.getAttribute('data-full') || ph.textContent || '';
+    var opts = [];
+    [full, full.replace(/ ago$/, ''), full.replace(/^Pulled /, ''), full.replace(/^Pulled /, '').replace(/ ago$/, '')].forEach(function (s) {
+      if (s && opts.indexOf(s) < 0) opts.push(s);
+    });
+    function overflows() { return txt.scrollWidth > txt.clientWidth + 1; }
+    bar.classList.add('is-fit', 'is-full');
+    bar.classList.remove('is-short');
+    if (!overflows()) return;
+    bar.classList.add('is-short');
+    bar.classList.remove('is-full');
     for (var k = 0; k < opts.length; k++) {
       if (ph.textContent !== opts[k]) ph.textContent = opts[k];
-      if (txt.scrollWidth <= txt.clientWidth + 1) break;
+      if (!overflows()) return;
     }
   }
   function updateAppbar() {
