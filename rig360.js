@@ -5270,27 +5270,45 @@
     [-1, 1].forEach(function (s) {
       cyl(0.07, 0.07, 0.06, 10, M.amber, 'z', D0 - 0.3, DECK_Y - 0.55, s * (HALF_W + 0.04));
     });
-    // Dovetail (about 5 ft), v135: only a slight drop from the deck (about 6 in),
-    // with the MEGA ramps folded flat on top.
-    var dvDrop = 0.5;
-    var dvLen = Math.sqrt(25 + dvDrop * dvDrop), dvAng = Math.atan2(dvDrop, 5);
+    // Dovetail, about 5 ft. The photo keeps the top edge tucked under the
+    // container, only a few inches down. The lower edge drops farther, so
+    // the side is a wedge that gets deeper toward the rear. Tilting the
+    // whole rail (the previous 12 deg) opened a gap under the box.
+    var dvRun = 5;
+    var topDrop = 0.32;                  // 3.8 in over 5 ft, about 3.7 deg
+    var frontDepth = 0.72;               // matches the level side rail
+    var rearClear = 0.88;                // lower tip, ft above the ground
+    var rearBot = rearClear - DECK_Y;
     var dv = new THREE.Group();
     dv.position.set(D1, DECK_Y, 0);
-    dv.rotation.z = dvAng; // slopes down toward the rear (-x)
     group.add(dv);
-    var dvMats = [M.frame, M.frame, M.frame, M.frame, M.frame, M.frame];
-    add(new THREE.Mesh(new THREE.BoxGeometry(dvLen, 0.16, HALF_W * 2 - 0.3), dvMats), -dvLen / 2, -0.08, 0, dv);
+    function wedgeGeo() {
+      var sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      sh.lineTo(0, -frontDepth);
+      sh.lineTo(-dvRun, rearBot);
+      sh.lineTo(-dvRun, -topDrop);
+      sh.closePath();
+      return new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false });
+    }
+    var botAng = Math.atan2(-frontDepth - rearBot, dvRun);
+    var tapeLen = Math.hypot(dvRun, -frontDepth - rearBot);
     [-1, 1].forEach(function (s) {
-      box(dvLen, 0.6, 0.18, M.frame, -dvLen / 2, -0.32, s * (HALF_W - 0.09), dv);
-      var tp = new THREE.Mesh(new THREE.PlaneGeometry(dvLen, 0.16), M.tape);
+      var rail = new THREE.Mesh(wedgeGeo(), M.frame);
+      rail.castShadow = true;
+      rail.receiveShadow = true;
+      rail.position.z = s > 0 ? s * (HALF_W - 0.1) - 0.2 : s * (HALF_W - 0.1);
+      dv.add(rail);
+      var tg = new THREE.Group();
+      tg.position.set(-dvRun / 2, (-frontDepth + rearBot) / 2, s * (HALF_W + 0.02));
+      tg.rotation.z = botAng;
+      var tp = new THREE.Mesh(new THREE.PlaneGeometry(tapeLen, 0.15), M.tape);
       if (s < 0) tp.rotation.y = Math.PI;
-      add(tp, -dvLen / 2, -0.38, s * (HALF_W + 0.005), dv);
-      // ramp hinge springs
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.8, 8), M.frame), -dvLen + 0.4, -0.15, s * 2.3, dv).rotation.z = Math.PI / 2;
+      tg.add(tp);
+      dv.add(tg);
     });
-    // MEGA ramps folded flat over the dovetail (its top surface): two side-by-side
-    // black diamond-plate panels with rows of round holes, DOT tape on the rear
-    // edges, yellow MEGA decal and Big Tex logo on the sides (Claudio's photos).
+    // MEGA ramps folded on the mild top slope: two diamond-plate panels,
+    // DOT tape on the rear edge, yellow MEGA on the wedge side.
     var rampMat = new THREE.MeshStandardMaterial({ map: canvasTex(THREE, 256, 256, function (g, w, h) {
       g.fillStyle = '#141417'; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(150,150,160,0.32)'; g.lineWidth = 3;
@@ -5304,48 +5322,57 @@
     rampMat.map.wrapS = rampMat.map.wrapT = THREE.RepeatWrapping;
     rampMat.map.repeat.set(2.5, 2);
     var mega = new THREE.MeshStandardMaterial({ map: textTex(THREE, 'MEGA', { w: 512, h: 128, color: '#f4c21b', stroke: 8, strokeColor: '#111' }), alphaTest: 0.4, roughness: 0.5 });
+    var rampG = new THREE.Group();
+    rampG.rotation.z = Math.atan2(topDrop, dvRun);
+    dv.add(rampG);
+    var logoAng = Math.atan2(-frontDepth / 2 - (-topDrop + rearBot) / 2, dvRun);
     [-1, 1].forEach(function (s) {
-      var pz = s * (HALF_W / 2 - 0.08);
-      box(dvLen - 0.1, 0.1, HALF_W - 0.26, rampMat, -dvLen / 2, 0.05, pz, dv);       // ramp panel (flat)
-      var rt = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W - 0.3, 0.1), M.tape);   // DOT tape, rear edge
-      rt.rotation.y = -Math.PI / 2; add(rt, -dvLen + 0.04, 0.05, pz, dv);
-      var mg = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.48), mega);              // MEGA decal on the side
+      var pz = s * (HALF_W / 2 - 0.06);
+      box(dvRun - 0.06, 0.08, HALF_W - 0.18, rampMat, -(dvRun - 0.06) / 2, 0.05, pz, rampG);
+      var rt = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W - 0.28, 0.08), M.tape);
+      rt.rotation.y = -Math.PI / 2;
+      add(rt, -dvRun + 0.06, 0.05, pz, rampG);
+      var lt = 0.7;
+      var lTop = -topDrop * lt;
+      var lBot = -frontDepth + lt * (rearBot + frontDepth);
+      var lg = new THREE.Group();
+      lg.position.set(-dvRun * lt, (lTop + lBot) / 2, s * (HALF_W + 0.03));
+      lg.rotation.z = logoAng;
+      var mg = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.4), mega);
       if (s < 0) mg.rotation.y = Math.PI;
-      add(mg, -dvLen / 2 - 0.5, -0.22, s * (HALF_W + 0.01), dv);
-      // Yellow BigTex with red outline, bottom-left of the driver ramp (s < 0)
-      var lgd = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), s < 0 ? M.logoRed : M.logo);
+      lg.add(mg);
+      dv.add(lg);
+      var lgd = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.34), s < 0 ? M.logoRed : M.logo);
       lgd.rotation.x = -Math.PI / 2;
-      add(lgd, -dvLen + 1.1, 0.12, s * (HALF_W / 2 - 0.6), dv);
+      add(lgd, -dvRun + 1.15, 0.1, s * (HALF_W / 2 - 0.55), rampG);
     });
-    // Rear: thick hinge tube, 4 coil assist springs per ramp, 3 stand-off feet per ramp.
-    // Plate bracket stays blank — no serials or plates.
-    cyl(0.1, 0.1, HALF_W * 2 - 0.3, 12, M.frame, 'z', -dvLen + 0.25, -0.55, 0, dv);
-    [-3.15, -2.35, -1.55, -0.75, 0.75, 1.55, 2.35, 3.15].forEach(function (z) {
+    // Hinge tube, assist springs and short feet stay above the grass.
+    cyl(0.08, 0.08, HALF_W * 2 - 0.5, 12, M.frame, 'z', -dvRun + 0.35, rearBot + 0.28, 0, dv);
+    [-3.1, -2.2, -1.3, -0.5, 0.5, 1.3, 2.2, 3.1].forEach(function (z) {
       var pts = [];
-      for (var i = 0; i <= 50; i++) { var u = i / 50, a = u * 8 * Math.PI * 2; pts.push(new THREE.Vector3(-dvLen + 0.25 + Math.cos(a) * 0.14, -0.55 + Math.sin(a) * 0.14, z - 0.28 + u * 0.56)); }
-      add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.024, 5, false), M.frame), 0, 0, 0, dv);
+      for (var i = 0; i <= 40; i++) {
+        var u = i / 40, a = u * 6 * Math.PI * 2;
+        pts.push(new THREE.Vector3(-dvRun + 0.35 + Math.cos(a) * 0.1, rearBot + 0.28 + Math.sin(a) * 0.1, z - 0.22 + u * 0.44));
+      }
+      add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.02, 5, false), M.frame), 0, 0, 0, dv);
     });
-    [-3.3, -2.15, -0.95, 0.95, 2.15, 3.3].forEach(function (z) {
-      box(0.1, 0.85, 0.12, M.frame, -dvLen + 0.5, -1.05, z, dv);
+    [-3.2, -2.0, -0.85, 0.85, 2.0, 3.2].forEach(function (z) {
+      box(0.08, 0.16, 0.1, M.frame, -dvRun + 0.4, rearBot - 0.02, z, dv);
     });
-    box(0.05, 0.55, 1.0, M.frame, -dvLen - 0.2, -0.95, 2.55, dv);       // plate bracket (blank)
-    box(0.04, 0.48, 0.98, M.satin, -dvLen - 0.23, -0.95, 2.55, dv);
-    box(0.06, 0.06, 0.2, M.head, -dvLen - 0.22, -0.66, 2.55, dv);
-    // v137: MEGA hold-down latches (Big Tex spec sheet): a handle bar and keeper on each
-    // ramp's front edge where it meets the deck.
+    box(0.05, 0.42, 0.9, M.frame, -dvRun - 0.08, rearBot + 0.28, 2.5, dv);
+    box(0.04, 0.36, 0.86, M.satin, -dvRun - 0.1, rearBot + 0.28, 2.5, dv);
+    box(0.05, 0.05, 0.18, M.head, -dvRun - 0.1, rearBot + 0.5, 2.5, dv);
     [-1, 1].forEach(function (s) {
       [s * 0.9, s * 3.0].forEach(function (z) {
-        box(0.32, 0.12, 0.34, M.frame, -0.28, 0.14, z, dv);            // keeper block
-        box(0.42, 0.05, 0.08, M.chrome, -0.32, 0.23, z, dv);            // latch handle
+        box(0.28, 0.1, 0.3, M.frame, -0.22, 0.1, z, dv);
+        box(0.36, 0.04, 0.07, M.chrome, -0.24, 0.16, z, dv);
       });
     });
-    // ramp seams across the dovetail plate
-    box(dvLen, 0.02, 0.06, M.frame, -dvLen / 2, 0.01, 0, dv);
-    // Rear bumper bar below the hinge: two recessed round red LED tail lights
-    box(0.3, 0.45, HALF_W * 2, M.frame, -dvLen, -0.85, 0, dv);
+    box(dvRun - 0.1, 0.02, 0.05, M.frame, -(dvRun - 0.1) / 2, 0.02, 0, rampG);
+    box(0.22, 0.32, HALF_W * 2 - 0.5, M.frame, -dvRun - 0.02, rearBot + 0.22, 0, dv);
     [-1, 1].forEach(function (s) {
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 16), M.satin), -dvLen - 0.16, -0.85, s * 1.35, dv).rotation.z = Math.PI / 2;
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 16), M.ledRed), -dvLen - 0.20, -0.85, s * 1.35, dv).rotation.z = Math.PI / 2;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 16), M.satin), -dvRun - 0.12, rearBot + 0.22, s * 1.35, dv).rotation.z = Math.PI / 2;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 16), M.ledRed), -dvRun - 0.15, rearBot + 0.22, s * 1.35, dv).rotation.z = Math.PI / 2;
     });
     // Jeweled marker lights along the side rails (amber mid-deck, red at the rear)
     var markXs = [];
@@ -5589,7 +5616,7 @@
       { id: 'deck', p: [(D0 + D1) / 2 + 4, DECK_Y + 0.15, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Big Tex 25GN-40D5A-MRBK', l: ['40 ft deck incl. about 5 ft dovetail', '102 in wide, 34 in deck height, treated wood floor', 'GVWR 25,900 lb: 8,770 lb empty, 17,130 lb capacity', 'Stake pockets, rubrail, sliding winch track'] },
       { id: 'axles', p: [(AX1 + AX2) / 2, TT + 0.85, HALF_W + 0.1], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer axles', l: ['Tandem 12,000 lb dual-wheel axles', 'Electric brakes, forward self-adjusting', '30K HD adjustable suspension'] },
       { id: 'ttires', p: [AX2, TT, 4.0], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer tires', l: ['ST235/80R16 LR-E radials on black steel wheels', '80 psi cold', 'TrailerGard warranty to 10/5/2033', 'Spare tire and mount'] },
-      { id: 'dovetail', p: [D1 - 2.5, DECK_Y - 0.1, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail', 'MEGA ramps with hold-down latches, folded flat on the dovetail'] }
+      { id: 'dovetail', p: [D1 - 2.5, DECK_Y - 0.4, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail, sloping down toward the rear', 'MEGA ramps folded on that slope, hold-down latches at the deck'] }
     ];
     var trailerFront = NECK_F;
     var res = {
