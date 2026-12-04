@@ -144,7 +144,7 @@
       var puWin = windowTxt(l.pickup_window);
       txt = 'Next: go to pickup in ' + pu + (isToday ? ' today' : (puDay ? ' ' + puDay : '')) + (puWin ? ', ' + puWin : '') + '.';
     }
-    else if (st === 'en_route_pu') txt = 'Next: tap Picked up when the load is on the deck.';
+    else if (st === 'en_route_pu') return '';
     else if (st === 'picked_up') txt = 'Next: deliver in ' + dr + (drWhen ? ' by ' + drWhen : '') + '.';
     else return '';
     return '<p class="td-next">' + esc(txt) + '</p>';
@@ -1015,9 +1015,10 @@
       '.td-now .deliver-sync-note{margin:6px 0 0;font-size:11px;font-weight:600;color:var(--c-text-3);line-height:1.35}' +
       '.td-clock{margin:0;font-size:13px;font-weight:800;line-height:1.35;color:var(--c-accent-hi,#c4b5fd)}' +
       '.td-now .load-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}' +
-      '.td-now .load-progress span{min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 3px;border-radius:12px;font-family:var(--font-display,Oswald,sans-serif);font-size:11px;font-weight:600;letter-spacing:.01em;line-height:1.15;text-transform:uppercase;overflow-wrap:normal;word-break:normal;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line)}' +
-      '.td-now .load-progress span.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
-      '.td-now .load-progress span.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
+      '.td-now .load-progress span,.td-now .load-progress button{min-width:0;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 3px;border-radius:12px;font-family:var(--font-display,Oswald,sans-serif);font-size:11px;font-weight:600;letter-spacing:.01em;line-height:1.15;text-transform:uppercase;overflow-wrap:normal;word-break:normal;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line);appearance:none;-webkit-appearance:none;margin:0;cursor:pointer}' +
+      '.td-now .load-progress span.done,.td-now .load-progress button.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
+      '.td-now .load-progress span.cur,.td-now .load-progress button.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
+      '.td-now .load-progress button.go{color:var(--c-text-1);border-color:var(--c-accent-hi,#c4b5fd);background:rgba(167,139,250,.2);box-shadow:none}' +
       '.td-now .load-status-meta{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--c-text-2)}' +
       '.td-btn:active,.td-q:active,.td-more:active{transform:scale(.98)}' +
       '.td-als,.td-bds{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +

@@ -1667,22 +1667,44 @@
     refreshDeliverUndoToast();
   }
 
-  function loadStatusProgressHtml(status) {
+  function loadStatusProgressHtml(status, opts) {
+    opts = opts || {};
+    var advance = opts.advance || {};
+    var id = opts.id || '';
     var cur = statusStepIndex(status);
+    var nextKey = '';
+    LOAD_STATUS_STEPS.forEach(function (key, i) {
+      if (!nextKey && i > cur && advance[key]) nextKey = key;
+    });
     var bits = LOAD_STATUS_STEPS.map(function (key, i) {
-      var cls = i < cur ? 'done' : (i === cur ? 'cur' : '');
-      return '<span' + (cls ? ' class="' + cls + '"' : '') + ' role="listitem"' + (i === cur ? ' aria-current="step"' : '') + '>' + esc(LOAD_STATUS_LABELS[key] || key) + '</span>';
+      var classes = [];
+      if (i < cur) classes.push('done');
+      else if (i === cur) classes.push('cur');
+      var how = advance[key];
+      var isGo = !!(how && i > cur);
+      if (isGo) classes.push(key === nextKey ? 'go' : 'go-later');
+      var clsAttr = classes.length ? ' class="' + classes.join(' ') + '"' : '';
+      var label = esc(LOAD_STATUS_LABELS[key] || key);
+      if (isGo && how === 'sheet') {
+        return '<button type="button"' + clsAttr + ' role="listitem" data-td-deliver="' + esc(id) + '">' + label + '</button>';
+      }
+      if (isGo) {
+        return '<button type="button"' + clsAttr + ' role="listitem" data-load-status="' + esc(key) + '" data-load-id="' + esc(id) + '">' + label + '</button>';
+      }
+      return '<span' + clsAttr + ' role="listitem"' + (i === cur ? ' aria-current="step"' : '') + '>' + label + '</span>';
     }).join('');
     return '<div class="load-progress" role="list" aria-label="Load progress: ' + esc(LOAD_STATUS_LABELS[status] || status) + '">' + bits + '</div>';
   }
 
-  function loadStatusMetaText(load) {
+  function loadStatusMetaText(load, currentStatus) {
     var rec = localLoadStatus(load);
     var local = localDelivery(load);
     var bits = [];
     if (local && local.delivered_at) bits.push('Delivered ' + formatDeliveredAt(local.delivered_at));
     else if (rec && rec.at && rec.status && rec.status !== 'booked' && rec.status !== 'waiting_pu_time') {
-      bits.push((LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + formatDeliveredAt(rec.at));
+      var when = formatDeliveredAt(rec.at);
+      if (currentStatus && rec.status === currentStatus) bits.push(when);
+      else bits.push((LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + when);
     }
     var clock = localLoadClock(load);
     if (clock && clock.picked_up_at) bits.push('Picked up ' + formatDeliveredAt(clock.picked_up_at));
@@ -1703,20 +1725,31 @@
     var rec = localLoadStatus(load);
     var st = resolved.status;
     var autoDelivered = st === 'delivered' && !local && !(rec && rec.status === 'delivered');
+    var advance = {};
+    if (variant === 'today' && isLiveRunStatus(st)) {
+      if (st === 'booked' || st === 'waiting_pu_time') {
+        advance.en_route_pu = 'status';
+        advance.picked_up = 'status';
+      } else if (st === 'en_route_pu') {
+        advance.picked_up = 'status';
+      } else if ((st === 'picked_up' || st === 'in_transit') && canMarkDelivered(load)) {
+        advance.delivered = 'sheet';
+      }
+    }
     if (autoDelivered) {
       return loadStatusProgressHtml(st);
     }
-    /* Today actions are rectangular controls, not a second copy of the gold step pills. */
+    /* Today: the step track is the status control. Extra buttons are the clock and one Undo. */
     var goldCls = variant === 'today' ? 'td-btn act act-next' : 'btn primary load-status-btn btn-glow';
     var purpleCls = variant === 'today' ? 'td-btn act act-clock' : 'btn load-status-btn load-status-btn-accent btn-glow';
     var undoCls = variant === 'today' ? 'td-btn act' : 'btn load-status-btn';
     var delCls = variant === 'today' ? 'td-btn act act-next' : 'btn primary mark-delivered-btn btn-glow';
     var quietCls = variant === 'today' ? 'td-btn act' : undoCls;
-    var track = loadStatusProgressHtml(st);
+    var track = loadStatusProgressHtml(st, { id: id, advance: advance });
     var noteHtml = '';
     var syncHtml = '';
     var metaHtml = '';
-    var meta = loadStatusMetaText(load);
+    var meta = loadStatusMetaText(load, st);
     if (meta) metaHtml = '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
     var btns = '';
     var clockBtn = '<button type="button" class="' + purpleCls + '" data-load-clock="' + esc(id) + '">Pickup and dropoff times</button>';
@@ -1740,22 +1773,23 @@
       btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" data-load-id="' + esc(id) + '">Undo</button>';
     } else if (isLiveRunStatus(st)) {
       btns += clockBtn;
-      if (st === 'booked' || st === 'waiting_pu_time') {
-        btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
-        btns += '<button type="button" class="' + quietCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
-      } else if (st === 'en_route_pu') {
-        if (!hasActualPickupClock(load)) btns += waitingBtn;
-        btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
-      } else if (st === 'in_transit') {
-        // Older in-transit = already picked up. Offer Delivered as the next step.
-        btns += '<button type="button" class="' + goldCls + ' mark-delivered-btn" ' + (variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"') + '>Delivered</button>';
-      } else if (st === 'picked_up' && !hasActualPickupClock(load)) {
-        btns += waitingBtn;
-      }
-      var showDelivered = canMarkDelivered(load) && (variant !== 'today' || st === 'picked_up');
-      if (showDelivered && st !== 'in_transit') {
-        var delAttr = variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
-        btns += '<button type="button" class="' + delCls + ' mark-delivered-btn" ' + delAttr + '>Delivered</button>';
+      if (variant !== 'today') {
+        if (st === 'booked' || st === 'waiting_pu_time') {
+          btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
+          btns += '<button type="button" class="' + quietCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+        } else if (st === 'en_route_pu') {
+          if (!hasActualPickupClock(load)) btns += waitingBtn;
+          btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+        } else if (st === 'in_transit') {
+          // Older in-transit = already picked up. Offer Delivered as the next step.
+          btns += '<button type="button" class="' + goldCls + ' mark-delivered-btn" data-load-id="' + esc(id) + '">Delivered</button>';
+        } else if (st === 'picked_up' && !hasActualPickupClock(load)) {
+          btns += waitingBtn;
+        }
+        var showDelivered = canMarkDelivered(load);
+        if (showDelivered && st !== 'in_transit') {
+          btns += '<button type="button" class="' + delCls + ' mark-delivered-btn" data-load-id="' + esc(id) + '">Delivered</button>';
+        }
       }
       if (rec || local) {
         var undoAttr = variant === 'today' ? 'data-td-status-undo="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
@@ -1763,7 +1797,7 @@
       }
       if (st !== 'delivered') {
         noteHtml = variant === 'today'
-          ? '<p class="deliver-sync-note">On the way, Picked up, and these times save on this phone.</p>'
+          ? '<p class="deliver-sync-note">Times and status save on this phone.</p>'
           : '<p class="deliver-sync-note">On-the-way, picked-up, and pickup times are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
       }
     }
@@ -1771,8 +1805,8 @@
     var actions = btns ? '<div class="' + (variant === 'today' ? 'td-status-btns' : 'load-status-btns') + '">' + btns + '</div>' : '';
     var notes = (noteHtml || '') + syncHtml;
     if (!actions && !notes) return track + metaHtml;
-    /* Today: pickup note, then these actions, then one even step track. */
-    if (variant === 'today') return actions + notes + track + metaHtml;
+    /* Today: the track is the status. Clock and one Undo sit under it. */
+    if (variant === 'today') return track + metaHtml + actions + notes;
     return track + metaHtml + actions + notes;
   }
 
@@ -2889,6 +2923,15 @@
   function refreshDeliverUndoToast() {
     var toast = $('deliver-undo-toast');
     if (!toast) return;
+    /* Today already has one Undo under the steps. Do not add a second Undo toast. */
+    if (state.tab === 'today') {
+      toast.hidden = true;
+      if (state.deliverUndoTimer) {
+        clearTimeout(state.deliverUndoTimer);
+        state.deliverUndoTimer = null;
+      }
+      return;
+    }
     var id = state.deliverUndoId;
     var until = state.deliverUndoUntil || 0;
     var left = until - Date.now();
