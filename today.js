@@ -312,10 +312,10 @@
         (l.desc ? '<p class="td-now-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | #' + esc(l.load_no) : '') + '</p>' : '') +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
         clockHtml +
-        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
-        waterfallHtml(l, cur.e.pct, f) +
         loadNextHtml(l, st) +
         statusBtns +
+        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
+        waterfallHtml(l, cur.e.pct, f) +
         (function () {
           var tl = loadTimelineHtml(l, st);
           return tl ? '<details class="td-fold"><summary>Stops and times</summary>' + tl + '</details>' : '';
