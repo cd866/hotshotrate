@@ -232,15 +232,14 @@
   }
 
   function cargoCam(l) {
-    var t = (l && l.cargo && l.cargo.type) || '';
     /* angle 0 = model aligned (no leftover 3/4 turntable yaw).
        az < 0 = camera toward the dovetail, passenger 3/4 of the deck. */
-    /* Side view, low, so the length fills the stage and the hitch reads
-       as one rig. Saved 3/4 zooms made the truck look small and apart. */
-    var v = { angle: 0, az: -0.34, elev: 9, zoom: 1, panX: 0, panY: 0 };
+    /* Starting 3/4. fitCargo then picks the angle that fills the stage
+       height. A low side view turned a long load into a thin strip.
+       Saved zoom and pan are not applied; the whole rig stays in frame. */
+    var v = { angle: 0, az: -0.55, elev: 22, zoom: 1, panX: 0, panY: 0 };
     var c = l && l.cargo && l.cargo.cam;
     if (c && typeof c.angle === 'number') v.angle = c.angle;
-    if (t === 'container' || t === 'two_containers' || t === 'open_top' || t === 'crates') v.elev = 10;
     return v;
   }
 
@@ -271,7 +270,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js?v=279';
+    var cargoSrc = 'cargo3d.js?v=280';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');
@@ -422,7 +421,7 @@
       '<div class="lr-3dwrap">' +
         '<h2 class="lr-h2">3D rig</h2>' +
         '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
-        '<p class="gal-3d-hint">Drag to orbit. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
+        '<p class="gal-3d-hint">Drag sideways to orbit. Swipe up or down to scroll. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
       '</div></div>' +
       '<dl class="gal-facts">' +
         '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +

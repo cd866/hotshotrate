@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v279';
+  var APP_VERSION = 'v280';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1103,6 +1103,7 @@
     if (st === 'picked_up' || st === 'pickedup') return 'picked_up';
     if (st === 'in_transit' || st === 'intransit') return 'in_transit';
     if (st === 'en_route_pu' || st === 'en_route' || st === 'enroute_pu' || st === 'enroute') return 'en_route_pu';
+    if (st === 'waiting_pu_time' || st === 'waiting_for_pickup_time' || st === 'waiting_pickup_time') return 'waiting_pu_time';
     if (st === 'booked' || st === 'upcoming') return 'booked';
     return '';
   }
@@ -1111,8 +1112,9 @@
     nowParts = nowParts || chicagoNowParts();
     if (isCancelledLoad(load)) return 'cancelled';
     /* Paid or past-delivery loads stay delivered. Do not infer in-transit or
-       delivered from pickup time alone: a booked load is awaiting pickup until
-       Picked up is tapped, or the feed/ledger already says picked up / in transit. */
+       delivered from a pickup window or a missing clock: a booked load with no
+       actual pickup time shows Waiting for pickup time until a real clock time
+       is saved, or Picked up / the feed already says picked up or in transit. */
     if (hasPayment(load, nowParts) || pastDelivery(load, nowParts)) return 'delivered';
     var named = normalizeRunStatus(load && load.status);
     if (named === 'picked_up' || named === 'in_transit' || named === 'en_route_pu') return named;
@@ -1128,7 +1130,7 @@
       if (due != null && isFinite(due) && rec + 0.004 < due) return 'paid_short';
       return 'paid';
     }
-    if (runStatus === 'in_transit' || runStatus === 'booked' || runStatus === 'en_route_pu' || runStatus === 'picked_up') return 'in_transit';
+    if (runStatus === 'in_transit' || runStatus === 'booked' || runStatus === 'waiting_pu_time' || runStatus === 'en_route_pu' || runStatus === 'picked_up') return 'in_transit';
     return 'unpaid';
   }
 
@@ -1451,9 +1453,11 @@
   }
 
   var LOAD_STATUS_KEY = 'blackram_load_status_v1';
-  var LOAD_STATUS_STEPS = ['booked', 'en_route_pu', 'picked_up', 'delivered'];
+  var LOAD_CLOCK_KEY = 'blackram_load_clock_v1';
+  var LOAD_STATUS_STEPS = ['booked', 'waiting_pu_time', 'en_route_pu', 'picked_up', 'delivered'];
   var LOAD_STATUS_LABELS = {
     booked: 'Booked',
+    waiting_pu_time: 'Waiting for pickup time',
     en_route_pu: 'En route to PU',
     picked_up: 'Picked up',
     in_transit: 'In transit',
@@ -1462,7 +1466,7 @@
   };
 
   function isLiveRunStatus(status) {
-    return status === 'booked' || status === 'en_route_pu' || status === 'picked_up' || status === 'in_transit';
+    return status === 'booked' || status === 'waiting_pu_time' || status === 'en_route_pu' || status === 'picked_up' || status === 'in_transit';
   }
 
   function readLoadStatusMap() {
@@ -1524,6 +1528,82 @@
     writeLoadStatusMap(map);
   }
 
+  function readLoadClockMap() {
+    var map = readJsonKey(LOAD_CLOCK_KEY, {});
+    return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+  }
+
+  function writeLoadClockMap(map) {
+    writeJsonKey(LOAD_CLOCK_KEY, map || {});
+  }
+
+  function localLoadClock(loadOrId) {
+    var id = typeof loadOrId === 'string' ? loadOrId : loadId(loadOrId);
+    if (!id) return null;
+    var rec = readLoadClockMap()[id];
+    return rec && typeof rec === 'object' ? rec : null;
+  }
+
+  /* A rate-con window (8:00 AM-3:00 PM) is not an actual pickup clock time. */
+  function feedPickupStamp(load) {
+    if (!load) return '';
+    var raw = load.picked_up_at || load.pickup_at || '';
+    if (!raw || /[-–—]|to\b/i.test(String(raw))) return '';
+    var p = parseYmd(raw);
+    if (!p || p.hour == null) return '';
+    return String(raw);
+  }
+
+  function actualPickupAt(load) {
+    var clock = localLoadClock(load);
+    if (clock && clock.picked_up_at) return clock.picked_up_at;
+    return feedPickupStamp(load);
+  }
+
+  function actualDropoffAt(load) {
+    var clock = localLoadClock(load);
+    if (clock && clock.dropped_off_at) return clock.dropped_off_at;
+    var local = localDelivery(load);
+    if (local && local.delivered_at) return local.delivered_at;
+    return '';
+  }
+
+  function hasActualPickupClock(load) {
+    return !!actualPickupAt(load);
+  }
+
+  function localInputFromStamp(iso) {
+    var p = parseYmd(iso);
+    if (!p || p.hour == null) return '';
+    return p.year + '-' + pad2(p.month) + '-' + pad2(p.day) + 'T' + pad2(p.hour) + ':' + pad2(p.minute);
+  }
+
+  function stampOrBlank(value) {
+    var m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (!m) return '';
+    return chicagoStampFromLocalInput(value);
+  }
+
+  function saveLoadClock(id, pickedLocal, droppedLocal) {
+    if (!id) return false;
+    var load = findFeedLoad(id);
+    if (!load || isCancelledLoad(load)) return false;
+    var picked = stampOrBlank(pickedLocal);
+    var dropped = stampOrBlank(droppedLocal);
+    var map = readLoadClockMap();
+    if (!picked && !dropped) delete map[String(id)];
+    else {
+      map[String(id)] = {
+        load_id: String(id),
+        picked_up_at: picked,
+        dropped_off_at: dropped
+      };
+    }
+    writeLoadClockMap(map);
+    notifyLoadStatusChanged();
+    return true;
+  }
+
   function setLoadStatus(id, status, at, opts) {
     opts = opts || {};
     if (!id) return false;
@@ -1536,7 +1616,7 @@
       writeLoadStatusRecord(id, 'delivered', stamp, opts);
       return markLoadDelivered(id, stamp, opts.note || '');
     }
-    if (status !== 'en_route_pu' && status !== 'picked_up') return false;
+    if (status !== 'en_route_pu' && status !== 'picked_up' && status !== 'waiting_pu_time') return false;
     if (localDelivery(id)) undoLocalDelivery(id, { silent: true });
     writeLoadStatusRecord(id, status, stamp, opts);
     state.deliverUndoId = String(id);
@@ -1589,11 +1669,9 @@
 
   function loadStatusProgressHtml(status) {
     var cur = statusStepIndex(status);
-    var labels = ['Booked', 'En route to PU', 'Picked up', 'Delivered'];
-    var keys = ['booked', 'en_route_pu', 'picked_up', 'delivered'];
-    var bits = labels.map(function (lab, i) {
-      var cls = i < cur ? 'done' : (i === cur ? 'cur' : '');
-      return '<span class="' + cls + '" role="listitem">' + esc(lab) + '</span>';
+    var bits = LOAD_STATUS_STEPS.map(function (key, i) {
+      var cls = (i < cur ? 'done' : (i === cur ? 'cur' : '')) + (key === 'waiting_pu_time' ? ' wide' : '');
+      return '<span class="' + cls.trim() + '" role="listitem">' + esc(LOAD_STATUS_LABELS[key] || key) + '</span>';
     }).join('');
     return '<div class="load-progress" role="list" aria-label="Load progress: ' + esc(LOAD_STATUS_LABELS[status] || status) + '">' + bits + '</div>';
   }
@@ -1601,11 +1679,18 @@
   function loadStatusMetaText(load) {
     var rec = localLoadStatus(load);
     var local = localDelivery(load);
-    if (local && local.delivered_at) return 'Delivered ' + formatDeliveredAt(local.delivered_at);
-    if (rec && rec.at && rec.status && rec.status !== 'booked') {
-      return (LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + formatDeliveredAt(rec.at);
+    var bits = [];
+    if (local && local.delivered_at) bits.push('Delivered ' + formatDeliveredAt(local.delivered_at));
+    else if (rec && rec.at && rec.status && rec.status !== 'booked' && rec.status !== 'waiting_pu_time') {
+      bits.push((LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + formatDeliveredAt(rec.at));
     }
-    return '';
+    var clock = localLoadClock(load);
+    if (clock && clock.picked_up_at) bits.push('Picked up ' + formatDeliveredAt(clock.picked_up_at));
+    if (clock && clock.dropped_off_at) {
+      var sameDrop = local && local.delivered_at && String(local.delivered_at).slice(0, 16) === String(clock.dropped_off_at).slice(0, 16);
+      if (!sameDrop) bits.push('Dropped off ' + formatDeliveredAt(clock.dropped_off_at));
+    }
+    return bits.join(' | ');
   }
 
   function loadStatusButtonsHtml(load, opts) {
@@ -1631,6 +1716,8 @@
     var meta = loadStatusMetaText(load);
     if (meta) bits += '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
     var btns = '';
+    var clockBtn = '<button type="button" class="' + purpleCls + '" data-load-clock="' + esc(id) + '">Pickup and dropoff times</button>';
+    var waitingBtn = '<button type="button" class="' + quietCls + '" data-load-status="waiting_pu_time" data-load-id="' + esc(id) + '">Waiting for pickup time</button>';
     if (st === 'delivered' && (local || (rec && rec.status === 'delivered'))) {
       var inOutbox = readDeliveredOutbox().some(function (r) { return r && String(r.load_id) === String(id); });
       var syncInfo = readDeliveredSyncMap()[String(id)] || null;
@@ -1646,16 +1733,21 @@
         syncText = 'Saved on this phone - enter PIN in Connect to send to Grok Bot';
       }
       bits += '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
+      btns += clockBtn;
       btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" data-load-id="' + esc(id) + '">Undo</button>';
     } else if (isLiveRunStatus(st)) {
-      if (st === 'booked') {
+      btns += clockBtn;
+      if (st === 'booked' || st === 'waiting_pu_time') {
         btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
         btns += '<button type="button" class="' + quietCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
       } else if (st === 'en_route_pu') {
+        if (!hasActualPickupClock(load)) btns += waitingBtn;
         btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
       } else if (st === 'in_transit') {
         // Older in-transit = already picked up. Offer Delivered as the next step.
         btns += '<button type="button" class="' + goldCls + ' mark-delivered-btn" ' + (variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"') + '>Delivered</button>';
+      } else if (st === 'picked_up' && !hasActualPickupClock(load)) {
+        btns += waitingBtn;
       }
       var showDelivered = canMarkDelivered(load) && (variant !== 'today' || st === 'picked_up');
       if (showDelivered && st !== 'in_transit') {
@@ -1668,8 +1760,8 @@
       }
       if (st !== 'delivered') {
         noteHtml = variant === 'today'
-          ? '<p class="deliver-sync-note">On the way and Picked up save on this phone.</p>'
-          : '<p class="deliver-sync-note">On-the-way and picked-up are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
+          ? '<p class="deliver-sync-note">On the way, Picked up, and these times save on this phone.</p>'
+          : '<p class="deliver-sync-note">On-the-way, picked-up, and pickup times are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
       }
     }
     if (variant === 'today' && opts.extraToday) btns += opts.extraToday;
@@ -1708,6 +1800,14 @@
       if (rec || (stRec && stRec.status === 'delivered')) run = 'delivered';
       else if (stRec && (stRec.status === 'en_route_pu' || stRec.status === 'picked_up') && run !== 'delivered') {
         run = stRec.status;
+      } else if ((run === 'booked' || (stRec && stRec.status === 'waiting_pu_time')) && !hasActualPickupClock(src)) {
+        run = 'waiting_pu_time';
+      }
+      /* A saved pickup clock is a real pickup. Leave it on booked and the
+         Today pill still says AWAITING PICKUP while the card says Picked up. */
+      if (run !== 'delivered' && run !== 'cancelled' && hasActualPickupClock(src) &&
+          (run === 'booked' || run === 'waiting_pu_time' || run === 'en_route_pu')) {
+        run = 'picked_up';
       }
     }
     var pay = resolvePayStatus(src, run, nowParts);
@@ -1733,7 +1833,8 @@
     loads.forEach(function (load) {
       load = withResolvedStatus(load);
       if (counts[load.pay_status] != null) counts[load.pay_status] += 1;
-      if (counts[load.status] != null) counts[load.status] += 1;
+      if (load.status === 'waiting_pu_time') counts.booked += 1;
+      else if (counts[load.status] != null) counts[load.status] += 1;
       var hasDue = load.net_due != null && load.net_due !== '' && isFinite(Number(load.net_due));
       var hasGot = load.net_received != null && load.net_received !== '' && isFinite(Number(load.net_received));
       if (!hasDue) return;
@@ -2098,6 +2199,7 @@
       in_transit: 'In transit',
       picked_up: 'Picked up',
       en_route_pu: 'En route to PU',
+      waiting_pu_time: 'Waiting for pickup time',
       booked: 'Booked'
     };
     if (runLabels[load.status]) {
@@ -2694,7 +2796,40 @@
     sheet.classList.remove('open');
     sheet.setAttribute('hidden', '');
     delete sheet.dataset.loadId;
-    document.documentElement.classList.remove('sheet-open');
+    if (!document.querySelector('.sheet.open')) document.documentElement.classList.remove('sheet-open');
+  }
+
+  function openClockSheet(id) {
+    var load = findFeedLoad(id);
+    if (!load || isCancelledLoad(load)) return;
+    var sheet = $('clock-sheet');
+    var lane = $('clock-sheet-lane');
+    var pu = $('clock-pickup-at');
+    var dr = $('clock-dropoff-at');
+    if (!sheet || !pu || !dr) return;
+    sheet.dataset.loadId = String(id);
+    if (lane) lane.textContent = deliverLaneLabel(load);
+    var clock = localLoadClock(id) || {};
+    pu.value = localInputFromStamp(clock.picked_up_at || feedPickupStamp(load));
+    var drop = clock.dropped_off_at || '';
+    if (!drop) {
+      var del = localDelivery(load);
+      if (del && del.delivered_at) drop = del.delivered_at;
+    }
+    dr.value = localInputFromStamp(drop);
+    sheet.removeAttribute('hidden');
+    sheet.classList.add('open');
+    document.documentElement.classList.add('sheet-open');
+    pu.focus();
+  }
+
+  function closeClockSheet() {
+    var sheet = $('clock-sheet');
+    if (!sheet) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('hidden', '');
+    delete sheet.dataset.loadId;
+    if (!document.querySelector('.sheet.open')) document.documentElement.classList.remove('sheet-open');
   }
 
   function markLoadDelivered(id, deliveredAt, note) {
@@ -2764,7 +2899,7 @@
     if (text) {
       var stRec = localLoadStatus(id);
       var st = (stRec && stRec.status) || (localDelivery(id) ? 'delivered' : '');
-      text.textContent = st === 'en_route_pu' ? 'On the way to pick up.' : (st === 'picked_up' ? 'Marked picked up.' : 'Marked delivered.');
+      text.textContent = st === 'waiting_pu_time' ? 'Waiting for pickup time.' : (st === 'en_route_pu' ? 'On the way to pick up.' : (st === 'picked_up' ? 'Marked picked up.' : 'Marked delivered.'));
     }
     if (state.deliverUndoTimer) clearTimeout(state.deliverUndoTimer);
     state.deliverUndoTimer = setTimeout(function () {
@@ -2799,6 +2934,13 @@
         setLoadStatus(btn.getAttribute('data-load-id') || '', btn.getAttribute('data-load-status') || '');
       });
     });
+    scope.querySelectorAll('[data-load-clock]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openClockSheet(btn.getAttribute('data-load-clock') || '');
+      });
+    });
   }
 
   function bindDeliverSheet() {
@@ -2825,10 +2967,28 @@
         undoLoadStatus(state.deliverUndoId || '');
       });
     }
+    var clockForm = $('clock-sheet-form');
+    var clockClose = $('clock-sheet-close');
+    var clockCancel = $('clock-sheet-cancel');
+    if (clockClose) clockClose.addEventListener('click', function () { closeClockSheet(); });
+    if (clockCancel) clockCancel.addEventListener('click', function () { closeClockSheet(); });
+    if (clockForm) {
+      clockForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var sheet = $('clock-sheet');
+        var id = sheet && sheet.dataset ? sheet.dataset.loadId : '';
+        var pu = $('clock-pickup-at');
+        var dr = $('clock-dropoff-at');
+        var picked = pu && pu.value;
+        var dropped = dr && dr.value;
+        closeClockSheet();
+        saveLoadClock(id, picked, dropped);
+      });
+    }
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && $('deliver-sheet') && $('deliver-sheet').classList.contains('open')) {
-        closeDeliverSheet();
-      }
+      if (e.key !== 'Escape') return;
+      if ($('clock-sheet') && $('clock-sheet').classList.contains('open')) closeClockSheet();
+      else if ($('deliver-sheet') && $('deliver-sheet').classList.contains('open')) closeDeliverSheet();
     });
   }
 
@@ -10843,6 +11003,11 @@
     currentRollingLoad: currentRollingLoad,
     scoreLedgerLoad: function (l, pct) { return scoreLedgerLoad(l, pct); },
     openDeliverSheet: openDeliverSheet,
+    openClockSheet: openClockSheet,
+    loadClock: function (l) {
+      return { picked_up_at: actualPickupAt(l), dropped_off_at: actualDropoffAt(l) };
+    },
+    formatClock: formatDeliveredAt,
     canMarkDelivered: function (l) { return canMarkDelivered(l); },
     setLoadStatus: setLoadStatus,
     undoLoadStatus: undoLoadStatus,

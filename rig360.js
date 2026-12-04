@@ -1172,8 +1172,8 @@
       }
       return true;
     }
-    function searchFitZoom(elev, az) {
-      collectFitCorners();
+    function searchFitZoom(elev, az, keepCorners) {
+      if (!keepCorners) collectFitCorners();
       var ndc = fitNdcBounds();
       if (_fitCorners.length < 8 || !w || !h) return 1;
       var lo = ZOOM_MIN, hi = 2.4;
@@ -1186,6 +1186,58 @@
       }
       /* Fill the stage. A 6% pull-back left the rig small in the frame. */
       return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, best * 0.995));
+    }
+    function projectCorners(elev, az, z) {
+      var pose = cameraRigPose(elev, az, z, 0, 0);
+      _fitFwd.copy(pose.look).sub(pose.cam);
+      var zlen = _fitFwd.length();
+      if (zlen < 1e-4) return null;
+      _fitFwd.multiplyScalar(1 / zlen);
+      _fitUp.copy(pose.up).normalize();
+      _fitRight.crossVectors(_fitFwd, _fitUp).normalize();
+      _fitUp.crossVectors(_fitRight, _fitFwd).normalize();
+      var halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      var halfH = halfV * Math.max(0.2, camera.aspect);
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (var i = 0; i < _fitCorners.length; i++) {
+        var p = _fitCorners[i];
+        var dx = p.x - pose.cam.x, dy = p.y - pose.cam.y, dz = p.z - pose.cam.z;
+        var zz = dx * _fitFwd.x + dy * _fitFwd.y + dz * _fitFwd.z;
+        if (zz <= 0.2) return null;
+        var x = (dx * _fitRight.x + dy * _fitRight.y + dz * _fitRight.z) / (zz * halfH);
+        var y = (dx * _fitUp.x + dy * _fitUp.y + dz * _fitUp.z) / (zz * halfV);
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+    }
+    /* A side-on fit of a long load fills the width and leaves a thin
+       ribbon. Search 3/4 angles and keep the one that also fills the
+       stage height, with the whole rig still inside the frame. */
+    function searchFillPose(az0) {
+      collectFitCorners();
+      var ndc = fitNdcBounds();
+      if (_fitCorners.length < 8 || !w || !h) return null;
+      var frameX = Math.max(0.2, ndc.xMax - ndc.xMin);
+      var frameY = Math.max(0.2, ndc.yMax - ndc.yMin);
+      var azs = [az0, az0 - 0.35, az0 + 0.35];
+      var best = null;
+      for (var a = 0; a < azs.length; a++) {
+        var az = azs[a];
+        for (var deg = 18; deg <= 42; deg += 3) {
+          var elev = THREE.MathUtils.degToRad(deg);
+          var z = searchFitZoom(elev, az, true);
+          var box = projectCorners(elev, az, z);
+          if (!box) continue;
+          var fx = (box.maxX - box.minX) / frameX;
+          var fy = (box.maxY - box.minY) / frameY;
+          var score = Math.min(fx, fy);
+          if (!best || score > best.score + 0.02) best = { elev: elev, az: az, zoom: z, score: score };
+        }
+      }
+      return best;
     }
     function computeFitDistance() {
       collectFitCorners();
@@ -1387,8 +1439,33 @@
       try { stg.focus({ preventScroll: true }); } catch (e) { try { stg.focus(); } catch (e2) { /* ignore */ } }
       begin(ev);
     }
+    function pageScrollViewer() {
+      return standalone && stg.classList.contains('lr-3d');
+    }
+    /* pending: one finger down, not yet orbit or page scroll.
+       scroll: vertical swipe moves the delivered-load page. */
+    var gesture = null;
+    var gestureY = 0;
+    function scrollDelivered(dy) {
+      var scroller = stg.closest('.lr-body');
+      if (scroller) scroller.scrollTop -= dy;
+    }
     function begin(ev) {
-      if (ev.cancelable) ev.preventDefault();
+      if (pageScrollViewer() && ev.pointerType !== 'mouse' && count() === 0 && !ev._orbitLock) {
+        pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+        gesture = 'pending';
+        gestureY = ev.clientY;
+        stg._g0x = ev.clientX;
+        stg._g0y = ev.clientY;
+        stg._gid = ev.pointerId;
+        stg._r360sx = ev.clientX;
+        stg._r360sy = ev.clientY;
+        stg._r360dn = performance.now();
+        dragging = true;
+        return;
+      }
+      if (gesture === 'pending' || gesture === 'scroll') gesture = null;
+      if (ev.cancelable && ev.preventDefault) ev.preventDefault();
       panDrag = ev.pointerType === 'mouse' && (ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey);
       pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       try { stg.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
@@ -1421,7 +1498,42 @@
         delete ctlPending[ev.pointerId];
         stg._r360noClick = performance.now() + 600;
         ev.cancelable && ev.preventDefault();
-        begin({ pointerId: ev.pointerId, pointerType: ev.pointerType, button: ev.button, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, clientX: cp.x, clientY: cp.y, target: stg, cancelable: false });
+        begin({ pointerId: ev.pointerId, pointerType: ev.pointerType, button: ev.button, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, clientX: cp.x, clientY: cp.y, target: stg, cancelable: false, _orbitLock: true });
+      }
+      if (gesture === 'pending' && stg._gid === ev.pointerId) {
+        var dx0 = ev.clientX - stg._g0x;
+        var dy0 = ev.clientY - stg._g0y;
+        pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+        if (Math.hypot(dx0, dy0) < 12) return;
+        if (Math.abs(dy0) >= Math.abs(dx0)) {
+          gesture = 'scroll';
+          dragging = false;
+          gestureY = stg._g0y;
+          try { stg.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        } else {
+          delete pts[ev.pointerId];
+          gesture = null;
+          begin({
+            pointerId: ev.pointerId,
+            pointerType: ev.pointerType || 'touch',
+            button: ev.button || 0,
+            shiftKey: false,
+            ctrlKey: false,
+            clientX: stg._g0x,
+            clientY: stg._g0y,
+            target: stg,
+            cancelable: true,
+            preventDefault: function () {},
+            _orbitLock: true
+          });
+        }
+      }
+      if (gesture === 'scroll' && stg._gid === ev.pointerId) {
+        var ddy = ev.clientY - gestureY;
+        gestureY = ev.clientY;
+        scrollDelivered(ddy);
+        if (ev.cancelable) ev.preventDefault();
+        return;
       }
       if (!pts[ev.pointerId]) return;
       pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
@@ -1479,6 +1591,14 @@
     }
     function up(ev) {
       delete ctlPending[ev.pointerId];
+      if (gesture === 'scroll' && stg._gid === ev.pointerId) {
+        delete pts[ev.pointerId];
+        gesture = null;
+        dragging = false;
+        try { stg.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        return;
+      }
+      if (gesture === 'pending' && stg._gid === ev.pointerId) gesture = null;
       if (!pts[ev.pointerId]) return;
       delete pts[ev.pointerId];
       try { stg.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
@@ -1544,6 +1664,12 @@
     stg.addEventListener('touchmove', function (ev) {
       if (mode !== '360' || !ev.cancelable) return;
       if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
+      /* A vertical swipe on a delivered load scrolls the page. Do not
+         cancel that gesture. Orbit and pinch still take the touch. */
+      if (pageScrollViewer() && !pinch && gesture !== null) {
+        if (gesture === 'scroll') ev.preventDefault();
+        return;
+      }
       ev.preventDefault();
     }, { passive: false, capture: true });
     stg.addEventListener('click', function (ev) {
@@ -1559,6 +1685,11 @@
     // (ctrlKey) uses a slightly faster factor.
     stg.addEventListener('wheel', function (ev) {
       if (mode !== '360') return;
+      if (pageScrollViewer() && !ev.ctrlKey && !ev.metaKey) {
+        scrollDelivered(-ev.deltaY);
+        ev.preventDefault();
+        return;
+      }
       ev.preventDefault();
       var dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
       zoomAt(zoom * Math.exp(-dy * (ev.ctrlKey || ev.metaKey ? 0.01 : 0.0022)), ev.clientX, ev.clientY);
@@ -2568,7 +2699,14 @@
         panX = 0; panY = 0; pedY = 0;
         lastInput = performance.now();
         if (!w || !h) resize();
-        zoom = searchFitZoom(ELEV, camAz);
+        var filled = searchFillPose(camAz);
+        if (filled) {
+          ELEV = filled.elev;
+          camAz = filled.az;
+          zoom = filled.zoom;
+        } else {
+          zoom = searchFitZoom(ELEV, camAz);
+        }
         applyCamera();
         render();
         update();
@@ -5625,7 +5763,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js?v=279';
+      s.src = 'cargo3d.js?v=280';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);
@@ -5655,7 +5793,7 @@
     if (!el.querySelector('.r360-hint')) {
       var h = document.createElement('div');
       h.className = 'r360-hint';
-      h.textContent = 'Drag to orbit · pinch to zoom · two fingers to move';
+      h.textContent = 'Drag sideways to orbit. Swipe up or down to scroll.';
       el.appendChild(h);
     }
     function start(THREE) {

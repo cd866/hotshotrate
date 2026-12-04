@@ -222,7 +222,8 @@
   }
   function secHero(s) {
     var c = s.current;
-    var now = c ? '<b>Now:</b> ' + esc(city(c.pickup_place)) + ' to ' + esc(city(c.drop_place)) + ' | ' + esc(c.status || 'booked') :
+    var statusLab = (window.BlackRamApp && window.BlackRamApp.loadStatusLabel) ? window.BlackRamApp.loadStatusLabel(c && c.status || 'booked') : ((c && c.status) || 'booked');
+    var now = c ? '<b>Now:</b> ' + esc(city(c.pickup_place)) + ' to ' + esc(city(c.drop_place)) + ' | ' + esc(statusLab) :
       (s.last ? '<b>Now:</b> no load booked. Last drop ' + esc(city(s.last.drop_place)) + ' ' + day(s.last.delivered_date || s.last.delivery_date) : '<b>Now:</b> no loads yet');
     return '<figure class="d3-hero">' +
       '<div class="d3-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip portrait of ' + FULL + '">' +
