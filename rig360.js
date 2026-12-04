@@ -1431,7 +1431,7 @@
     try { stg.tabIndex = 0; } catch (e) { /* ignore */ }
     function down(ev) {
       if (mode !== '360') return;
-      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-card')) return;
+      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-tilt, .r360-fs, .r360-save, .r360-card')) return;
       if (ev.target.closest && ev.target.closest('.r360-toggle, .r360-parts, .r360-hot')) {
         ctlPending[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
         return;
@@ -1655,7 +1655,7 @@
     // page-pinch from a touch that started on the viewer.
     function stopDefault(ev) {
       if (mode !== '360') return;
-      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
+      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-tilt, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
       if (ev.cancelable) ev.preventDefault();
     }
     ['dragstart', 'selectstart', 'contextmenu', 'gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
@@ -1663,7 +1663,7 @@
     });
     stg.addEventListener('touchmove', function (ev) {
       if (mode !== '360' || !ev.cancelable) return;
-      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
+      if (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-tilt, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card')) return;
       /* A vertical swipe on a delivered load scrolls the page. Do not
          cancel that gesture. Orbit and pinch still take the touch. */
       if (pageScrollViewer() && !pinch && gesture !== null) {
@@ -1677,7 +1677,7 @@
     }, true);
     stg.addEventListener('touchstart', function (ev) { if (ev.touches && ev.touches.length > 1) stopDefault(ev); }, { passive: false, capture: true });
     stg.addEventListener('dblclick', function (ev) {
-      if (mode !== '360' || (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card'))) return;
+      if (mode !== '360' || (ev.target.closest && ev.target.closest('.r360-ctl, .r360-toggle, .r360-zoom, .r360-pad, .r360-pads, .r360-height, .r360-zreset, .r360-tilt, .r360-fs, .r360-save, .r360-parts, .r360-hot, .r360-card'))) return;
       resetZoom();
     });
     // Desktop: wheel zooms whenever the pointer is over the cvs.
@@ -2001,6 +2001,83 @@
     });
     stg.addEventListener('keyup', function (ev) {
       if (ARROW_KEY[ev.key] || ev.key === 'PageUp' || ev.key === 'PageDown') endHold();
+    });
+    /* v282: small up / down buttons on the viewer edge. A tap eases the
+       camera one step; holding keeps tilting. Sideways drag still orbits,
+       and a vertical swipe on a delivered load still scrolls the page. */
+    var tilt = document.createElement('div');
+    tilt.className = 'r360-tilt';
+    tilt.setAttribute('role', 'group');
+    tilt.setAttribute('aria-label', 'Tilt the camera');
+    function makeTiltBtn(dir, label, mark) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'r360-tilt-btn';
+      b.setAttribute('data-tilt', dir);
+      b.setAttribute('aria-label', label);
+      b.textContent = mark;
+      return b;
+    }
+    var tiltUp = makeTiltBtn('up', 'Tilt up', '^');
+    var tiltDn = makeTiltBtn('down', 'Tilt down', 'v');
+    tilt.appendChild(tiltUp);
+    tilt.appendChild(tiltDn);
+    stg.appendChild(tilt);
+    function tiltWinUp() {
+      window.removeEventListener('pointerup', tiltWinUp, true);
+      window.removeEventListener('pointercancel', tiltWinUp, true);
+      if (holdBtn && holdBtn.classList.contains('r360-tilt-btn')) releaseTilt(holdBtn);
+    }
+    function armTilt(btn, dir, ev) {
+      if (ev && ev.button != null && ev.button !== 0) return;
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      if (ev && ev.pointerId != null) {
+        try { btn.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      }
+      if (holdBtn && holdBtn !== btn) endHold();
+      holdBtn = btn;
+      btn.classList.add('is-held');
+      step(dir);
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+      holdTimer = setTimeout(function () {
+        holdTimer = 0;
+        if (holdBtn !== btn) return;
+        ctlAxes.key = rate(dir);
+        syncHeld();
+        update();
+      }, 260);
+      window.addEventListener('pointerup', tiltWinUp, true);
+      window.addEventListener('pointercancel', tiltWinUp, true);
+    }
+    function releaseTilt(btn) {
+      window.removeEventListener('pointerup', tiltWinUp, true);
+      window.removeEventListener('pointercancel', tiltWinUp, true);
+      if (holdBtn !== btn) return;
+      endHold();
+    }
+    [tiltUp, tiltDn].forEach(function (btn) {
+      var dir = btn.getAttribute('data-tilt');
+      btn.addEventListener('pointerdown', function (ev) { armTilt(btn, dir, ev); });
+      btn.addEventListener('pointerup', function () { releaseTilt(btn); });
+      btn.addEventListener('pointercancel', function () { releaseTilt(btn); });
+      btn.addEventListener('lostpointercapture', function () { releaseTilt(btn); });
+      btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      btn.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.repeat) return;
+        armTilt(btn, dir, null);
+      });
+      btn.addEventListener('keyup', function (ev) {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        releaseTilt(btn);
+      });
     });
     window.addEventListener('resize', function () { w = 0; update(); });
     if (typeof ResizeObserver === 'function') {
@@ -5763,7 +5840,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js?v=280';
+      s.src = 'cargo3d.js?v=282';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);

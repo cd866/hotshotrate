@@ -5813,6 +5813,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 .r360-save:active { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
 .rig-stage.r360-saving .r360-save,
 .rig-stage.r360-saving .r360-edge,
+.rig-stage.r360-saving .r360-tilt,
 .rig-stage.r360-saving .r360-parts,
 .rig-stage.r360-saving .r360-ctl,
 .rig-stage.r360-saving .r360-hint,
@@ -5849,6 +5850,48 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 
 .r360-zoom, .r360-pads { display: none !important; }
+
+/* v282: small up / down tilt buttons. Same gold pill family as Reset
+   view, parked on the right edge under the parts row so they stay off
+   the rig and the cargo. The old joystick pads stay hidden. */
+.r360-tilt {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  top: calc(var(--s-1, 8px) + 56px + 48px + 8px);
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.rig-stage[data-view="360"][data-r360-ready] .r360-tilt { display: flex; }
+.r360-tilt button {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold, #D4A62A);
+  color: #0f0d17;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.r360-tilt button::before { content: ''; position: absolute; inset: -6px; }
+.r360-tilt button.is-held,
+.r360-tilt button:active { background: var(--c-gold, #F2C94C); }
 
 
 header.top .rig-stage[data-r360].is-fs,
