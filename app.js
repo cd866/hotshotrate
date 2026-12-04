@@ -1803,6 +1803,12 @@
       } else if ((run === 'booked' || (stRec && stRec.status === 'waiting_pu_time')) && !hasActualPickupClock(src)) {
         run = 'waiting_pu_time';
       }
+      /* A saved pickup clock is a real pickup. Leave it on booked and the
+         Today pill still says AWAITING PICKUP while the card says Picked up. */
+      if (run !== 'delivered' && run !== 'cancelled' && hasActualPickupClock(src) &&
+          (run === 'booked' || run === 'waiting_pu_time' || run === 'en_route_pu')) {
+        run = 'picked_up';
+      }
     }
     var pay = resolvePayStatus(src, run, nowParts);
     var out = {};

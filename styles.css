@@ -7907,11 +7907,16 @@ button.btn,
   background: #121018;
 }
 .lr-pair .lr-cap { margin: 6px 0 0; }
+/* Phone: a normal viewer, not a 180px strip. Vertical swipe still scrolls
+   .lr-body (the viewer does not lock the page). */
 #load-render-page .lr-pair #gallery-3d,
 .lr-pair .lr-3d.gal-3d.rig-stage {
-  height: 46vw;
-  min-height: 180px;
-  max-height: 240px;
+  height: 42vh;
+  height: 42dvh;
+  min-height: 320px;
+  max-height: 460px;
+  margin: 0;
+  padding: 0;
 }
 @media (min-width: 900px) {
   .lr-pair {
