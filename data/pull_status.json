@@ -2,13 +2,13 @@
   "state": "live",
   "pct": 100,
   "origin": "Montgomery, AL",
-  "started_at": "2026-12-03 18:12 CT",
-  "updated_at": "2026-12-03 18:12 CT",
+  "started_at": "2026-12-04 05:55 CT",
+  "updated_at": "2026-12-04 05:58 CT",
   "counts": {
-    "truckstop": 30,
+    "truckstop": 22,
     "df": 0,
     "uship": 0,
-    "fits": 5
+    "fits": 4
   },
   "message": "Loads are live"
 }
