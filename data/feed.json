@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T19:50:00Z",
+  "generated_at": "2026-12-05T02:30:56Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3508,6 +3508,14 @@
           "category": "bank fees"
         },
         {
+          "date": "2026-11-29",
+          "vendor": "Giant Oil 371, Jacksonville FL (truck diesel, prepay)",
+          "amount": 140.0,
+          "category": "fuel",
+          "est": true,
+          "notes": "Estimate; final receipt not posted yet"
+        },
+        {
           "date": "2026-11-30",
           "vendor": "November driver pay",
           "amount": 820.0,
@@ -3518,6 +3526,18 @@
           "vendor": "USPS Ground Advantage",
           "amount": 9.35,
           "category": "Other"
+        },
+        {
+          "date": "2026-11-30",
+          "vendor": "RaceTrac 2586, Vero Beach FL (DEF)",
+          "amount": 24.6,
+          "category": "def"
+        },
+        {
+          "date": "2026-11-30",
+          "vendor": "RaceTrac 2586, Vero Beach FL (truck diesel)",
+          "amount": 147.34,
+          "category": "fuel"
         }
       ],
       "cancelled": [],
@@ -3570,7 +3590,7 @@
     },
     {
       "month": "2026-12",
-      "as_of": "2026-12-03",
+      "as_of": "2026-12-04",
       "fee_pct": 13,
       "loads": [
         {
@@ -3589,8 +3609,8 @@
           "broker": "Rapid Transport Services LLC",
           "load_no": "229262",
           "notes": "Rapid Transport Services LLC rate confirmation load 229262, dated 12/03/2026. Rate $1,200. Commodity Backhoe. Weight 14,800 lb MAYBE (scale check, load centered just ahead of the trailer axles). Trailer req on the rate con is Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck flatbed. Pickup Fri 12/04/2026 8:00 AM-3:00 PM at United Rentals, Pompano Beach, FL. Delivery Sun 12/06/2026 8:00 AM-3:00 PM at Alabama Cemetery Services LLC, Montgomery, AL. PPE required. Chains and binders required. Deadhead EST 34.7 mi from the truck in Miami, FL (set 12/2) to Pompano Beach, not from the last drop in Cutler Bay. Loaded EST 650.3 mi. Fuel EST $458.95 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 685.0 loaded and deadhead miles. DEF EST $23.29 at $0.034/mi. Totni 13% fee $156.00. Net EST $561.76. Payment not received.",
-          "status": "booked",
-          "pay_status": "unpaid",
+          "status": "in_transit",
+          "pay_status": "in_transit",
           "trailer_req": "Stepdeck 24",
           "shipper": "United Rentals, Pompano Beach, FL",
           "consignee": "Alabama Cemetery Services LLC, Montgomery, AL",
@@ -3686,12 +3706,35 @@
           }
         }
       ],
-      "expenses": [],
+      "expenses": [
+        {
+          "date": "2026-12-04",
+          "vendor": "305 Diesel, Hialeah Gardens FL (truck diesel, prepay)",
+          "amount": 145.0,
+          "category": "fuel",
+          "est": true,
+          "notes": "Estimate; final receipt not posted yet"
+        },
+        {
+          "date": "2026-12-04",
+          "vendor": "Love's 868, Mims FL (truck diesel)",
+          "amount": 140.0,
+          "category": "fuel"
+        }
+      ],
       "cancelled": [],
       "day_notes": [
         {
+          "date": "2026-12-01",
+          "text": "Citation Logistics LLC load 397556 delivered at Herc Rentals, Cutler Bay FL (reported by ~1:04 PM CT Dec 1; no usable photo EXIF): 175 kW diesel generator, Jacksonville FL to Cutler Bay FL, $1,000.00 gross, $870.00 net after Totni 13%, payment not received. POD photo saved (Big Tex deck after unload; generator on a neighboring trailer). Delivery window was 7-8 AM; reported after the window. Signed BOL/POD and Totni paperwork submission still open. Truck is now in Cutler Bay, FL; no load is booked. Broker was not contacted from this bot. sent 4 cargo photos at about 3:44 PM CT of the trailer-mounted Herc MQ Power Whisperwatt 220 (175 kW) on the Big Tex at the Herc yard."
+        },
+        {
           "date": "2026-12-03",
-          "text": "Rapid Transport Services LLC load 229262 booked: backhoe, Pompano Beach FL to Montgomery AL, pickup Fri 12/04 8:00 AM-3:00 PM, delivery Sun 12/06 8:00 AM-3:00 PM, $1,200 gross. Weight 14,800 lb MAYBE (scale check). Trailer req Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck. Deadhead EST 34.7 mi from Miami FL. Loaded EST 650.3 mi. Net EST $561.76 after the 13% fee, fuel and DEF. Payment not received."
+          "text": "Rapid Transport Services LLC load 229262 (backhoe, Pompano Beach FL to Montgomery AL, $1,200 gross, $1,044 after Totni 13%) booked from the rate con dropped 12/3 1:24 PM CT"
+        },
+        {
+          "date": "2026-12-04",
+          "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL) picked up and in transit; delivery due 12/6. Two diesel fills logged ($145 prepay EST, $140)."
         }
       ]
     }
