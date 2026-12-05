@@ -6380,10 +6380,17 @@ body .search-actions .trip-plan-btn::after {
 @media (max-width: 559px) { .hdr-wx-label { display: none; } }
 .appbar-status .as-ph { display: none; }
 @media (max-width: 419px) {
-  .appbar-status .as-age, .appbar-status .as-clock { display: none; }
-  .appbar-status .as-ph { display: inline; }
-  .appbar-status .as-clock:only-child { display: inline; }
+  .appbar-status:not(.is-fit) .as-age,
+  .appbar-status:not(.is-fit) .as-clock { display: none; }
+  .appbar-status:not(.is-fit) .as-ph { display: inline; }
+  .appbar-status:not(.is-fit) .as-clock:only-child { display: inline; }
 }
+.appbar-status.is-short .as-clock,
+.appbar-status.is-short .as-age { display: none !important; }
+.appbar-status.is-short .as-ph { display: inline !important; }
+.appbar-status.is-full .as-ph { display: none !important; }
+.appbar-status.is-full .as-clock,
+.appbar-status.is-full .as-age { display: inline !important; }
 
 /* v113: Bluevine as-of stamp and Refresh request */
 .fin-asof { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -7508,46 +7515,60 @@ article.load.load-picked-up {
   border-left-color: var(--stripe-maybe, #B45309);
 }
 .load-progress {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
-  flex-wrap: wrap;
   margin: 10px 0 0;
+  align-items: stretch;
 }
-.load-progress span {
-  flex: 1 1 auto;
-  min-width: 64px;
-  max-width: 100%;
-  min-height: 28px;
+.load-progress span,
+.load-progress button {
+  min-width: 0;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  padding: 6px 3px;
+  border-radius: 12px;
+  font-family: var(--font-display, Oswald, "Nunito Sans", sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1.15;
   text-transform: uppercase;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   background: rgba(255, 255, 255, 0.04);
   color: var(--c-text-3, #8A8AA3);
   border: 1px solid rgba(167, 139, 250, 0.18);
 }
-.load-progress span.wide {
-  flex: 1 1 100%;
+.load-progress button {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
 }
-.load-progress span.done {
+.load-progress span.done,
+.load-progress button.done {
   color: var(--c-accent-hi, #c4b5fd);
   border-color: rgba(167, 139, 250, 0.55);
   box-shadow: 0 0 8px rgba(167, 139, 250, 0.25);
 }
-.load-progress span.cur {
+.load-progress span.cur,
+.load-progress button.cur {
   color: #1a1204;
   background: #F2C94C;
   border-color: #F2C94C;
   box-shadow: 0 0 12px rgba(242, 201, 76, 0.45);
+}
+.load-progress button.go {
+  color: var(--c-text-1, #f4f2fa);
+  border-color: var(--c-accent-hi, #c4b5fd);
+  background: rgba(167, 139, 250, 0.16);
 }
 .load-status-meta {
   margin: 8px 0 0;
