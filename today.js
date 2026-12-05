@@ -233,19 +233,34 @@
       paid: numOr(l.net_received) != null && Number(l.net_received) > 0
     };
   }
-  function wfBar(kind, label, sub, amt, from, to, hi) {
-    var a = Math.min(from, to), b = Math.max(from, to);
-    var left = hi > 0 ? (a / hi) * 100 : 0;
-    var wid = hi > 0 ? Math.max((b - a) / hi * 100, 1.2) : 1.2;
+  /* Bar width only. Amounts stay the rounded dollars costModel already produced. */
+  function wfPct(n, hi) {
+    if (!(hi > 0) || !isFinite(n) || n <= 0) return 0;
+    var p = (n / hi) * 100;
+    return p > 100 ? 100 : p;
+  }
+  /* Cascade: gross and net are one bar. Each cost keeps the revenue still left
+     (from the left) and attaches that cost on its right end. Dollars sit on the
+     label line, never on the fill. joinAt is the next waterline, in dollars. */
+  function wfBar(kind, label, sub, amt, from, to, hi, joinAt) {
     var grow = kind === 'g' || kind === 'n';
-    var val = grow ? m2(amt) : ('-' + m2(amt));
-    var pos = grow
-      ? 'left:' + left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%;text-align:center'
-      : 'right:4px';
-    return '<div class="td-wf-r td-wf-' + kind + '"><div class="td-wf-l"><b>' + esc(label) + '</b>' +
-      (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><div class="td-wf-t"><i style="left:' +
-      left.toFixed(2) + '%;width:' + wid.toFixed(2) + '%"></i><span class="' + (grow ? 'in' : 'pill') +
-      '" style="' + pos + '">' + (grow ? '<em>' + esc(val) + '</em>' : esc(val)) + '</span></div></div>';
+    var leftAmt = grow ? to : from;
+    var cost = grow ? 0 : (to - from);
+    var stay = wfPct(leftAmt, hi);
+    var cut = grow ? 0 : wfPct(cost, hi);
+    if (stay + cut > 100) cut = Math.max(0, 100 - stay);
+    var amtHtml = grow
+      ? '<span class="td-wf-amt"><span class="tot">' + esc(m2(amt)) + '</span></span>'
+      : '<span class="td-wf-amt"><span class="cut">-' + esc(m2(amt)) + '</span><span class="left">left ' + esc(m2(leftAmt)) + '</span></span>';
+    var bars = '<i class="stay" style="width:' + stay.toFixed(2) + '%"></i>';
+    if (cut > 0.05) bars += '<i class="cut" style="left:' + stay.toFixed(2) + '%;width:' + cut.toFixed(2) + '%"></i>';
+    var jp = joinAt == null ? -1 : wfPct(joinAt, hi);
+    var join = (jp > 0.5 && jp < 99.5)
+      ? '<span class="td-wf-join" style="left:' + jp.toFixed(2) + '%" aria-hidden="true"></span>'
+      : '';
+    return '<div class="td-wf-r td-wf-' + kind + '"><div class="td-wf-l"><div class="td-wf-lh"><b>' + esc(label) + '</b>' +
+      amtHtml + '</div>' + (sub ? '<small>' + esc(sub) + '</small>' : '') +
+      '</div><div class="td-wf-t" aria-hidden="true">' + bars + '</div>' + join + '</div>';
   }
   function waterfallHtml(l, pct, feedObj) {
     ensureDiesel();
@@ -255,10 +270,12 @@
     var mpgTxt = (Math.round(m.mpg * 10) % 10 === 0) ? String(Math.round(m.mpg)) : m.mpg.toFixed(1);
     var galTxt = m.gal != null ? ('$' + m.gal.toFixed(2) + '/gal EIA') : 'EIA diesel';
     var fuelSub = mi1(m.mi) + ' mi at ' + mpgTxt + ' mpg x ' + galTxt;
-    var rows = wfBar('g', 'Gross rate', 'rate con total', m.gross, 0, m.gross, hi) +
-      wfBar('d', 'Totni ' + m.pct + '% fee', 'lease-on fee', m.fee, m.gross - m.fee, m.gross, hi) +
-      wfBar('f', 'Fuel EST', fuelSub, m.fuel, m.net + m.def, m.net + m.def + m.fuel, hi) +
-      wfBar('f', 'DEF EST', '$' + m.defRate.toFixed(3) + '/mi on loaded + deadhead', m.def, m.net, m.net + m.def, hi) +
+    var afterFee = m.gross - m.fee;
+    var afterFuel = m.net + m.def;
+    var rows = wfBar('g', 'Gross rate', 'rate con total', m.gross, 0, m.gross, hi, afterFee) +
+      wfBar('d', 'Totni ' + m.pct + '% fee', 'lease-on fee', m.fee, afterFee, m.gross, hi, afterFuel) +
+      wfBar('f', 'Fuel EST', fuelSub, m.fuel, afterFuel, afterFuel + m.fuel, hi, m.net) +
+      wfBar('f', 'DEF EST', '$' + m.defRate.toFixed(3) + '/mi on loaded + deadhead', m.def, m.net, m.net + m.def, hi, m.net) +
       wfBar('n', 'Net EST', 'after Totni fee, fuel and DEF', m.net, 0, m.net, hi);
     var pu = city(l.pickup_place || l.lane), dr = city(l.drop_place || l.lane);
     var origin = ascii(l.empty_from || '');
@@ -978,17 +995,20 @@
       '.td-wf-h b{font-size:15px;font-weight:900}' +
       '.td-wf-chip{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;border:1px solid var(--c-gold,#F2C94C);color:var(--c-gold,#F2C94C)}' +
       '.td-wf-desc{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--c-text-3)}' +
-      '.td-wf-r{display:flex;flex-direction:column;gap:3px;margin-top:8px}' +
-      '.td-wf-l b{font-size:13px;font-weight:800;color:var(--c-text-1)}.td-wf-l small{display:block;font-size:11px;font-weight:600;color:var(--c-text-3)}' +
-      '.td-wf-t{position:relative;height:26px;border-radius:7px;background:var(--c-surface-1,#1c1c22)}' +
-      '.td-wf-t i{position:absolute;top:3px;bottom:3px;border-radius:5px;min-width:4px}' +
-      '.td-wf-g i{background:#34D399}.td-wf-d i,.td-wf-f i{background:#F87171}' +
-      '.td-wf-n i{background:#34D399;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.28) 0 4px,transparent 4px 8px)}' +
-      '.td-wf-t span{position:absolute;top:0;line-height:26px;font-size:12px;font-weight:900;white-space:nowrap;color:var(--c-text-1)}' +
-      '.td-wf-t span.in{color:#0b0a14}.td-wf-n span.in{color:#04281a}' +
-      '.td-wf-t span.pill{right:4px;left:auto;top:3px;height:20px;line-height:20px;padding:0 8px;border-radius:5px;background:#F87171;color:#2a0a0a}' +
-      '.td-wf-t span em{font-style:normal;display:inline-block;padding:0 8px;border-radius:5px;line-height:20px;background:rgba(255,255,255,.92);color:#0b0a14}' +
-      '.td-wf-n span em{background:#f4fff8;color:#04281a}' +
+      '.td-wf-r{position:relative;display:flex;flex-direction:column;gap:4px;margin-top:14px;min-width:0}' +
+      '.td-wf-l{display:flex;flex-direction:column;gap:1px;min-width:0}' +
+      '.td-wf-lh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}' +
+      '.td-wf-lh b{flex:1 1 auto;min-width:0;font-size:13px;font-weight:800;line-height:1.25;color:var(--c-text-1,#f4f2fa)}' +
+      '.td-wf-amt{flex:0 0 auto;display:inline-flex;align-items:baseline;justify-content:flex-end;gap:8px;font-size:12px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;color:#f4f2fa}' +
+      '.td-wf-amt .cut{color:#FCA5A5;font-weight:900}' +
+      '.td-wf-amt .left,.td-wf-amt .tot{color:#f4f2fa;font-weight:900}' +
+      '.td-wf-l small{display:block;font-size:11px;font-weight:600;line-height:1.3;color:var(--c-text-3,#a9a2c2);overflow-wrap:anywhere}' +
+      '.td-wf-t{position:relative;height:20px;border-radius:6px;background:#120f1e;overflow:hidden}' +
+      '.td-wf-t i{position:absolute;top:0;bottom:0;min-width:0}' +
+      '.td-wf-t i.stay{left:0;background:#34D399}' +
+      '.td-wf-n .td-wf-t i.stay{background-color:#34D399;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.3) 0 3px,transparent 3px 7px)}' +
+      '.td-wf-t i.cut{background:#F87171}' +
+      '.td-wf-join{position:absolute;top:100%;width:2px;height:10px;margin-left:-1px;border-radius:1px;background:rgba(244,242,250,.55);pointer-events:none}' +
       '.td-wf-mi{margin:8px 0 0;font-size:11px;font-weight:700;line-height:1.4;color:var(--c-text-3)}' +
       '.td-wf-stat{margin:4px 0 0;font-size:12px;font-weight:800;line-height:1.4;color:var(--c-gold,#F2C94C)}' +
       '.td-lane{display:flex;align-items:center;gap:var(--s-1);font-size:var(--fs-lg);color:var(--c-text-1)}.td-lane i{flex:1;height:2px;background:linear-gradient(90deg,var(--c-accent),var(--c-gold));border-radius:2px;min-width:20px}' +
