@@ -1,7 +1,9 @@
-/* Black Ram Logistics - Bill Waterfall (v145, cards v155, priority, fuel paydown).
+/* Black Ram Logistics - Bill Waterfall (v145, cards v155, priority, fuel paydown, v283 incoming).
    Swipeable bill cards under the chart. Default Priority: Truck > Trailer >
    Insurance > Fuel reserve (weekly, from last 28 days of ledger fuel) > everything
    else by due date. Due date is a view toggle. Reset restores this priority.
+   v283: an incoming waterfall lists every unpaid load pay (no date stays "no date"),
+   and that pay is poured onto bills in priority order. A partial bill shows covered and short.
    Timeline plan reserves cash for higher-tier bills so earlier lower bills cannot
    starve them (Hold / Pay partial / Reserve $X). Top-tier shorts flag
    'Short - needs $X by MM/DD'. Fuel card paydown panel is PIN-gated, local only
@@ -157,6 +159,62 @@
       if (i.status === 'unpaid' && dt && isFinite(amt) && amt > 0) out.push({ date: dt, amount: amt, name: i.payer || 'Load pay' });
     });
     return out;
+  }
+  /* Every unpaid load pay. Dated rows sort by expected date. Rows with no expected
+     date stay in the list, with date '', and are never given a stand-in date. */
+  function incomeRows(d) {
+    var dated = [], open = [];
+    (d.income || []).forEach(function (i) {
+      var amt = Number(i.amount);
+      if (i.status !== 'unpaid' || !isFinite(amt) || !(amt > 0)) return;
+      var dt = i.expected ? String(i.expected).slice(0, 10) : '';
+      var row = { id: String(i.id || ''), name: i.payer || 'Load pay', amount: rnd(amt), date: dt };
+      if (dt) dated.push(row); else open.push(row);
+    });
+    dated.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    return dated.concat(open);
+  }
+  function payLabel(name) {
+    var s = String(name || 'Pay');
+    if (/^bulk\b/i.test(s)) return 'Bulk';
+    var word = s.split(/\s+/)[0] || 'Pay';
+    var hash = s.match(/#\d+/);
+    return hash ? word + ' ' + hash[0] : word;
+  }
+  function chartLab(name) {
+    var s = String(name || 'Pay');
+    if (/^bulk\b/i.test(s)) return 'Bulk';
+    return s.split(/\s+/)[0] || 'Pay';
+  }
+  function billShort(b) {
+    var id = b && b.id || '';
+    if (id === 'truck') return 'Truck';
+    if (id === 'trailer') return 'Trailer';
+    if (id === 'ins') return 'Insurance';
+    if (id === 'fuel') return 'Fuel';
+    if (id === 'truckstop') return 'Truckstop';
+    if (id === 'amex_8008') return 'Company card';
+    return String((b && b.name) || 'Bill').split(/\s+/)[0] || 'Bill';
+  }
+  /* Pour incoming pay onto bills in priority order. Each part names the payment. */
+  function allocPlan(bills, incomes) {
+    var src = (incomes || []).map(function (i) { return { name: i.name, date: i.date, left: i.amount }; });
+    var rows = (bills || []).filter(function (b) { return b && b.amount > 0; }).map(function (b) {
+      var need = rnd(b.amount), covered = 0, parts = [];
+      src.forEach(function (s) {
+        if (need <= 0.005 || s.left <= 0.005) return;
+        var take = rnd(Math.min(need, s.left));
+        s.left = rnd(s.left - take);
+        need = rnd(need - take);
+        covered = rnd(covered + take);
+        parts.push({ name: s.name, date: s.date, amount: take });
+      });
+      return { bill: b, covered: covered, short: rnd(Math.max(0, b.amount - covered)), parts: parts };
+    });
+    return { rows: rows, left: src.filter(function (s) { return s.left > 0.005; }) };
+  }
+  function allocFor(M) {
+    return allocPlan(idealOrder((M.allDated || []).slice()), M.incomes || []);
   }
   function fuelLines(d) {
     var rows = [], loads = d.load_costs && d.load_costs.loads;
@@ -341,6 +399,7 @@
       if (e.date <= end) visible.push(e);
     });
     var inflows = datedInflows(d);
+    var incomes = incomeRows(d);
     applyPlan(visible, start != null ? start : 0, inflows);
     var runAtEnd = start != null ? start : 0;
     var addedIn = {};
@@ -363,7 +422,7 @@
     var owedUndatedTot = owedUndated.reduce(function (a, i) { return a + i.amount; }, 0);
     var firstNeed = ev.filter(function (e) { return e.tag === 'short'; }).sort(dueSort)[0] || null;
     return { t: t, end: end, planEnd: planEnd, start: start, cash: cash, adj: adj, fuelAdj: fuelAdj, fuel: fuel, asOf: d.bank_as_of || d.as_of,
-      ev: ev, tbd: tbdOrd, items: items, allDated: visible, defKeys: defKeys, keys: items.map(eventKey), custom: custom, view: view, inflows: inflows,
+      ev: ev, tbd: tbdOrd, items: items, allDated: visible, defKeys: defKeys, keys: items.map(eventKey), custom: custom, view: view, inflows: inflows, incomes: incomes,
       next: ev[0] || all[0] || null, firstNeed: firstNeed,
       left: runAtEnd, owed: owed, owedTot: owedTot, owedUndatedTot: owedUndatedTot, leftIfPaid: rnd(runAtEnd + owedUndatedTot), pendingIn: acct.pending_incoming || 0 };
   }
@@ -432,8 +491,6 @@
       run = after;
     });
     bars.push({ k: M.left < 0 ? 'endneg' : 'end', lab: 'Left', sub: md(M.end), from: 0, to: M.left });
-    M.owed.forEach(function (i) { bars.push({ k: 'in', lab: 'Owed', sub: 'date ?', from: run, to: run + i.amount, v: i.amount }); run += i.amount; });
-    if (M.owed.length) bars.push({ k: M.leftIfPaid < 0 ? 'endneg' : 'end2', lab: 'If paid', sub: md(M.end), from: 0, to: M.leftIfPaid });
     var n = bars.length, W = Math.max(340, n * 44), H = 210, l = 8, r = 8, t = 22, b = 36;
     var hi = 0, lo = 0; bars.forEach(function (x) { hi = Math.max(hi, x.from, x.to); lo = Math.min(lo, x.from, x.to); });
     if (hi === lo) hi = lo + 1;
@@ -453,7 +510,101 @@
     });
     o.push('</svg>');
     return '<div class="bw-scroll">' + o.join('') + '</div>' +
-      '<div class="bw-leg"><span><i class="lg-cash"></i>Cash</span><span><i class="lg-bill"></i>Bill</span>' + (M.ev.some(function (e) { return e.overdue; }) ? '<span><i class="lg-late"></i>Overdue</span>' : '') + (M.owed.length ? '<span><i class="lg-in"></i>Owed load pay (date ?)</span>' : '') + '</div>';
+      '<div class="bw-leg"><span><i class="lg-cash"></i>Cash</span><span><i class="lg-bill"></i>Bill</span>' + (M.ev.some(function (e) { return e.overdue; }) ? '<span><i class="lg-late"></i>Overdue</span>' : '') + '</div>';
+  }
+
+  function incomingChart(rows) {
+    var bars = [], run = 0;
+    (rows || []).forEach(function (i) {
+      var next = rnd(run + i.amount);
+      bars.push({ k: i.date ? 'up' : 'up-nd', lab: chartLab(i.name), sub: i.date ? md(i.date) : 'no date', from: run, to: next, v: i.amount, nodate: !i.date });
+      run = next;
+    });
+    if (!bars.length) return '<p class="bw-fine">No unpaid load pay on file.</p>';
+    bars.push({ k: 'up-tot', lab: 'In', sub: bars.length + (bars.length === 1 ? ' pay' : ' pays'), from: 0, to: run });
+    var n = bars.length, W = Math.max(320, n * 78), H = 196, l = 8, r = 8, top = 28, bot = 40;
+    var hi = 0; bars.forEach(function (x) { hi = Math.max(hi, x.from, x.to); });
+    if (hi <= 0) hi = 1;
+    function Y(v) { return top + (H - top - bot) * (hi - v) / hi; }
+    var gw = (W - l - r) / n, bw = Math.min(36, gw * 0.62);
+    var aria = rows.map(function (i) { return payLabel(i.name) + ' ' + m2(i.amount) + (i.date ? ' on ' + md(i.date) : ', no date'); }).join('. ');
+    var o = ['<svg class="bw-svg bw-svg-in" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Incoming waterfall. ' + aria) + '">'];
+    o.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="bw-zero"/>');
+    bars.forEach(function (x, i) {
+      var cx = l + gw * i + gw / 2, y1 = Y(Math.max(x.from, x.to)), y2 = Y(Math.min(x.from, x.to));
+      o.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y2 - y1).toFixed(1) + '" rx="3" class="bw-' + x.k + '"/>');
+      if (i < n - 1 && bars[i + 1].from === x.to) {
+        var yy = Y(x.to);
+        o.push('<line x1="' + (cx + bw / 2).toFixed(1) + '" x2="' + (cx + gw - bw / 2).toFixed(1) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="bw-link"/>');
+      }
+      var val = x.v != null ? '+' + m0(x.v) : m0(x.to);
+      o.push('<text x="' + cx.toFixed(1) + '" y="' + (y1 - 5).toFixed(1) + '" text-anchor="middle" class="bw-val bw-v-' + x.k + '">' + esc(val) + '</text>');
+      o.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 22) + '" text-anchor="middle" class="bw-lab">' + esc(x.lab) + '</text>');
+      o.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="bw-sub' + (x.nodate ? ' bw-sub-nd' : '') + '">' + esc(x.sub) + '</text>');
+    });
+    o.push('</svg>');
+    var nd = rows.some(function (i) { return !i.date; });
+    return '<div class="bw-scroll">' + o.join('') + '</div>' +
+      '<div class="bw-leg"><span><i class="lg-up"></i>Incoming</span>' + (nd ? '<span><i class="lg-up-nd"></i>No date</span>' : '') + '</div>';
+  }
+  function incomingCall(rows) {
+    if (!rows.length) return '';
+    var tot = rows.reduce(function (a, i) { return a + i.amount; }, 0);
+    var n = rows.filter(function (i) { return !i.date; }).length;
+    var line = m2(tot) + ' coming in';
+    if (n === 1) line += '. 1 has no date';
+    else if (n) line += '. ' + n + ' have no date';
+    return '<p class="bw-call bw-call-in">' + esc(line) + '.</p>';
+  }
+  function incomingBlock(M) {
+    var rows = M.incomes || [];
+    return '<section class="bw-card bw-in-card" aria-label="Incoming waterfall">' +
+      '<div class="bw-k">Incoming</div>' + incomingCall(rows) + incomingChart(rows) + '</section>';
+  }
+  function allocCall(plan) {
+    var part = (plan.rows || []).filter(function (r) { return r.covered > 0.005 && r.short > 0.005; })[0];
+    if (part) return billShort(part.bill) + ' covered ' + m2(part.covered) + '. Short ' + m2(part.short) + '.';
+    var miss = (plan.rows || []).filter(function (r) { return r.short > 0.005; })[0];
+    if (miss) return billShort(miss.bill) + ' short ' + m2(miss.short) + '.';
+    if (plan.left && plan.left.length) {
+      var left = plan.left.reduce(function (a, s) { return a + s.left; }, 0);
+      return 'Left ' + m2(left) + ' after these bills.';
+    }
+    if (plan.rows && plan.rows.length) return 'Every bill in this range is covered.';
+    return 'No dated bills in this range.';
+  }
+  function allocBlock(M) {
+    var plan = allocFor(M);
+    var rows = plan.rows.map(function (r) {
+      var b = r.bill;
+      var cls = r.covered > 0.005 && r.short > 0.005 ? 'is-part' : (r.short > 0.005 ? 'is-none' : 'is-full');
+      var pct = b.amount > 0 ? Math.max(0, Math.min(100, r.covered / b.amount * 100)) : 0;
+      if (r.covered > 0.005 && pct < 4) pct = 4;
+      var status = (r.covered > 0.005 && r.short > 0.005)
+        ? ('Covered ' + m2(r.covered) + '. Short ' + m2(r.short) + '.')
+        : (r.short > 0.005 ? ('Short ' + m2(r.short) + '.') : ('Covered ' + m2(r.covered) + '.'));
+      var who = r.parts.length ? '<div class="bw-alloc-who">' + esc(r.parts.map(function (p) {
+        return payLabel(p.name) + ' ' + m2(p.amount) + (p.date ? '' : ' (no date)');
+      }).join(' + ')) + '</div>' : '';
+      return '<div class="bw-alloc-row ' + cls + '">' +
+        '<div class="bw-alloc-h"><b>' + esc(b.name) + '</b><span>' + (b.date ? esc(md(b.date)) : 'no date') + '</span></div>' +
+        '<div class="bw-alloc-bar" role="img" aria-label="' + esc(billShort(b) + ' ' + status) + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '<div class="bw-alloc-n">' + esc(status) + '</div>' + who + '</div>';
+    }).join('');
+    return '<section class="bw-card bw-alloc-card" aria-label="Income allocated to bills">' +
+      '<div class="bw-k">Incoming on bills</div>' +
+      '<p class="bw-call' + ((plan.rows || []).some(function (r) { return r.short > 0.005; }) ? ' bw-call-short' : ' bw-call-in') + '">' + esc(allocCall(plan)) + '</p>' +
+      '<p class="bw-hd">Truck, trailer, insurance, fuel, then the rest. Dated pay first, then no date.</p>' +
+      rows + '</section>';
+  }
+  function incomeNote(M) {
+    var rows = M.incomes || [];
+    if (!rows.length) return '';
+    var nd = rows.filter(function (i) { return !i.date; });
+    var bits = [];
+    if (nd.length) bits.push('No date: ' + m2(nd.reduce(function (a, i) { return a + i.amount; }, 0)));
+    rows.filter(function (i) { return i.date; }).forEach(function (i) { bits.push(m2(i.amount) + ' on ' + md(i.date)); });
+    return '<p class="bw-fine">' + esc(bits.join('. ')) + '.</p>';
   }
 
 
@@ -530,7 +681,7 @@
       '<div class="bw-k">Summary</div>' +
       '<div class="bw-hn">30 and 60 days</div>' +
       sumBlock('30 days', a) + sumBlock('60 days', b) +
-      (a.owedUndatedTot ? '<p class="bw-fine">Owed load pay ' + m2(a.owedUndatedTot) + ' has no date, so it is not counted toward due dates.</p>' : '') +
+      incomeNote(a) +
       '</article>';
   }
 
@@ -744,16 +895,19 @@
         var u = urg(e.date, M.t);
         return '<div class="bw-row' + (e.overdue ? ' bw-late' : u.n <= 7 ? ' bw-soon' : '') + '"><span>' + md(e.date) + '</span><span>' + esc(e.name) + (e.card ? ' <em>card</em>' : '') + (e.overdue ? ' <em class="bw-em-red">overdue</em>' : '') + '</span><span class="bw-neg">-' + m2(e.amount) + '</span><span class="' + (e.bal < 0 ? 'bw-neg' : '') + '">' + m2(e.bal) + '</span></div>';
       }).join('') : '<div class="bw-row"><span></span><span>No dated bills in this range</span><span></span><span></span></div>') +
-      M.owed.map(function (i) { return '<div class="bw-row bw-in"><span>date ?</span><span>Owed: ' + esc(i.payer) + '</span><span class="bw-pos">+' + m2(i.amount) + '</span><span>' + m2(M.left + i.amount) + '</span></div>'; }).join('');
+      ((M.incomes || []).length ? '<div class="bw-sec">Incoming</div>' + M.incomes.map(function (i) {
+        return '<div class="bw-row bw-in' + (i.date ? '' : ' bw-in-nd') + '"><span>' + (i.date ? md(i.date) : 'no date') + '</span><span>' + esc(i.name) + '</span><span class="bw-pos">+' + m2(i.amount) + '</span><span></span></div>';
+      }).join('') : '');
     var tbd = M.tbd.length ? '<div class="bw-sec">Date TBD (not in the bars)</div>' + M.tbd.map(function (x) {
       return '<div class="bw-row bw-tbd"><span>' + esc(x.why) + '</span><span>' + esc(x.name) + (x.est ? ' <em>EST</em>' : '') + (x.card ? ' <em>card</em>' : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span><span>' + m2(x.amount) + '</span><span></span></div>'; }).join('') : '';
     var asOf = String(M.asOf || '').slice(0, 10);
     el.innerHTML = '<div class="bw-top"><div><div class="bw-k">Sand Lily Pad LLC</div><h2>Bill Waterfall</h2></div><button type="button" class="bw-btn" id="bw-refresh">Refresh</button></div>' +
       '<section class="bw-card">' + seg + tiles + orderBar(M) + '</section>' +
       (st.reorder ? orderList(M) : carousel(d, M)) +
-      '<details class="bw-fold" id="bw-chart-fold" open><summary>Waterfall chart</summary><div class="bw-fold-body">' + chart(M) + '</div></details>' +
+      '<div id="bw-falls"><details class="bw-fold" id="bw-chart-fold" open><summary>Waterfall chart</summary><div class="bw-fold-body">' + chart(M) + '</div></details>' +
+      incomingBlock(M) + allocBlock(M) + '</div>' +
       '<details class="bw-fold" id="bw-list-fold"><summary>List</summary><div class="bw-fold-body"><div class="bw-card bw-list">' + rows + tbd + '</div></div></details>' +
-      '<p class="bw-fine">Cash = Bluevine available ' + md(asOf) + (M.pendingIn ? ' (incl. ' + m2(M.pendingIn) + ' pending in)' : '') + (M.adj.total ? ', ' + esc(adjNote(M.adj)) + ' (not in that pull yet)' : '') + '. Card = company AmEx, ACH = Bluevine. Owed load pay has no promised date. No new loads counted.</p>';
+      '<p class="bw-fine">Cash = Bluevine available ' + md(asOf) + (M.pendingIn ? ' (incl. ' + m2(M.pendingIn) + ' pending in)' : '') + (M.adj.total ? ', ' + esc(adjNote(M.adj)) + ' (not in that pull yet)' : '') + '. Card = company AmEx, ACH = Bluevine. Incoming with no date is marked no date. No new loads counted.</p>';
     bind();
   }
   function bind() {
@@ -825,7 +979,19 @@
       '.bw-row-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--c-text-3)}.bw-row-h>span{color:var(--c-text-3)!important;font-weight:800}' +
       '.bw-row-start>span{color:var(--c-gold)!important;font-weight:800}.bw-soon>span:first-child{color:var(--c-maybe);font-weight:800}.bw-late>span:first-child{color:#FCA5A5;font-weight:800}' +
       '.bw-row em{font-style:normal;font-size:10px;font-weight:800;padding:0 5px;border-radius:6px;background:var(--c-pass-bg);color:var(--c-text-3)}.bw-row em.bw-em-red{background:rgba(248,113,113,.16);color:#FCA5A5}' +
-      '.bw-row small{display:block;font-size:11px;color:var(--c-text-3)}.bw-tbd>span:first-child{font-size:11px;font-weight:800;color:var(--c-text-3)}.bw-in>span:first-child{font-size:11px;color:var(--c-take);font-weight:800}' +
+      '.bw-row small{display:block;font-size:11px;color:var(--c-text-3)}.bw-tbd>span:first-child{font-size:11px;font-weight:800;color:var(--c-text-3)}.bw-in>span:first-child{font-size:11px;color:#c4b5fd;font-weight:800}' +
+      '.bw-row.bw-in>span:nth-child(3).bw-pos{color:#c4b5fd}' +
+      '.bw-up{fill:#a78bfa}.bw-up-nd{fill:#c4b5fd}.bw-up-tot{fill:#7c3aed}' +
+      '.bw-v-up,.bw-v-up-nd,.bw-v-up-tot{fill:#ddd6fe}.bw-sub-nd{fill:#c4b5fd;font-weight:800}' +
+      '.bw-leg .lg-up{background:#a78bfa}.bw-leg .lg-up-nd{background:#c4b5fd}' +
+      '.bw-call-in{background:rgba(167,139,250,.16);color:#c4b5fd}' +
+      '.bw-in-card,.bw-alloc-card{border-color:rgba(167,139,250,.4)}' +
+      '.bw-svg-in{max-width:420px}' +
+      '.bw-alloc-row{padding:8px 0;border-bottom:1px solid var(--c-line)}.bw-alloc-row:last-child{border-bottom:0}' +
+      '.bw-alloc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bw-alloc-h b{font-size:14px;font-weight:800;color:var(--c-text-1)}.bw-alloc-h span{font-size:12px;font-weight:800;color:var(--c-text-3);white-space:nowrap}' +
+      '.bw-alloc-bar{height:10px;border-radius:99px;background:var(--c-surface-2);margin:6px 0 4px;overflow:hidden}.bw-alloc-bar i{display:block;height:100%;background:#a78bfa;border-radius:99px 0 0 99px}' +
+      '.bw-alloc-row.is-full .bw-alloc-bar i{border-radius:99px}.bw-alloc-row.is-none .bw-alloc-bar{box-shadow:inset 0 0 0 1.5px #F87171}.bw-alloc-row.is-part .bw-alloc-bar{box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.55)}' +
+      '.bw-alloc-n{font-size:13px;font-weight:800;color:var(--c-text-1)}.bw-alloc-who{font-size:12px;font-weight:700;color:#c4b5fd;margin-top:2px}' +
       '.bw-sec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-text-3);margin:12px 0 0}' +
       '.bw-fine{font-size:12px;color:var(--c-text-3);line-height:1.4;margin:4px 2px 0}' +
       '.bw-lock{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.bw-lock h3{margin:0}' +
