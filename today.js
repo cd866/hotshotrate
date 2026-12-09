@@ -144,7 +144,7 @@
       var puWin = windowTxt(l.pickup_window);
       txt = 'Next: go to pickup in ' + pu + (isToday ? ' today' : (puDay ? ' ' + puDay : '')) + (puWin ? ', ' + puWin : '') + '.';
     }
-    else if (st === 'en_route_pu') txt = 'Next: tap Picked up when the load is on the deck.';
+    else if (st === 'en_route_pu') return '';
     else if (st === 'picked_up') txt = 'Next: deliver in ' + dr + (drWhen ? ' by ' + drWhen : '') + '.';
     else return '';
     return '<p class="td-next">' + esc(txt) + '</p>';
@@ -304,7 +304,7 @@
       if (clocks && clocks.picked_up_at && A().formatClock) clockBits.push('Picked up ' + A().formatClock(clocks.picked_up_at));
       if (clocks && clocks.dropped_off_at && A().formatClock) clockBits.push('Dropped off ' + A().formatClock(clocks.dropped_off_at));
       var clockHtml = clockBits.length ? '<p class="td-clock">' + esc(clockBits.join(' | ')) + '</p>' : '';
-      var stopsBtn = '<button type="button" class="td-btn" data-td-go="stops">Stops near me</button>';
+      var stopsBtn = '<button type="button" class="td-btn act" data-td-go="stops">Stops near me</button>';
       var statusBtns = (A().loadStatusButtonsHtml ? A().loadStatusButtonsHtml(l, { variant: 'today', extraToday: stopsBtn }) : ('<div class="td-btns">' + (A().canMarkDelivered && A().canMarkDelivered(l) ? '<button type="button" class="td-btn gold" data-td-deliver="' + esc(A().loadId(cur.e.load)) + '">Delivered</button>' : '') + stopsBtn + '</div>'));
       body = '<div class="td-now-top">' + pill(pillTone, pillText) + '<span class="td-now-when">' + whenTxt + '</span></div>' +
         '<div class="td-money" role="button" tabindex="0" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '" aria-label="Load ' + esc(l.load_no || '') + '. Money waterfall is on this card">' +
@@ -312,10 +312,10 @@
         (l.desc ? '<p class="td-now-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | #' + esc(l.load_no) : '') + '</p>' : '') +
         '<div class="td-now-kv"><span><b class="num-yellow">' + money(Number(l.gross)) + '</b>gross</span><span><b>' + (l.loaded_mi ? n0(l.loaded_mi) : '-') + '</b>loaded mi</span><span><b>' + esc(ascii(l.broker || 'not on file')) + '</b>broker</span></div></div>' +
         clockHtml +
-        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
-        waterfallHtml(l, cur.e.pct, f) +
         loadNextHtml(l, st) +
         statusBtns +
+        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
+        waterfallHtml(l, cur.e.pct, f) +
         (function () {
           var tl = loadTimelineHtml(l, st);
           return tl ? '<details class="td-fold"><summary>Stops and times</summary>' + tl + '</details>' : '';
@@ -999,9 +999,10 @@
       '.td-btn.gold{background:var(--c-gold);border-color:var(--c-gold);color:var(--c-gold-ink)}' +
       '.td-btn.purple{background:rgba(167,139,250,.16);border-color:var(--c-accent-hi,#c4b5fd);color:var(--c-accent-hi,#c4b5fd);box-shadow:0 0 12px rgba(167,139,250,.4)}' +
       '.td-btn.gold.btn-glow{box-shadow:0 0 14px rgba(242,201,76,.45)}' +
-      '.td-status-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px}' +
-      '.td-status-btns .td-btn{width:100%;flex:none;min-height:48px}' +
-      '.td-status-btns .td-btn.quiet{background:var(--c-surface-3);border-color:var(--c-line-strong);color:var(--c-text-1);box-shadow:none}' +
+      '.td-status-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:8px}' +
+      '.td-status-btns .td-btn.act{width:100%;flex:none;min-height:44px;border-radius:12px;text-transform:none;letter-spacing:0;box-shadow:none;background:var(--c-surface-3);border:1px solid var(--c-line-strong);color:var(--c-text-1)}' +
+      '.td-status-btns .td-btn.act-next{background:var(--c-accent,#a78bfa);border-color:var(--c-accent,#a78bfa);color:#140c22}' +
+      '.td-status-btns .td-btn.act-clock{background:transparent;border-color:var(--c-accent-hi,#c4b5fd);color:var(--c-accent-hi,#c4b5fd)}' +
       '.td-tl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:0;border-left:2px solid var(--c-line,#2e2a3d)}' +
       '.td-tl-i{display:flex;flex-direction:column;padding:4px 0 4px 14px;position:relative}' +
       '.td-tl-i:before{content:"";position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c-surface-3);border:2px solid var(--c-line-strong,#3a3550)}' +
@@ -1013,11 +1014,11 @@
       '.td-next{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.35);font-size:14px;font-weight:800;color:var(--c-gold,#F2C94C)}' +
       '.td-now .deliver-sync-note{margin:6px 0 0;font-size:11px;font-weight:600;color:var(--c-text-3);line-height:1.35}' +
       '.td-clock{margin:0;font-size:13px;font-weight:800;line-height:1.35;color:var(--c-accent-hi,#c4b5fd)}' +
-      '.td-now .load-progress{display:flex;flex-wrap:wrap}' +
-      '.td-now .load-progress span.wide{flex:1 1 100%}' +
-      '.td-now .load-progress span{flex:1;min-width:64px;min-height:28px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line)}' +
-      '.td-now .load-progress span.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
-      '.td-now .load-progress span.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
+      '.td-now .load-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}' +
+      '.td-now .load-progress span,.td-now .load-progress button{min-width:0;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 3px;border-radius:12px;font-family:var(--font-display,Oswald,sans-serif);font-size:11px;font-weight:600;letter-spacing:.01em;line-height:1.15;text-transform:uppercase;overflow-wrap:normal;word-break:normal;background:var(--c-surface-3);color:var(--c-text-3);border:1px solid var(--c-line);appearance:none;-webkit-appearance:none;margin:0;cursor:pointer}' +
+      '.td-now .load-progress span.done,.td-now .load-progress button.done{color:var(--c-accent-hi,#c4b5fd);border-color:rgba(167,139,250,.5)}' +
+      '.td-now .load-progress span.cur,.td-now .load-progress button.cur{color:var(--c-gold-ink,#1a1204);background:var(--c-gold,#F2C94C);border-color:var(--c-gold,#F2C94C);box-shadow:0 0 10px rgba(242,201,76,.4)}' +
+      '.td-now .load-progress button.go{color:var(--c-text-1);border-color:var(--c-accent-hi,#c4b5fd);background:rgba(167,139,250,.2);box-shadow:none}' +
       '.td-now .load-status-meta{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--c-text-2)}' +
       '.td-btn:active,.td-q:active,.td-more:active{transform:scale(.98)}' +
       '.td-als,.td-bds{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +

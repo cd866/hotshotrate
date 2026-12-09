@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v280';
+  var APP_VERSION = 'v281';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1667,22 +1667,44 @@
     refreshDeliverUndoToast();
   }
 
-  function loadStatusProgressHtml(status) {
+  function loadStatusProgressHtml(status, opts) {
+    opts = opts || {};
+    var advance = opts.advance || {};
+    var id = opts.id || '';
     var cur = statusStepIndex(status);
+    var nextKey = '';
+    LOAD_STATUS_STEPS.forEach(function (key, i) {
+      if (!nextKey && i > cur && advance[key]) nextKey = key;
+    });
     var bits = LOAD_STATUS_STEPS.map(function (key, i) {
-      var cls = (i < cur ? 'done' : (i === cur ? 'cur' : '')) + (key === 'waiting_pu_time' ? ' wide' : '');
-      return '<span class="' + cls.trim() + '" role="listitem">' + esc(LOAD_STATUS_LABELS[key] || key) + '</span>';
+      var classes = [];
+      if (i < cur) classes.push('done');
+      else if (i === cur) classes.push('cur');
+      var how = advance[key];
+      var isGo = !!(how && i > cur);
+      if (isGo) classes.push(key === nextKey ? 'go' : 'go-later');
+      var clsAttr = classes.length ? ' class="' + classes.join(' ') + '"' : '';
+      var label = esc(LOAD_STATUS_LABELS[key] || key);
+      if (isGo && how === 'sheet') {
+        return '<button type="button"' + clsAttr + ' role="listitem" data-td-deliver="' + esc(id) + '">' + label + '</button>';
+      }
+      if (isGo) {
+        return '<button type="button"' + clsAttr + ' role="listitem" data-load-status="' + esc(key) + '" data-load-id="' + esc(id) + '">' + label + '</button>';
+      }
+      return '<span' + clsAttr + ' role="listitem"' + (i === cur ? ' aria-current="step"' : '') + '>' + label + '</span>';
     }).join('');
     return '<div class="load-progress" role="list" aria-label="Load progress: ' + esc(LOAD_STATUS_LABELS[status] || status) + '">' + bits + '</div>';
   }
 
-  function loadStatusMetaText(load) {
+  function loadStatusMetaText(load, currentStatus) {
     var rec = localLoadStatus(load);
     var local = localDelivery(load);
     var bits = [];
     if (local && local.delivered_at) bits.push('Delivered ' + formatDeliveredAt(local.delivered_at));
     else if (rec && rec.at && rec.status && rec.status !== 'booked' && rec.status !== 'waiting_pu_time') {
-      bits.push((LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + formatDeliveredAt(rec.at));
+      var when = formatDeliveredAt(rec.at);
+      if (currentStatus && rec.status === currentStatus) bits.push(when);
+      else bits.push((LOAD_STATUS_LABELS[rec.status] || rec.status) + ' ' + when);
     }
     var clock = localLoadClock(load);
     if (clock && clock.picked_up_at) bits.push('Picked up ' + formatDeliveredAt(clock.picked_up_at));
@@ -1703,18 +1725,32 @@
     var rec = localLoadStatus(load);
     var st = resolved.status;
     var autoDelivered = st === 'delivered' && !local && !(rec && rec.status === 'delivered');
+    var advance = {};
+    if (variant === 'today' && isLiveRunStatus(st)) {
+      if (st === 'booked' || st === 'waiting_pu_time') {
+        advance.en_route_pu = 'status';
+        advance.picked_up = 'status';
+      } else if (st === 'en_route_pu') {
+        advance.picked_up = 'status';
+      } else if ((st === 'picked_up' || st === 'in_transit') && canMarkDelivered(load)) {
+        advance.delivered = 'sheet';
+      }
+    }
     if (autoDelivered) {
       return loadStatusProgressHtml(st);
     }
-    var goldCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary load-status-btn btn-glow';
-    var purpleCls = variant === 'today' ? 'td-btn purple btn-glow' : 'btn load-status-btn load-status-btn-accent btn-glow';
-    var undoCls = variant === 'today' ? 'td-btn' : 'btn load-status-btn';
-    var delCls = variant === 'today' ? 'td-btn gold btn-glow' : 'btn primary mark-delivered-btn btn-glow';
-    var quietCls = variant === 'today' ? 'td-btn quiet' : undoCls;
-    var bits = loadStatusProgressHtml(st);
+    /* Today: the step track is the status control. Extra buttons are the clock and one Undo. */
+    var goldCls = variant === 'today' ? 'td-btn act act-next' : 'btn primary load-status-btn btn-glow';
+    var purpleCls = variant === 'today' ? 'td-btn act act-clock' : 'btn load-status-btn load-status-btn-accent btn-glow';
+    var undoCls = variant === 'today' ? 'td-btn act' : 'btn load-status-btn';
+    var delCls = variant === 'today' ? 'td-btn act act-next' : 'btn primary mark-delivered-btn btn-glow';
+    var quietCls = variant === 'today' ? 'td-btn act' : undoCls;
+    var track = loadStatusProgressHtml(st, { id: id, advance: advance });
     var noteHtml = '';
-    var meta = loadStatusMetaText(load);
-    if (meta) bits += '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
+    var syncHtml = '';
+    var metaHtml = '';
+    var meta = loadStatusMetaText(load, st);
+    if (meta) metaHtml = '<p class="load-status-meta' + (local ? ' delivered-meta' : '') + '">' + esc(meta) + '</p>';
     var btns = '';
     var clockBtn = '<button type="button" class="' + purpleCls + '" data-load-clock="' + esc(id) + '">Pickup and dropoff times</button>';
     var waitingBtn = '<button type="button" class="' + quietCls + '" data-load-status="waiting_pu_time" data-load-id="' + esc(id) + '">Waiting for pickup time</button>';
@@ -1732,27 +1768,28 @@
       } else if (!getRelayPin()) {
         syncText = 'Saved on this phone - enter PIN in Connect to send to Grok Bot';
       }
-      bits += '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
+      syncHtml = '<p class="deliver-sync-note' + syncCls + '">' + esc(syncText) + '</p>';
       btns += clockBtn;
       btns += '<button type="button" class="' + undoCls + ' undo-delivered-btn" data-load-id="' + esc(id) + '">Undo</button>';
     } else if (isLiveRunStatus(st)) {
       btns += clockBtn;
-      if (st === 'booked' || st === 'waiting_pu_time') {
-        btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
-        btns += '<button type="button" class="' + quietCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
-      } else if (st === 'en_route_pu') {
-        if (!hasActualPickupClock(load)) btns += waitingBtn;
-        btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
-      } else if (st === 'in_transit') {
-        // Older in-transit = already picked up. Offer Delivered as the next step.
-        btns += '<button type="button" class="' + goldCls + ' mark-delivered-btn" ' + (variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"') + '>Delivered</button>';
-      } else if (st === 'picked_up' && !hasActualPickupClock(load)) {
-        btns += waitingBtn;
-      }
-      var showDelivered = canMarkDelivered(load) && (variant !== 'today' || st === 'picked_up');
-      if (showDelivered && st !== 'in_transit') {
-        var delAttr = variant === 'today' ? 'data-td-deliver="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
-        btns += '<button type="button" class="' + delCls + ' mark-delivered-btn" ' + delAttr + '>Delivered</button>';
+      if (variant !== 'today') {
+        if (st === 'booked' || st === 'waiting_pu_time') {
+          btns += '<button type="button" class="' + goldCls + '" data-load-status="en_route_pu" data-load-id="' + esc(id) + '">On the way to pick up</button>';
+          btns += '<button type="button" class="' + quietCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+        } else if (st === 'en_route_pu') {
+          if (!hasActualPickupClock(load)) btns += waitingBtn;
+          btns += '<button type="button" class="' + goldCls + '" data-load-status="picked_up" data-load-id="' + esc(id) + '">Picked up</button>';
+        } else if (st === 'in_transit') {
+          // Older in-transit = already picked up. Offer Delivered as the next step.
+          btns += '<button type="button" class="' + goldCls + ' mark-delivered-btn" data-load-id="' + esc(id) + '">Delivered</button>';
+        } else if (st === 'picked_up' && !hasActualPickupClock(load)) {
+          btns += waitingBtn;
+        }
+        var showDelivered = canMarkDelivered(load);
+        if (showDelivered && st !== 'in_transit') {
+          btns += '<button type="button" class="' + delCls + ' mark-delivered-btn" data-load-id="' + esc(id) + '">Delivered</button>';
+        }
       }
       if (rec || local) {
         var undoAttr = variant === 'today' ? 'data-td-status-undo="' + esc(id) + '"' : 'data-load-id="' + esc(id) + '"';
@@ -1760,14 +1797,17 @@
       }
       if (st !== 'delivered') {
         noteHtml = variant === 'today'
-          ? '<p class="deliver-sync-note">On the way, Picked up, and these times save on this phone.</p>'
+          ? '<p class="deliver-sync-note">Times and status save on this phone.</p>'
           : '<p class="deliver-sync-note">On-the-way, picked-up, and pickup times are saved on this phone. Delivered still syncs to Grok Bot when a PIN is saved in Connect.</p>';
       }
     }
     if (variant === 'today' && opts.extraToday) btns += opts.extraToday;
-    if (!btns && !noteHtml) return bits;
-    var wrapCls = variant === 'today' ? 'td-status-btns' : 'load-status-btns';
-    return bits + (btns ? '<div class="' + wrapCls + '">' + btns + '</div>' : '') + (noteHtml || '');
+    var actions = btns ? '<div class="' + (variant === 'today' ? 'td-status-btns' : 'load-status-btns') + '">' + btns + '</div>' : '';
+    var notes = (noteHtml || '') + syncHtml;
+    if (!actions && !notes) return track + metaHtml;
+    /* Today: the track is the status. Clock and one Undo sit under it. */
+    if (variant === 'today') return track + metaHtml + actions + notes;
+    return track + metaHtml + actions + notes;
   }
 
 
@@ -2883,6 +2923,15 @@
   function refreshDeliverUndoToast() {
     var toast = $('deliver-undo-toast');
     if (!toast) return;
+    /* Today already has one Undo under the steps. Do not add a second Undo toast. */
+    if (state.tab === 'today') {
+      toast.hidden = true;
+      if (state.deliverUndoTimer) {
+        clearTimeout(state.deliverUndoTimer);
+        state.deliverUndoTimer = null;
+      }
+      return;
+    }
     var id = state.deliverUndoId;
     var until = state.deliverUndoUntil || 0;
     var left = until - Date.now();
@@ -10184,16 +10233,27 @@
     if (more) more.setAttribute('aria-expanded', 'false');
   }
 
-  /* v141: phones show 'Pulled 1h ago'; when the weather chip leaves less room, shorten to 'Pulled 1h', '1h ago', '1h' */
+  /* Show the clock and age when they fit. If the chip would end in an ellipsis,
+     switch to a complete freshness line: 'Pulled 11h ago', then shorter. */
   function fitStatusText() {
     var txt = document.getElementById('appbar-status-text');
+    var bar = document.getElementById('appbar-status');
     var ph = txt && txt.querySelector('.as-ph');
-    if (!ph || ph.offsetParent === null) return;
-    var full = ph.getAttribute('data-full') || ph.textContent;
-    var opts = [full, full.replace(/ ago$/, ''), full.replace(/^Pulled /, ''), full.replace(/^Pulled /, '').replace(/ ago$/, '')];
+    if (!txt || !bar || !ph) return;
+    var full = ph.getAttribute('data-full') || ph.textContent || '';
+    var opts = [];
+    [full, full.replace(/ ago$/, ''), full.replace(/^Pulled /, ''), full.replace(/^Pulled /, '').replace(/ ago$/, '')].forEach(function (s) {
+      if (s && opts.indexOf(s) < 0) opts.push(s);
+    });
+    function overflows() { return txt.scrollWidth > txt.clientWidth + 1; }
+    bar.classList.add('is-fit', 'is-full');
+    bar.classList.remove('is-short');
+    if (!overflows()) return;
+    bar.classList.add('is-short');
+    bar.classList.remove('is-full');
     for (var k = 0; k < opts.length; k++) {
       if (ph.textContent !== opts[k]) ph.textContent = opts[k];
-      if (txt.scrollWidth <= txt.clientWidth + 1) break;
+      if (!overflows()) return;
     }
   }
   function updateAppbar() {
