@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T21:59:27Z",
-  "note": "Public Load Gallery. Rates match the Today tab (gross is public). Photos are PII-blurred. Loads 5, 6 and 8 have no photo on file.",
+  "generated_at": "2026-12-09T18:40:00Z",
+  "note": "Public delivered loads. The load list, pay, and dates are joined to data/feed.json. Photos and 3D cargo stay here. Rates match the feed (gross is public).",
   "loads": [
     {
       "id": 1,
@@ -480,16 +480,87 @@
           "panY": 1.5
         }
       }
+    },
+    {
+      "id": 12,
+      "load_no": "229262",
+      "date": "2026-12-04",
+      "delivery_date": "2026-12-06",
+      "delivered_date": "2026-12-06",
+      "desc": "Backhoe",
+      "broker": "Rapid Transport Services LLC",
+      "pickup": "Pompano Beach, FL",
+      "drop": "Montgomery, AL",
+      "gross": 1200,
+      "loaded_mi": 650.3,
+      "rate_per_mi": 1.85,
+      "weight_lb": 14800,
+      "status": "delivered",
+      "ontime": true,
+      "photos": [],
+      "cargo": {
+        "type": "backhoe",
+        "feetFromFront": 6,
+        "length": 24,
+        "width": 7.2,
+        "color": "#E0B000",
+        "label": "yellow rental backhoe, chains",
+        "cam": {
+          "angle": 0,
+          "az": -0.55,
+          "elev": 16,
+          "zoom": 1.4,
+          "panX": 0,
+          "panY": 1.2
+        }
+      }
+    },
+    {
+      "id": 13,
+      "load_no": "31432-01386",
+      "date": "2026-12-07",
+      "delivery_date": "2026-12-08",
+      "delivered_date": "2026-12-08",
+      "desc": "5 steel pipes, 14 in x 42 ft",
+      "broker": "Rock City Logistics LLC",
+      "pickup": "Cleveland, AL",
+      "drop": "Clearwater, FL",
+      "gross": 1400,
+      "loaded_mi": 623,
+      "rate_per_mi": 2.25,
+      "weight_lb": 11500,
+      "status": "delivered",
+      "ontime": null,
+      "photos": [],
+      "cargo": {
+        "type": "pipes",
+        "feetFromFront": 0,
+        "length": 42,
+        "count": 5,
+        "diameterIn": 14,
+        "color": "#A8B0B6",
+        "label": "5 steel pipes, 14 in x 42 ft, overhanging the rear",
+        "cam": {
+          "angle": 0,
+          "az": -0.35,
+          "elev": 14,
+          "zoom": 1.15,
+          "panX": -2,
+          "panY": 1.2
+        }
+      }
     }
   ],
   "totals": {
-    "count": 11,
-    "gross": 10950,
+    "count": 13,
+    "gross": 13550,
     "with_photo": 8,
     "missing_photo": [
       5,
       6,
-      8
+      8,
+      12,
+      13
     ]
   }
 }

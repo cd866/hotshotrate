@@ -1304,6 +1304,85 @@
   }
 
   /* ---------------------------------------------------------------- */
+  /* 5 steel pipes, 14 in x 42 ft. The flat deck is 40 ft, so a 42 ft
+     pipe that starts at the front of the deck hangs about 2 ft off the rear. */
+  /* ---------------------------------------------------------------- */
+  function buildPipes(g, deck, spec, M) {
+    var y0 = deck.y;
+    var len = spec.length || 42;
+    var dia = spec.diameterIn || 14;
+    var r = (dia / 12) / 2;
+    var n = spec.count || 5;
+    var ff = spec.feetFromFront == null ? 0 : spec.feetFromFront;
+    var x = cx(deck, ff, len);
+    var dun = 0.35;
+    var gap = 0.1;
+    var span = n * (r * 2) + (n - 1) * gap;
+    [-0.4, -0.12, 0.16, 0.4].forEach(function (f) {
+      box(g, 0.42, dun, Math.min(7.4, span + 0.8), M.wood, x + f * len, y0 + dun / 2, 0);
+    });
+    var steel = mat(spec.color || '#A8B0B6', 0.78, 0.32, { side: T.DoubleSide });
+    var pipeGeo = new T.CylinderGeometry(r, r, len, 22, 1, true);
+    var inst = new T.InstancedMesh(pipeGeo, steel, n);
+    var q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, Math.PI / 2));
+    var m4 = new T.Matrix4(), p = new T.Vector3(), s1 = new T.Vector3(1, 1, 1);
+    var rim = mat('#5E666C', 0.6, 0.4);
+    for (var i = 0; i < n; i++) {
+      var z = -span / 2 + r + i * (r * 2 + gap);
+      var yy = y0 + dun + r;
+      p.set(x, yy, z);
+      m4.compose(p, q, s1);
+      inst.setMatrixAt(i, m4);
+      [1, -1].forEach(function (s) {
+        var ring = new T.Mesh(new T.TorusGeometry(r * 0.96, 0.045, 8, 24), rim);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(x + s * (len / 2 - 0.02), yy, z);
+        g.add(ring);
+      });
+    }
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    g.add(inst);
+    var top = y0 + dun + r * 2;
+    var hw = span / 2 + 0.05;
+    [-0.32, -0.08, 0.16, 0.36].forEach(function (f) {
+      strapOver(g, deck, x + f * len, top, hw, M);
+    });
+  }
+
+  /* Backhoe: yellow rental machine, chains, no photo on file. */
+  function buildBackhoe(g, deck, spec, M) {
+    var y0 = deck.y;
+    var len = spec.length || 24;
+    var x = cx(deck, spec.feetFromFront == null ? 6 : spec.feetFromFront, len);
+    var paint = mat(spec.color || '#E0B000', 0.35, 0.42);
+    var dark = mat('#2A2A2E', 0.4, 0.55);
+    var glass = M.glass || mat('#7E95A8', 0.3, 0.08);
+    box(g, len * 0.42, 2.4, 6.2, paint, x + 1.2, y0 + 1.6, 0);
+    box(g, 4.2, 4.6, 5.4, paint, x + 2.4, y0 + 4.6, 0);
+    box(g, 3.4, 2.2, 4.8, glass, x + 2.5, y0 + 5.6, 0);
+    box(g, 7.2, 0.7, 1.1, dark, x - 2.2, y0 + 1.5, 2.3);
+    box(g, 7.2, 0.7, 1.1, dark, x - 2.2, y0 + 1.5, -2.3);
+    box(g, 5.4, 0.7, 1.1, dark, x + 4.6, y0 + 1.5, 2.5);
+    box(g, 5.4, 0.7, 1.1, dark, x + 4.6, y0 + 1.5, -2.5);
+    box(g, 0.55, 0.55, 6.6, dark, x - 5.2, y0 + 1.7, 0);
+    box(g, 0.55, 0.55, 6.4, dark, x + 6.6, y0 + 1.7, 0);
+    var boom = mat('#C89600', 0.4, 0.4);
+    box(g, 0.45, 5.2, 0.55, boom, x - 3.4, y0 + 4.2, 0);
+    box(g, 6.4, 0.45, 0.5, boom, x - 6.2, y0 + 6.6, 0);
+    box(g, 3.2, 0.4, 0.45, boom, x - 9.2, y0 + 4.6, 0);
+    box(g, 1.6, 1.5, 2.4, dark, x - 10.6, y0 + 2.4, 0);
+    box(g, 5.5, 0.4, 0.45, boom, x + 6.2, y0 + 2.6, 1.6);
+    box(g, 5.5, 0.4, 0.45, boom, x + 6.2, y0 + 2.6, -1.6);
+    box(g, 2.2, 1.3, 6.4, dark, x + 8.6, y0 + 1.5, 0);
+    [-0.15, 0.2].forEach(function (f) {
+      [1, -1].forEach(function (s) {
+        chainLine(g, [x + f * len, y0 + 3.2, s * 2.2], [x + f * len, y0 - 0.1, s * railZ(deck)], M, 0.02);
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
   var BUILD = {
     generator_trailer: buildGenerator,
     wood_mats: buildWoodMats,
@@ -1315,7 +1394,9 @@
     container: buildContainer,
     two_containers: buildTwoContainers,
     crates: buildCrates,
-    conduit: buildConduit
+    conduit: buildConduit,
+    pipes: buildPipes,
+    backhoe: buildBackhoe
   };
 
   function build(THREE, spec, deck) {

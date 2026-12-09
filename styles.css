@@ -5813,6 +5813,7 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 .r360-save:active { background: var(--gold, #D4A62A); color: #0f0d17; border-color: transparent; }
 .rig-stage.r360-saving .r360-save,
 .rig-stage.r360-saving .r360-edge,
+.rig-stage.r360-saving .r360-tilt,
 .rig-stage.r360-saving .r360-parts,
 .rig-stage.r360-saving .r360-ctl,
 .rig-stage.r360-saving .r360-hint,
@@ -5849,6 +5850,48 @@ header.top .rig-stage[data-r360][data-view="360"] picture { pointer-events: none
 .rig-stage[data-r360-adjusted] .r360-toggle { max-width: calc(100% - 110px); }
 
 .r360-zoom, .r360-pads { display: none !important; }
+
+/* v282: small up / down tilt buttons. Same gold pill family as Reset
+   view, parked on the right edge under the parts row so they stay off
+   the rig and the cargo. The old joystick pads stay hidden. */
+.r360-tilt {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  top: calc(var(--s-1, 8px) + 56px + 48px + 8px);
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.rig-stage[data-view="360"][data-r360-ready] .r360-tilt { display: flex; }
+.r360-tilt button {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold, #D4A62A);
+  color: #0f0d17;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.r360-tilt button::before { content: ''; position: absolute; inset: -6px; }
+.r360-tilt button.is-held,
+.r360-tilt button:active { background: var(--c-gold, #F2C94C); }
 
 
 header.top .rig-stage[data-r360].is-fs,
@@ -6380,10 +6423,17 @@ body .search-actions .trip-plan-btn::after {
 @media (max-width: 559px) { .hdr-wx-label { display: none; } }
 .appbar-status .as-ph { display: none; }
 @media (max-width: 419px) {
-  .appbar-status .as-age, .appbar-status .as-clock { display: none; }
-  .appbar-status .as-ph { display: inline; }
-  .appbar-status .as-clock:only-child { display: inline; }
+  .appbar-status:not(.is-fit) .as-age,
+  .appbar-status:not(.is-fit) .as-clock { display: none; }
+  .appbar-status:not(.is-fit) .as-ph { display: inline; }
+  .appbar-status:not(.is-fit) .as-clock:only-child { display: inline; }
 }
+.appbar-status.is-short .as-clock,
+.appbar-status.is-short .as-age { display: none !important; }
+.appbar-status.is-short .as-ph { display: inline !important; }
+.appbar-status.is-full .as-ph { display: none !important; }
+.appbar-status.is-full .as-clock,
+.appbar-status.is-full .as-age { display: inline !important; }
 
 /* v113: Bluevine as-of stamp and Refresh request */
 .fin-asof { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -6882,8 +6932,12 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
    ============================================================== */
 .gal-panel { padding: 12px 16px 28px; }
 .gal-msg { margin: 16px 0; font-size: var(--fs-sm, 13px); color: var(--c-text-2, #d2cce4); }
-.gal-h1 { margin: 0 0 12px; font-size: var(--fs-2xl, 28px); font-weight: 900; letter-spacing: -0.01em; color: var(--c-text-1, #f4f0ff); }
+.gal-h1 { margin: 0; font-size: var(--fs-2xl, 28px); font-weight: 900; letter-spacing: -0.01em; color: var(--c-text-1, #f4f0ff); }
 .gal-head { margin: 0 0 16px; }
+.gal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.gal-sort { display: flex; flex: none; border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 999px; overflow: hidden; }
+.gal-sort button { min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--c-text-2, #c4bdd6); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.gal-sort button[aria-pressed="true"] { background: #a78bfa; color: #140c22; }
 .gal-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 14px; }
 .gal-kpis div { background: var(--c-surface-1, #1a1726); border: 1px solid var(--c-line, #2e2a3d); border-radius: 16px; padding: 14px 16px; }
 .gal-kpis b { display: block; font-size: 28px; font-weight: 900; line-height: 1.1; color: var(--c-text-1, #f4f0ff); }
@@ -6916,6 +6970,16 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .gal-pay { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 28px; flex: none; }
 .gal-pay b { font-size: 22px; font-weight: 900; color: var(--c-text-1, #f4f0ff); }
 .gal-pay span { font-size: 12px; font-weight: 700; color: var(--c-text-3, #9b94b0); white-space: nowrap; }
+.gal-paid { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.28); }
+.gal-paid b { font-size: 13px; font-weight: 900; color: var(--c-text-1, #f4f0ff); }
+.gal-paid span { font-size: 12px; font-weight: 700; color: var(--c-text-2, #c4bdd6); line-height: 1.35; }
+.gal-paid-ok { border-color: rgba(52, 211, 153, 0.45); }
+.gal-paid-ok b { color: #34D399; }
+.gal-paid-short { border-color: rgba(242, 201, 76, 0.5); }
+.gal-paid-short b { color: #F2C94C; }
+.gal-paid-no { border-color: rgba(248, 113, 113, 0.4); }
+.gal-paid-no b { color: #FCA5A5; }
+.gal-facts .gal-paid { margin-top: 0; }
 .gal-pin { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; min-height: 18px; font-size: 12px; font-weight: 700; color: var(--c-text-2, #d2cce4); flex: none; }
 .gal-pin span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gal-pin-lock { color: var(--c-text-3, #9b94b0); }
@@ -7508,46 +7572,60 @@ article.load.load-picked-up {
   border-left-color: var(--stripe-maybe, #B45309);
 }
 .load-progress {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
-  flex-wrap: wrap;
   margin: 10px 0 0;
+  align-items: stretch;
 }
-.load-progress span {
-  flex: 1 1 auto;
-  min-width: 64px;
-  max-width: 100%;
-  min-height: 28px;
+.load-progress span,
+.load-progress button {
+  min-width: 0;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  padding: 6px 3px;
+  border-radius: 12px;
+  font-family: var(--font-display, Oswald, "Nunito Sans", sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1.15;
   text-transform: uppercase;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   background: rgba(255, 255, 255, 0.04);
   color: var(--c-text-3, #8A8AA3);
   border: 1px solid rgba(167, 139, 250, 0.18);
 }
-.load-progress span.wide {
-  flex: 1 1 100%;
+.load-progress button {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
 }
-.load-progress span.done {
+.load-progress span.done,
+.load-progress button.done {
   color: var(--c-accent-hi, #c4b5fd);
   border-color: rgba(167, 139, 250, 0.55);
   box-shadow: 0 0 8px rgba(167, 139, 250, 0.25);
 }
-.load-progress span.cur {
+.load-progress span.cur,
+.load-progress button.cur {
   color: #1a1204;
   background: #F2C94C;
   border-color: #F2C94C;
   box-shadow: 0 0 12px rgba(242, 201, 76, 0.45);
+}
+.load-progress button.go {
+  color: var(--c-text-1, #f4f2fa);
+  border-color: var(--c-accent-hi, #c4b5fd);
+  background: rgba(167, 139, 250, 0.16);
 }
 .load-status-meta {
   margin: 8px 0 0;

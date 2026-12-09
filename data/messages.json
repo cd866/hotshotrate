@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "note": "Manual Message center items. id, text, date, severity. Dates match the Insurance tab and the feed. severity is a hint; the card recomputes overdue, due within 7 days, and upcoming from the date.",
+  "items": [
+    {
+      "id": "totni-coi",
+      "label": "Totni insurance",
+      "text": "Insurance through Totni needs a renewal or an updated certificate. The COI on file ends Dec 10, 2026. Ask Totni and Marquee for the renewed certificate. Do not run loads on an expired COI.",
+      "date": "2026-12-10",
+      "kind": "insurance",
+      "go": "tab:ins"
+    },
+    {
+      "id": "prog-360",
+      "label": "360 camera",
+      "text": "Progressive coverage is at risk because no 360 camera is installed on the truck. The Snapshot Pro deadline on file was Nov 29, 2026. Get a 360 camera installed.",
+      "date": "2026-11-29",
+      "kind": "soon",
+      "go": "tab:ins"
+    },
+    {
+      "id": "rock-pod",
+      "label": "Invoice and POD",
+      "text": "Rock City load 31432-01386 invoice and POD were due within 24 hours of the Dec 8, 7:00 AM delivery, so they were due about Dec 9, 7:00 AM.",
+      "date": "2026-12-09T07:00",
+      "kind": "pod",
+      "go": "gallery:31432-01386"
+    }
+  ]
+}

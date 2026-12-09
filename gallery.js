@@ -6,12 +6,27 @@
 (function () {
   'use strict';
   var URL_ = 'data/gallery.json';
-  var st = { data: null, err: '', loading: false, openId: 0, photoI: 0, viewer: null, lighting: false };
+  var FEED_URL = 'data/feed.json';
+  var SORT_KEY = 'blackram_gal_order_v1';
+  /* Cargo for loads that the feed has and a stale gallery file does not. */
+  var CARGO_FALLBACK = {
+    '229262': { type: 'backhoe', feetFromFront: 6, length: 24, width: 7.2, color: '#E0B000', label: 'yellow rental backhoe, chains', cam: { angle: 0, az: -0.55, elev: 16, zoom: 1.4, panX: 0, panY: 1.2 } },
+    '31432-01386': { type: 'pipes', feetFromFront: 0, length: 42, count: 5, diameterIn: 14, color: '#A8B0B6', label: '5 steel pipes, 14 in x 42 ft, overhanging the rear', cam: { angle: 0, az: -0.35, elev: 14, zoom: 1.15, panX: -2, panY: 1.2 } }
+  };
+  var st = { data: null, feed: null, merged: null, err: '', loading: false, openId: 0, photoI: 0, viewer: null, lighting: false, order: 'new' };
+  try { if (localStorage.getItem(SORT_KEY) === 'old') st.order = 'old'; } catch (e) { /* private mode */ }
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ascii(v) { return String(v == null ? '' : v).replace(/[\u2013\u2014\u2212]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[^\x20-\x7E]/g, ''); }
   function $(id) { return document.getElementById(id); }
   function money(n) { if (n == null || !isFinite(n)) return '-'; var r = Math.round(n); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('en-US'); }
+  function money2(n) {
+    if (n == null || !isFinite(n)) return '-';
+    var neg = n < 0, abs = Math.abs(n);
+    var cents = Math.round(abs * 100) % 100;
+    var body = cents ? abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(abs).toLocaleString('en-US');
+    return (neg ? '-$' : '$') + body;
+  }
   function rpm(n) { return (n == null || !isFinite(n)) ? '-' : '$' + Number(n).toFixed(2) + '/mi'; }
   var MD_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function md(iso) {
@@ -32,7 +47,98 @@
     if (pa[0] === pb[0]) return ma + ' ' + (+pa[2]) + ' - ' + mb + ' ' + (+pb[2]) + ', ' + pa[0];
     return md(a) + ' - ' + md(b);
   }
-  function loads() { return (st.data && st.data.loads) || []; }
+  function payFromFeed(x, pct) {
+    if (!x) return null;
+    var gross = Number(x.gross);
+    var p = isFinite(Number(pct)) ? Number(pct) : 13;
+    var expected = isFinite(gross) ? Math.round(gross * (1 - p / 100) * 100) / 100 : null;
+    var eldN = Number(x.eld_fee_withheld);
+    var eld = isFinite(eldN) && eldN > 0 ? eldN : null;
+    var recvN = (x.net_received != null && x.net_received !== '') ? Number(x.net_received) : NaN;
+    var recv = isFinite(recvN) ? recvN : null;
+    var status = String(x.pay_status || '');
+    var paid = status === 'paid' || status === 'paid_short';
+    if (paid && eld != null) return { kind: 'eld', eld: eld, eldEst: !!x.eld_fee_est, received: recv, date: x.received_date || '', expected: expected, pct: p };
+    if (paid) return { kind: 'paid', received: recv, date: x.received_date || '', expected: expected, pct: p };
+    return { kind: 'unpaid', expected: expected, pct: p, gross: isFinite(gross) ? gross : null };
+  }
+  function feedDelivered() {
+    var f = st.feed, out = [];
+    if (!f || !f.months) return out;
+    f.months.forEach(function (m) {
+      var pct = isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : (isFinite(Number(f.fee_pct)) ? Number(f.fee_pct) : 13);
+      (m.loads || []).forEach(function (l) {
+        if (!l || String(l.status || '') !== 'delivered') return;
+        out.push({ load: l, pct: pct });
+      });
+    });
+    return out;
+  }
+  function mergeLoads(gal) {
+    var list = (gal && gal.loads) ? gal.loads.map(function (l) { return Object.assign({}, l); }) : [];
+    var byNo = {};
+    list.forEach(function (l) { if (l && l.load_no) byNo[String(l.load_no)] = l; });
+    var maxId = 0;
+    list.forEach(function (l) { if (l && +l.id > maxId) maxId = +l.id; });
+    feedDelivered().forEach(function (e) {
+      var x = e.load, no = String(x.load_no || '');
+      var hit = no && byNo[no];
+      if (!hit) {
+        hit = list.filter(function (l) {
+          return !no && String(l.date || '').slice(0, 10) === String(x.date || '').slice(0, 10) && String(l.desc || '') === String(x.desc || '');
+        })[0];
+      }
+      if (hit) {
+        hit.pay = payFromFeed(x, e.pct);
+        if (x.gross != null) hit.gross = Number(x.gross);
+        if (x.delivered_date) hit.delivered_date = x.delivered_date;
+        if (x.delivery_date) hit.delivery_date = x.delivery_date;
+        hit.status = x.status || hit.status;
+        if (!hit.pickup) hit.pickup = x.pickup_place || '';
+        if (!hit.drop) hit.drop = x.drop_place || '';
+        if (!hit.broker) hit.broker = x.broker || '';
+        if (!hit.desc) hit.desc = x.desc || '';
+        if ((!hit.cargo || !hit.cargo.type) && CARGO_FALLBACK[no]) hit.cargo = CARGO_FALLBACK[no];
+        return;
+      }
+      maxId += 1;
+      var neu = {
+        id: maxId, load_no: no, date: x.pickup_date || x.date || '',
+        delivery_date: x.delivery_date || '', delivered_date: x.delivered_date || x.delivery_date || '',
+        desc: x.desc || 'Load', broker: x.broker || '', pickup: x.pickup_place || '', drop: x.drop_place || '',
+        gross: x.gross, loaded_mi: x.loaded_mi, rate_per_mi: x.rate_per_mi, weight_lb: x.weight_lb,
+        status: 'delivered', ontime: null, photos: [], cargo: CARGO_FALLBACK[no] || null, pay: payFromFeed(x, e.pct)
+      };
+      list.push(neu);
+      if (no) byNo[no] = neu;
+    });
+    var fallbackPct = (st.feed && isFinite(Number(st.feed.fee_pct))) ? Number(st.feed.fee_pct) : 13;
+    list.forEach(function (l) {
+      if (l.pay) return;
+      var g = Number(l.gross);
+      l.pay = { kind: 'unpaid', expected: isFinite(g) ? Math.round(g * (1 - fallbackPct / 100) * 100) / 100 : null, pct: fallbackPct };
+    });
+    return list;
+  }
+  function loads() {
+    if (!st.merged) st.merged = mergeLoads(st.data);
+    return st.merged;
+  }
+  function payLine(l) {
+    var p = l && l.pay;
+    if (!p) return '';
+    if (p.kind === 'eld') {
+      var eld = 'Paid - ELD fees (' + money2(p.eld) + ')' + (p.eldEst ? ' EST' : '');
+      var got = p.received != null ? ('Received ' + money2(p.received) + (p.date ? ' on ' + md(p.date) : '')) : 'Amount received not on file';
+      return '<div class="gal-paid gal-paid-short"><b>' + esc(eld) + '</b><span>' + esc(got) + '</span></div>';
+    }
+    if (p.kind === 'paid') {
+      var got2 = p.received != null ? ('Received ' + money2(p.received) + (p.date ? ' on ' + md(p.date) : '')) : 'Amount received not on file';
+      return '<div class="gal-paid gal-paid-ok"><b>Paid</b><span>' + esc(got2) + '</span></div>';
+    }
+    var exp = p.expected != null ? ('Expected ' + money2(p.expected) + ' after ' + (p.pct || 13) + '%') : 'Expected amount not on file';
+    return '<div class="gal-paid gal-paid-no"><b>Not paid</b><span>' + esc(exp) + '</span></div>';
+  }
   function loadSortDate(l) {
     if (!l) return '';
     var delivery = String(l.delivered_date || l.delivery_date || '').slice(0, 10);
@@ -145,10 +251,16 @@
   function loadData() {
     if (st.data || st.loading) return;
     st.loading = true;
-    fetch(URL_ + '?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { st.data = j; st.err = ''; })
-      .catch(function (e) { st.err = 'Could not load delivered loads (' + (e && e.message ? e.message : 'offline') + ').'; })
+    var bust = '?t=' + Date.now();
+    Promise.all([
+      fetch(URL_ + bust, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch(FEED_URL + bust, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(function () { return null; })
+    ]).then(function (pair) {
+      st.data = pair[0];
+      st.feed = pair[1];
+      st.merged = null;
+      st.err = '';
+    }).catch(function (e) { st.err = 'Could not load delivered loads (' + (e && e.message ? e.message : 'offline') + ').'; })
       .then(function () { st.loading = false; render(); flushReady(); });
   }
 
@@ -201,6 +313,7 @@
           '<span>' + esc(ascii(l.broker)) + '</span>' +
         '</div>' +
         '<div class="gal-pay"><b>' + money(l.gross) + '</b><span>' + rpm(l.rate_per_mi) + ' loaded</span></div>' +
+        payLine(l) +
         pinRow +
       '</div>' +
     '</article>';
@@ -211,22 +324,24 @@
     if (!el) return;
     if (st.loading && !st.data) { el.innerHTML = '<p class="gal-msg">Loading loads...</p>'; return; }
     if (st.err && !st.data) { el.innerHTML = '<p class="gal-msg">' + esc(st.err) + '</p>'; return; }
-    var items = sortLoadsNewest(loads());
-    var chartItems = loads().slice().map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) {
-      var da = loadSortDate(a.l), db = loadSortDate(b.l);
-      if (da !== db) return da < db ? -1 : 1;
-      return a.i - b.i;
-    }).map(function (x) { return x.l; });
-    var tot = (st.data && st.data.totals) || { count: items.length, gross: 0 };
+    var newest = sortLoadsNewest(loads());
+    var items = st.order === 'old' ? newest.slice().reverse() : newest;
+    var chartItems = newest.slice().reverse();
+    var gross = 0;
+    items.forEach(function (l) { if (isFinite(Number(l.gross))) gross += Number(l.gross); });
+    var sortBtns = '<div class="gal-sort" role="group" aria-label="Sort by delivery date">' +
+      '<button type="button" data-gal-sort="new" aria-pressed="' + (st.order !== 'old' ? 'true' : 'false') + '">Newest</button>' +
+      '<button type="button" data-gal-sort="old" aria-pressed="' + (st.order === 'old' ? 'true' : 'false') + '">Oldest</button>' +
+      '</div>';
     el.innerHTML =
       '<header class="gal-head">' +
-        '<h1 class="gal-h1">Delivered loads</h1>' +
+        '<div class="gal-head-row"><h1 class="gal-h1">Delivered loads</h1>' + sortBtns + '</div>' +
         '<div class="gal-kpis">' +
-          '<div><b>' + tot.count + '</b><span>Loads</span></div>' +
-          '<div><b>' + money(tot.gross) + '</b><span>Gross</span></div>' +
+          '<div><b>' + items.length + '</b><span>Loads</span></div>' +
+          '<div><b>' + money(gross) + '</b><span>Gross</span></div>' +
         '</div>' +
         barChart(chartItems) +
-        '<p class="gal-head-note">Newest first. One tap opens the photo and the 3D rig together.</p>' +
+        '<p class="gal-head-note">' + (st.order === 'old' ? 'Oldest first' : 'Newest first') + '. One tap opens the photo and the 3D rig together.</p>' +
       '</header>' +
       '<div class="gal-grid">' + items.map(card).join('') + '</div>';
   }
@@ -270,7 +385,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js?v=280';
+    var cargoSrc = 'cargo3d.js?v=284';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');
@@ -421,7 +536,7 @@
       '<div class="lr-3dwrap">' +
         '<h2 class="lr-h2">3D rig</h2>' +
         '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
-        '<p class="gal-3d-hint">Drag sideways to orbit. Swipe up or down to scroll. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
+        '<p class="gal-3d-hint">Drag sideways to orbit. Swipe up or down to scroll. Up and down buttons tilt. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
       '</div></div>' +
       '<dl class="gal-facts">' +
         '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
@@ -429,6 +544,7 @@
         '<div><dt>Broker</dt><dd>' + esc(ascii(l.broker)) + '</dd></div>' +
         '<div><dt>Load no.</dt><dd>' + esc(ascii(l.load_no)) + '</dd></div>' +
         '<div><dt>Rate</dt><dd>' + money(l.gross) + '</dd></div>' +
+        '<div><dt>Pay</dt><dd>' + payLine(l) + '</dd></div>' +
         '<div><dt>$ / loaded mi</dt><dd>' + rpm(l.rate_per_mi) + (l.loaded_mi ? '  (' + Math.round(l.loaded_mi) + ' mi)' : '') + '</dd></div>' +
         '<div><dt>Weight</dt><dd>' + (l.weight_lb ? Number(l.weight_lb).toLocaleString('en-US') + ' lb' : '-') + '</dd></div>' +
         '<div><dt>Status</dt><dd><span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></dd></div>' +
@@ -479,6 +595,14 @@
     if (root) {
       root.addEventListener('click', function (ev) {
         if (ev.target.closest && ev.target.closest('.bwf, .bwp, summary, details')) return;
+        var sortBtn = ev.target.closest && ev.target.closest('[data-gal-sort]');
+        if (sortBtn) {
+          ev.preventDefault();
+          st.order = sortBtn.getAttribute('data-gal-sort') === 'old' ? 'old' : 'new';
+          try { localStorage.setItem(SORT_KEY, st.order); } catch (e2) { /* private mode */ }
+          render();
+          return;
+        }
         var btn = ev.target.closest && ev.target.closest('[data-gal]');
         if (!btn) return;
         ev.preventDefault();
