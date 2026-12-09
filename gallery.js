@@ -421,7 +421,7 @@
       '<div class="lr-3dwrap">' +
         '<h2 class="lr-h2">3D rig</h2>' +
         '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
-        '<p class="gal-3d-hint">Drag sideways to orbit. Swipe up or down to scroll. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
+        '<p class="gal-3d-hint">Drag sideways to orbit. Swipe up or down to scroll. Up and down buttons tilt. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
       '</div></div>' +
       '<dl class="gal-facts">' +
         '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
