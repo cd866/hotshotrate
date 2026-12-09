@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-09T18:40:00Z",
+  "generated_at": "2026-12-09T21:00:00Z",
   "note": "Public delivered loads. The load list, pay, and dates are joined to data/feed.json. Photos and 3D cargo stay here. Rates match the feed (gross is public).",
   "loads": [
     {
@@ -218,7 +218,18 @@
       "weight_lb": 9600,
       "status": "delivered",
       "ontime": null,
-      "photos": [],
+      "photos": [
+        {
+          "display": "gallery/load6a-display.webp",
+          "full": "gallery/load6a-full.jpg",
+          "caption": "Open-top container strapped and tarped on the Big Tex (still from the 11/4 chat video)"
+        },
+        {
+          "display": "gallery/load6b-display.webp",
+          "full": "gallery/load6b-full.jpg",
+          "caption": "Container side and tandem axles on the Big Tex (still from the 11/4 chat video)"
+        }
+      ],
       "cargo": {
         "type": "open_top",
         "feetFromFront": 0.4,
@@ -531,7 +542,28 @@
       "weight_lb": 11500,
       "status": "delivered",
       "ontime": null,
-      "photos": [],
+      "photos": [
+        {
+          "display": "gallery/load13a-display.webp",
+          "full": "gallery/load13a-full.jpg",
+          "caption": "Five 14 in steel pipes strapped on the Big Tex at pickup in Cleveland, AL"
+        },
+        {
+          "display": "gallery/load13b-display.webp",
+          "full": "gallery/load13b-full.jpg",
+          "caption": "Side view: pipes on wood blocking behind the Ram 3500, four yellow straps"
+        },
+        {
+          "display": "gallery/load13c-display.webp",
+          "full": "gallery/load13c-full.jpg",
+          "caption": "Rear view of the 5 pipes on the Big Tex"
+        },
+        {
+          "display": "gallery/load13d-display.webp",
+          "full": "gallery/load13d-full.jpg",
+          "caption": "Rear-quarter view, pipes chained and strapped"
+        }
+      ],
       "cargo": {
         "type": "pipes",
         "feetFromFront": 0,
