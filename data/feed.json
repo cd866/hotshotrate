@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-05T02:30:56Z",
+  "generated_at": "2026-12-09T18:10:00Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3590,7 +3590,7 @@
     },
     {
       "month": "2026-12",
-      "as_of": "2026-12-04",
+      "as_of": "2026-12-09",
       "fee_pct": 13,
       "loads": [
         {
@@ -3608,9 +3608,9 @@
           "miles_estimate": true,
           "broker": "Rapid Transport Services LLC",
           "load_no": "229262",
-          "notes": "Rapid Transport Services LLC rate confirmation load 229262, dated 12/03/2026. Rate $1,200. Commodity Backhoe. Weight 14,800 lb MAYBE (scale check, load centered just ahead of the trailer axles). Trailer req on the rate con is Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck flatbed. Pickup Fri 12/04/2026 8:00 AM-3:00 PM at United Rentals, Pompano Beach, FL. Delivery Sun 12/06/2026 8:00 AM-3:00 PM at Alabama Cemetery Services LLC, Montgomery, AL. PPE required. Chains and binders required. Deadhead EST 34.7 mi from the truck in Miami, FL (set 12/2) to Pompano Beach, not from the last drop in Cutler Bay. Loaded EST 650.3 mi. Fuel EST $458.95 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 685.0 loaded and deadhead miles. DEF EST $23.29 at $0.034/mi. Totni 13% fee $156.00. Net EST $561.76. Payment not received.",
-          "status": "in_transit",
-          "pay_status": "in_transit",
+          "notes": "Rapid Transport Services LLC rate confirmation load 229262, dated 12/03/2026. Rate $1,200. Commodity Backhoe. Weight 14,800 lb MAYBE (scale check, load centered just ahead of the trailer axles). Trailer req on the rate con is Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck flatbed. Pickup Fri 12/04/2026 8:00 AM-3:00 PM at United Rentals, Pompano Beach, FL. Delivery Sun 12/06/2026 8:00 AM-3:00 PM at Alabama Cemetery Services LLC, Montgomery, AL. PPE required. Chains and binders required. Deadhead EST 34.7 mi from the truck in Miami, FL (set 12/2) to Pompano Beach, not from the last drop in Cutler Bay. Loaded EST 650.3 mi. Fuel EST $458.95 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 685.0 loaded and deadhead miles. DEF EST $23.29 at $0.034/mi. Totni 13% fee $156.00. Net EST $561.76. Payment not received. Delivered 12/6 per the fuel timeline (no POD seen). Payment not received.",
+          "status": "delivered",
+          "pay_status": "unpaid",
           "trailer_req": "Stepdeck 24",
           "shipper": "United Rentals, Pompano Beach, FL",
           "consignee": "Alabama Cemetery Services LLC, Montgomery, AL",
@@ -3703,6 +3703,309 @@
                 "n": 2
               }
             ]
+          },
+          "delivered_date": "2026-12-06"
+        },
+        {
+          "date": "2026-12-07",
+          "desc": "Steel pipes (5 pipes, 14 in x 42 ft)",
+          "lane": "Cleveland, AL to Clearwater, FL",
+          "weight_lb": 11500,
+          "loaded_mi": 623.0,
+          "gross": 1400.0,
+          "delivery_date": "2026-12-08",
+          "delivery_window": "7:00 AM (appointment)",
+          "pickup_date": "2026-12-07",
+          "pickup_window": "7:00 AM-3:30 PM (appointment)",
+          "deadhead_mi": 131.0,
+          "miles_estimate": true,
+          "broker": "Rock City Logistics LLC",
+          "load_no": "31432-01386",
+          "notes": "Rock City Logistics rate confirmation shipment 31432-01386, dated 12/07/2026. Rate $1,400 flat. Cargo: 5 steel pipes, 14 in x 42 ft, 11,500 lb (OK, 12,500 lb or under). Flatbed hotshot with straps. Pickup Mon 12/07/2026 7:00 AM-3:30 PM (appointment) in Cleveland, AL. Delivery Tue 12/08/2026 7:00 AM (appointment) in Clearwater, FL. Detention $35/hr after 2 free hours; invoice and POD due to the broker within 24 hours of delivery; rate reduction possible if the delivery time is missed or the driver app is not accepted. Loaded EST 623.0 mi plus deadhead EST 131.0 mi from the Montgomery, AL drop (OSRM; miles not on the rate con). Fuel EST $505.18 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 754.0 loaded and deadhead miles. DEF EST $25.64 at $0.034/mi. Totni 13% fee $182.00. Net EST $687.18. Delivered 12/8 (past the delivery appointment; no POD seen). Payment not received.",
+          "status": "delivered",
+          "pay_status": "unpaid",
+          "delivered_date": "2026-12-08",
+          "shipper": "Hornsby Steel, Cleveland, AL",
+          "consignee": "Hammer Haag Steel, Clearwater, FL",
+          "rate_per_mi": 2.25,
+          "pickup_place": "Cleveland, AL",
+          "drop_place": "Clearwater, FL",
+          "pickup_coord": {
+            "lat": 33.99211,
+            "lon": -86.55935
+          },
+          "drop_coord": {
+            "lat": 27.9799,
+            "lon": -82.7806
+          },
+          "empty_from": "Montgomery, AL",
+          "empty_from_coord": {
+            "lat": 32.3743,
+            "lon": -86.3118
+          },
+          "empty_inferred_from": "previous drop",
+          "empty_mi_est": 131.0,
+          "total_mi_est": 754.0,
+          "gross_per_mile": 1.86,
+          "net_est": 687.18,
+          "fuel_est": 505.18,
+          "def_est": 25.64,
+          "diesel_usd_gal": 5.36,
+          "mpg": 8,
+          "def_per_mi": 0.034,
+          "net_per_mile": 0.91,
+          "hours": 17.08,
+          "per_hour": 40.23,
+          "days_span": 2,
+          "days": 2,
+          "net_per_day": 343.59,
+          "flags": [],
+          "route": {
+            "legs": [
+              {
+                "kind": "deadhead",
+                "path": [
+                  [
+                    32.37432,
+                    -86.31177
+                  ],
+                  [
+                    32.55332,
+                    -86.46064
+                  ],
+                  [
+                    32.85359,
+                    -86.59915
+                  ],
+                  [
+                    33.014,
+                    -86.71212
+                  ],
+                  [
+                    33.13503,
+                    -86.7441
+                  ],
+                  [
+                    33.22772,
+                    -86.80736
+                  ],
+                  [
+                    33.39254,
+                    -86.78306
+                  ],
+                  [
+                    33.45675,
+                    -86.71566
+                  ],
+                  [
+                    33.50211,
+                    -86.69903
+                  ],
+                  [
+                    33.53693,
+                    -86.64554
+                  ],
+                  [
+                    33.59943,
+                    -86.65196
+                  ],
+                  [
+                    33.63944,
+                    -86.61703
+                  ],
+                  [
+                    33.682,
+                    -86.6821
+                  ],
+                  [
+                    33.797,
+                    -86.68644
+                  ],
+                  [
+                    33.87614,
+                    -86.65411
+                  ],
+                  [
+                    33.9462,
+                    -86.58564
+                  ],
+                  [
+                    33.98365,
+                    -86.58749
+                  ],
+                  [
+                    33.99209,
+                    -86.56009
+                  ]
+                ],
+                "source": "osrm"
+              },
+              {
+                "kind": "loaded",
+                "path": [
+                  [
+                    33.99209,
+                    -86.56009
+                  ],
+                  [
+                    33.9123,
+                    -86.3203
+                  ],
+                  [
+                    33.83651,
+                    -86.25498
+                  ],
+                  [
+                    33.60536,
+                    -86.28215
+                  ],
+                  [
+                    33.59536,
+                    -86.20051
+                  ],
+                  [
+                    33.58498,
+                    -85.87979
+                  ],
+                  [
+                    33.71589,
+                    -85.03267
+                  ],
+                  [
+                    33.72242,
+                    -84.7799
+                  ],
+                  [
+                    33.77684,
+                    -84.61125
+                  ],
+                  [
+                    33.74445,
+                    -84.39326
+                  ],
+                  [
+                    33.58815,
+                    -84.38362
+                  ],
+                  [
+                    33.4973,
+                    -84.22326
+                  ],
+                  [
+                    33.08591,
+                    -83.9952
+                  ],
+                  [
+                    32.98393,
+                    -83.8341
+                  ],
+                  [
+                    32.85655,
+                    -83.74438
+                  ],
+                  [
+                    32.77121,
+                    -83.71091
+                  ],
+                  [
+                    32.38333,
+                    -83.76817
+                  ],
+                  [
+                    31.92934,
+                    -83.74678
+                  ],
+                  [
+                    31.5148,
+                    -83.51568
+                  ],
+                  [
+                    31.44786,
+                    -83.53072
+                  ],
+                  [
+                    30.90245,
+                    -83.36053
+                  ],
+                  [
+                    30.69699,
+                    -83.24224
+                  ],
+                  [
+                    30.21553,
+                    -82.70699
+                  ],
+                  [
+                    29.76318,
+                    -82.50377
+                  ],
+                  [
+                    29.35908,
+                    -82.22293
+                  ],
+                  [
+                    29.07761,
+                    -82.18474
+                  ],
+                  [
+                    28.87999,
+                    -82.09307
+                  ],
+                  [
+                    28.7718,
+                    -82.08728
+                  ],
+                  [
+                    28.56263,
+                    -82.23632
+                  ],
+                  [
+                    28.39575,
+                    -82.31905
+                  ],
+                  [
+                    28.26778,
+                    -82.32941
+                  ],
+                  [
+                    28.11147,
+                    -82.4256
+                  ],
+                  [
+                    28.08543,
+                    -82.6124
+                  ],
+                  [
+                    27.9795,
+                    -82.7806
+                  ]
+                ],
+                "source": "osrm"
+              }
+            ],
+            "points": [
+              {
+                "kind": "empty",
+                "label": "Montgomery, AL",
+                "lat": 32.3743,
+                "lon": -86.3118,
+                "n": 0
+              },
+              {
+                "kind": "pickup",
+                "label": "Cleveland, AL",
+                "lat": 33.99211,
+                "lon": -86.55935,
+                "n": 1
+              },
+              {
+                "kind": "drop",
+                "label": "Clearwater, FL",
+                "lat": 27.9799,
+                "lon": -82.7806,
+                "n": 2
+              }
+            ]
           }
         }
       ],
@@ -3720,6 +4023,56 @@
           "vendor": "Love's 868, Mims FL (truck diesel)",
           "amount": 140.0,
           "category": "fuel"
+        },
+        {
+          "date": "2026-12-05",
+          "vendor": "Busy Bee #25, Live Oak FL (truck diesel, prepay)",
+          "amount": 140.0,
+          "category": "fuel",
+          "est": true,
+          "notes": "Estimate; final receipt not posted yet"
+        },
+        {
+          "date": "2026-12-05",
+          "vendor": "QuikTrip #07283, Cottondale FL (truck diesel)",
+          "amount": 80.0,
+          "category": "fuel"
+        },
+        {
+          "date": "2026-12-06",
+          "vendor": "QuikTrip #07174, Montgomery AL (truck diesel)",
+          "amount": 140.0,
+          "category": "fuel"
+        },
+        {
+          "date": "2026-12-06",
+          "vendor": "QuikTrip #07174, Montgomery AL (DEF)",
+          "amount": 25.29,
+          "category": "def"
+        },
+        {
+          "date": "2026-12-07",
+          "vendor": "AJ Quick Stop, Oneonta AL (truck diesel, prepay)",
+          "amount": 130.0,
+          "category": "fuel",
+          "est": true,
+          "notes": "Estimate; final receipt not posted yet"
+        },
+        {
+          "date": "2026-12-07",
+          "vendor": "Raceway 6971, Albany GA (truck diesel, prepay)",
+          "amount": 130.0,
+          "category": "fuel",
+          "est": true,
+          "notes": "Estimate; final receipt not posted yet"
+        },
+        {
+          "date": "2026-12-08",
+          "vendor": "Pilot/ONE9 1415, Lake Panasoffkee FL (truck diesel, prepay)",
+          "amount": 130.0,
+          "category": "fuel",
+          "est": true,
+          "notes": "Estimate; final receipt not posted yet"
         }
       ],
       "cancelled": [],
@@ -3735,6 +4088,22 @@
         {
           "date": "2026-12-04",
           "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL) picked up and in transit; delivery due 12/6. Two diesel fills logged ($145 prepay EST, $140)."
+        },
+        {
+          "date": "2026-12-05",
+          "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL) en route: diesel $140 (prepay EST) in Live Oak FL and $80 in Cottondale FL on the company card."
+        },
+        {
+          "date": "2026-12-06",
+          "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL, $1,200 gross, $1,044 after Totni 13%) delivered 12/6 per the fuel timeline (Montgomery diesel $140 and DEF $25.29 about 1 PM CT); no POD seen. Payment not received."
+        },
+        {
+          "date": "2026-12-07",
+          "text": "Rock City Logistics load 31432-01386 picked up: 5 steel pipes (11,500 lb), Cleveland AL to Clearwater FL, $1,400 gross, $1,218 net after Totni 13%, delivery due 12/8 7:00 AM. About 623.0 loaded mi EST plus about 131.0 deadhead mi EST from Montgomery AL. Diesel $130 in Oneonta AL and $130 in Albany GA (prepay EST)."
+        },
+        {
+          "date": "2026-12-08",
+          "text": "Rock City Logistics load 31432-01386 delivered in Clearwater FL (past the 7:00 AM delivery appointment; no POD seen), $1,400 gross, $1,218 net after Totni 13%, payment not received. Diesel $130 in Lake Panasoffkee FL (prepay EST). Truck is now in the Clearwater FL area; no load is booked."
         }
       ]
     }
