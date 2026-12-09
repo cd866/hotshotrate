@@ -379,7 +379,7 @@
     counts: function () { return st.pub ? counts() : null; },
     top: function (n) { return st.pub ? rows().filter(function (x) { return !x.r.done; }).slice(0, n || 3).map(function (x) { return { id: x.it.id, t: title(x.it), owner: x.it.owner, due: x.it.due, d: x.r.d, p: x.it.p, tone: x.r.tone, when: x.it.due ? whenTxt(x.r) : '', cat: x.it.cat }; }) : []; },
     covers: function () { var out = []; if (!st.pub) return out; rows().forEach(function (x) { if (!x.r.done) (x.it.covers || []).forEach(function (c) { out.push(c); }); }); return out; },
-    list: function () { return st.pub ? rows().map(function (x) { return { id: x.it.id, t: title(x.it), owner: x.it.owner, cat: x.it.cat, due: x.it.due, done: x.r.done }; }) : []; }
+    list: function () { return st.pub ? rows().map(function (x) { return { id: x.it.id, t: title(x.it), owner: x.it.owner, cat: x.it.cat, due: x.it.due, done: x.r.done, go: x.it.go || '' }; }) : []; }
   };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { actions: window.BlackRamActions });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

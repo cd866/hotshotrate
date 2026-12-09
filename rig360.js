@@ -5840,7 +5840,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js?v=281';
+      s.src = 'cargo3d.js?v=284';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);

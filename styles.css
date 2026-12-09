@@ -6932,8 +6932,12 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
    ============================================================== */
 .gal-panel { padding: 12px 16px 28px; }
 .gal-msg { margin: 16px 0; font-size: var(--fs-sm, 13px); color: var(--c-text-2, #d2cce4); }
-.gal-h1 { margin: 0 0 12px; font-size: var(--fs-2xl, 28px); font-weight: 900; letter-spacing: -0.01em; color: var(--c-text-1, #f4f0ff); }
+.gal-h1 { margin: 0; font-size: var(--fs-2xl, 28px); font-weight: 900; letter-spacing: -0.01em; color: var(--c-text-1, #f4f0ff); }
 .gal-head { margin: 0 0 16px; }
+.gal-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.gal-sort { display: flex; flex: none; border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 999px; overflow: hidden; }
+.gal-sort button { min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--c-text-2, #c4bdd6); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.gal-sort button[aria-pressed="true"] { background: #a78bfa; color: #140c22; }
 .gal-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 14px; }
 .gal-kpis div { background: var(--c-surface-1, #1a1726); border: 1px solid var(--c-line, #2e2a3d); border-radius: 16px; padding: 14px 16px; }
 .gal-kpis b { display: block; font-size: 28px; font-weight: 900; line-height: 1.1; color: var(--c-text-1, #f4f0ff); }
@@ -6966,6 +6970,16 @@ main .panel:not([hidden]) { min-height: calc(100dvh - 72px); }
 .gal-pay { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 28px; flex: none; }
 .gal-pay b { font-size: 22px; font-weight: 900; color: var(--c-text-1, #f4f0ff); }
 .gal-pay span { font-size: 12px; font-weight: 700; color: var(--c-text-3, #9b94b0); white-space: nowrap; }
+.gal-paid { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.28); }
+.gal-paid b { font-size: 13px; font-weight: 900; color: var(--c-text-1, #f4f0ff); }
+.gal-paid span { font-size: 12px; font-weight: 700; color: var(--c-text-2, #c4bdd6); line-height: 1.35; }
+.gal-paid-ok { border-color: rgba(52, 211, 153, 0.45); }
+.gal-paid-ok b { color: #34D399; }
+.gal-paid-short { border-color: rgba(242, 201, 76, 0.5); }
+.gal-paid-short b { color: #F2C94C; }
+.gal-paid-no { border-color: rgba(248, 113, 113, 0.4); }
+.gal-paid-no b { color: #FCA5A5; }
+.gal-facts .gal-paid { margin-top: 0; }
 .gal-pin { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; min-height: 18px; font-size: 12px; font-weight: 700; color: var(--c-text-2, #d2cce4); flex: none; }
 .gal-pin span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gal-pin-lock { color: var(--c-text-3, #9b94b0); }

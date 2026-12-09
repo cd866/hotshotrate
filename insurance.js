@@ -725,7 +725,17 @@
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'ins') onShow(); });
     if (document.documentElement.getAttribute('data-tab') === 'ins') onShow();
   }
-  window.BlackRamInsurance = { render: render, refresh: function () { fetchData(true); } };
+  window.BlackRamInsurance = {
+    render: render,
+    refresh: function () { fetchData(true); },
+    facts: function () {
+      return {
+        totniEnd: TOTNI.end,
+        totniText: 'Insurance through Totni needs a renewal or an updated certificate. The COI on file ends ' + ymd(TOTNI.end) + '. Ask Totni and Marquee for the renewed certificate. Do not run loads on an expired COI.',
+        ownEnd: OWN.end
+      };
+    }
+  };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { insurance: window.BlackRamInsurance });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

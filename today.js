@@ -18,6 +18,12 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ascii(v) { return String(v == null ? '' : v).replace(/\u2192/g, 'to').replace(/[\u2013\u2014\u2212]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x00-\x7F]/g, ''); }
   function money(n) { if (n == null || !isFinite(n)) return '-'; var neg = n < 0; return (neg ? '-$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+  function money2(n) {
+    if (n == null || !isFinite(n)) return '-';
+    var abs = Math.abs(n), cents = Math.round(abs * 100) % 100;
+    var body = cents ? abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(abs).toLocaleString('en-US');
+    return (n < 0 ? '-$' : '$') + body;
+  }
   function n0(n) { return Math.round(n).toLocaleString('en-US'); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -848,6 +854,75 @@
       '<span>Delivered loads</span><b>' + n + '</b><small>' + esc(label) + '</small></button></section>';
   }
 
+  /* Delivered loads that are not paid yet. Expected payout is the rate times 0.87. */
+  function secIncoming(f) {
+    var rows = [];
+    allLoads(f).forEach(function (e) {
+      var l = resolved(e.load);
+      if (l.status !== 'delivered' || l.pay_status !== 'unpaid') return;
+      var pct = isFinite(Number(e.pct)) ? Number(e.pct) : 13;
+      var gross = Number(l.gross);
+      var expected = isFinite(gross) ? Math.round(gross * (1 - pct / 100) * 100) / 100 : null;
+      var dd = String(l.delivered_date || l.delivery_date || l.date || '').slice(0, 10);
+      var age = dd ? Math.max(0, daysBetween(dd, todayIso())) : null;
+      rows.push({
+        no: String(l.load_no || ''),
+        name: ascii(l.desc || 'Load'),
+        route: city(l.pickup_place || l.lane) + ' to ' + city(l.drop_place || l.lane),
+        dd: dd,
+        gross: isFinite(gross) ? gross : null,
+        expected: expected,
+        age: age,
+        pct: pct
+      });
+    });
+    rows.sort(function (a, b) { return a.dd < b.dd ? 1 : (a.dd > b.dd ? -1 : 0); });
+    var total = 0;
+    rows.forEach(function (r) { if (r.expected != null) total += r.expected; });
+    var body = rows.map(function (r) {
+      var sub = 'Delivered ' + (md(r.dd) || 'date not on file') +
+        (r.age != null ? ' | ' + r.age + (r.age === 1 ? ' day' : ' days') : '') +
+        ' | rate ' + money2(r.gross);
+      return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', expected ' + money2(r.expected)) + '">' +
+        '<span class="td-in-m"><b>' + esc(r.name) + '</b><small>' + esc(r.route) + '</small><small>' + esc(sub) + '</small></span>' +
+        '<span class="td-in-v"><b>' + money2(r.expected) + '</b><small>after ' + r.pct + '%</small></span></button>';
+    }).join('');
+    return '<section class="td-card td-inpay" id="td-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2>' +
+      (rows.length ? pill('warn', money2(total) + ' waiting') : '') + '</div>' +
+      (rows.length ? '<div class="td-ins">' + body + '</div><p class="td-fine">Expected payout is the rate times 0.87. Not paid yet.</p>' : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
+      '</section>';
+  }
+
+  function secMessages(f) {
+    var M = window.BlackRamMessages;
+    if (M && M.load && !(M.ready && M.ready())) M.load();
+    var extra = billsThisWeek().map(function (b) {
+      return {
+        id: 'bill-' + b.date + '-' + b.name,
+        label: 'Bill',
+        text: ascii(b.name) + (b.overdue ? ' is overdue' : ' is due') + ' ' + md(b.date) + '.',
+        date: b.date,
+        kind: 'bill',
+        go: 'tab:bills'
+      };
+    });
+    var list = M && M.items ? M.items(f, extra) : [];
+    if (!list.length) {
+      return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><h2 class="td-h">Message center</h2><p class="td-fine">' +
+        (M && M.ready && M.ready() ? 'Nothing due right now.' : 'Loading...') + '</p></section>';
+    }
+    var bad = list.filter(function (x) { return x.tone === 'bad'; }).length;
+    var rows = list.map(function (x) {
+      return '<button type="button" class="td-mc td-mc-' + x.tone + '" data-mc-go="' + esc(x.go) + '">' +
+        '<span class="td-mc-tag">' + esc(x.tag) + '</span>' +
+        '<span class="td-mc-m"><b>' + esc(ascii(x.label || x.tag)) + '</b><small>' + esc(ascii(x.text)) + '</small></span>' +
+        (x.when ? '<span class="td-mc-when">' + esc(x.when) + '</span>' : '') +
+        '</button>';
+    }).join('');
+    return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><div class="td-h-row"><h2 class="td-h">Message center</h2>' +
+      pill(bad ? 'bad' : 'warn', String(list.length)) + '</div><div class="td-mcs">' + rows + '</div></section>';
+  }
+
   function secBottom() {
     var B = window.BlackRamBottom;
     return B && B.card ? B.card() : '';
@@ -884,7 +959,7 @@
       if (c && c.open) bits.push(c.open + ' open');
     }
     bits.push(bookStats(f).thisWeek + ' booked');
-    return bits.join(' · ');
+    return bits.join(' | ');
   }
   function secPeek(f) {
     var bad = alerts(f).filter(function (x) { return x.tone === 'bad'; });
@@ -901,7 +976,7 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secNow(f) + secPeek(f) +
+    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secIncoming(f) + secMessages(f) + secNow(f) + secPeek(f) +
       '<details class="td-rest" id="td-rest"><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
       secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
       '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p></div></details>';
@@ -945,6 +1020,16 @@
     }
     entries = (m.loads || []).map(function (l) { return { load: l, pct: isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : 13 }; });
     a.openLoadsSheet({ title: kind === 'net' ? 'Net kept MTD' : 'Gross MTD', sub: MON[+m.month.slice(5, 7) - 1] + ' ' + m.month.slice(0, 4), entries: entries, expenses: kind === 'net' ? (m.expenses || []) : null, mode: kind === 'net' ? 'net' : 'gross' });
+  }
+  function openDelivered(no) {
+    var G = window.BlackRamGallery;
+    if (G && G.open && no) G.open({ load_no: no });
+    else goTab('gallery');
+  }
+  function jumpMessage(go) {
+    var g = String(go || '');
+    if (g.indexOf('gallery:') === 0) return openDelivered(g.slice(8));
+    act(g);
   }
   function quick(q) {
     if (q === 'pretrip') return openPretrip();
@@ -1041,7 +1126,20 @@
       '.td-now .load-progress button.go{color:var(--c-text-1);border-color:var(--c-accent-hi,#c4b5fd);background:rgba(167,139,250,.2);box-shadow:none}' +
       '.td-now .load-status-meta{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--c-text-2)}' +
       '.td-btn:active,.td-q:active,.td-more:active{transform:scale(.98)}' +
-      '.td-als,.td-bds{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +
+      '.td-als,.td-bds,.td-ins,.td-mcs{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +
+      '.td-in,.td-mc{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--c-line);background:var(--c-surface-2);color:inherit;font:inherit;cursor:pointer;min-height:44px}' +
+      '.td-in:last-child,.td-mc:last-child{border-bottom:0}' +
+      '.td-in-m,.td-mc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}' +
+      '.td-in-m b,.td-mc-m b{font-size:14px;font-weight:900;color:var(--c-text-1);line-height:1.25}' +
+      '.td-in-m small,.td-mc-m small{font-size:12px;font-weight:700;color:var(--c-text-3);line-height:1.35}' +
+      '.td-in-v{flex:none;text-align:right;display:flex;flex-direction:column}' +
+      '.td-in-v b{font-size:16px;font-weight:900;color:#c4b5fd}' +
+      '.td-in-v small{font-size:11px;font-weight:700;color:var(--c-text-3)}' +
+      '.td-mc-tag{flex:none;min-width:64px;padding:3px 6px;border-radius:8px;font-size:10px;font-weight:900;letter-spacing:.04em;text-align:center;line-height:1.2}' +
+      '.td-mc-bad .td-mc-tag{background:rgba(248,113,113,.18);color:#FCA5A5}' +
+      '.td-mc-warn .td-mc-tag{background:rgba(242,201,76,.16);color:#F2C94C}' +
+      '.td-mc-info .td-mc-tag{background:rgba(167,139,250,.16);color:#c4b5fd}' +
+      '.td-mc-when{flex:none;font-size:11px;font-weight:800;color:var(--c-text-3);max-width:72px;text-align:right}' +
       '.td-al,.td-bd{display:flex;align-items:center;gap:var(--s-1);padding:10px var(--s-1h);border-bottom:1px solid var(--c-line);background:var(--c-surface-2);min-height:var(--tap)}.td-al:last-child,.td-bd:last-child{border-bottom:0}' +
       '.td-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c-accent)}.td-al-bad .td-dot{background:#F87171;box-shadow:0 0 0 3px rgba(248,113,113,.2)}.td-al-warn .td-dot{background:var(--c-maybe)}.td-al-info .td-dot{background:var(--c-accent)}' +
       '.td-al-m,.td-bd-m{flex:1;min-width:0}.td-al-m b,.td-bd-m b{display:block;font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1);overflow-wrap:anywhere}.td-al-m small,.td-bd-m small{display:block;font-size:11px;font-weight:700;color:var(--c-text-3);margin-top:1px}' +
@@ -1143,6 +1241,8 @@
         if (spot && spot.scrollIntoView) spot.scrollIntoView({ block: 'start' });
         return;
       }
+      b = e.target.closest('[data-mc-go]'); if (b) { jumpMessage(b.getAttribute('data-mc-go')); return; }
+      b = e.target.closest('[data-td-inpay]'); if (b) { openDelivered(b.getAttribute('data-td-inpay')); return; }
       b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
@@ -1182,10 +1282,15 @@
       if (D && D.load && !D.ready()) D.load();
       if (X && X.load && !X.ready()) X.load();
       if (M && M.load && !M.ready()) M.load();
+      var AC = window.BlackRamActions, MSG = window.BlackRamMessages;
+      if (AC && AC.load && !AC.ready()) AC.load();
+      if (MSG && MSG.load && !(MSG.ready && MSG.ready())) MSG.load();
     }
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'today') { warm(); render(); } });
     document.addEventListener('blackram:data', soon);
     document.addEventListener('blackram:financials', soon);
+    document.addEventListener('blackram:actions', soon);
+    document.addEventListener('blackram:messages', soon);
     window.addEventListener('online', soon); window.addEventListener('offline', soon);
     el0keys();
     document.addEventListener('blackram:dot', soon);
