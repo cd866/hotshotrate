@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v296';
+  var APP_VERSION = 'v297';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -2676,10 +2676,15 @@
     if (root) destroyRouteMaps();
     var feed = state.feed;
     var months = feed ? sortedMonths(feed) : [];
+    var updated = 'Not loaded';
+    if (feed) {
+      var when = feed.generated_at || state.savedAt;
+      updated = when ? ('Updated ' + formatStampShort(when)) : 'Last updated -';
+      if (state.offline) updated += ' / offline copy';
+    } else if (state.error) updated = state.error;
     var head = '<div id="pull" class="pull">Pull to refresh</div>' +
-      '<div class="status rp-status"><button type="button" class="btn" id="refresh-btn">Refresh</button>' +
-      '<details class="rp-fold"><summary>Updated</summary><p id="feed-status-text">' + esc(feed ? statusLine(feed) : (state.error ? 'Not loaded' : 'Loading the month...')) +
-      '</p></details></div>';
+      '<div class="status rp-status"><p id="feed-status-text" class="rp-updated">' + esc(updated) + '</p>' +
+      '<button type="button" class="btn" id="refresh-btn">Refresh</button></div>';
     if (!months.length) {
       root.innerHTML = head + (state.error ? '<p class="offline">' + esc(state.error) + '</p>' : '');
       bindRefresh();
@@ -2801,7 +2806,7 @@
       (pay ? metric(money0(pay.received), 'Collected', 'Settlements received', false, ['rp', 'collected']) : '') +
       '</div>' + formula + renderLoadProfit(entries) + '</details>';
     root.innerHTML = head + summary +
-      (loadTools ? '<details class="rp-fold"><summary>Filter loads</summary>' + loadTools + '</details>' : '') +
+      (loadTools ? '<details class="rp-fold rp-filter"><summary>Filter loads</summary>' + loadTools + '</details>' : '') +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
       '<div id="rp-load-list" class="rp-lines">' + (loads || '') + '</div>' +
       '<p class="fine" id="rp-load-empty"' + (loads ? ' hidden' : '') + '>No loads' + (all ? '.' : ' this month.') + '</p>' +
