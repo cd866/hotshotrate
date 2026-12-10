@@ -124,10 +124,9 @@
         '<section class="dr-card dr-lock pin-lock"><div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
         '<h3>Daily PDFs are locked</h3>' +
         '<p' + (st.error === 'wrongpin' ? ' class="dr-err"' : '') + '>' +
-        (st.error === 'wrongpin' ? 'Wrong PIN. Try again.' : 'The nightly reports include partner capital, loans and bank figures. Enter the app PIN to see them.') + '</p>' +
+        (st.error === 'wrongpin' ? 'Wrong PIN. Try again.' : 'Enter the app PIN.') + '</p>' +
         '<form class="dr-pin" id="drep-pin-form" autocomplete="off"><input id="drep-pin" type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN" />' +
-        '<button type="submit" class="dr-btn pri" style="flex:0 0 96px">Unlock</button></form>' +
-        '<p class="pin-lock-note">One PIN unlocks Finance, Accounting, Daily PDFs, receipts and dispatch contact on this phone.</p></section>';
+        '<button type="submit" class="dr-btn pri" style="flex:0 0 96px">Unlock</button></form></section>';
       var f = $('drep-pin-form');
       if (f) f.addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -145,32 +144,19 @@
     }
     var reps = st.idx.reports || [];
     if (!reps.length) { root.innerHTML = '<section class="dr-card">' + head + '<p class="dr-meta">No reports uploaded yet.</p></section>'; return; }
-    var r0 = reps[0];
-    var latest = '<section class="dr-card">' + head +
-      '<div class="dr-latest"><div class="dr-thumb" id="drep-thumb" data-open="' + esc(r0.id) + '">Tap to open</div><div>' +
-      '<p class="dr-date">' + esc(dayLabel(r0.date)) + '</p>' +
-      '<p class="dr-meta">' + esc(r0.label + ' - ' + r0.pages + ' pages - ' + kb(r0.pdf_bytes) + (r0.built_at ? ' - built ' + builtText(r0.built_at) : '')) + '</p>' +
-      (r0.headline ? '<p class="dr-line">' + esc(r0.headline) + '</p>' : '') +
-      '</div></div>' +
-      ((r0.callouts || []).length ? '<div class="dr-chips">' + r0.callouts.slice(0, 3).map(function (c) {
-        return '<span class="dr-chip ' + chipClass(c) + '">' + esc(c) + '</span>';
-      }).join('') + '</div>' : '') +
-      '<div class="dr-btns"><button type="button" class="dr-btn pri" data-open="' + esc(r0.id) + '">Open report</button>' +
-      '<button type="button" class="dr-btn" data-dl="' + esc(r0.id) + '">Download PDF</button></div></section>';
-    var rest = reps.slice(1);
-    var shown = st.showAll ? rest : rest.slice(0, 6);
-    var list = '<section class="dr-card"><div class="dr-head"><h2>Past reports</h2><span>newest first</span></div><ul class="dr-list">' +
-      shown.map(function (r) {
-        return '<li class="dr-row"><div class="dr-rt" data-open="' + esc(r.id) + '" role="button" tabindex="0"><b>' + esc(dayLabel(r.date)) +
-          (r.label !== 'Daily report' ? ' <span class="dr-chip">' + esc(r.label.replace(' report', '')) + '</span>' : '') + '</b>' +
-          '<small>' + esc(r.pages + ' pages - ' + kb(r.pdf_bytes) + (r.today ? ' - ' + r.today : '')) + '</small></div>' +
-          '<button type="button" class="dr-ico" data-dl="' + esc(r.id) + '" aria-label="Download ' + esc(r.date) + ' PDF">' + DL + '</button></li>';
-      }).join('') + '</ul>' +
-      (rest.length > 6 ? '<button type="button" class="dr-btn dr-more" id="drep-more">' + (st.showAll ? 'Show fewer' : 'Show all ' + rest.length) + '</button>' : '') +
+    var shown = st.showAll ? reps : reps.slice(0, 8);
+    var rows = shown.map(function (r) {
+      return '<li class="dr-row"><div class="dr-rt" data-open="' + esc(r.id) + '" role="button" tabindex="0"><b>' + esc(dayLabel(r.date)) + '</b></div>' +
+        '<button type="button" class="dr-ico" data-dl="' + esc(r.id) + '" aria-label="Download ' + esc(r.date) + ' PDF">' + DL + '</button></li>';
+    }).join('');
+    var list = '<section class="dr-card">' + head +
+      '<div class="rp-sum" aria-label="Daily PDFs"><div><span>Reports</span><b>' + reps.length + '</b></div>' +
+      '<div><span>Latest</span><b>' + esc(dayLabel(reps[0].date)) + '</b></div></div>' +
+      '<ul class="dr-list">' + rows + '</ul>' +
+      (reps.length > 8 ? '<button type="button" class="dr-btn dr-more" id="drep-more">' + (st.showAll ? 'Show fewer' : 'Show all ' + reps.length) + '</button>' : '') +
       '</section>';
-    root.innerHTML = latest + list;
+    root.innerHTML = list;
     bind(root);
-    thumb(r0.id);
   }
 
   function bind(root) {

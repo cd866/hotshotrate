@@ -467,11 +467,11 @@
       var needLine = (plan && plan.loadsWk != null)
         ? '20% needs <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at your $/mi, or <b>' + rpmT(plan.minRpm) + '/mi</b> at ' + num(tg().loadsWk, 1) + ' loads/wk.'
         : '20% target is <b>' + money(need.ann_after) + '/yr</b> leftover after Meshach is paid from profit.';
-      cocTile = '<article class="sb-t wide sb-coc ' + cls + TAP + '"' + TA('coc', 'Cash on cash. Opens Accounting') + '><div class="sb-l"><span>Cash on cash</span><span class="sb-dot">' + (SLABEL[cls] || 'NO DATA') + '</span></div>' +
+      cocTile = '<article class="sb-t wide sb-coc ' + cls + TAP + '"' + TA('coc', 'Cash on cash. Opens Accounting') + '><div class="sb-l"><span>Cash on cash</span></div>' +
         '<div class="sb-v">' + pctCoc(after) + '</div>' +
-        '<p class="sb-tg">Target <b>' + pctCoc(target) + '</b> - since start, after Meshach pay. Before Meshach: <b>' + pctCoc(s.coc_before) + '</b>.</p>' +
+        '<details class="rp-fold sb-coc-more"><summary>Breakdown</summary>' +
         '<div class="sb-coc-rows">' + rows + '</div>' +
-        '<p class="sb-coc-sub">White mark is 20%. Cash invested <b class="num-yellow">' + money(coc.invested) + '</b>' + (coc.back ? ', cash back to date <b class="num-yellow">' + money(coc.back.to_date) + '</b> net after bills' : '') + ' (' + parts + '). ' + needLine + '</p></article>';
+        '<p class="sb-coc-sub">Target ' + pctCoc(target) + '. Cash invested <b class="num-yellow">' + money(coc.invested) + '</b>' + (coc.back ? '. Cash back <b class="num-yellow">' + money(coc.back.to_date) + '</b>' : '') + (parts ? ' (' + parts + '). ' : '. ') + needLine + '</p></details></article>';
     } else {
       cocTile = '<article class="sb-t wide sb-coc sb-lock" id="sb-coc-lock"><div class="sb-l"><span>Cash on cash</span><span class="sb-dot">LOCKED</span></div>' +
         '<div class="sb-v"><small>Enter PIN in Finance</small></div><p class="sb-tg">Return on cash you put in, vs a 20% target. One PIN unlocks it.</p></article>';
@@ -516,10 +516,13 @@
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       (window.BlackRamEcon ? window.BlackRamEcon.card() : hero) + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
-      '<p class="sb-fine">Net kept = gross - carrier fee - fuel - non-fuel costs (ledger), before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month. Trends compare to ' + esc(prevLbl || 'last period') + ' and last week. Sparklines show the last 6 weeks.</p>';
+      '<details class="rp-fold"><summary>How these numbers are counted</summary><p class="sb-fine">Net kept = gross - carrier fee - fuel - non-fuel costs, before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month.</p></details>';
     ['sb-fin-lock', 'sb-coc-lock'].forEach(function (id) {
       var lock = $(id);
       if (lock) lock.addEventListener('click', function () { var b = $('tab-fin'); if (b) b.click(); });
+    });
+    root.querySelectorAll('.sb-coc-more').forEach(function (d) {
+      d.addEventListener('click', function (e) { e.stopPropagation(); });
     });
   }
 

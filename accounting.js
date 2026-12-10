@@ -309,21 +309,22 @@
     else calls.push(call('good', 'Cash back to date <b>' + m0(b.to_date) + '</b> after all bills.'));
     calls.push(call('ok', 'To earn ' + pctT + ' you need <b>' + m0(need.mo_after) + '/mo</b> left after bills and Meshach (' + m0(need.ann_after) + '/yr). Payback at that pace: ' + (b.payback_at_target_months != null ? b.payback_at_target_months.toFixed(0) + ' months' : 'not on file') + '.'));
     var nof = (iv.not_on_file || []).map(function (x) { return '<li>' + esc(x) + ': not on file</li>'; }).join('');
-    return '<div class="ac-coc-hero"><div class="ac-kicker">Cash on cash, EST run rate, after Meshach</div><div class="ac-coc-big">' + pctCoc(cocA) + '</div>' +
-        '<p>vs ' + pctT + ' target | ' + (rr.days || '') + ' days annualized</p></div>' + tiles +
+    return '<div class="ac-coc-hero"><div class="ac-kicker">Cash on cash</div><div class="ac-coc-big">' + pctCoc(cocA) + '</div></div>' + tiles +
+      '<details class="rp-fold"><summary>Breakdown</summary>' +
       '<div class="ac-sub">Cash invested by partner and source</div>' + cocInvestChart(c) +
-      '<div class="ac-sub">Cash back vs cash invested (running total)</div>' + cocBackChart(c) +
+      '<div class="ac-sub">Cash back vs cash invested</div>' + cocBackChart(c) +
       '<div class="ac-calls">' + calls.join('') + '</div>' +
-      '<div class="ac-sub">Invested by source (tap for items)</div>' + rows +
-      '<div class="ac-sub">Cash back by month (net after bills)</div>' + mrows +
-        '<div class="ac-xr rep"><span class="ac-xv">Paid out to partners ' + m0(b.paid_to_partners) + ' | to Meshach ' + m0(b.paid_to_meshach) + '</span><b>' + m0(b.returned_cash) + '</b></div>' +
-      '<div class="ac-sub">Run rate (ESTIMATE)</div>' +
-        '<div class="ac-xr"><span class="ac-xv">Since start, ' + (rr.days || '') + ' days<small>cash / days x 365</small></span><b>' + (rr.ann != null ? m0(rr.ann) + '/yr' : 'not on file') + '</b></div>' +
-        '<div class="ac-xr"><span class="ac-xv">Last 30 days<small>cash / days x 365</small></span><b>' + (rr.ann_30 != null ? m0(rr.ann_30) + '/yr' : 'not on file') + '</b></div>' +
-        '<div class="ac-xr"><span class="ac-xv">Payback months<small>cash invested / monthly cash back</small></span><b>' + (b.payback_months != null ? b.payback_months.toFixed(1) : 'n/a') + '</b></div>' +
+      '<div class="ac-sub">Invested by source</div>' + rows +
+      '<div class="ac-sub">Cash back by month</div>' + mrows +
+        '<div class="ac-xr rep"><span class="ac-xv">Paid out</span><b>' + m0(b.returned_cash) + '</b></div>' +
+      '<div class="ac-sub">Run rate</div>' +
+        '<div class="ac-xr"><span class="ac-xv">Since start</span><b>' + (rr.ann != null ? m0(rr.ann) + '/yr' : 'not on file') + '</b></div>' +
+        '<div class="ac-xr"><span class="ac-xv">Last 30 days</span><b>' + (rr.ann_30 != null ? m0(rr.ann_30) + '/yr' : 'not on file') + '</b></div>' +
+        '<div class="ac-xr"><span class="ac-xv">Payback months</span><b>' + (b.payback_months != null ? b.payback_months.toFixed(1) : 'n/a') + '</b></div>' +
       '<p class="ac-fine ac-formula"><b>' + esc(formula) + '</b></p>' +
-      '<p class="ac-fine">Payback: ' + esc(pay) + '. Invested counts partner cash only (down payments, hardware, insurance down, setup, card paydowns). Truck and trailer loan principal is debt and is not counted. Cash back is net after all bills including the loan payments, with Meshach paid only from profit.</p>' +
-      (nof ? '<div class="ac-sub">Not on file</div><ul class="ac-nof">' + nof + '</ul>' : '');
+      '<p class="ac-fine">Payback: ' + esc(pay) + '. Invested counts partner cash only. Loan principal is not counted. Cash back is net after bills, with Meshach paid only from profit. Target ' + pctT + '.</p>' +
+      (nof ? '<div class="ac-sub">Not on file</div><ul class="ac-nof">' + nof + '</ul>' : '') +
+      '</details>';
   }
   function secCoc(A) {
     var c = A.coc;
@@ -363,8 +364,8 @@
       '<p class="ac-fine">' + needLine + ' White mark is the 20% target.</p>';
     var lead = (c.invest && c.back) ? secCocMoney(A) : ('<div class="ac-coc-hero"><div class="ac-kicker">Since start, after Meshach</div><div class="ac-coc-big ' + (s.coc_after < 0 ? 'neg' : 'pos') + '">' + pctCoc(s.coc_after) + '</div>' +
       '<p>vs 20% target | cash in ' + m0(c.invested) + ' | ' + (s.days || '') + ' days annualized</p></div>');
-    var body = lead + '<div class="ac-sub">Other views</div>' + rows +
-      (c.invest ? '' : '<div class="ac-coc-cap"><div class="ac-kicker">Cash invested</div>' + parts + '</div>') + math;
+    var body = lead + '<details class="rp-fold"><summary>Other views</summary>' + rows +
+      (c.invest ? '' : '<div class="ac-coc-cap"><div class="ac-kicker">Cash invested</div>' + parts + '</div>') + math + '</details>';
     return card('Cash on cash', 'Target 20%', body, 'ac-coc');
   }
   function secDriver(A) {

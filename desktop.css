@@ -43,7 +43,8 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   #reports-root > .expenses,
   #scoreboard-root > .sb-h, #scoreboard-root > .sb-hero, #scoreboard-root > .sb-calls, #scoreboard-root > .sb-grid,
   #scoreboard-root > .sb-fine,
-  #reports-root > .big, #mt-root > #mt-due {
+  #reports-root > .big, #mt-root > #mt-due,
+  #reports-root > .rp-sum, #reports-root > .rp-fold, #reports-root > .rp-block, #reports-root > #rp-load-list {
     column-span: all;
   }
 }
@@ -440,6 +441,10 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html #reports-root > h2,
   html #reports-root > .fine,
   html #reports-root > .big,
+  html #reports-root > .rp-sum,
+  html #reports-root > .rp-fold,
+  html #reports-root > .rp-block,
+  html #reports-root > #rp-load-list,
   html #scoreboard-root > .sb-h,
   html #scoreboard-root > .sb-hero,
   html #scoreboard-root > .sb-calls,

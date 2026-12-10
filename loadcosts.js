@@ -281,12 +281,13 @@
     var id = card.getAttribute('data-load-id'), l = findLoad(id);
     if (!eligible(l, card.className)) return;
     var c = compute(l, readFinCache() && fin.load_costs);
-    var wrap = card.querySelector(':scope > details.lc');
+    var home = card.querySelector(':scope > .rp-detail') || card;
+    var wrap = card.querySelector('details.lc');
     if (!wrap) {
       wrap = document.createElement('details'); wrap.className = 'lc fold'; wrap.setAttribute('data-lc-id', id);
       wrap.innerHTML = '<summary class="lc-sum"></summary><div class="lc-body"></div>';
-      var anchor = card.querySelector(':scope > .search-actions');
-      if (anchor) card.insertBefore(wrap, anchor); else card.appendChild(wrap);
+      var anchor = home.querySelector('.search-actions');
+      if (anchor) home.insertBefore(wrap, anchor); else home.appendChild(wrap);
       wrap.addEventListener('click', function (e) { e.stopPropagation(); });
       wrap.addEventListener('keydown', function (e) { e.stopPropagation(); });
       wrap.addEventListener('toggle', function () {
@@ -307,15 +308,17 @@
     b.innerHTML = body(c, fin);
     if (had) { var ni = wrap.querySelector('.lc-pin input'); if (ni) ni.value = had; }
     var d = dueOf(l, readFinCache() && fin.load_costs);
-    var due = card.querySelector(':scope > .lc-due');
+    var due = card.querySelector('.lc-due');
     if (!due) {
       due = document.createElement('div');
       due.className = 'lc-due';
       due.setAttribute('data-lc-due', id);
       due.addEventListener('click', function (e) { e.stopPropagation(); });
-      var lane = card.querySelector(':scope > p.lane') || card.querySelector(':scope > h3');
-      if (lane && lane.nextSibling) card.insertBefore(due, lane.nextSibling);
-      else card.insertBefore(due, wrap);
+      var lane = home.querySelector(':scope > p.lane') || home.querySelector(':scope > h3');
+      if (lane && lane.nextSibling) home.insertBefore(due, lane.nextSibling);
+      else home.insertBefore(due, wrap);
+    } else if (due.parentNode !== home) {
+      home.insertBefore(due, wrap);
     }
     due.innerHTML = dueHtml(d);
     card.setAttribute('data-lc', '1');
@@ -330,8 +333,9 @@
     if (!pending.length) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('section'); el.id = 'lc-pend'; el.className = 'lc-pend'; }
     var names = pending.map(function (r) { return (r.who ? r.who + ' ' : '') + '#' + r.id; }).join(' | ');
-    el.innerHTML = '<div class="lc-due-main"><span class="lc-due-k">Still to be deposited</span><b>' + m2(total) + '</b></div>' +
-      '<p>' + pending.length + (pending.length === 1 ? ' load' : ' loads') + ' expected, not yet in. ' + esc(names) + '.</p>';
+    el.innerHTML = '<div class="rp-line"><span class="rp-line-name">Still to be deposited</span><b class="brm-amt">' + m2(total) + '</b></div>' +
+      '<details class="rp-fold"><summary>' + pending.length + (pending.length === 1 ? ' load' : ' loads') + '</summary>' +
+      '<p class="fine">' + esc(names) + '</p></details>';
     var h2 = null;
     root.querySelectorAll('h2.sec').forEach(function (h) { if (/^Loads/i.test(h.textContent || '')) h2 = h; });
     if (h2) h2.parentNode.insertBefore(el, h2);
@@ -339,7 +343,7 @@
   }
   function scan() {
     document.querySelectorAll('article.load[data-load-id]').forEach(function (card) {
-      if (card.getAttribute('data-lc') === '1' && card.querySelector(':scope > details.lc') && card.querySelector(':scope > .lc-due')) return;
+      if (card.getAttribute('data-lc') === '1' && card.querySelector('details.lc') && card.querySelector('.lc-due')) return;
       build(card);
     });
     renderPending();
