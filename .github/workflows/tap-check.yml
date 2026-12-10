@@ -1,0 +1,21 @@
+name: Tap check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tap-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install checker
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Tap the main buttons right after load
+        run: npm run tap-check

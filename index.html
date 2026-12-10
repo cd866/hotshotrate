@@ -72,12 +72,12 @@
   <link rel="apple-touch-startup-image" href="icons/startup-1170x2532.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=optional" />
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=297" />
-  <link rel="stylesheet" href="desktop.css?v=297" />
+  <link rel="stylesheet" href="styles.css?v=298" />
+  <link rel="stylesheet" href="desktop.css?v=298" />
   <style>
     /* Launch screen. The hide animation is the timeout: it runs with no script. */
     #launch {
@@ -88,7 +88,7 @@
       place-items: center;
       margin: 0;
       background: #0f0d17;
-      pointer-events: auto;
+      pointer-events: none;
       animation: launch-out 0.4s ease 1.25s forwards;
     }
     .launch-mark {
@@ -166,6 +166,17 @@
       <p class="launch-sub">LOGISTICS</p>
     </div>
   </div>
+  <script>
+    (function () {
+      var launch = document.getElementById('launch');
+      if (!launch) return;
+      function drop() {
+        if (launch.parentNode) launch.parentNode.removeChild(launch);
+      }
+      launch.addEventListener('animationend', drop);
+      setTimeout(drop, 1800);
+    })();
+  </script>
   <div class="app">
     <div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="about-title">
       <div class="sheet-inner">
@@ -797,8 +808,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v297</p>
-        <p class="fine app-version-note">v297: The Reports update time sits on the left, and the summary is a 2 by 2 grid.</p>
+        <p class="app-version" id="app-version">v298</p>
+        <p class="fine app-version-note">v298: The opening splash no longer eats taps, and an update waits until the next open.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1035,21 +1046,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=297"></script>
-  <script defer src="tiles.js?v=297"></script>
-  <script defer src="wxicons.js?v=297"></script>
-  <script defer src="truckloc.js?v=297"></script>
-  <script defer src="vetting.js?v=297"></script>
-  <script defer src="app.js?v=297"></script>
-  <script defer src="pullbar.js?v=297"></script>
-  <script defer src="gallery.js?v=297"></script>
-  <script defer src="targets.js?v=297"></script>
-  <script defer src="econ.js?v=297"></script>
-  <script defer src="maintenance.js?v=297"></script>
-  <script defer src="dotready.js?v=297"></script>
-  <script defer src="tax.js?v=297"></script>
-  <script defer src="actions.js?v=297"></script>
-  <script defer src="billwf.js?v=297"></script>
+  <script defer src="relaycache.js?v=298"></script>
+  <script defer src="tiles.js?v=298"></script>
+  <script defer src="wxicons.js?v=298"></script>
+  <script defer src="truckloc.js?v=298"></script>
+  <script defer src="vetting.js?v=298"></script>
+  <script defer src="app.js?v=298"></script>
+  <script defer src="pullbar.js?v=298"></script>
+  <script defer src="gallery.js?v=298"></script>
+  <script defer src="targets.js?v=298"></script>
+  <script defer src="econ.js?v=298"></script>
+  <script defer src="maintenance.js?v=298"></script>
+  <script defer src="dotready.js?v=298"></script>
+  <script defer src="tax.js?v=298"></script>
+  <script defer src="actions.js?v=298"></script>
+  <script defer src="billwf.js?v=298"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1079,7 +1090,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=297';
+        m.src = 'maps.js?v=298';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1103,7 +1114,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=297';
+        s.src = 'rig360.js?v=298';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1114,7 +1125,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '297';
+      var V = '298';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1173,7 +1184,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=297', function () {
+        window.BlackRamLoadScript('search.js?v=298', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1191,59 +1202,56 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=297"></script>
-  <script defer src="messages.js?v=297"></script>
-  <script defer src="today.js?v=297"></script>
-  <script defer src="loadmoney.js?v=297"></script>
-  <script defer src="loadwf.js?v=297"></script>
-  <script defer src="wxbar.js?v=297"></script>
-  <script defer src="fold.js?v=297"></script>
+  <script defer src="bottomline.js?v=298"></script>
+  <script defer src="messages.js?v=298"></script>
+  <script defer src="today.js?v=298"></script>
+  <script defer src="loadmoney.js?v=298"></script>
+  <script defer src="loadwf.js?v=298"></script>
+  <script defer src="wxbar.js?v=298"></script>
+  <script defer src="fold.js?v=298"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
+      var RELOAD_KEY = 'blackram-sw-reloaded';
+      var NEXT_KEY = 'blackram-sw-next';
       var justReloaded = false;
-      try { justReloaded = sessionStorage.getItem('blackram-sw-reloaded') === '1'; } catch (err) { /* ignore */ }
-      // Keep the loop guard for a few seconds. Clearing it on the same tick
-      // let a late controllerchange reload the page forever.
+      try { justReloaded = sessionStorage.getItem(RELOAD_KEY) === '1'; } catch (err) { /* ignore */ }
       if (justReloaded) {
         setTimeout(function () {
-          try { sessionStorage.removeItem('blackram-sw-reloaded'); } catch (err) { /* ignore */ }
-        }, 5000);
+          try { sessionStorage.removeItem(RELOAD_KEY); } catch (err) { /* ignore */ }
+        }, 8000);
       }
-      var hadController = !!navigator.serviceWorker.controller;
+      /* A new worker waits. This open applies one that was found last time,
+         then reloads once. An update found while the app is open waits for
+         the next open, so a tap is never dropped by a surprise reload. */
+      var allowReload = false;
       var reloading = false;
-      function armReload() {
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (reloading) return;
-          if (!hadController) return;
-          reloading = true;
-          try { sessionStorage.setItem('blackram-sw-reloaded', '1'); } catch (err) { /* ignore */ }
-          window.location.reload();
-        });
-      }
-      if (justReloaded) setTimeout(armReload, 5000);
-      else armReload();
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!allowReload || reloading || justReloaded) return;
+        reloading = true;
+        try { sessionStorage.setItem(RELOAD_KEY, '1'); } catch (err) { /* ignore */ }
+        window.location.reload();
+      });
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
-        function skipWaiting() {
-          if (reg.waiting) {
-            try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (err) { /* ignore */ }
-          }
+        function markNext() {
+          try { localStorage.setItem(NEXT_KEY, '1'); } catch (err) { /* ignore */ }
         }
-        function check() { return reg.update().then(skipWaiting, skipWaiting); }
-        skipWaiting();
+        var applyNext = false;
+        try { applyNext = localStorage.getItem(NEXT_KEY) === '1'; } catch (err) { /* ignore */ }
+        if (applyNext && reg.waiting && !justReloaded) {
+          try { localStorage.removeItem(NEXT_KEY); } catch (err) { /* ignore */ }
+          allowReload = true;
+          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (err) { /* ignore */ }
+          return;
+        }
+        if (reg.waiting) markNext();
         reg.addEventListener('updatefound', function () {
           var inst = reg.installing;
           if (!inst) return;
           inst.addEventListener('statechange', function () {
-            if (inst.state === 'installed') skipWaiting();
+            if (inst.state === 'installed' && navigator.serviceWorker.controller) markNext();
           });
         });
-        if (!justReloaded) check();
-        document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'visible') check();
-        });
-        window.addEventListener('pageshow', function () { check(); });
-        window.addEventListener('focus', function () { check(); });
       }).catch(function () {});
     })();
   </script>
