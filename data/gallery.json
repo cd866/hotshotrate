@@ -553,18 +553,18 @@
       ],
       "cargo": {
         "type": "backhoe",
-        "feetFromFront": 6,
-        "length": 24,
-        "width": 7.2,
-        "color": "#E0B000",
-        "label": "yellow rental backhoe, chains",
+        "feetFromFront": 10,
+        "length": 23,
+        "width": 7.5,
+        "color": "#F0C400",
+        "label": "310L backhoe, loader forward, backhoe folded, chains",
         "cam": {
           "angle": 0,
-          "az": -0.55,
-          "elev": 16,
-          "zoom": 1.4,
+          "az": -0.95,
+          "elev": 14,
+          "zoom": 1.2,
           "panX": 0,
-          "panY": 1.2
+          "panY": 0.6
         }
       }
     },

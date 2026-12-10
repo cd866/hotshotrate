@@ -1351,34 +1351,71 @@
   }
 
   /* Backhoe: yellow rental machine, chains, no photo on file. */
+  /* John Deere 310L EP, folded for transport. About 23 ft long, 7.5 ft wide,
+     10 ft to the ROPS roof. Loader bucket toward the deck, backhoe boom
+     folded up over the dovetail. Wheels sit on the deck. */
   function buildBackhoe(g, deck, spec, M) {
     var y0 = deck.y;
-    var len = spec.length || 24;
-    var x = cx(deck, spec.feetFromFront == null ? 6 : spec.feetFromFront, len);
-    var paint = mat(spec.color || '#E0B000', 0.35, 0.42);
-    var dark = mat('#2A2A2E', 0.4, 0.55);
-    var glass = M.glass || mat('#7E95A8', 0.3, 0.08);
-    box(g, len * 0.42, 2.4, 6.2, paint, x + 1.2, y0 + 1.6, 0);
-    box(g, 4.2, 4.6, 5.4, paint, x + 2.4, y0 + 4.6, 0);
-    box(g, 3.4, 2.2, 4.8, glass, x + 2.5, y0 + 5.6, 0);
-    box(g, 7.2, 0.7, 1.1, dark, x - 2.2, y0 + 1.5, 2.3);
-    box(g, 7.2, 0.7, 1.1, dark, x - 2.2, y0 + 1.5, -2.3);
-    box(g, 5.4, 0.7, 1.1, dark, x + 4.6, y0 + 1.5, 2.5);
-    box(g, 5.4, 0.7, 1.1, dark, x + 4.6, y0 + 1.5, -2.5);
-    box(g, 0.55, 0.55, 6.6, dark, x - 5.2, y0 + 1.7, 0);
-    box(g, 0.55, 0.55, 6.4, dark, x + 6.6, y0 + 1.7, 0);
-    var boom = mat('#C89600', 0.4, 0.4);
-    box(g, 0.45, 5.2, 0.55, boom, x - 3.4, y0 + 4.2, 0);
-    box(g, 6.4, 0.45, 0.5, boom, x - 6.2, y0 + 6.6, 0);
-    box(g, 3.2, 0.4, 0.45, boom, x - 9.2, y0 + 4.6, 0);
-    box(g, 1.6, 1.5, 2.4, dark, x - 10.6, y0 + 2.4, 0);
-    box(g, 5.5, 0.4, 0.45, boom, x + 6.2, y0 + 2.6, 1.6);
-    box(g, 5.5, 0.4, 0.45, boom, x + 6.2, y0 + 2.6, -1.6);
-    box(g, 2.2, 1.3, 6.4, dark, x + 8.6, y0 + 1.5, 0);
-    [-0.15, 0.2].forEach(function (f) {
-      [1, -1].forEach(function (s) {
-        chainLine(g, [x + f * len, y0 + 3.2, s * 2.2], [x + f * len, y0 - 0.1, s * railZ(deck)], M, 0.02);
-      });
+    var len = spec.length || 23;
+    var xC = cx(deck, spec.feetFromFront == null ? 10 : spec.feetFromFront, len);
+    var yellow = mat(spec.color || '#F0C400', 0.22, 0.45);
+    var hoodY = mat('#E2B400', 0.28, 0.4);
+    var gray = mat('#3C4148', 0.55, 0.42);
+    var black = mat('#1A1C1E', 0.4, 0.55);
+    var rust = mat('#8A7048', 0.35, 0.7);
+    var glass = M.glass;
+    function X(dx) { return xC - dx; }
+    var rearR = 2.2, frontR = 1.55;
+    var rearAx = -1.6, frontAx = 5.2;
+    var rearW = 1.45, frontW = 0.95;
+    var tzR = 2.55, tzF = 2.35;
+    [1, -1].forEach(function (s) {
+      wheel(g, X(rearAx), y0 + rearR, s * tzR, rearR, rearW, M, yellow, 8, true);
+      wheel(g, X(frontAx), y0 + frontR, s * tzF, frontR, frontW, M, yellow, 6, true);
+    });
+    cyl(g, 0.28, tzR * 2 - 0.4, 12, black, X(rearAx), y0 + rearR, 0, 'z');
+    cyl(g, 0.18, tzF * 2 - 0.3, 10, black, X(frontAx), y0 + frontR, 0, 'z');
+    /* frame and yellow side panels between the axles */
+    box(g, 8.6, 0.55, 2.6, black, X(1.6), y0 + 2.15, 0);
+    box(g, 7.4, 1.35, 4.4, yellow, X(1.8), y0 + 3.15, 0);
+    box(g, 2.4, 1.15, 4.6, yellow, X(-0.6), y0 + 2.7, 0);
+    /* cab with ROPS: yellow roof, dark posts, glass */
+    box(g, 3.3, 2.6, 4.2, gray, X(2.3), y0 + 5.5, 0);
+    box(g, 2.7, 1.55, 3.7, glass, X(2.35), y0 + 5.85, 0);
+    [[0.8, -1.95], [0.8, 1.95], [3.8, -1.95], [3.8, 1.95]].forEach(function (p) {
+      box(g, 0.16, 4.3, 0.16, black, X(p[0]), y0 + 7.15, p[1]);
+    });
+    box(g, 3.5, 0.22, 4.35, yellow, X(2.3), y0 + 9.35, 0);
+    box(g, 3.2, 0.1, 4.0, black, X(2.3), y0 + 9.5, 0);
+    cyl(g, 0.09, 2.4, 8, black, X(0.3), y0 + 8.2, -1.7, 'y');
+    /* hood and grille ahead of the cab, toward the truck */
+    box(g, 2.6, 1.35, 3.5, gray, X(5.4), y0 + 3.7, 0);
+    box(g, 0.1, 1.05, 2.6, black, X(6.65), y0 + 3.65, 0);
+    /* loader arms and bucket. Bucket rests on the deck, opening up. */
+    [1, -1].forEach(function (s) {
+      bar(g, [X(4.2), y0 + 3.5, s * 1.35], [X(9.4), y0 + 2.15, s * 1.85], 0.42, 0.62, gray);
+      bar(g, [X(4.4), y0 + 4.15, s * 1.15], [X(8.6), y0 + 3.15, s * 1.45], 0.18, 0.22, black);
+    });
+    box(g, 2.3, 2.05, 7.5, yellow, X(10.15), y0 + 1.35, 0);
+    box(g, 0.28, 1.7, 7.55, rust, X(11.2), y0 + 1.05, 0);
+    box(g, 1.5, 0.22, 7.3, yellow, X(9.5), y0 + 2.3, 0);
+    /* backhoe: swing post, boom, dipper and bucket folded for transport,
+       reaching toward the dovetail (-x). */
+    box(g, 1.5, 1.7, 2.4, yellow, X(-3.5), y0 + 3.5, 0);
+    bar(g, [X(-3.6), y0 + 4.3, 0], [X(-7.2), y0 + 9.2, 0], 0.7, 0.95, gray);
+    bar(g, [X(-7.2), y0 + 9.2, 0], [X(-10.2), y0 + 5.2, 0], 0.55, 0.7, gray);
+    bar(g, [X(-4.2), y0 + 4.0, 0.35], [X(-6.2), y0 + 6.8, 0.35], 0.16, 0.16, black);
+    box(g, 1.9, 1.8, 2.6, rust, X(-10.6), y0 + 2.7, 0);
+    box(g, 0.35, 1.45, 2.7, gray, X(-11.45), y0 + 2.2, 0);
+    box(g, 1.2, 0.28, 2.4, gray, X(-10.2), y0 + 3.55, 0);
+    /* stabilizer legs up, pads off the deck */
+    [1, -1].forEach(function (s) {
+      bar(g, [X(-2.8), y0 + 2.5, s * 1.35], [X(-4.6), y0 + 5.3, s * 2.15], 0.32, 0.4, yellow);
+      box(g, 0.85, 0.16, 0.5, black, X(-4.7), y0 + 5.45, s * 2.25);
+    });
+    var rz = railZ(deck);
+    [[9.2, 1], [9.2, -1], [-9.4, 1], [-9.4, -1]].forEach(function (p) {
+      chainLine(g, [X(p[0]), y0 + 2.6, p[1] * 1.4], [X(p[0]), y0 + 0.02, p[1] * rz], M, 0.05);
     });
   }
 
