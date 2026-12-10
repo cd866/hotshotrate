@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v292: An installed desktop window centers itself on the screen when it opens, and again when a second launch focuses that same window. A browser tab and a phone stay put.
+
 v291: A render check compares every 3D load with its photo and a written spec. The Ram is a black crew-cab long bed, the Big Tex deck stays 40 ft, and each cargo model is rebuilt to those measurements.
 
 v290: Page titles, card titles and big figures use Archivo Black. Body, labels, nav and pills use Archivo. The Today strip figures use Archivo 700 so they fit a phone.
