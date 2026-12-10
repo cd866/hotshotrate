@@ -59,8 +59,8 @@
   --stripe-take: #34D399;
   --stripe-maybe: #FBBF24;
   --stripe-pass: #F87171;
-  --display: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
-  --body: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
+  --display: "Archivo Black", "Archivo", system-ui, sans-serif;
+  --body: "Archivo", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -2003,7 +2003,7 @@ input::placeholder { color: var(--muted); }
   border-top: 1px solid var(--line);
 }
 .rig-specs-panel {
-  --rig-display: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
+  --rig-display: "Archivo Black", "Archivo", system-ui, sans-serif;
   --rig-label: var(--c-accent-hi, #c4b5fd);
   --rig-value: var(--c-gold, #F2C94C);
   --rig-value-glow:
@@ -4584,7 +4584,7 @@ article.combo-card.cc.cc-flash { animation: ccFlash 2s ease-out 1; }
    ===================================================================== */
 :root {
   --s-h: 4px; --s-1: 8px; --s-1h: 12px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-5: 40px;
-  --fs-xs: 14px; --fs-sm: 15px; --fs-md: 17px; --fs-base: 18px; --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: 38px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-base: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 28px; --fs-3xl: 34px;
   --fw-med: 600; --fw-bold: 700; --fw-black: 800;
   --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-pill: 999px;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.28);
@@ -4621,7 +4621,7 @@ article.combo-card.cc.cc-flash { animation: ccFlash 2s ease-out 1; }
   --surface: var(--c-surface-1);
 }
 html { scroll-padding-top: calc(var(--appbar-h) + 12px); -webkit-text-size-adjust: 100%; }
-body { font-family: var(--body); font-size: var(--fs-base); line-height: 1.3; letter-spacing: 0.03em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--body); font-size: var(--fs-base); line-height: 1.45; letter-spacing: 0; text-transform: none; -webkit-tap-highlight-color: transparent; }
 button, a, summary, select, input { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--c-accent-hi); outline-offset: 2px; }
 main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-inset-bottom)); }
@@ -4658,8 +4658,8 @@ main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-ins
 }
 .appbar-brand span {
   display: none; white-space: nowrap; flex-shrink: 0;
-  font-family: var(--font-display, "Bebas Neue", sans-serif);
-  font-weight: 400; font-size: 22px; letter-spacing: 0.04em;
+  font-family: var(--font-display, "Archivo Black", sans-serif);
+  font-weight: 400; font-size: 20px; letter-spacing: 0.02em;
   text-transform: uppercase; line-height: 1; font-synthesis: none;
 }
 @media (min-width: 560px) { .appbar-brand span { display: inline; } }
@@ -4754,13 +4754,12 @@ nav.tabbar.bnav > details.tb-fold > button {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--c-text-3);
-  font-family: var(--font-display, "Bebas Neue", sans-serif);
-  font-size: 14px;
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: uppercase;
+  font-family: var(--body, "Archivo", sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  text-transform: none;
   white-space: nowrap;
   box-shadow: none;
 }
@@ -7464,7 +7463,7 @@ article.load.rp-pr-hi { outline: 2px solid var(--c-gold, #F2C94C); outline-offse
 }
 .au-name {
   margin: 0;
-  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-family: var(--font-display, "Archivo Black", sans-serif);
   font-weight: 700;
   font-size: clamp(28px, 8vw, 40px);
   letter-spacing: 0.08em;
@@ -7477,7 +7476,7 @@ article.load.rp-pr-hi { outline: 2px solid var(--c-gold, #F2C94C); outline-offse
 }
 .au-hero-line {
   margin: 10px 0 0;
-  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-family: var(--font-display, "Archivo Black", sans-serif);
   text-transform: uppercase;
   font-weight: 500;
   font-size: clamp(16px, 4.4vw, 20px);
@@ -7676,11 +7675,11 @@ article.load.load-picked-up {
 
 
 /* ==============================================================   v233 / v288
-   Bebas Neue for page titles, big figures, nav and pills.
-   Nunito Sans for body copy, rows, inputs and money tables.
+   Archivo Black for page titles, card titles and big figures.
+   Archivo for body, labels, nav and pills.
    ===================================================================== */
 :root {
-  --font-display: "Bebas Neue", Oswald, "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Archivo Black", "Archivo", system-ui, sans-serif;
 }
 
 /* Page titles */
@@ -8177,7 +8176,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .rig-max { margin: 0; padding: 4px 14px 6px; }
 .rig-max-k {
   margin: 0;
-  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-family: var(--font-display, "Archivo Black", sans-serif);
   font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.05em;
@@ -8186,7 +8185,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 }
 .rig-max-n {
   margin: 2px 0 6px;
-  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-family: var(--font-display, "Archivo Black", sans-serif);
   font-size: 76px;
   font-weight: 400;
   line-height: 0.9;
@@ -8202,7 +8201,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
   margin: 0; padding: 8px 12px; border-radius: 10px; background: #14111f;
 }
 .rig-math b {
-  font-family: var(--font-display, "Bebas Neue", sans-serif); font-size: 26px; font-weight: 400;
+  font-family: var(--font-display, "Archivo Black", sans-serif); font-size: 26px; font-weight: 400;
   color: #F2C94C; font-variant-numeric: tabular-nums;
 }
 .rig-math span { font-size: 15px; font-weight: 700; color: #f4f2fa; }
@@ -8222,7 +8221,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .rig-mk {
   position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
   border: 2px solid #fff; background: #F2C94C; color: #17120a;
-  font-family: var(--font-display, "Bebas Neue", sans-serif); font-size: 18px; font-weight: 400;
+  font-family: var(--font-display, "Archivo Black", sans-serif); font-size: 18px; font-weight: 400;
   line-height: 24px; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 .rig-mk.is-limit {
@@ -8236,7 +8235,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 }
 .rig-calls .n {
   flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: #F2C94C; color: #17120a;
-  font-family: var(--font-display, "Bebas Neue", sans-serif); font-size: 18px; font-weight: 400; line-height: 28px; text-align: center;
+  font-family: var(--font-display, "Archivo Black", sans-serif); font-size: 18px; font-weight: 400; line-height: 28px; text-align: center;
 }
 .rig-calls .t { min-width: 0; }
 .rig-calls .t b { display: block; font-size: 15px; font-weight: 800; line-height: 1.25; color: #F2C94C; }
@@ -8318,7 +8317,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
   .gal-kpis.brm-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* v288: Bebas Neue display. Nunito Sans stays on reading text and money rows. */
+/* v290: Archivo Black for titles and big figures. Archivo for labels, nav and pills. */
 .page-h1,
 .td-h1,
 .gal-h1,
@@ -8329,17 +8328,16 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .lr-h2,
 .nf-title,
 .rig-specs-title,
-.appbar-brand span {
+.appbar-brand span,
+.td-h {
   font-family: var(--font-display);
   font-weight: 400;
   font-synthesis: none;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
 }
 .fin-kicker,
 .gal-kpis span,
-.td-h,
 .ac-kicker,
 .in-kicker,
 .dr-kicker,
@@ -8356,27 +8354,16 @@ nav.tabbar summary,
 .brm-pill,
 .pay,
 .mf-badge,
-.verdict-pill {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  line-height: 1;
+.verdict-pill,
+.brm-total > span {
+  font-family: var(--body);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 nav.tabbar button,
-nav.tabbar summary { font-size: 16px; }
-.brm-total > span {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1;
-}
-.brm-pill, .pay, .mf-badge, .verdict-pill { font-size: 14px; }
-.fin-kicker, .gal-kpis span, .td-h { font-size: 13px; }
-.td-strip button b.brm-amt,
+nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
+.brm-pill, .pay, .mf-badge, .verdict-pill { font-size: 12px; font-weight: 600; }
 .gal-kpis b.brm-amt,
 .brm-total .brm-amt,
 .fin-big,
@@ -8386,17 +8373,26 @@ nav.tabbar summary { font-size: 16px; }
 .ec-big,
 .ac-big,
 .ac-tot b,
-.rig-max-n,
-.num-yellow {
+.rig-max-n {
   font-family: var(--font-display);
   font-weight: 400;
   font-synthesis: none;
-  letter-spacing: 0.02em;
-  line-height: 0.95;
-  font-variant-numeric: normal;
+  letter-spacing: 0;
+  line-height: 1.05;
 }
-.fin-big { font-size: 52px; }
-.brm-total .brm-amt, .brm-total b.brm-amt { font-size: 28px; }
+.fin-big { font-size: clamp(32px, 10vw, 52px); }
+.brm-total .brm-amt, .brm-total b.brm-amt { font-size: clamp(20px, 6vw, 28px); }
+.gal-kpis b.brm-amt { font-size: clamp(18px, 5vw, 32px); letter-spacing: 0; white-space: nowrap; }
+.td-strip button b,
+.td-strip button b.brm-amt {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .td-in .brm-amt,
 .brm-row .brm-amt,
 .lm-r b,
@@ -8417,51 +8413,23 @@ nav.tabbar summary { font-size: 16px; }
   letter-spacing: 0.02em;
 }
 
-/* v289: Bebas Neue on every string. Nunito Sans is only the fallback. */
-html body,
-html body * {
-  font-family: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif !important;
-  letter-spacing: 0.03em !important;
-  text-transform: uppercase !important;
-}
-html body {
-  font-size: 18px;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-html body :where(p, li, td, th, dd, label, button, a, small, span, h1, h2, h3, h4, summary, figcaption, input, textarea, select) {
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-input, textarea, select, button {
-  font-size: 18px;
-}
-input::placeholder, textarea::placeholder {
-  font-family: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  opacity: 0.65;
-}
-.brm-amt, .fin-tx-amt, .lm-r b, .ac-l b, .ac-xr b, .gal-pay b, .lwf-v, .bw-val, .bwp-a, .bwp-l {
+.brm-amt, .fin-tx-amt, .lm-r b, .ac-l b, .ac-xr b, .gal-pay b, .lwf-v, .bw-val, .bwp-a, .bwp-l, .td-strip button b {
+  font-family: "Archivo", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
-  text-align: right;
 }
-/* Tiny waterfall columns stay inside the card. Tracking is zero so the amounts do not spill. */
-.bwm-a, .bwm-v, .bwm-c, .bwm-c small {
-  letter-spacing: 0 !important;
+.bwm-v { font-family: "Archivo", system-ui, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.1; }
+@media (min-width: 720px) {
+  .td-strip button b, .td-strip button b.brm-amt { font-size: 22px; }
 }
-.bwm-v { font-size: 11px; line-height: 1.1; }
 @media (min-width: 1024px) {
   nav.tabbar.bnav > button,
   nav.tabbar.bnav > details.tb-fold > button,
   nav.tabbar.bnav > details.tb-fold > summary {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 20px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    line-height: 1;
-    font-synthesis: none;
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
   }
 }

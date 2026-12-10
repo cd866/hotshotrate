@@ -970,7 +970,7 @@
       '.bw-scroll{overflow-x:auto;margin:0 -4px}.bw-svg{width:100%;height:auto;display:block;margin:0 auto}' +
       '.bw-zero{stroke:var(--c-line-strong);stroke-width:1}.bw-link{stroke:var(--c-text-3);stroke-width:1;stroke-dasharray:2 2}' +
       '.bw-start,.bw-end,.bw-end2{fill:var(--c-gold)}.bw-end2{opacity:.65}.bw-endneg{fill:#EF4444}.bw-bill{fill:#F87171;opacity:.9}.bw-late{fill:#DC2626}.bw-in{fill:var(--c-take)}' +
-      '.bw-val{font-size:12px;font-weight:400;fill:var(--c-text-1);font-family:"Bebas Neue",Oswald,"Nunito Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}.bw-v-bill,.bw-v-late,.bw-v-endneg{fill:#c4b5fd}.bw-v-in{fill:#a78bfa}.bw-v-start,.bw-v-end{fill:#F2C94C}' +
+      '.bw-val{font-size:12px;font-weight:400;fill:var(--c-text-1);font-family:"Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}.bw-v-bill,.bw-v-late,.bw-v-endneg{fill:#c4b5fd}.bw-v-in{fill:#a78bfa}.bw-v-start,.bw-v-end{fill:#F2C94C}' +
       '.bw-lab{font-size:9.5px;font-weight:800;fill:var(--c-text-2);font-family:var(--body)}.bw-sub{font-size:9px;font-weight:700;fill:var(--c-text-3);font-family:var(--body)}' +
       '.bw-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--c-text-2);margin-top:4px}.bw-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}' +
       '.bw-leg .lg-cash{background:var(--c-gold)}.bw-leg .lg-bill{background:#F87171}.bw-leg .lg-late{background:#DC2626}.bw-leg .lg-in{background:var(--c-take)}' +

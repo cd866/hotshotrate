@@ -390,10 +390,10 @@
     g.moveTo(x + w * 0.2, y + h * 0.3);
     g.quadraticCurveTo(x + w * 0.55, y + h * 0.08, x + w * 0.86, y + h * 0.24);
     g.stroke();
-    g.font = 'italic 900 ' + Math.round(h * 0.36) + 'px "Bebas Neue", Oswald, sans-serif';
+    g.font = 'italic 900 ' + Math.round(h * 0.36) + 'px "Archivo Black", Oswald, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('Herc', x + w * 0.5, y + h * 0.5);
-    g.font = '600 ' + Math.round(h * 0.17) + 'px "Bebas Neue", Oswald, sans-serif';
+    g.font = '600 ' + Math.round(h * 0.17) + 'px "Archivo Black", Oswald, sans-serif';
     g.fillText('Rentals', x + w * 0.58, y + h * 0.76);
   }
 
@@ -443,7 +443,7 @@
       g.fillStyle = NAVY; g.fillRect(b[0], h * 0.17, b[1], h * 0.09);
       g.fillStyle = '#B9BCC4'; g.fillRect(b[0], h * 0.26, b[1], h * 0.012);
       g.fillStyle = '#FFFFFF';
-      g.font = 'italic 800 ' + Math.round(h * 0.06) + 'px "Bebas Neue", Oswald, sans-serif';
+      g.font = 'italic 800 ' + Math.round(h * 0.06) + 'px "Archivo Black", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('MQ POWER', b[0] + b[1] / 2, h * 0.215);
       /* Herc panel under the band */
@@ -465,7 +465,7 @@
       louver(g, d4[0], h * 0.14, d4[1], h * 0.2, 8);
       g.fillStyle = '#FFFFFF'; g.fillRect(d4[0] + d4[1] * 0.35, h * 0.44, d4[1] * 0.3, h * 0.12);
       g.strokeStyle = NAVY; g.lineWidth = 3; g.strokeRect(d4[0] + d4[1] * 0.35, h * 0.44, d4[1] * 0.3, h * 0.12);
-      g.fillStyle = NAVY; g.font = '900 ' + Math.round(h * 0.06) + 'px "Bebas Neue", Oswald, sans-serif';
+      g.fillStyle = NAVY; g.font = '900 ' + Math.round(h * 0.06) + 'px "Archivo Black", Oswald, sans-serif';
       g.fillText('MQ', d4[0] + d4[1] * 0.5, h * 0.505);
       /* dark recessed band at the bottom edge (base lip shadow) */
       g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, h * 0.965, w, h * 0.035);
@@ -480,7 +480,7 @@
       g.fillStyle = NAVY; g.fillRect(0, h * 0.1, w, h * 0.085);
       g.fillStyle = '#B9BCC4'; g.fillRect(0, h * 0.185, w, h * 0.01);
       g.fillStyle = '#FFFFFF';
-      g.font = '800 ' + Math.round(h * 0.048) + 'px "Bebas Neue", Oswald, sans-serif';
+      g.font = '800 ' + Math.round(h * 0.048) + 'px "Archivo Black", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('WHISPERWATT', w * 0.5, h * 0.143);
       /* Herc panel */
@@ -499,7 +499,7 @@
       /* model band, top corner */
       g.fillStyle = '#18191C'; g.fillRect(0, h * 0.03, w * 0.42, h * 0.075);
       g.fillStyle = '#FFFFFF';
-      g.font = '800 ' + Math.round(h * 0.055) + 'px "Bebas Neue", Oswald, sans-serif';
+      g.font = '800 ' + Math.round(h * 0.055) + 'px "Archivo Black", Oswald, sans-serif';
       g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillText('220', w * 0.05, h * 0.07);
       /* radiator louvers */
@@ -508,7 +508,7 @@
       g.fillStyle = '#FFFFFF'; g.fillRect(w * 0.6, h * 0.62, w * 0.2, h * 0.12);
       g.strokeStyle = NAVY; g.lineWidth = 3; g.strokeRect(w * 0.6, h * 0.62, w * 0.2, h * 0.12);
       g.fillStyle = NAVY; g.textAlign = 'center';
-      g.font = '900 ' + Math.round(h * 0.05) + 'px "Bebas Neue", Oswald, sans-serif';
+      g.font = '900 ' + Math.round(h * 0.05) + 'px "Archivo Black", Oswald, sans-serif';
       g.fillText('MQ', w * 0.7, h * 0.68);
       g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(w * 0.06, h * 0.6, w * 0.3, 3);
     }, 'genRear');
@@ -729,7 +729,7 @@
         g.fillStyle = '#FFFFFF';
         g.beginPath(); g.arc(w * 0.2, h * 0.3, h * 0.065, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#1F3F7A';
-        g.font = '800 ' + Math.round(h * 0.1) + 'px "Bebas Neue", Oswald, sans-serif';
+        g.font = '800 ' + Math.round(h * 0.1) + 'px "Archivo Black", Oswald, sans-serif';
         g.textAlign = 'left'; g.textBaseline = 'middle';
         g.fillText('United', w * 0.38, h * 0.24);
         g.fillText('Rentals', w * 0.38, h * 0.37);

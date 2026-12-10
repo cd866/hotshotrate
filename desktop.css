@@ -465,12 +465,10 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   nav.tabbar.bnav > button,
   nav.tabbar.bnav > details.tb-fold > button,
   nav.tabbar.bnav > details.tb-fold > summary {
-    font-family: var(--font-display, "Bebas Neue", sans-serif);
-    font-weight: 400;
-    font-size: 18px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    line-height: 1;
-    font-synthesis: none;
+    font-family: var(--body, "Archivo", sans-serif);
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
   }
 }

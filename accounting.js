@@ -700,7 +700,7 @@
       '#acct-root{display:flex;flex-direction:column;gap:var(--s-1h);padding-bottom:var(--s-3)}' +
       '.ac-top{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-1)}' +
       '.ac-top h2{margin:0;font-size:var(--fs-2xl);font-weight:var(--fw-black);color:var(--c-text-1);letter-spacing:-.01em}' +
-      '.ac-kicker{font-size:14px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:var(--c-gold);font-family:var(--font-display,"Bebas Neue",sans-serif);line-height:1;font-synthesis:none}' +
+      '.ac-kicker{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c-gold);font-family:"Archivo",system-ui,sans-serif;line-height:1.2}' +
       '.ac-acts{display:flex;gap:var(--s-1)}' +
       '.ac-btn{min-height:36px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-weight:800;font-size:var(--fs-sm);cursor:pointer}' +
       '#ac-csv{background:var(--c-gold);color:var(--c-gold-ink);border-color:var(--c-gold)}' +
@@ -723,8 +723,8 @@
       '.ac-pl{display:flex;flex-direction:column}' +
       '.ac-l{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-1);padding:7px 0;border-bottom:1px solid var(--c-line);font-size:var(--fs-sm);color:var(--c-text-2)}' +
       '.ac-l:last-child{border-bottom:0}' +
-      '.ac-l b,.ac-xr b{font-family:"Bebas Neue",Oswald,"Nunito Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:right;font-weight:400;letter-spacing:.02em}' +
-      '.ac-tot b,.ac-big{font-family:var(--font-display,"Bebas Neue",sans-serif);font-weight:400;letter-spacing:.02em;text-align:right;line-height:.95;font-synthesis:none}' +
+      '.ac-l b,.ac-xr b{font-family:"Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;font-weight:600;letter-spacing:0}' +
+      '.ac-tot b,.ac-big{font-family:var(--font-display,"Archivo Black",sans-serif);font-weight:400;letter-spacing:.02em;text-align:right;line-height:.95;font-synthesis:none}' +
       '.ac-l b{font-weight:800;color:var(--c-text-1);white-space:nowrap}' +
       '.ac-l small{color:var(--c-text-3);font-size:11px;margin-left:4px}' +
       '.ac-l-rev{font-size:var(--fs-md)}.ac-l-rev b{color:var(--c-take)}' +
