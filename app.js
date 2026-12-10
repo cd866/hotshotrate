@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v287';
+  var APP_VERSION = 'v288';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -3072,10 +3072,10 @@
       return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) +
         '" height="' + Math.max(bh, 0).toFixed(1) + '" rx="4" fill="' + fill + '"></rect>' +
         '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + labelY.toFixed(1) +
-        '" text-anchor="middle" fill="' + labelFill + '" font-size="11" font-family="Oswald, Arial Narrow, sans-serif">' +
+        '" text-anchor="middle" fill="' + labelFill + '" font-size="13" letter-spacing="0.5" font-family="Bebas Neue, Oswald, Arial Narrow, sans-serif">' +
         esc(row.text) + '</text>' +
         '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 14) +
-        '" text-anchor="middle" fill="#b9b3cc" font-size="11" font-family="Oswald, Arial Narrow, sans-serif">' +
+        '" text-anchor="middle" fill="#b9b3cc" font-size="13" letter-spacing="0.5" font-family="Bebas Neue, Oswald, Arial Narrow, sans-serif">' +
         esc(row.label) + '</text>';
     }).join('');
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(label) + '">' +
@@ -5431,7 +5431,7 @@
       '.cc-extra-body{min-width:0;flex:1}' +
       '.cc-extra-route{font-size:13px;font-weight:800;color:var(--ink,#f2f0f7)}' +
       '.no-fits{margin:8px 0 12px;padding:12px 14px;border-radius:16px;background:#1a1726;border:1px solid #2e2a3d}' +
-      '.nf-title{margin:0;font-family:var(--display,Oswald,sans-serif);font-size:18px;font-weight:700;color:#F2C94C}' +
+      '.nf-title{margin:0;font-family:var(--font-display,"Bebas Neue",sans-serif);font-size:22px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;line-height:1;color:#F2C94C;font-synthesis:none}' +
       '.nf-sub{margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--c-text-2,#d2cce4)}' +
       '.nf-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}' +
       '.nf-jump{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:0 10px;width:100%;text-align:left;padding:10px 12px;min-height:44px;border-radius:12px;border:1px solid #2e2a3d;background:#14111f;color:inherit}' +
@@ -10461,7 +10461,7 @@
     // Do not clobber #load/<id>/render (full-page delivered photo) or #about.
     try {
       var curHash = String(location.hash || '').replace(/^#/, '');
-      var keepHash = isAboutHash(curHash) || /^team(\/|$)/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || (window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(curHash));
+      var keepHash = isAboutHash(curHash) || /^team(\/|$)/i.test(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || (window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(curHash));
       if (!keepHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
@@ -11168,12 +11168,13 @@
       if (state.tab === 'searches') renderSearches();
     });
     syncSettingsRelayUI();
-    // v96: land on Today unless the URL names a tab (#check, #dot ...).
-    // #about / #aboutus opens the About Us company page, not a tab panel.
+    // A bare tab hash was already sent to Today by the launch script.
+    // A load, a person, or About is a deep link and stays.
     var startHash = String(location.hash || '').replace(/^#/, '');
+    var deepLoad = /^load\/\d+\/render(?:\/\d+)?$/i.test(startHash);
     var startRender = window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(startHash);
     var startTeam = window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(startHash);
-    var startTab = startRender ? 'gallery' : tabAlias(startHash);
+    var startTab = (startRender || deepLoad) ? 'gallery' : tabAlias(startHash);
     showTab($('panel-' + startTab) ? startTab : 'today');
     if (isAboutHash(startHash)) openAbout();
     if (startRender && window.BlackRamGallery && window.BlackRamGallery.syncFromHash) {
