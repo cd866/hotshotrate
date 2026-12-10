@@ -2003,7 +2003,7 @@ input::placeholder { color: var(--muted); }
   border-top: 1px solid var(--line);
 }
 .rig-specs-panel {
-  --rig-display: Oswald, "Nunito Sans", system-ui, sans-serif;
+  --rig-display: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
   --rig-label: var(--c-accent-hi, #c4b5fd);
   --rig-value: var(--c-gold, #F2C94C);
   --rig-value-glow:
@@ -3723,7 +3723,7 @@ article.load {
   color: var(--rig-label, var(--c-accent-hi, #c4b5fd));
 }
 .rig-spec dd {
-  font-family: var(--rig-display, Oswald, sans-serif);
+  font-family: var(--body);
   font-size: 17px;
   font-weight: 700;
   line-height: 1.3;
@@ -4658,7 +4658,9 @@ main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-ins
 }
 .appbar-brand span {
   display: none; white-space: nowrap; flex-shrink: 0;
-  font-weight: var(--fw-black); font-size: var(--fs-md); letter-spacing: 0.02em;
+  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-weight: 400; font-size: 22px; letter-spacing: 0.04em;
+  text-transform: uppercase; line-height: 1; font-synthesis: none;
 }
 @media (min-width: 560px) { .appbar-brand span { display: inline; } }
 .appbar-status {
@@ -4752,12 +4754,13 @@ nav.tabbar.bnav > details.tb-fold > button {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--c-text-3);
-  font-family: var(--body);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0.01em;
-  line-height: 1.1;
-  text-transform: none;
+  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-size: 14px;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
   white-space: nowrap;
   box-shadow: none;
 }
@@ -7461,7 +7464,7 @@ article.load.rp-pr-hi { outline: 2px solid var(--c-gold, #F2C94C); outline-offse
 }
 .au-name {
   margin: 0;
-  font-family: Oswald, var(--display);
+  font-family: var(--font-display, "Bebas Neue", sans-serif);
   font-weight: 700;
   font-size: clamp(28px, 8vw, 40px);
   letter-spacing: 0.08em;
@@ -7474,7 +7477,8 @@ article.load.rp-pr-hi { outline: 2px solid var(--c-gold, #F2C94C); outline-offse
 }
 .au-hero-line {
   margin: 10px 0 0;
-  font-family: Oswald, var(--display);
+  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  text-transform: uppercase;
   font-weight: 500;
   font-size: clamp(16px, 4.4vw, 20px);
   letter-spacing: 0.04em;
@@ -7671,12 +7675,12 @@ article.load.load-picked-up {
 }
 
 
-/* ==============================================================   v233 COHESION PASS
-   Oswald for page titles and figures, Nunito Sans for body copy.
-   Shared page headers, PIN lock cards, chips, and scroll hints.
+/* ==============================================================   v233 / v288
+   Bebas Neue for page titles, big figures, nav and pills.
+   Nunito Sans for body copy, rows, inputs and money tables.
    ===================================================================== */
 :root {
-  --font-display: Oswald, "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bebas Neue", Oswald, "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 /* Page titles */
@@ -8173,20 +8177,20 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .rig-max { margin: 0; padding: 4px 14px 6px; }
 .rig-max-k {
   margin: 0;
-  font-family: Oswald, "Nunito Sans", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #c4b5fd;
 }
 .rig-max-n {
   margin: 2px 0 6px;
-  font-family: Oswald, "Nunito Sans", sans-serif;
-  font-size: 64px;
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display, "Bebas Neue", sans-serif);
+  font-size: 76px;
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
   color: #F2C94C;
   font-variant-numeric: tabular-nums;
 }
@@ -8198,7 +8202,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
   margin: 0; padding: 8px 12px; border-radius: 10px; background: #14111f;
 }
 .rig-math b {
-  font-family: Oswald, "Nunito Sans", sans-serif; font-size: 22px; font-weight: 700;
+  font-family: var(--font-display, "Bebas Neue", sans-serif); font-size: 26px; font-weight: 400;
   color: #F2C94C; font-variant-numeric: tabular-nums;
 }
 .rig-math span { font-size: 15px; font-weight: 700; color: #f4f2fa; }
@@ -8218,7 +8222,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .rig-mk {
   position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
   border: 2px solid #fff; background: #F2C94C; color: #17120a;
-  font-family: Oswald, "Nunito Sans", sans-serif; font-size: 16px; font-weight: 700;
+  font-family: var(--font-display, "Bebas Neue", sans-serif); font-size: 18px; font-weight: 400;
   line-height: 24px; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 .rig-mk.is-limit {
@@ -8232,7 +8236,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 }
 .rig-calls .n {
   flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: #F2C94C; color: #17120a;
-  font-family: Oswald, "Nunito Sans", sans-serif; font-size: 16px; font-weight: 700; line-height: 28px; text-align: center;
+  font-family: var(--font-display, "Bebas Neue", sans-serif); font-size: 18px; font-weight: 400; line-height: 28px; text-align: center;
 }
 .rig-calls .t { min-width: 0; }
 .rig-calls .t b { display: block; font-size: 15px; font-weight: 800; line-height: 1.25; color: #F2C94C; }
@@ -8254,7 +8258,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 
 /* One money system: tabular amounts, one pill, totals split from lines. */
 .brm-amt {
-  font-family: Oswald, "Nunito Sans", sans-serif;
+  font-family: "Nunito Sans", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   font-weight: 700;
@@ -8300,15 +8304,135 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .brm-total .brm-amt, .brm-total b.brm-amt { font-size: 20px; }
 .gal-kpis.brm-totals { grid-template-columns: 1fr 1fr; }
 .gal-kpis .brm-total-paid, .gal-kpis .brm-total-open { background: #241c3d; border-color: #a78bfa; }
-.gal-kpis b.brm-amt { font-size: 26px; }
+.gal-kpis b.brm-amt { font-size: 34px; }
 .gal-pay.brm-row { margin-top: 0; }
 .gal-facts dd .brm-row { margin-top: 0; }
 .gal-facts dd.brm-amt { display: block; }
-.lm-r b, .ac-l b, .ac-xr b, .ac-tot b, .bwp-a, .bwp-l, .lwf-v, .td-bd-v b, .fin-big {
-  font-family: Oswald, "Nunito Sans", sans-serif;
+.lm-r b, .ac-l b, .ac-xr b, .bwp-a, .bwp-l, .lwf-v, .td-bd-v b, .fin-tx-amt, .fin-row-end b {
+  font-family: "Nunito Sans", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  letter-spacing: 0;
 }
 @media (min-width: 720px) {
   .gal-kpis.brm-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* v288: Bebas Neue display. Nunito Sans stays on reading text and money rows. */
+.page-h1,
+.td-h1,
+.gal-h1,
+.sb-h h2,
+.pin-lock h3,
+.au-name,
+.lr-bar-text h1,
+.lr-h2,
+.nf-title,
+.rig-specs-title,
+.appbar-brand span {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.fin-kicker,
+.gal-kpis span,
+.td-h,
+.ac-kicker,
+.in-kicker,
+.dr-kicker,
+.mt-kicker,
+.tx-kicker,
+.bw-k,
+.ln-kick,
+.gal-kicker,
+.rig-max-k,
+.hdr-wx-label,
+nav.tabbar button,
+nav.tabbar summary,
+.gal-sort button,
+.brm-pill,
+.pay,
+.mf-badge,
+.verdict-pill {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+nav.tabbar button,
+nav.tabbar summary { font-size: 16px; }
+.brm-total > span {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.brm-pill, .pay, .mf-badge, .verdict-pill { font-size: 14px; }
+.fin-kicker, .gal-kpis span, .td-h { font-size: 13px; }
+.td-strip button b.brm-amt,
+.gal-kpis b.brm-amt,
+.brm-total .brm-amt,
+.fin-big,
+.sb-big,
+.sb-hero .sb-big,
+.bl-big,
+.ec-big,
+.ac-big,
+.ac-tot b,
+.rig-max-n,
+.num-yellow {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  font-variant-numeric: normal;
+}
+.fin-big { font-size: 52px; }
+.brm-total .brm-amt, .brm-total b.brm-amt { font-size: 28px; }
+.td-in .brm-amt,
+.brm-row .brm-amt,
+.lm-r b,
+.ac-l b,
+.ac-xr b,
+.bwp-a,
+.bwp-l,
+.lwf-v,
+.td-bd-v b,
+.fin-tx-amt,
+.fin-row-end b,
+.td-wf-amt,
+input,
+textarea,
+select,
+.btn,
+.td-now .load-progress span,
+.td-now .load-progress button,
+.td-in-m,
+.td-in-m b,
+.rig-spec dd {
+  font-family: "Nunito Sans", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  nav.tabbar.bnav > button,
+  nav.tabbar.bnav > details.tb-fold > button,
+  nav.tabbar.bnav > details.tb-fold > summary {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+    font-synthesis: none;
+  }
 }

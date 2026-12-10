@@ -10,63 +10,82 @@
    the network request fails, so live search progress shows without a version bump.
    Open-Meteo (appbar weather chip, wxbar.js) is cross-origin: this worker never touches or
    caches it, the page keeps its own 30 min copy in localStorage. */
-var CACHE = 'blackram-v287';
+var CACHE = 'blackram-v288';
+var BEBAS_CSS = 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap';
+
+function isWebFont(url) {
+  return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+}
+
+function cacheBebas(cache) {
+  return fetch(BEBAS_CSS, { mode: 'cors', credentials: 'omit' }).then(function (res) {
+    if (!res || !res.ok) return;
+    return cache.put(BEBAS_CSS, res.clone()).then(function () { return res.text(); }).then(function (css) {
+      var found = css.match(/https:\/\/fonts\.gstatic\.com\/[^)"']+/g) || [];
+      return Promise.all(found.map(function (u) {
+        return fetch(u, { mode: 'cors', credentials: 'omit' }).then(function (fr) {
+          if (fr && fr.ok) return cache.put(u, fr);
+        }).catch(function () {});
+      }));
+    });
+  }).catch(function () {});
+}
 /* Precache the shell and Today-first-paint assets only. Large Team portraits, the 3D engine, rig art, Leaflet, Stops/CRM/trip-plan data and scripts, and tab-only scripts (Accounting, Insurance, Loans, Reports, Scoreboard, CRM, Team, Driver 360) are cached on first use. */
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=287',
+  './styles.css?v=288',
   './desktop.css',
-  './desktop.css?v=287',
+  './desktop.css?v=288',
   './app.js',
-  './app.js?v=287',
+  './app.js?v=288',
   './pullbar.js',
-  './pullbar.js?v=287',
+  './pullbar.js?v=288',
   './wxicons.js',
-  './wxicons.js?v=287',
+  './wxicons.js?v=288',
   './gallery.js',
-  './gallery.js?v=287',
+  './gallery.js?v=288',
   './data/gallery.json',
   './targets.js',
-  './targets.js?v=287',
+  './targets.js?v=288',
   './econ.js',
   './maintenance.js',
-  './maintenance.js?v=287',
+  './maintenance.js?v=288',
   './dotready.js',
-  './dotready.js?v=287',
+  './dotready.js?v=288',
   './tax.js',
-  './tax.js?v=287',
+  './tax.js?v=288',
   './actions.js',
-  './actions.js?v=287',
+  './actions.js?v=288',
   './billwf.js',
-  './billwf.js?v=287',
+  './billwf.js?v=288',
   './data/actions.json',
   './fold.js',
-  './fold.js?v=287',
+  './fold.js?v=288',
   './relaycache.js',
-  './relaycache.js?v=287',
+  './relaycache.js?v=288',
   './tiles.js',
-  './tiles.js?v=287',
+  './tiles.js?v=288',
   './bottomline.js',
   './today.js',
-  './today.js?v=287',
+  './today.js?v=288',
   './messages.js',
-  './messages.js?v=287',
+  './messages.js?v=288',
   './data/messages.json',
   './loadmoney.js',
-  './loadmoney.js?v=287',
+  './loadmoney.js?v=288',
   './loadwf.js',
-  './loadwf.js?v=287',
+  './loadwf.js?v=288',
   './vetting.js',
-  './vetting.js?v=287',
+  './vetting.js?v=288',
   './data/broker_vetting.json',
   './truckloc.js',
-  './truckloc.js?v=287',
+  './truckloc.js?v=288',
   './wxbar.js',
-  './wxbar.js?v=287',
+  './wxbar.js?v=288',
   './brand/face-meshach-120.webp',
-  './econ.js?v=287',
+  './econ.js?v=288',
   './manifest.json',
   './manifest.json?v=3',
   './manifest.webmanifest',
@@ -141,7 +160,7 @@ self.addEventListener('install', function (event) {
     caches.open(CACHE).then(function (cache) {
       return Promise.all(ASSETS.map(function (url) {
         return cache.add(url).catch(function () {});
-      }));
+      })).then(function () { return cacheBebas(cache); });
     })
   );
 });
@@ -219,6 +238,24 @@ self.addEventListener('fetch', function (event) {
   if (req.method !== 'GET') return;
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
+  if (isWebFont(url)) {
+    event.respondWith(
+      caches.open(CACHE).then(function (cache) {
+        return cache.match(req).then(function (cached) {
+          var net = fetch(req, { mode: 'cors', credentials: 'omit' }).then(function (res) {
+            if (res && res.ok) cache.put(req, res.clone());
+            return res;
+          });
+          if (cached) {
+            event.waitUntil(net.catch(function () {}));
+            return cached;
+          }
+          return net.catch(function () { return cached || new Response('', { status: 504 }); });
+        });
+      })
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   if (isLoadSearches(url)) {
