@@ -131,19 +131,13 @@
     var p = l && l.pay;
     if (!p) return '';
     if (p.kind === 'eld') {
-      var sub = p.received != null ? ('Received ' + money2(p.received) + (p.date ? ' on ' + md(p.date) : '')) : 'Amount received not on file';
-      return '<div class="brm-row"><span class="brm-pill brm-pill-eld">Paid - ELD fees' + (p.eldEst ? ' EST' : '') + '</span>' + amt(p.eld) + '</div>' +
-        '<p class="brm-sub">' + esc(sub) + '</p>';
+      return '<div class="brm-row"><span class="brm-pill brm-pill-eld">ELD fees' + (p.eldEst ? ' EST' : '') + '</span>' + amt(p.eld) + '</div>';
     }
     if (p.kind === 'paid') {
       var show = p.received != null ? p.received : p.expected;
-      var when = p.date ? ('Received ' + md(p.date)) : (p.received == null ? 'Amount received not on file' : '');
-      return '<div class="brm-row"><span class="brm-pill brm-pill-paid">Paid</span>' + amt(show) + '</div>' +
-        (when ? '<p class="brm-sub">' + esc(when) + '</p>' : '');
+      return '<div class="brm-row"><span class="brm-pill brm-pill-paid">Paid</span>' + amt(show) + '</div>';
     }
-    var note = p.expected != null ? ('Expected after ' + (p.pct || 13) + '%') : 'Expected amount not on file';
-    return '<div class="brm-row"><span class="brm-pill brm-pill-unpaid">Not paid</span>' + amt(p.expected) + '</div>' +
-      '<p class="brm-sub">' + esc(note) + '</p>';
+    return '<div class="brm-row"><span class="brm-pill brm-pill-unpaid">Not paid</span>' + amt(p.expected) + '</div>';
   }
   function loadSortDate(l) {
     if (!l) return '';
@@ -298,15 +292,11 @@
       media = '<div class="gal-nophoto"><span>No photo on file</span><small>3D render of the cargo</small></div>';
     }
     var dates = mdRange(l.date, (l.delivery_date && l.delivery_date !== l.date) ? l.delivery_date : '');
-    var pinRow;
+    var pinRow = '';
     if (hasPin()) {
-      var sc = netFor(l), d = daysSpanned(l);
-      var netTxt = sc && sc.netVal != null && isFinite(sc.netVal) ? money(sc.netVal) + ' net EST' : 'Net EST not on file';
-      var dayTxt = d != null ? (d + (d === 1 ? ' day' : ' days')) : 'Days n/a';
-      if (sc && sc.netPerDay != null && isFinite(sc.netPerDay)) dayTxt += ' | ' + money(sc.netPerDay) + '/d';
-      pinRow = '<div class="gal-pin"><span>' + esc(netTxt) + '</span><span>' + esc(dayTxt) + '</span></div>';
-    } else {
-      pinRow = '<div class="gal-pin gal-pin-lock"><span>PIN for net EST and days</span></div>';
+      var sc = netFor(l);
+      var netTxt = sc && sc.netVal != null && isFinite(sc.netVal) ? money(sc.netVal) + ' net' : '';
+      if (netTxt) pinRow = '<div class="gal-pin"><b class="brm-amt">' + esc(netTxt) + '</b></div>';
     }
     return '<article class="gal-card" data-gal="' + l.id + '" tabindex="0" role="button" aria-label="Load ' + l.id + ', ' + esc(ascii(l.desc)) + '">' +
       '<div class="gal-media">' + media + '<span class="gal-3dtag">3D</span></div>' +
@@ -314,11 +304,8 @@
         '<div class="gal-kicker">Load ' + l.id + ' <span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></div>' +
         '<div class="gal-title">' + esc(ascii(l.desc)) + '</div>' +
         '<div class="gal-lane">' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</div>' +
-        '<div class="gal-meta">' +
-          '<span>' + esc(dates) + '</span>' +
-          '<span>' + esc(ascii(l.broker)) + '</span>' +
-        '</div>' +
-        '<div class="gal-pay brm-row"><span>' + rpm(l.rate_per_mi) + ' loaded</span><b class="brm-amt">' + money2(l.gross) + '</b></div>' +
+        (dates ? '<div class="gal-meta"><span>' + esc(dates) + '</span></div>' : '') +
+        '<div class="gal-pay brm-row"><b class="brm-amt">' + money2(l.gross) + '</b></div>' +
         payLine(l) +
         pinRow +
       '</div>' +
@@ -356,7 +343,6 @@
           '<div class="brm-total-open"><b class="brm-amt">' + money2(unpaidSum) + '</b><span>Not paid</span></div>' +
         '</div>' +
         barChart(chartItems) +
-        '<p class="gal-head-note">' + (st.order === 'old' ? 'Oldest first' : 'Newest first') + '. One tap opens the photo and the 3D rig together.</p>' +
       '</header>' +
       '<div class="gal-grid">' + items.map(card).join('') + '</div>';
   }
@@ -400,7 +386,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js?v=294';
+    var cargoSrc = 'cargo3d.js?v=295';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');

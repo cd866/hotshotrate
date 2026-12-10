@@ -515,7 +515,7 @@
       '<span class="tm-flip-front"><span class="tm-face is-' + p.id + '"><img class="tm-face-img" src="' + esc('brand/face-' + p.id + '.png?v=' + FACE_V) + '" alt="" width="72" height="72" decoding="async" draggable="false"><span class="tm-initials" aria-hidden="true">' + esc(initials(p)) + '</span></span></span>' +
       '<span class="tm-flip-back" aria-hidden="true"><b>' + esc(fullName(p)) + '</b><small>' + esc(p.short) + '</small></span>' +
       '</span></span>' +
-      '<span class="tm-meta"><small>' + esc(groupLabel(p)) + '</small><b>' + esc(fullName(p)) + '</b><span>' + esc(p.short) + '</span></span>' +
+      '<span class="tm-meta"><b>' + esc(fullName(p)) + '</b></span>' +
       extra + '<span class="d3-tchev" aria-hidden="true"></span></button>';
   }
   function renderTeam() {
@@ -524,17 +524,9 @@
     var s = st.feed ? stats() : null;
     var partners = PEOPLE.filter(function (p) { return p.group === 'partner'; }).map(function (p) { return rosterCard(p, s); }).join('');
     var outside = PEOPLE.filter(isOutside).map(function (p) { return rosterCard(p, s); }).join('');
-    var coChips = '<div class="d3-chips tm-cochips">' +
-      '<span class="d3-chip">1/3 each</span>' +
-      '<span class="d3-chip">Jacksonville, FL</span>' +
-      '<span class="d3-chip">Totni MC 1122113</span>' +
-      '<span class="d3-chip">Ram 3500 DRW + 25GN</span>' +
-      (s ? '<span class="d3-chip">' + s.loads + ' loads</span>' : '') +
-      '</div>';
-    var body = '<div class="tm-intro"><span class="d3-kick">Sand Lily Pad LLC</span><b>Black Ram Logistics</b><span class="d3-role">Hotshot | leased onto Totni</span>' + coChips + '</div>' +
+    var body = '<div class="tm-intro"><span class="d3-kick">Sand Lily Pad LLC</span><b>Black Ram Logistics</b><span class="d3-role">Hotshot | leased onto Totni</span></div>' +
       '<h3 class="tm-h">Partners</h3><div class="tm-list">' + partners + '</div>' +
-      '<h3 class="tm-h">Outside partners</h3><div class="tm-list">' + outside + '</div>' +
-      '<p class="d3-fine d3-foot">No phone, email or address. Capital, pay and coverage dollars need the PIN.</p>';
+      '<h3 class="tm-h">Outside partners</h3><div class="tm-list">' + outside + '</div>';
     h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-tm-close="1" aria-label="Close Team">Back</button><b>Team</b><span>Sand Lily Pad</span></div><div class="d3-scroll">' + body + '</div>';
     var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = top;
     bindFaceFallbacks(h);
@@ -569,8 +561,7 @@
     var body = secHero(p, s) +
       (p.driver360 ? '<p class="d3-call d3-ok"><button type="button" class="btn primary" data-tm-driver="1">Open Driver 360</button></p>' : '') +
       '<nav class="d3-jump">' + jump.map(function (j) { return '<a href="#' + j[0] + '" data-tm-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
-      secDuties(p) + secCompany(p) + secCap(p) + secShare(p) + secCoi(p) +
-      '<p class="d3-fine d3-foot">No contact, license or address details are kept in the app. Money figures need the PIN.</p>';
+      secDuties(p) + secCompany(p) + secCap(p) + secShare(p) + secCoi(p);
     var list = rosterList();
     var idx = rosterIndex(p.id);
     var pos = (idx >= 0 ? (idx + 1) : 1) + ' / ' + list.length;

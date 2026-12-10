@@ -759,15 +759,13 @@
     }
     var O = odo(), rows = allRows();
     var nav = [['mt-odo', 'Odometer'], ['mt-due', 'Due next'], ['mt-hist', 'Done'], ['mt-log', 'Log'], ['mt-spend', 'Spend'], ['mt-warr', 'Warranty'], ['mt-chk', 'Checks'], ['mt-man', 'Manuals'], ['mt-need', 'Need']];
-    var built = P.built_at ? new Date(P.built_at) : null;
-    var stamp = built && !isNaN(built.getTime()) ? ' Records built ' + built.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT.' : '';
     el.innerHTML =
       '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div>' +
       '<div class="mt-acts"><button type="button" class="mt-btn" id="mt-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       toastHtml() + secTiles(rows) + secOdoGlance(P, O, rows) + secDue(rows) +
       '<nav class="mt-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-mt-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
       secOdo(P, O) + secHist() + secLog(P) + secSpend(P, O) + secWarranty(P, O) + secChecks(P) + secManuals(P) + secNeed(P) + secSources(P) +
-      '<p class="mt-foot">Estimates are marked EST. Not a mechanic\'s advice.' + esc(stamp) + (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? ' ' + esc(st.error) : '') + '</p>';
+      (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? '<p class="mt-foot">' + esc(st.error) + '</p>' : '');
     bind();
   }
   function bind() {

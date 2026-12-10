@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v295: List pages keep one headline line or number on each card. Routes, costs, timestamps, and helper notes sit behind a tap or on the detail view. Card padding is wider and secondary text is one muted color.
+
 v294: An installed desktop window resizes toward 1440 by 900 and centers before the page paints. The document background is the same dark color as the app, so the frame before the move is not white.
 
 v293: On a wide screen the load photo sits above its 3D view, both the full card width, and Delivered cards use two columns up to 1400px and three after that. The phone layout is unchanged.

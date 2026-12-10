@@ -494,11 +494,11 @@
     var P = st.pub;
     el.innerHTML = toast +
       '<div class="dr-top"><div><div class="dr-kicker">Roadside inspection</div><h2>DOT Ready</h2></div></div>' +
-      '<p class="dr-sub1">' + esc(P.rig) + '. Operating carrier: ' + esc(P.carrier) + '. Driver: ' + esc(P.driver) + '. Built on the CVSA Level I procedure and 49 CFR Parts 376 to 396.</p>' +
+      '<p class="dr-sub1">' + esc(P.rig) + '</p>' +
       sync + pinForm + secScore(rs, S) + secCdl() + secFix(rs) +
       (P.groups || []).map(function (g) { return secGroup(g, rs); }).join('') +
-      '<section class="dr-card"><div class="dr-h"><h3>Sources</h3></div><ul class="dr-src">' + (P.sources || []).map(function (s2) { return '<li><a class="dr-link" href="' + esc(s2[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(s2[0]) + '</a></li>'; }).join('') + '</ul>' +
-      '<p class="dr-fine">Checklist, not legal advice. Evidence comes from the ledger, receipts and the partner chats up to 11/26/2026. Where there was none the item says UNKNOWN. Totni write-ups quoted here are from its public FMCSA record and may involve other trucks.</p></section>';
+      '<details class="tx-more"><summary>Sources</summary><section class="dr-card"><div class="dr-h"><h3>Sources</h3></div><ul class="dr-src">' + (P.sources || []).map(function (s2) { return '<li><a class="dr-link" href="' + esc(s2[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(s2[0]) + '</a></li>'; }).join('') + '</ul>' +
+      '<p class="dr-fine">Checklist, not legal advice. Evidence comes from the ledger, receipts and the partner chats up to 11/26/2026. Where there was none the item says UNKNOWN. Totni write-ups quoted here are from its public FMCSA record and may involve other trucks.</p></section></details>';
   }
   function bind() {
     var el = root(); if (!el || el.getAttribute('data-dr-bound')) return;

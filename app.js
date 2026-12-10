@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v294';
+  var APP_VERSION = 'v295';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1341,7 +1341,8 @@
     if (!getRelayPin()) return '';
     var st = state.dfLiveStatus;
     var kind = st ? st.kind : 'idle';
-    var text = st ? st.text : 'Direct Freight signs in by itself - live DF loads show here after Refresh.';
+    if (!st || kind === 'idle') return '';
+    var text = st.text;
     var showRetry = (kind === 'login' || kind === 'err') && state.dfLastPayload;
     return '<div class="df-live df-' + esc(kind) + '" id="df-live-strip" aria-live="polite">' +
       '<div class="df-live-row"><span class="df-tag">DF</span>' +
@@ -3339,9 +3340,7 @@
         '<button type="button" class="rp-pr-pic" data-rp-gal="' + esc(String(galId || r.id)) + '" aria-label="' + esc(picLabel) + '">' + media + '</button>' +
         '<button type="button" class="rp-pr-body" data-rp-load="' + esc(r.id) + '" aria-label="' + esc(r.title + ', net ' + searchMoney(Math.round(r.net || 0)) + '. Show the load card') + '">' +
         '<span class="rp-pr-t">' + esc(r.title) + '</span>' +
-        '<b class="' + netCls + '">' + searchMoney(Math.round(r.net || 0)) + (r.est ? ' <span class="est">EST</span>' : '') + '</b>' +
-        '<small>' + esc(r.label) + (r.lane ? ' | ' + r.lane : '') + '</small>' +
-        '<span class="rp-pr-m">' + Math.round(r.loaded) + ' ld / ' + Math.round(r.dead) + ' dh | ' + r.days + (r.days === 1 ? ' day' : ' days') + ' | ' + searchMoney(Math.round(r.perDay || 0)) + '/d' + (r.est ? ' EST' : '') + '</span></button></div>';
+        '<b class="' + netCls + '">' + searchMoney(Math.round(r.net || 0)) + (r.est ? ' <span class="est">EST</span>' : '') + '</b></button></div>';
     }).join('');
     return '<div class="chart rp-profit" id="rp-profit">' +
       '<h3>Profit by load</h3>' +
@@ -3349,7 +3348,7 @@
       '<p class="chart-callout">Best per day: <strong>' + esc(best.title) + '</strong> (' + searchMoney(Math.round(best.perDay || 0)) + '/d' + (best.est ? ' EST' : '') + ') | Avg ' + searchMoney(Math.round(avg)) + '/d</p>' +
       wfSumLine(rows) +
       '<div class="rp-pr-list">' + table + '</div>' +
-      '<p class="fine">' + (rows.every(function (r) { return r.wf; }) ? 'Net is the money waterfall: gross less the Totni fee, fuel and DEF, ELD fees and other costs on the load (EST where a receipt or fee is estimated).' : 'Net EST is after fuel and the Totni fee.') + ' Tap the photo to open that load in Delivered loads. Tap the rest of the row for the load card. Loaded and deadhead miles, days, and net per day are on each row.</p>' +
+      '' +
       '</div>';
   }
 
@@ -5518,11 +5517,9 @@
       line.push('<strong class="plc-err">Last pull failed</strong>');
       if (last) line.push('<span>' + esc('Pulled ' + hmCt(last) + ' CT') + '</span>');
     } else {
-      var after = boardsAfterText();
-      var when = last ? 'Pulled ' + hmCt(last) + ', ' + agoText(Date.now() - last) + ' - tap Refresh for new loads' : 'No pull yet - tap Refresh for new loads';
-      line.push('<span class="plc-when">' + esc(after ? after + '. ' + when : when) +
+      var when = last ? 'Pulled ' + agoText(Date.now() - last) : 'No pull yet';
+      line.push('<span class="plc-when">' + esc(when) +
         (!getRelayPin() ? ' - <span class="plc-pin">PIN needed</span>' : '') + '</span>');
-      if (L && L.state === 'live' && L.sources) (L.boards || Object.keys(L.sources)).forEach(function (b) { line.push(pullChipMini(b, L.sources[b])); });
     }
     html += '<div class="plc-row2">' + line.join('<span class="plc-sep" aria-hidden="true">|</span>') + '</div>';
     return html + '</div>';
@@ -5559,7 +5556,6 @@
     var msgCls = state.relayConnectErr ? ' err' : (connected && !state.relayConnectMsg ? ' ok' : (state.relayConnectMsg && !state.relayConnectErr ? ' ok' : ''));
     return '<div class="relay-connect-panel" id="relay-connect-panel">' +
       '<h3>Connect to Grok Bot</h3>' +
-      '<p class="fine">Saved in this phone\'s browser only.</p>' +
       '<form id="relay-connect-form" action="#" class="relay-connect-form">' +
         '<input type="password" id="relay-pin-input" inputmode="numeric" autocomplete="off" placeholder="' + (connected ? 'PIN saved (enter new to change)' : 'Enter app PIN') + '">' +
         '<button type="submit" class="btn primary" id="relay-pin-save">Save PIN</button>' +
@@ -5583,7 +5579,7 @@
         '<h3>Pull fresh loads</h3>' +
         '<span class="fresh-pull-badge' + (connected ? ' connected' : '') + '">' + (connected ? 'Connected' : 'PIN needed') + '</span>' +
       '</div>' +
-      '<p class="fine">Triggers a live Grok Bot board scan from your current location. New loads arrive in a few minutes.</p>' +
+      '' +
       '<form id="fresh-pull-form" action="#" class="fresh-pull-form">' +
         '<label class="fresh-pull-field">Origin' +
           '<div class="truck-at-lookup">' +
@@ -6986,7 +6982,11 @@
     } else if (opts.afterFeeNet != null) {
       netSub = 'After fee ' + money(opts.afterFeeNet) + ' | Bar $' + plainNum(bar, 0);
     }
-    var netTile = kmTile(netLabel, esc(searchMoney(netVal)), netTone(netVal, row, nLoads), esc(netSub), true);
+    if (opts.face) netSub = '';
+    var netTile = kmTile(netLabel, esc(searchMoney(netVal)), netTone(netVal, row, nLoads), opts.face ? '' : esc(netSub), true);
+    if (opts.face) {
+      return '<div class="key-grid km-v51 km-face">' + netTile + '</div>';
+    }
 
     var hrs = row.hours != null && isFinite(Number(row.hours))
       ? Number(row.hours)
@@ -8441,9 +8441,7 @@
     var comboChip = inComboChipHtml(row, data);
 
     var badges = (row.board ? '<span class="board-chip' + (row.board === 'uShip' ? ' uship-chip' : '') + '">' + esc(row.board) + '</span>' : '') +
-      ushipPriceChip(row) +
-      (postedAge ? '<span class="board-chip">Posted ' + esc(postedAge) + '</span>' : '') +
-      (isNew ? '<span class="new-badge">New</span>' : '');
+      ushipPriceChip(row);
     var collapse = verd === 'pass';
 
     var tools = '<button type="button" class="star-btn" data-save-key="' + esc(key) + '" aria-pressed="' + (saved ? 'true' : 'false') + '" aria-label="' + (saved ? 'Remove from shortlist' : 'Save to shortlist') + '">' + (saved ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.7l5.9-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.7l5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>') + '</button>' +
@@ -8457,8 +8455,18 @@
     var reason = verdictReason(row);
     var secondary = (scrubNotes(row.notes) ? notesHtml(row.notes) : '') +
       econChipHtml(row, verd) + whyBoxHtml(row) + routeWxHtml(row);
-    var moreHtml = secondary.replace(/<[^>]+>/g, '').trim()
-      ? '<details class="ld-more"><summary>Notes and why</summary>' + secondary + '</details>'
+    var folded = keyMetricsGrid(row) +
+      (reason ? '<p class="ld-reason">' + esc(reason) + '</p>' : '') +
+      milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
+        { emptyFrom: searchOriginLabel() }) +
+      boardWfHtml(row) +
+      truckHintSlot(row, verd) +
+      fitBadgesHtml(row) +
+      vetSlotNamed(row) +
+      alsoHtml +
+      secondary;
+    var moreHtml = folded.replace(/<[^>]+>/g, '').trim()
+      ? '<details class="ld-more"><summary>Miles, fit, and costs</summary>' + folded + '</details>'
       : '';
 
     return '<article class="search-card ' + esc(verd) + (isNew ? ' is-new' : '') + (collapse ? ' collapsible is-collapsed' : '') + '" data-load-key="' + esc(key) + '">' +
@@ -8473,16 +8481,8 @@
         '<div class="lane">' + esc(origin) + ' to ' + esc(dest) + '</div>' +
         '<span class="verdict-pill ' + esc(verd) + '">' + esc(displayVerdict(row.verdict || 'PASS')) + '</span>' +
       '</div>' +
-      (reason ? '<p class="ld-reason">' + esc(reason) + '</p>' : '') +
       timesRowHtml(row.pickup_window, row.drop_window) +
-      netBlock(row.net_est, perHourValue(row), netPerMileValue(row), '', row) +
-      milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
-        { emptyFrom: searchOriginLabel() }) +
-      boardWfHtml(row) +
-      truckHintSlot(row, verd) +
-      fitBadgesHtml(row) +
-      vetSlotNamed(row) +
-      alsoHtml +
+      keyMetricsGrid(row, { face: true }) +
       moreHtml +
       searchActions(row, true) +
       detailsHtml +
@@ -8749,13 +8749,16 @@
     function cell(label, val, cls) {
       return '<div class="cc-cell' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + val + '</b></div>';
     }
-    return '<div class="cc-summary" role="group" aria-label="Combo summary">' +
-      cell('Rate', rate != null ? esc(money(rate)) : 'n/a') +
+    var face = '<div class="cc-summary" role="group" aria-label="Combo summary">' +
       cell('Net EST', combo.net_est != null ? esc(searchMoney(combo.net_est)) : 'n/a', 'net') +
-      cell('Days', days != null ? esc(formatDays(days)) : 'n/a') +
-      cell('$/day', npd != null ? esc(searchMoney(npd)) : 'n/a', npd != null && npd < MIN_NET_PER_DAY ? 'low' : '') +
       '<div class="cc-cell cc-verd"><span>Verdict</span><span class="verdict-pill ' + esc(verd) + '">' + esc(displayVerdict(combo.verdict || 'MAYBE')) + '</span></div>' +
       '</div>';
+    var rest = '<div class="cc-summary">' +
+      cell('Rate', rate != null ? esc(money(rate)) : 'n/a') +
+      cell('Days', days != null ? esc(formatDays(days)) : 'n/a') +
+      cell('$/day', npd != null ? esc(searchMoney(npd)) : 'n/a', npd != null && npd < MIN_NET_PER_DAY ? 'low' : '') +
+      '</div>';
+    return { face: face, rest: rest };
   }
 
   function renderComboCard(combo, pkg) {
@@ -8782,9 +8785,10 @@
       '</div>';
     var cCollapse = verd === 'pass';
     var cTitle = label + ': ' + comboLoads.map(function (r) { return whyShortLane(r); }).join(' + ');
-    var trip = comboTimelineHtml(combo) + comboLegRowsHtml(combo) + whyBoxHtml(combo, { combo: true }) + routeWxHtml(combo);
+    var head = comboHeaderLine(combo, nLegs);
+    var trip = head.rest + fitRow + boardWfHtml(combo) + comboTimelineHtml(combo) + comboLegRowsHtml(combo) + whyBoxHtml(combo, { combo: true }) + routeWxHtml(combo);
     var tripHtml = trip.replace(/<[^>]+>/g, '').trim()
-      ? '<details class="ld-more"><summary>Trip, legs, and why</summary>' + trip + '</details>'
+      ? '<details class="ld-more"><summary>Miles, fit, and costs</summary>' + trip + '</details>'
       : '';
     return '<article class="combo-card cc ' + esc(verd) + (cCollapse ? ' collapsible is-collapsed' : '') + '"' + (cid ? ' id="' + esc(cid) + '"' : '') + '>' +
       (cCollapse ? collapsedSummaryHtml(cTitle, combo.net_est, rowNetPerDay(combo, nLegs), combo, combo.verdict, true) +
@@ -8795,9 +8799,7 @@
         '<span class="combo-name cc-badge">' + esc(label) + '</span>' +
         '<span class="cc-kind">' + esc(kind) + ' / ' + nLegs + ' loads</span>' +
       '</div>' +
-      comboHeaderLine(combo, nLegs) +
-      fitRow +
-      boardWfHtml(combo) +
+      head.face +
       tripHtml +
       '<div class="search-actions"><button type="button" class="call-sheet-btn">Call Sheet</button><button type="button" class="details-toggle-btn" aria-expanded="false">Map &amp; math</button></div>' +
       detailsHtml +
@@ -8909,7 +8911,6 @@
     if (!body) return '';
     return '<div class="combos">' +
       '<h3>Combos</h3>' +
-      '<p class="fine">Shared-deck and sequential chains (&gt;= $1,000 net EST, beats single by $200).</p>' +
       body + '</div>';
   }
 
@@ -8961,7 +8962,7 @@
     var connected = !!getRelayPin();
     return '<div id="search-pull" class="pull">Pull to refresh</div>' +
       '<div class="search-toolbar">' +
-        '<p class="search-updated" id="search-updated">' +
+        '<p class="search-updated" id="search-updated" hidden>' +
           '<span id="search-spinner" class="search-spinner"' + spinHidden + ' aria-hidden="true"></span>' +
           '<span id="search-updated-text">' + esc(searchUpdatedText()) + '</span>' +
         '</p>' +
@@ -8973,12 +8974,11 @@
         '</div>' +
       '</div>' +
       renderConnectPanel() +
-      toolFold('pull', 'Pull fresh loads', getRelayPin() ? 'New board scan from GPS or a city' : 'PIN needed',
+      toolFold('pull', 'Pull fresh loads', getRelayPin() ? '' : 'PIN needed',
         !state.freshPullAutoRun && (state.freshPullBusy || !!state.freshPullStatus), renderFreshPull()) +
-      toolFold('truck', 'Truck location', 'Set a place or use GPS', false, renderTruckAt()) +
-      toolFold('map', 'Map', 'Truck and search area', false, '<div id="truck-at-map" class="truck-at-map br-boards-map"></div>' +
-        '<p class="bm-legend" id="bm-legend"></p>' +
-        '<p class="fine map-note">City level only. Dashed ring = deadhead radius from the search start.</p>');
+      toolFold('truck', 'Truck location', '', false, renderTruckAt()) +
+      toolFold('map', 'Map', '', false, '<div id="truck-at-map" class="truck-at-map br-boards-map"></div>' +
+        '<p class="bm-legend" id="bm-legend"></p>');
   }
 
   document.addEventListener('click', function (e) {
@@ -9213,14 +9213,14 @@
         countTile('pass', 'Pass', counts.pass || 0) +
         countTile('combos', 'Combos', comboPackages(data).length) +
       '</div>';
-    var controlsHtml = '<div class="search-controls compact">' +
+    var controlsHtml = '<details class="tool-fold bx-filters"><summary><span class="tf-title">Board and sort</span></summary><div class="tf-body"><div class="search-controls compact">' +
       '<div class="search-filter-row bx-row" role="group" aria-label="Filter loads">' +
         filterRow +
         '<button type="button" id="toggle-hide-pass" aria-pressed="' + (state.hidePass ? 'true' : 'false') + '">Hide PASS</button>' +
         '<button type="button" id="toggle-fits-only" aria-pressed="' + (state.fitsOnly ? 'true' : 'false') + '">Fits only</button>' +
         '<label class="search-sort-label bx-sort"><span class="sr-only">Sort</span><select id="search-sort-select" aria-label="Sort loads">' + sortOpts + '</select></label>' +
       '</div>' +
-      '</div>';
+      '</div></div></details>';
 
     var fresh = feedFreshnessPillInner();
     var freshnessBar = '<div class="freshness-bar">' +
@@ -9253,17 +9253,8 @@
       renderSearchChart(rows) +
       '</div>' +
       '<div class="boards-below">' +
-        '<p class="fine boards-scan">' + (scanStamp ? 'Scan ' + esc(formatScanLabel(scanStamp)) : 'Latest saved scan') +
-          (data.origin ? ' from ' + esc(data.origin) : '') + (state.searchOffline ? ' / offline copy' : '') +
-          ' <span class="' + fresh.cls + '" id="load-fresh-pill"' + (fresh.text ? '' : ' hidden') + '>' + esc(fresh.text) + '</span></p>' +
-        '<p class="truck-loc-line" id="truck-loc-line"><strong>' + esc(truckTagText()) + '</strong>' +
-          '<span>' + (deadheadFromTruck()
-            ? ' | next load, deadhead and combos start here' + (truckIsScanOrigin() ? '' : ' (miles redone from the truck)')
-            : ' | scan miles start at ' + esc(scanOriginName()) + '.') + '</span></p>' +
-        (Number(data.hidden_heavy || counts.hidden_heavy || 0) > 0
-          ? '<p class="fine hidden-heavy">' + esc(String(Number(data.hidden_heavy || counts.hidden_heavy))) +
-            ' loads 20,000 lb+ hidden</p>'
-          : '') +
+        '<span id="load-fresh-pill" hidden></span>' +
+        '<p class="truck-loc-line" id="truck-loc-line"><strong>' + esc(truckTagText()) + '</strong></p>' +
         '<details class="score-help"><summary>How loads are scored</summary>' +
           '<p class="fine">' + esc(formula) + '. ' + esc(bar) + '</p>' +
           '<p class="wx-hint">' + (weatherOn()
@@ -9752,8 +9743,7 @@
         '<div class="fin-row-end"><b class="neg">' + (b.amount == null ? esc(b.amount_text || 'amount?') : finMoney(b.amount, true)) + '</b>' +
         '<span class="fin-row-sub' + (b.next && dd != null && b.status !== 'withheld' ? (dd < 0 ? ' bd-red' : dd <= 7 ? ' bd-amb' : '') : '') + '">' + esc(when) + '</span>' + finStatusChip(b.status) + '</div></li>';
     }).join('');
-    var billsCard = '<section class="fin-card" id="fin-bills"><div class="fin-kicker">Bills</div><ul class="fin-list">' + bills + '</ul>' +
-      '<p class="fin-foot">Bluevine Bill Pay: ' + (d.scheduled_bank_payments ? d.scheduled_bank_payments + ' scheduled' : 'nothing scheduled') + '</p></section>';
+    var billsCard = '<section class="fin-card" id="fin-bills"><div class="fin-kicker">Bills</div><ul class="fin-list">' + bills + '</ul></section>';
 
     var inc = (d.income || []).map(function (i) {
       var when = incWhen(i);
@@ -9779,7 +9769,7 @@
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finState.error) + '</p>' : '');
 
     root.innerHTML = financeIncoming() + bal + calls + chart + billsCard + incCard + txCard + unk + status +
-      '<p class="fin-foot">Private bank numbers load with your PIN and are not stored on the public site. Incoming payments above are from the public delivered list. <button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
+      '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
   }
 
@@ -9868,13 +9858,10 @@
     var loads = (combo && combo.loads) || [];
     if (!loads.length) return '';
     return '<div class="cs-extra cc-extra">' + loads.map(function (row, i) {
-      var note = scrubNotes(row.notes || '');
       return '<div class="cc-extra-leg">' +
         '<span class="cc-legbadge">' + legLetter(i) + '</span>' +
         '<div class="cc-extra-body">' +
           '<div class="cc-extra-route">' + esc((row.origin || 'Origin') + ' to ' + (row.destination || 'Destination')) + '</div>' +
-          timesMiniHtml(row.pickup_window, row.drop_window) +
-          (note ? notesHtml(row.notes) : '') +
         '</div></div>';
     }).join('') + '</div>';
   }

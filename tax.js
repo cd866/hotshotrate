@@ -262,8 +262,7 @@
     var hero = up.map(function (o, i) {
       return '<div class="tx-next tl-tap tl-chev' + (i ? ' tx-next2' : '') + '"' + ta('it:' + o.it.id, o.it.title + ', due ' + ymd(o.it.due) + '. Open') + '>' +
         '<div class="tx-nd"><b class="num-yellow">' + Math.max(0, o.r.d) + '</b><small>' + (o.r.d < 0 ? 'days late' : 'days') + '</small></div>' +
-        '<div class="tx-nm"><b>' + esc(o.it.title) + '</b><small>' + esc(dow(o.it.due) + ' ' + ymd(o.it.due) + ' | ' + o.it.form) + '</small>' +
-        '<span class="tx-pills">' + pill(AP[o.it.applies] ? AP[o.it.applies][1] : 'unk', AP[o.it.applies] ? AP[o.it.applies][0] : 'CHECK') + pill(o.r.s === 'ip' ? 'warn' : 'unk', ST[o.r.s]) + '</span></div></div>';
+        '<div class="tx-nm"><b>' + esc(o.it.title) + '</b><small>' + esc(ymd(o.it.due)) + '</small></div></div>';
     }).join('');
     return '<section class="dr-card" aria-label="Next deadlines"><div class="dr-h"><h3>Next due</h3><span>' + upcoming().length + ' open</span></div>' +
       (hero || '<p class="dr-p">Nothing open. All filed, paid or not required.</p>') + timeline(rs) + statusBar(rs) + '</section>';
@@ -274,14 +273,13 @@
     list.forEach(function (o) {
       var mk = o.it.due.slice(0, 7);
       if (mk !== cur) { cur = mk; out += '<div class="tx-mon">' + MON[+mk.slice(5, 7) - 1] + ' ' + mk.slice(0, 4) + '</div>'; }
-      var ap = AP[o.it.applies] || AP.check;
       out += '<div class="tx-row tl-tap tl-chev"' + ta('it:' + o.it.id, o.it.title + ', ' + ymd(o.it.due) + ', ' + ST[o.r.s] + '. Open') + '>' +
         '<div class="tx-date tx-' + o.r.tone + '"><small>' + MON[+o.it.due.slice(5, 7) - 1] + '</small><b>' + (+o.it.due.slice(8, 10)) + '</b></div>' +
-        '<div class="tx-rm"><b>' + esc(o.it.title) + '</b><small>' + esc(o.it.form + ' | ' + (o.r.done ? ST[o.r.s] : whenTxt(o.r.d))) + '</small></div>' +
-        '<div class="tx-rp">' + pill(ap[1], ap[0]) + '<span class="tx-st" style="color:' + ST_COL[o.r.s] + '">' + esc(ST[o.r.s]) + '</span></div></div>';
+        '<div class="tx-rm"><b>' + esc(o.it.title) + '</b><small>' + esc(o.r.done ? ST[o.r.s] : whenTxt(o.r.d)) + '</small></div>' +
+        '<div class="tx-rp"><span class="tx-st" style="color:' + ST_COL[o.r.s] + '">' + esc(ST[o.r.s]) + '</span></div></div>';
     });
     var nDone = rs.filter(function (x) { return x.r.done && x.it.applies !== 'no'; }).length;
-    return '<section class="dr-card" id="tx-cal" aria-label="Filing calendar"><div class="dr-h"><h3>Filing calendar</h3><span>tap for what, who, docs</span></div>' + out +
+    return '<section class="dr-card" id="tx-cal" aria-label="Filing calendar"><div class="dr-h"><h3>Filing calendar</h3></div>' + out +
       (nDone ? '<button type="button" class="dr-more" data-tx-done="1">' + (st.showDone ? 'Hide filed and paid' : 'Show ' + nDone + ' filed or paid') + '</button>' : '') + '</section>';
   }
   function secRules() {
@@ -356,7 +354,9 @@
     el.innerHTML = (st.toast ? '<div class="dr-toast"><span>' + esc(st.toast) + '</span></div>' : '') +
       '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Tax</h2></div></div>' +
       '<p class="tx-disc"><b>Estimates.</b> Confirm with the CPA. Not tax advice.</p>' + sync +
-      secNext(rs) + secCal(rs) + secRules() + secDed() + secDocs() + secQs() + secEntity() + secSources();
+      secNext(rs) + secCal(rs) +
+      '<details class="tx-more"><summary>Rules, deductions, and sources</summary>' +
+      secRules() + secDed() + secDocs() + secQs() + secEntity() + secSources() + '</details>';
   }
 
   /* ---------- sheets ---------- */
