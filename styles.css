@@ -59,8 +59,8 @@
   --stripe-take: #34D399;
   --stripe-maybe: #FBBF24;
   --stripe-pass: #F87171;
-  --display: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
+  --body: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -4584,7 +4584,7 @@ article.combo-card.cc.cc-flash { animation: ccFlash 2s ease-out 1; }
    ===================================================================== */
 :root {
   --s-h: 4px; --s-1: 8px; --s-1h: 12px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-5: 40px;
-  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-base: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 28px; --fs-3xl: 34px;
+  --fs-xs: 14px; --fs-sm: 15px; --fs-md: 17px; --fs-base: 18px; --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: 38px;
   --fw-med: 600; --fw-bold: 700; --fw-black: 800;
   --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-pill: 999px;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.28);
@@ -4621,7 +4621,7 @@ article.combo-card.cc.cc-flash { animation: ccFlash 2s ease-out 1; }
   --surface: var(--c-surface-1);
 }
 html { scroll-padding-top: calc(var(--appbar-h) + 12px); -webkit-text-size-adjust: 100%; }
-body { font-family: var(--body); font-size: var(--fs-base); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--body); font-size: var(--fs-base); line-height: 1.3; letter-spacing: 0.03em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
 button, a, summary, select, input { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--c-accent-hi); outline-offset: 2px; }
 main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-inset-bottom)); }
@@ -8409,20 +8409,49 @@ nav.tabbar summary { font-size: 16px; }
 .fin-tx-amt,
 .fin-row-end b,
 .td-wf-amt,
-input,
-textarea,
-select,
-.btn,
-.td-now .load-progress span,
-.td-now .load-progress button,
-.td-in-m,
-.td-in-m b,
-.rig-spec dd {
-  font-family: "Nunito Sans", system-ui, sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
+.gal-pay .brm-amt,
+.bw-val {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+  letter-spacing: 0.02em;
 }
+
+/* v289: Bebas Neue on every string. Nunito Sans is only the fallback. */
+html body,
+html body * {
+  font-family: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+}
+html body {
+  font-size: 18px;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+html body :where(p, li, td, th, dd, label, button, a, small, span, h1, h2, h3, h4, summary, figcaption, input, textarea, select) {
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+input, textarea, select, button {
+  font-size: 18px;
+}
+input::placeholder, textarea::placeholder {
+  font-family: "Bebas Neue", Oswald, "Nunito Sans", system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.brm-amt, .fin-tx-amt, .lm-r b, .ac-l b, .ac-xr b, .gal-pay b, .lwf-v, .bw-val, .bwp-a, .bwp-l {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+}
+/* Tiny waterfall columns stay inside the card. Tracking is zero so the amounts do not spill. */
+.bwm-a, .bwm-v, .bwm-c, .bwm-c small {
+  letter-spacing: 0 !important;
+}
+.bwm-v { font-size: 11px; line-height: 1.1; }
 @media (min-width: 1024px) {
   nav.tabbar.bnav > button,
   nav.tabbar.bnav > details.tb-fold > button,
