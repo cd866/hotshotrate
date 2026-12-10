@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Oswald (self-hosted, SIL Open Font License in `fonts/OFL.txt`) for headings and numbers. System sans for body text. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v286: Today shows the next load, message alerts, and a three-number strip (bank estimate, not paid, next bill). Incoming payment lines live on Finance. Month charts stay on Scoreboard. Desktop cards follow that same order in a grid.
+
 v285: Our Rig leads with the 15,300 lb cargo limit and a labeled truck. The Big Tex dovetail top drops about 4 in over the last 5 ft, and the side rail deepens toward the rear. Pay amounts use one style: tabular figures, and the same pill for Paid, Not paid, Pending, and Paid - ELD fees.
 
 v277: Boards cards (single loads and combos) show the waterfall inline: a cost waterfall (rate, Totni 13%, fuel, DEF, net EST; public, from waterfallModel in app.js) and, with the PIN session, a bill waterfall (the load net poured through the next 30 days of dated bills in due-date order; billwf.js pourHtml). Without the PIN only a lock line shows, no dollars.

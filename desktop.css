@@ -396,3 +396,68 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html.br-ourrig .rig-stage { max-height: none; width: 100%; }
   html.br-ourrig header.top .tag { margin-left: 0; }
 }
+
+/* v286: source order, not a masonry column shuffle. */
+@media (min-width: 1024px) {
+  html #today-root {
+    display: grid;
+    columns: unset;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 14px 16px;
+    align-items: start;
+  }
+  html #today-root > * { break-inside: auto; margin-bottom: 0; }
+  html #today-root > .td-hdr,
+  html #today-root > .td-off,
+  html #today-root > .td-strip,
+  html #today-root > .td-rest { grid-column: 1 / -1; }
+
+  html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) {
+    display: grid;
+    columns: unset;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+  html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) > * {
+    break-inside: auto;
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  html #fin-root > #fin-incoming,
+  html #fin-root > .fin-lock,
+  html #fin-root > .fin-balance,
+  html #fin-root > .fin-callouts,
+  html #fin-root > .fin-refresh-row,
+  html #fin-root > .fin-card:has(.fin-seg),
+  html #fin-root > .fin-card:has(.fin-tx-head),
+  html #fin-root > p,
+  html #reports-root > .status,
+  html #reports-root > .month-switch,
+  html #reports-root > .avg-banner,
+  html #reports-root > .stats,
+  html #reports-root > .rep-charts,
+  html #reports-root > h2,
+  html #reports-root > .fine,
+  html #reports-root > .big,
+  html #scoreboard-root > .sb-h,
+  html #scoreboard-root > .sb-hero,
+  html #scoreboard-root > .sb-calls,
+  html #acct-root > .ac-top,
+  html #acct-root > .ac-chips,
+  html #acct-root > .ac-jump,
+  html #ins-root > .in-top,
+  html #ins-root > .in-tiles,
+  html #ins-root > .in-jump,
+  html #mt-root > .mt-top,
+  html #mt-root > .mt-tiles,
+  html #mt-root > .mt-next,
+  html #ln-root > .ln-top,
+  html #ln-root > .ln-jump { grid-column: 1 / -1; }
+}
+@media (min-width: 1280px) {
+  html :is(#acct-root, #reports-root, #scoreboard-root, #ins-root) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html #gallery-root .gal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
