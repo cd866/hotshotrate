@@ -1,0 +1,10 @@
+{
+  "name": "hotshotrate",
+  "private": true,
+  "scripts": {
+    "render-check": "node tools/render_check/check.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}
