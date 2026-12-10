@@ -1,8 +1,56 @@
 <!DOCTYPE html>
-<html lang="en" data-tab="today">
+<html lang="en" data-tab="today" style="background-color:#0f0d17">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <style>html,body{background:#0f0d17}</style>
+  <script>
+    /* Installed desktop window only. Runs before CSS so the move happens
+       before first paint. Phones and normal tabs are left alone. */
+    function centerInstalledWindow() {
+      try {
+        if (!window.screen || typeof window.moveTo !== 'function' || !window.matchMedia) return;
+        var installed = window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: window-controls-overlay)').matches;
+        if (!installed) return;
+        if (window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches) return;
+        var availW = screen.availWidth || 0;
+        var availH = screen.availHeight || 0;
+        if (availW < 900 || !availH) return;
+        var left = screen.availLeft || 0;
+        var top = screen.availTop || 0;
+        var targetW = Math.min(1440, Math.floor(availW * 0.9));
+        var targetH = Math.min(900, Math.floor(availH * 0.9));
+        var outerW = window.outerWidth || 0;
+        var outerH = window.outerHeight || 0;
+        var tooSmall = outerW < targetW || outerH < targetH;
+        var tooBig = outerW > availW || outerH > availH;
+        if ((tooSmall || tooBig) && typeof window.resizeTo === 'function') {
+          window.resizeTo(targetW, targetH);
+          outerW = window.outerWidth || targetW;
+          outerH = window.outerHeight || targetH;
+        }
+        var w = Math.min(outerW || targetW, availW);
+        var h = Math.min(outerH || targetH, availH);
+        window.moveTo(left + Math.round((availW - w) / 2), top + Math.round((availH - h) / 2));
+      } catch (err) { /* moveTo is ignored outside an installed window */ }
+    }
+    try { centerInstalledWindow(); } catch (errCenter) { /* ignore */ }
+    try {
+      if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
+        window.launchQueue.setConsumer(function (params) {
+          try { centerInstalledWindow(); } catch (errCenter2) { /* ignore */ }
+          if (!params || !params.targetURL) return;
+          try {
+            var next = new URL(params.targetURL, location.href);
+            var h = String(next.hash || '').replace(/^#/, '');
+            var deepLaunch = /^(load\/\d+\/render(?:\/\d+)?|team(?:\/[a-z0-9-]+)?|about|aboutus|about-us)$/i.test(h);
+            if (deepLaunch && next.hash !== location.hash) location.hash = next.hash;
+          } catch (e2) { /* ignore a bad launch URL */ }
+        });
+      }
+    } catch (err2) { /* launch handler is Chromium only */ }
+  </script>
   <meta name="theme-color" content="#0f0d17" />
   <meta name="color-scheme" content="dark" />
   <meta name="description" content="Black Ram Logistics Rate Check, load boards, truck stops, month-to-date reports, and owner KPIs. Sand Lily Pad LLC hotshot, leased to Totni Enterprise." />
@@ -28,8 +76,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=293" />
-  <link rel="stylesheet" href="desktop.css?v=293" />
+  <link rel="stylesheet" href="styles.css?v=294" />
+  <link rel="stylesheet" href="desktop.css?v=294" />
   <style>
     /* Launch screen. The hide animation is the timeout: it runs with no script. */
     #launch {
@@ -100,50 +148,6 @@
         document.documentElement.classList.add('splash-seen');
       }
     } catch (err) { /* storage blocked */ }
-    /* Installed desktop window: center once on launch. A later launch that
-       focuses this same window centers it again. A browser tab and a phone do not move. */
-    function centerInstalledWindow() {
-      try {
-        if (!window.screen || typeof window.moveTo !== 'function' || !window.matchMedia) return;
-        var installed = window.matchMedia('(display-mode: standalone)').matches ||
-          window.matchMedia('(display-mode: window-controls-overlay)').matches;
-        if (!installed) return;
-        if (window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches) return;
-        var availW = screen.availWidth || 0;
-        var availH = screen.availHeight || 0;
-        if (availW < 900 || !availH) return;
-        var left = screen.availLeft || 0;
-        var top = screen.availTop || 0;
-        var outerW = window.outerWidth || 0;
-        var outerH = window.outerHeight || 0;
-        if ((outerW > availW || outerH > availH) && typeof window.resizeTo === 'function') {
-          var capW = Math.min(1280, Math.floor(availW * 0.9));
-          var capH = Math.min(860, Math.floor(availH * 0.9));
-          window.resizeTo(capW, capH);
-          outerW = window.outerWidth || capW;
-          outerH = window.outerHeight || capH;
-        }
-        var w = Math.min(outerW || availW, availW);
-        var h = Math.min(outerH || availH, availH);
-        window.moveTo(left + Math.round((availW - w) / 2), top + Math.round((availH - h) / 2));
-      } catch (err) { /* moveTo is ignored outside an installed window */ }
-    }
-    try { centerInstalledWindow(); } catch (errCenter) { /* ignore */ }
-    /* Installed PWA: a second launch focuses this window instead of opening another. */
-    try {
-      if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
-        window.launchQueue.setConsumer(function (params) {
-          try { centerInstalledWindow(); } catch (errCenter2) { /* ignore */ }
-          if (!params || !params.targetURL) return;
-          try {
-            var next = new URL(params.targetURL, location.href);
-            var h = String(next.hash || '').replace(/^#/, '');
-            var deepLaunch = /^(load\/\d+\/render(?:\/\d+)?|team(?:\/[a-z0-9-]+)?|about|aboutus|about-us)$/i.test(h);
-            if (deepLaunch && next.hash !== location.hash) location.hash = next.hash;
-          } catch (e2) { /* ignore a bad launch URL */ }
-        });
-      }
-    } catch (err2) { /* launch handler is Chromium only */ }
   </script>
 </head>
 <body>
@@ -793,8 +797,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v293</p>
-        <p class="fine app-version-note">v293: On a wide screen the 3D view sits under the load photo, and Delivered cards fill the width.</p>
+        <p class="app-version" id="app-version">v294</p>
+        <p class="fine app-version-note">v294: An installed desktop window opens wider and centered, before the page paints.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1031,21 +1035,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=293"></script>
-  <script defer src="tiles.js?v=293"></script>
-  <script defer src="wxicons.js?v=293"></script>
-  <script defer src="truckloc.js?v=293"></script>
-  <script defer src="vetting.js?v=293"></script>
-  <script defer src="app.js?v=293"></script>
-  <script defer src="pullbar.js?v=293"></script>
-  <script defer src="gallery.js?v=293"></script>
-  <script defer src="targets.js?v=293"></script>
-  <script defer src="econ.js?v=293"></script>
-  <script defer src="maintenance.js?v=293"></script>
-  <script defer src="dotready.js?v=293"></script>
-  <script defer src="tax.js?v=293"></script>
-  <script defer src="actions.js?v=293"></script>
-  <script defer src="billwf.js?v=293"></script>
+  <script defer src="relaycache.js?v=294"></script>
+  <script defer src="tiles.js?v=294"></script>
+  <script defer src="wxicons.js?v=294"></script>
+  <script defer src="truckloc.js?v=294"></script>
+  <script defer src="vetting.js?v=294"></script>
+  <script defer src="app.js?v=294"></script>
+  <script defer src="pullbar.js?v=294"></script>
+  <script defer src="gallery.js?v=294"></script>
+  <script defer src="targets.js?v=294"></script>
+  <script defer src="econ.js?v=294"></script>
+  <script defer src="maintenance.js?v=294"></script>
+  <script defer src="dotready.js?v=294"></script>
+  <script defer src="tax.js?v=294"></script>
+  <script defer src="actions.js?v=294"></script>
+  <script defer src="billwf.js?v=294"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1075,7 +1079,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=293';
+        m.src = 'maps.js?v=294';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1099,7 +1103,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=293';
+        s.src = 'rig360.js?v=294';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1110,7 +1114,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '293';
+      var V = '294';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1169,7 +1173,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=293', function () {
+        window.BlackRamLoadScript('search.js?v=294', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1187,13 +1191,13 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=293"></script>
-  <script defer src="messages.js?v=293"></script>
-  <script defer src="today.js?v=293"></script>
-  <script defer src="loadmoney.js?v=293"></script>
-  <script defer src="loadwf.js?v=293"></script>
-  <script defer src="wxbar.js?v=293"></script>
-  <script defer src="fold.js?v=293"></script>
+  <script defer src="bottomline.js?v=294"></script>
+  <script defer src="messages.js?v=294"></script>
+  <script defer src="today.js?v=294"></script>
+  <script defer src="loadmoney.js?v=294"></script>
+  <script defer src="loadwf.js?v=294"></script>
+  <script defer src="wxbar.js?v=294"></script>
+  <script defer src="fold.js?v=294"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
