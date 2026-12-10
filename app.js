@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v295';
+  var APP_VERSION = 'v296';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -2441,6 +2441,12 @@
       '<span class="pu-chip">' + esc(when) + '</span>' +
       (load.broker ? '<span class="board-chip">' + esc(load.broker) + '</span>' : '') +
       (load.load_no ? '<span class="board-chip">#' + esc(load.load_no) + '</span>' : '');
+    var payKey = String(load.pay_status || '').replace(/_/g, '-');
+    var facePay = '';
+    if (payKey === 'unpaid') facePay = '<span class="brm-pill brm-pill-unpaid">Not paid</span>';
+    else if (payKey === 'paid') facePay = '<span class="brm-pill brm-pill-paid">Paid</span>';
+    else if (payKey === 'paid-short' || payKey === 'short') facePay = '<span class="brm-pill brm-pill-unpaid">Paid short</span>';
+    var faceNet = sc.netVal != null && isFinite(Number(sc.netVal)) ? money(sc.netVal) : (sc.afterFee != null ? money(sc.afterFee) : '--');
     var fitRow = '<div class="fit-row">' +
       weightFitBadge(load.weight_lb) +
       '<span class="fit-badge neutral">' + esc(formatDays(sc.days)) + (sc.days === 1 ? ' day' : ' days') + '</span>' +
@@ -2457,10 +2463,7 @@
     var hay = [load.desc, load.broker, load.load_no, load.lane, load.pickup_place, load.drop_place,
       load.notes, load.pay_status, load.pay_note, load.status, load.date, load.pickup_date, load.delivery_date]
       .filter(Boolean).join(' ').toLowerCase();
-    return '<article class="load has-route ' + esc(statusCls) + esc(payCls) + '" data-load-id="' + esc(id) +
-      '" data-pay="' + esc(payChip) + '" data-status="' + esc(String(load.status || '')) +
-      '" data-hay="' + esc(hay) + '">' +
-      '<div class="card-top-bar"><div class="card-badges">' + badges + '</div></div>' +
+    var detail = '<div class="card-top-bar"><div class="card-badges">' + badges + '</div></div>' +
       '<h3>' + esc(load.desc || 'Load') + '</h3>' +
       '<p class="lane">' + esc(laneAscii(load.lane) || ((load.pickup_place || '') + ' to ' + (load.drop_place || ''))) + '</p>' +
       keyMetricsGrid(ledgerRow, gridOpts) +
@@ -2470,7 +2473,13 @@
       (window.BlackRamVet ? window.BlackRamVet.slotLedger(load) : '') +
       '<div class="search-actions">' + deliverBits +
       '<button type="button" class="call-sheet-btn">Call Sheet</button>' + toggle + '</div>' +
-      routePane + '</article>';
+      routePane;
+    return '<article class="load has-route rp-line-card ' + esc(statusCls) + esc(payCls) + '" data-load-id="' + esc(id) +
+      '" data-pay="' + esc(payChip) + '" data-status="' + esc(String(load.status || '')) +
+      '" data-hay="' + esc(hay) + '">' +
+      '<div class="rp-line"><span class="rp-line-name">' + esc(load.desc || laneAscii(load.lane) || 'Load') + '</span>' +
+      '<span class="rp-line-end">' + facePay + '<b class="brm-amt">' + faceNet + '</b></span></div>' +
+      '<div class="load-route rp-detail" hidden>' + detail + '</div></article>';
   }
 
   function pastLoadMapsUrl(load) {
@@ -2487,35 +2496,45 @@
     var scope = root || document;
     scope.querySelectorAll('article.load.has-route').forEach(function (card) {
       var btn = card.querySelector('.load-toggle');
+      var detail = card.querySelector('.rp-detail');
       var pane = card.querySelector('.load-route');
-      if (!pane) return;
-      function toggle(force) {
+      if (!pane && !detail) return;
+      function toggleMap(force) {
+        if (!pane) return;
         var open = force != null ? force : pane.hidden;
         pane.hidden = !open;
-        card.classList.toggle('open', open);
-        if (btn) {
+        if (btn && !detail) {
           btn.setAttribute('aria-expanded', open ? 'true' : 'false');
           var canMap = pane.querySelector('.route-map');
           btn.textContent = open ? 'Hide details' : (canMap ? 'Details & route' : 'Details & notes');
+        } else if (btn) {
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.textContent = open ? 'Hide route' : (pane.querySelector('.route-map') ? 'Details & route' : 'Details & notes');
         }
         if (open) observeRouteMaps(pane);
+      }
+      function toggleDetail(force) {
+        if (!detail) { toggleMap(force); return; }
+        var open = force != null ? force : detail.hidden;
+        detail.hidden = !open;
+        card.classList.toggle('open', open);
       }
       if (btn) {
         btn.addEventListener('click', function (e) {
           e.stopPropagation();
-          toggle();
+          toggleMap();
         });
       }
       card.addEventListener('click', function (e) {
-        if (e.target.closest('a, button, .load-route')) return;
-        toggle();
+        if (e.target.closest('a, button, .load-route, .rp-detail')) return;
+        toggleDetail();
       });
       card.setAttribute('tabindex', '0');
       card.addEventListener('keydown', function (e) {
         if (e.target !== card) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          toggle();
+          toggleDetail();
         }
       });
     });
@@ -2639,11 +2658,15 @@
         row.deadhead_for ? 'cancelled-load deadhead' : '', typeof row.gallons === 'number' ? plainNum(row.gallons, 2) + ' gal' : '']
         .filter(Boolean).join(' ').toLowerCase();
       var fuelish = (ecat === 'fuel' || ecat === 'def') ? 'fuel' : 'nonfuel';
-      return '<div class="exp" data-cat="' + esc(ecat) + '" data-kind="' + fuelish + '" data-amt="' + esc(String(Number(row.amount) || 0)) + '" data-hay="' + esc(eh) + '"><div>' + esc(row.vendor || 'Expense') +
-        '<span>' + esc(formatDay(row.date)) + ' | ' + esc(catName(row.category || 'other')) +
-        (row.deadhead_for ? ' | cancelled-load deadhead' : '') +
-        (typeof row.gallons === 'number' ? ' | ' + plainNum(row.gallons, 2) + ' gal' : '') +
-        '</span></div><b>' + money(row.amount) + (row.est ? ' <span class="est">EST</span>' : '') + '</b></div>';
+      var desc = row.vendor || row.notes || catName(row.category || 'other');
+      var title = ecat === 'other' ? formatDay(row.date) : (row.vendor || 'Expense');
+      var sub = ecat === 'other'
+        ? esc(desc)
+        : (esc(formatDay(row.date)) + ' | ' + esc(catName(row.category || 'other')) +
+          (row.deadhead_for ? ' | cancelled-load deadhead' : '') +
+          (typeof row.gallons === 'number' ? ' | ' + plainNum(row.gallons, 2) + ' gal' : ''));
+      return '<div class="exp" data-cat="' + esc(ecat) + '" data-kind="' + fuelish + '" data-amt="' + esc(String(Number(row.amount) || 0)) + '" data-hay="' + esc(eh) + '"><div>' + esc(title) +
+        '<span>' + sub + '</span></div><b>' + money(row.amount) + (row.est ? ' <span class="est">EST</span>' : '') + '</b></div>';
     }).join('');
     return html + (list.length ? '<div class="exp exp-tot"><div>Total, ' + list.length + (list.length === 1 ? ' line' : ' lines') + '</div><b>' + money(Math.round(tot * 100) / 100) + '</b></div>' : '');
   }
@@ -2654,8 +2677,9 @@
     var feed = state.feed;
     var months = feed ? sortedMonths(feed) : [];
     var head = '<div id="pull" class="pull">Pull to refresh</div>' +
-      '<div class="status"><p id="feed-status-text">' + esc(feed ? statusLine(feed) : (state.error ? 'Not loaded' : 'Loading the month...')) +
-      '</p><button type="button" class="btn" id="refresh-btn">Refresh</button></div>';
+      '<div class="status rp-status"><button type="button" class="btn" id="refresh-btn">Refresh</button>' +
+      '<details class="rp-fold"><summary>Updated</summary><p id="feed-status-text">' + esc(feed ? statusLine(feed) : (state.error ? 'Not loaded' : 'Loading the month...')) +
+      '</p></details></div>';
     if (!months.length) {
       root.innerHTML = head + (state.error ? '<p class="offline">' + esc(state.error) + '</p>' : '');
       bindRefresh();
@@ -2754,37 +2778,39 @@
       rpChip('ecat', 'nonfuel', 'Non-fuel', nonN) +
       '</div><p class="rp-count" id="rp-exp-count"></p></div>'
     ) : '';
-    root.innerHTML = head +
+    function sumCell(label, value, tap) {
+      var ta = tap ? tlAttrs(tap[0], tap[1], label + ' ' + String(value).replace(/<[^>]+>/g, '') + '. Show details') : '';
+      return '<div' + (ta ? ' class="tl-tap"' + ta : '') + '><span>' + esc(label) + '</span><b>' + value + '</b></div>';
+    }
+    var summary = '<div class="rp-sum" aria-label="' + esc(kicker) + '">' +
+      sumCell('Gross', money0(fig.gross), ['rp', 'gross']) +
+      sumCell('Net', money0(fig.net), ['rp', 'net']) +
+      sumCell('Loads', String(loadCount), loadCount ? ['rp-jump', 'rp-loads'] : null) +
+      (pay ? sumCell('Still owed', owedValue, ['rp', 'owed']) : sumCell('Fuel', money0(fig.fuel), ['rp', 'fuel'])) +
+      '</div>';
+    var formula = '<p class="fine">' + (entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; })
+      ? 'Per-load net is the money waterfall, the same figure as Delivered loads and Finance. Net kept takes out every ledger expense, including costs not tied to one load.'
+      : 'Load net shows EST after fuel alongside gross after the Totni fee.') + ' ' + esc(span) + '.</p>';
+    var breakdown = '<details class="rp-fold"><summary>Breakdown</summary>' +
       renderAvgBanner(avgs) +
-      '<section class="big tl-tap tl-chev"' + tlAttrs('rp', 'gross', esc(kicker) + ' ' + money0(fig.gross) + '. Show the loads') + '><div class="kicker">' + esc(kicker) + '</div>' +
-      '<span class="n">' + money0(fig.gross) + '</span>' +
-      '<p class="sub">' + esc(span) + ' | ' + loadCount +
-      (loadCount === 1 ? ' load' : ' loads') + ' | net ' + money0(fig.net) + '</p></section>' +
       '<div class="stats">' +
       metric(money0(fig.fees), 'Totni fees', feeSub, false, ['rp', 'fees']) +
       metric(money0(fig.fuel), 'Fuel', 'DEF and non-fuel costs are separate', false, ['rp', 'fuel']) +
       metric(money0(fig.other), 'Non-fuel costs', breakout || 'None logged', false, ['rp', 'other']) +
-      metric(money0(fig.net), 'Net kept', 'Before bills | gross - fee - fuel - non-fuel', false, ['rp', 'net']) +
       metric(fig.perLoaded == null ? '--' : rpm(fig.perLoaded), '$ / loaded mile', plainNum(fig.loadedMi, 2) + ' loaded mi', false, loadCount ? ['rp', 'rpm'] : null) +
-      metric(String(loadCount), 'Loads hauled', 'Newest first' + (all ? '' : ' | cancelled loads are listed below'), false, loadCount ? ['rp-jump', 'rp-loads'] : null) +
       (pay ? metric(money0(pay.received), 'Collected', 'Settlements received', false, ['rp', 'collected']) : '') +
-      (pay ? metric(owedValue, 'Still owed', pay.detail, false, ['rp', 'owed']) : '') +
-      '</div>' +
-      chartsHtml +
-      renderLoadProfit(entries) +
-      '<p class="fine">' + (entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; })
-        ? 'Per-load net below is the money waterfall, the same figure as Delivered loads and Finance. Net kept above takes out every ledger expense, so it also covers costs not tied to one load.'
-        : 'Load net below shows EST after fuel alongside gross after Totni fee.') + '</p>' +
+      '</div>' + formula + renderLoadProfit(entries) + '</details>';
+    root.innerHTML = head + summary +
+      (loadTools ? '<details class="rp-fold"><summary>Filter loads</summary>' + loadTools + '</details>' : '') +
       '<h2 class="sec" id="rp-loads">Loads</h2>' +
-      loadTools +
-      '<div id="rp-load-list">' + (loads || '') + '</div>' +
+      '<div id="rp-load-list" class="rp-lines">' + (loads || '') + '</div>' +
       '<p class="fine" id="rp-load-empty"' + (loads ? ' hidden' : '') + '>No loads' + (all ? '.' : ' this month.') + '</p>' +
-      '<h2 class="sec">Cancelled</h2>' +
-      (cancelled || '<p class="fine">No cancelled loads.</p>') +
-      '<h2 class="sec">Day notes</h2>' +
-      (notes || '<p class="fine">No day notes.</p>') +
-      '<details class="expenses" id="rp-expenses">' +
-      '<summary>Every expense line | ' + expenseList.length + ' lines</summary>' +
+      chartsHtml +
+      breakdown +
+      (cancelled ? '<details class="rp-fold"><summary>Cancelled</summary>' + cancelled + '</details>' : '') +
+      (notes ? '<details class="rp-fold"><summary>Day notes</summary>' + notes + '</details>' : '') +
+      '<details class="expenses rp-fold" id="rp-expenses">' +
+      '<summary>Expenses, ' + expenseList.length + (expenseList.length === 1 ? ' line' : ' lines') + '</summary>' +
       expTools +
       '<div id="rp-exp-list">' + expenseRows(expenseList) + '</div>' +
       '<p class="fine" id="rp-exp-empty" hidden>No matching expenses.</p>' +
@@ -3342,14 +3368,12 @@
         '<span class="rp-pr-t">' + esc(r.title) + '</span>' +
         '<b class="' + netCls + '">' + searchMoney(Math.round(r.net || 0)) + (r.est ? ' <span class="est">EST</span>' : '') + '</b></button></div>';
     }).join('');
-    return '<div class="chart rp-profit" id="rp-profit">' +
-      '<h3>Profit by load</h3>' +
+    return '<details class="rp-fold rp-profit" id="rp-profit"><summary>Profit by load</summary>' +
       signedBarChart(chartRows, 'Net EST by load') +
       '<p class="chart-callout">Best per day: <strong>' + esc(best.title) + '</strong> (' + searchMoney(Math.round(best.perDay || 0)) + '/d' + (best.est ? ' EST' : '') + ') | Avg ' + searchMoney(Math.round(avg)) + '/d</p>' +
       wfSumLine(rows) +
       '<div class="rp-pr-list">' + table + '</div>' +
-      '' +
-      '</div>';
+      '</details>';
   }
 
   function fillProfitPhotos(root) {
@@ -3488,15 +3512,18 @@
         '</div>'
       : '';
 
-    return '<div class="rep-charts">' +
-      '<div class="rep-charts-head"><h2 class="sec">Charts | ' + esc(scopeLabel) + '</h2>' + switcher + '</div>' +
-      '<div class="chart"><h3>Net kept (' + (mode === 'weekly' ? 'weekly' : 'monthly') + ')</h3>' +
+    var periodLines = series.map(function (s) {
+      return '<div class="rp-line"><span class="rp-line-name">' + esc(s.label) + '</span><b class="brm-amt">' + money(s.net) + '</b></div>';
+    }).join('');
+    return '<section class="rp-block">' +
+      '<div class="rp-block-h"><h2 class="sec">' + esc(scopeLabel) + '</h2>' + switcher + '</div>' +
+      '<div class="rp-lines">' + periodLines + '</div>' +
+      '<details class="rp-fold"><summary>Charts</summary>' +
+      '<div class="chart"><h3>Net kept</h3>' +
         signedBarChart(netRows, 'Net kept by ' + (mode === 'weekly' ? 'week' : 'month')) +
-        '<p class="chart-callout">' + netCallout + '</p>' +
-      '</div>' +
-      rpmHtml +
-      miHtml +
-      '</div>';
+        '<p class="chart-callout">' + netCallout + '</p></div>' +
+      rpmHtml + miHtml +
+      '</details></section>';
   }
 
   function bindReportChartToggle(root) {
@@ -3633,7 +3660,11 @@
         rateBlock = '<div class="chart"><h3>$ per loaded mile by week</h3>' +
           barChart(rateRows, 'Weekly revenue per loaded mile') + '</div>';
       }
-      wow = '<h2 class="sec">Week over week</h2>' + grossChart + weekNetChart + rateBlock + weekMilesChart;
+      var weekLines = weeksData.map(function (w) {
+        return '<div class="rp-line"><span class="rp-line-name">' + esc(w.label) + '</span><b class="brm-amt">' + money(w.net || 0) + '</b></div>';
+      }).join('');
+      wow = '<h2 class="sec">Week over week</h2><div class="rp-lines">' + weekLines + '</div>' +
+        '<details class="rp-fold"><summary>Charts</summary>' + grossChart + weekNetChart + rateBlock + weekMilesChart + '</details>';
     }
 
     var months = sortedMonths(feed);
@@ -3655,23 +3686,27 @@
       var mMiRows = rows.map(function (r) {
         return { label: r.label, a: Math.round(r.miles), b: Math.round(r.deadMi), textA: plainNum(Math.round(r.miles), 0), textB: plainNum(Math.round(r.deadMi), 0) };
       });
-      mom = '<h2 class="sec">Month over month</h2><div class="chart"><h3>Gross by month</h3>' +
+      var monthLines = rows.map(function (r) {
+        return '<div class="rp-line"><span class="rp-line-name">' + esc(r.label) + '</span><b class="brm-amt">' + money(r.net) + '</b></div>';
+      }).join('');
+      mom = '<h2 class="sec">Month over month</h2><div class="rp-lines">' + monthLines + '</div>' +
+        '<details class="rp-fold"><summary>Charts</summary><div class="chart"><h3>Gross by month</h3>' +
         barChart(rows, 'Monthly gross') +
         '<p class="chart-callout">' + esc(b.label) + ' net <strong>' + money(b.net) + '</strong> vs ' + esc(a.label) + ' ' + money(a.net) +
         ' (' + (netDelta >= 0 ? '+' : '-') + money(Math.abs(netDelta)) + ')</p></div>' +
         '<div class="chart"><h3>Net kept by month</h3>' + signedBarChart(mNetRows, 'Monthly net kept') + '</div>' +
         '<div class="chart"><h3>Miles by month</h3>' +
         '<div class="chart-legend"><span><i style="background:#a78bfa"></i>Loaded</span><span><i style="background:#94a3b8"></i>Deadhead</span></div>' +
-        dualBarChart(mMiRows, 'Monthly loaded vs deadhead miles', '#a78bfa', '#94a3b8') + '</div>';
+        dualBarChart(mMiRows, 'Monthly loaded vs deadhead miles', '#a78bfa', '#94a3b8') + '</div></details>';
     }
 
     var periodLabel = all
       ? ('All time | ' + formatDay(fig.start) + ' - ' + formatDay(fig.end))
       : (monthTitle(month.month) + ' through ' + formatDay(asOf));
     root.innerHTML =
-      '<p class="fine" id="kpi-stamp">' + esc(statusLine(feed)) + ' | ' + esc(periodLabel) + '</p>' +
+      '<details class="rp-fold"><summary>Updated</summary><p class="fine" id="kpi-stamp">' + esc(statusLine(feed)) + ' | ' + esc(periodLabel) + '</p></details>' +
       monthSwitcher(feed) +
-      be + fixedCostNote(feed) + '<div class="stats">' + cards + '</div>' + wow + mom;
+      be + '<details class="rp-fold"><summary>How break-even is counted</summary>' + fixedCostNote(feed) + '</details><div class="stats">' + cards + '</div>' + wow + mom;
     bindMonthSwitch(root);
   }
 
