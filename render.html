@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Render check</title>
+<style>
+  html, body { margin: 0; background: #1A1228; color: #F5F1E6; }
+  #stage {
+    position: relative;
+    width: 960px;
+    height: 540px;
+    background: #1A1228;
+  }
+  #stage .r360-toggle, #stage .r360-hint { display: none !important; }
+  #sheet { display: block; background: #1A1228; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<canvas id="sheet" width="1280" height="980"></canvas>
+<script src="tools/render_check/checks.js"></script>
+<script src="cargo3d.js"></script>
+<script src="rig360.js"></script>
+<script src="tools/render_check/boot.js"></script>
+</body>
+</html>

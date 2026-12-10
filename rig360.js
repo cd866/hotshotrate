@@ -398,8 +398,12 @@
     var appleShadows = isIosSafari();
     // v150: "low-power" on iOS Safari often picks a GPU path that drops
     // shadow maps. Use high-performance there; default everywhere else.
-    var renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, powerPreference: appleShadows ? 'high-performance' : 'default' });
-    renderer.setClearColor(0x000000, 0);
+    var renderer = new THREE.WebGLRenderer({
+      canvas: cvs, antialias: true, alpha: !window.__RENDER_CHECK,
+      preserveDrawingBuffer: !!window.__RENDER_CHECK,
+      powerPreference: appleShadows ? 'high-performance' : 'default'
+    });
+    renderer.setClearColor(window.__RENDER_CHECK ? 0x1A1228 : 0x000000, window.__RENDER_CHECK ? 1 : 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -2902,6 +2906,29 @@
         }
         render();
       },
+      measure: function () {
+        var C = window.BlackRamCargo;
+        function part(root, pred) {
+          if (!C || !C.bounds || !C.pack || !root) return { empty: true, meshes: 0, nan: 1 };
+          return C.pack(C.bounds(THREE, root, pred));
+        }
+        var axleF = null, axleR = null;
+        rig.truck.traverse(function (o) {
+          if (!o.userData) return;
+          if (o.userData.dim === 'axleF') axleF = o;
+          if (o.userData.dim === 'axleR') axleR = o;
+        });
+        var wb = (axleF && axleR) ? Math.abs(axleF.position.x - axleR.position.x) : rig.wheelbase;
+        return {
+          cargo: (cargoGroup && C && C.measure) ? C.measure(THREE, cargoGroup, rig.deck) : null,
+          truck: part(rig.truck, function (o) { return !(o.userData && o.userData.dimSkip); }),
+          bed: part(rig.truck, function (o) { return o.userData && o.userData.dim === 'bed'; }),
+          deck: part(rig.trailer, function (o) { return o.userData && o.userData.dim === 'deck'; }),
+          wheelbase: wb,
+          gooseneck: Math.abs(rig.deck.d0 - rig.ballX),
+          deckSpec: rig.deck
+        };
+      },
       dispose: function () {
         try { ac.abort(); } catch (e) { /* ignore */ }
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -3789,7 +3816,16 @@
       return new THREE.MeshStandardMaterial({ map: textTex(THREE, text, opts), color: 0xffffff, metalness: 0.95, roughness: 0.18, alphaTest: 0.45, transparent: false, side: THREE.DoubleSide });
     }
 
-    function add(mesh, x, y, z, parent) { mesh.position.set(x || 0, y || 0, z || 0); (parent || group).add(mesh); return mesh; }
+    var skipDim = false;
+    function add(mesh, x, y, z, parent) {
+      mesh.position.set(x || 0, y || 0, z || 0);
+      if (skipDim) {
+        mesh.userData.dimSkip = true;
+        if (!mesh.userData.part) mesh.userData.part = 'mirror';
+      }
+      (parent || group).add(mesh);
+      return mesh;
+    }
     function box(lx, ly, lz, mat, x, y, z, parent) { return add(new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), mat), x, y, z, parent); }
     function cyl(r0, r1, len, seg, mat, axis, x, y, z, parent) {
       var m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, seg || 16), mat);
@@ -3922,7 +3958,7 @@
        NIGHT_BADGE: Ram HD Night Edition has blacked-out badges and no NIGHT emblem;
        true adds a black NIGHT badge on the front fenders. */
     var WHEEL_IN = 17, NIGHT_BADGE = false;
-    var FX = 5.97, RX = -7.4, TR = 1.325; // front axle, rear axle, tire radius (LT235/80R17 31.8 in)
+    var FX = 5.97, RX = 5.97 - 169.3 / 12, TR = 1.325; // crew cab 8 ft box, 169.3 in wheelbase, LT235/80R17
     var BODY_Y = 1.55, CAB_F = 3.85, CAB_R = -4.1;
     // Cab is a hollow shell so the cab doors can open into the cabin.
     // Front-door and rear-door apertures are cut on each side; the
@@ -4504,11 +4540,13 @@
     extrude(shape([[9.05, 1.25], [9.42, 1.3], [9.55, 1.7], [9.55, 2.25], [9.42, 2.62], [9.1, 2.66]]), 6.9, M.paint, 0, 0.06);
     box(0.35, 0.2, 5.6, M.satin, 9.35, 1.18, 0);
     box(0.04, 0.38, 2.5, M.mesh, 9.62, 1.95, 0);
-    // Black trailer-tow mirrors (Night Edition GT4). Dual tubular arms
+    // Black trailer-tow mirrors (Night Edition GT4). Kept out of the width check
+    // (published width is without mirrors). Dual tubular arms
     // from a door sail into a cap-and-chin housing, with a convex
     // spotter. Lights from the 2026 Ram HD QSG (forward utility + rear
     // guidance), Mopar 68620524AB / 68620525AB outboard LED, courtesy
     // / puddle, and BSM.
+    skipDim = true;
     [-1, 1].forEach(function (s) {
       // Sail / door mount just outboard of the belt
       box(0.36, 0.72, 0.20, M.gloss, 3.52, 5.32, s * 3.32);
@@ -4547,6 +4585,7 @@
       // Blind-spot indicator in the upper inboard corner of the glass
       box(0.006, 0.07, 0.10, M.amber, 3.220, 5.78, s * (4.18 - 0.16));
     });
+    skipDim = false;
     // Badges (black): LARAMIE on the front doors, 3500 on the front fenders
     var lar = badgeMat('LARAMIE', { w: 1024, h: 128, color: '#4a4b53', font: '700 96px Georgia, "Times New Roman", serif', spread: 1.1 });
     var hd = badgeMat('3500', { w: 512, h: 128, color: '#4a4b53' });
@@ -4578,11 +4617,13 @@
     });
     box(0.06, 0.1, 1.0, M.red, -4.05, 6.42, 0); // 3rd brake light
 
-    // Bed: 6 ft 4 in box (76.3 in floor), Mopar spray-in liner (XMF),
+    // Bed: 8 ft box (98.3 in floor), Mopar spray-in liner (XMF),
     // body-color sides, tailgate. Rail top at 57.5 in, floor 20.1 in down.
-    var BX1 = -4.45, BL = 76.3 / 12, BX0 = BX1 - BL, BC = (BX0 + BX1) / 2;
+    var BX1 = -4.45, BL = 98.3 / 12 - 0.32, BX0 = BX1 - BL, BC = (BX0 + BX1) / 2;
     var RAIL_Y = 57.5 / 12, FLOOR_Y = RAIL_Y - 20.1 / 12;
-    box(BL, 0.15, 6.2, M.satin, BC, FLOOR_Y - 0.08, 0);
+    var bedFloor = box(BL, 0.15, 6.2, M.satin, BC, FLOOR_Y - 0.08, 0);
+    bedFloor.userData.dim = 'bed';
+    bedFloor.userData.part = 'bed';
     var liner = new THREE.Mesh(new THREE.PlaneGeometry(BL - 0.08, 6.05, 1, 1), M.liner);
     liner.rotation.x = -Math.PI / 2;
     add(liner, BC, FLOOR_Y, 0);
@@ -4692,32 +4733,34 @@
     fl.closePath();
     [-1, 1].forEach(function (s) {
       // ~11.5 in thick, center outboard so the outer face clears the outer tire (~3.96).
-      extrude(fl, 0.96, M.paint, s * 3.82, 0.14);
+      extrude(fl, 0.72, M.paint, s * 3.66, 0.04);
       // Proud LED clearance lamps: amber on the front of the flare, red on the rear.
       [[RX + 2.42, M.amber, 0xffa020, 1], [RX - 2.42, M.ledRed, 0xff2028, -1]].forEach(function (L) {
         var x = L[0], mat = L[1], col = L[2], fx = L[3];
         // Outer flare face is at |z| ~= 4.30; sit a ~3 in jewel just proud of it
         // so the lamp reads at the official full-rig view size.
-        box(0.22, 0.28, 0.16, M.gloss, x, 3.62, s * 4.40);
-        cyl(0.12, 0.12, 0.09, 16, mat, 'z', x, 3.62, s * 4.52);
-        cyl(0.09, 0.09, 0.07, 14, mat, 'x', x + fx * 0.13, 3.62, s * 4.40);
+        box(0.22, 0.28, 0.16, M.gloss, x, 3.62, s * 4.02);
+        cyl(0.12, 0.12, 0.09, 16, mat, 'z', x, 3.62, s * 4.12);
+        cyl(0.09, 0.09, 0.07, 14, mat, 'x', x + fx * 0.13, 3.62, s * 4.02);
         glowPts.push([x, 3.62, s * 4.75, 0, s, col, 0.75]);
-        glowPts.push([x + fx * 0.28, 3.62, s * 4.40, fx, 0, col, 0.55]);
+        glowPts.push([x + fx * 0.28, 3.62, s * 4.02, fx, 0, col, 0.55]);
       });
     });
 
     // Under the truck: frame rails, axles, 12 in rear diff, driveshaft, tank, exhaust
-    [-1, 1].forEach(function (s) { box(19.5, 0.55, 0.28, M.frame, -0.9, 1.8, s * 1.45); });
-    box(0.35, 0.35, 5.3, M.frame, FX, TR, 0);
+    [-1, 1].forEach(function (s) { box(21.4, 0.55, 0.28, M.frame, -1.75, 1.8, s * 1.45); });
+    var axleF = box(0.35, 0.35, 5.3, M.frame, FX, TR, 0);
+    axleF.userData.dim = 'axleF';
     add(new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), M.frame), FX, TR, -0.35);
-    cyl(0.2, 0.2, 5.6, 12, M.frame, 'z', RX, TR, 0);
+    var axleR = cyl(0.2, 0.2, 5.6, 12, M.frame, 'z', RX, TR, 0);
+    axleR.userData.dim = 'axleR';
     add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14), M.frame), RX, TR, 0);
     cyl(0.15, 0.15, 9.6, 10, M.frame, 'x', -2.55, 1.55, 0);
     box(2.6, 1.3, 1.5, M.block, 3.6, 2.2, 0);   // transmission
     box(3.0, 0.85, 1.3, M.frame, -1.9, 1.55, -2.3); // fuel tank (driver side)
     cyl(0.32, 0.32, 3.0, 14, M.alum, 'x', -1.0, 1.5, 1.0); // DPF / SCR
-    cyl(0.16, 0.16, 8.0, 10, M.alum, 'x', -6.2, 1.45, 1.0);
-    tube([[-10.0, 1.45, 1.0], [-10.4, 1.45, 1.6], [-10.5, 1.42, 2.5]], 0.17, M.satin); // black tip, passenger side
+    cyl(0.16, 0.16, 10.4, 10, M.alum, 'x', -7.3, 1.45, 1.0);
+    tube([[-12.1, 1.45, 1.0], [-12.35, 1.4, 1.55], [-12.5, 1.32, 2.15]], 0.17, M.satin); // black tip, passenger side
     // Wheels: single front with hub extension, dual rear (outer hub cover)
     [-1, 1].forEach(function (s) {
       wheel(FX, TR, s * 2.82, TR, 0.77, s, 'front');
@@ -4727,7 +4770,7 @@
     // Bed hardware, from photos of the real Ram bed: 4 black 5th-wheel
     // puck holes in a rectangle, a center CURT gooseneck ball with a blue latch
     // grip, and two gold safety-chain U-loops.
-    var BALL_X = -6.9;
+    var BALL_X = -7.9; // about 9 ft of gooseneck from the deck front, just ahead of the axle
     // B&W Turnoverball hardware, matched to Claudio's bed photos:
     // black flush trim rings, a gold-zinc ball with a folded flat U-handle
     // and blue B&W grip, two solid cast folding U-loop chain eyelets, and
@@ -5424,7 +5467,8 @@
     box(0.45, 1.25, HALF_W * 2, M.frame, D0 - 0.1, DECK_Y - 0.25, 0);
     // Main deck
     var deckMats = [M.frame, M.frame, M.wood, M.frame, M.frame, M.frame];
-    add(new THREE.Mesh(new THREE.BoxGeometry(35, 0.16, HALF_W * 2 - 0.3), deckMats), (D0 + D1) / 2, DECK_Y - 0.08, 0);
+    var deckFloor = add(new THREE.Mesh(new THREE.BoxGeometry(35, 0.16, HALF_W * 2 - 0.3), deckMats), (D0 + D1) / 2, DECK_Y - 0.08, 0);
+    deckFloor.userData.dim = 'deck';
     // v135 (Claudio's photos): diamond-plate strips on the wood deck: a full-width
     // section at the front by the gooseneck and a center strip down the deck.
     var dpMat = M.diamond.clone(); dpMat.map = M.diamond.map.clone(); dpMat.map.needsUpdate = true;
@@ -5440,7 +5484,8 @@
     [-1.2, 0, 1.2].forEach(function (z) { box(0.12, 3.4, 0.12, M.frame, D0 + 0.15, DECK_Y + 1.75, z); });
     // Side rails with DOT tape, main beams
     [-1, 1].forEach(function (s) {
-      box(35, 0.72, 0.18, M.frame, (D0 + D1) / 2, DECK_Y - 0.36, s * (HALF_W - 0.09));
+      var rub = box(35, 0.72, 0.18, M.frame, (D0 + D1) / 2, DECK_Y - 0.36, s * (HALF_W - 0.09));
+      rub.userData.dim = 'deck';
       // Short red/white tape strips along the rub rail (not one continuous run)
       for (var ti = 0; ti < 14; ti++) {
         var tp = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.14), M.tape);
@@ -5566,7 +5611,8 @@
     floorG.rotation.z = Math.atan2(topDrop, dvRun);
     floorG.position.set(-dvRun / 2, -topDrop / 2, 0);
     dv.add(floorG);
-    add(new THREE.Mesh(new THREE.BoxGeometry(floorLen - 0.04, 0.1, HALF_W * 2 - 0.5), [M.frame, M.frame, M.wood, M.frame, M.frame, M.frame]), 0, 0.02, 0, floorG);
+    var dvFloor = add(new THREE.Mesh(new THREE.BoxGeometry(floorLen - 0.04, 0.1, HALF_W * 2 - 0.5), [M.frame, M.frame, M.wood, M.frame, M.frame, M.frame]), 0, 0.02, 0, floorG);
+    dvFloor.userData.dim = 'deck';
     // MEGA ramps. Stored upright on the dovetail tip (tail lights stay in view).
     // The same hinge is the fold-flat point: rotation 0 lays a ramp on the slope.
     // They meet the rear edge. Nothing floats past the crossmember.
@@ -5804,6 +5850,7 @@
       m.castShadow = false;
       m.receiveShadow = false;
       m.renderOrder = mat === contactMat ? 2 : 1;
+      m.userData.dimSkip = true;
       parent.add(m);
     }
     mergeBlobMeshes(truck, softBody);
@@ -5844,7 +5891,7 @@
       { id: 'wheels', p: [FX, TR + 0.2, 3.55], n: [0, 0, 1], subj: 'truck rig', t: 'Front wheels and tires', l: ['Nexen LT235/80R17 E all-season, 31.8 in tall', '17 in glossy black steel dually wheels, black center cap and lug nuts', '6,000 lb front axle with hub extension (DRW group)'] },
       { id: 'rear', p: [RX, TR + 0.3, 4.15], n: [0, 0, 1], subj: 'truck rig', t: 'Rear axle and duals', l: ['Rear GAWR 9,750 lb. GVWR 14,000 lb', 'GCWR 41,950 lb. Max gooseneck 32,890 lb', '4 rear Nexen LT235/80R17 E tires', 'Base payload 5,380 lb is the published base, not a scale of this truck'] },
       { id: 'hitch', p: [BALL_X, FLOOR_Y + 0.9, 0], subj: 'truck', t: 'Gooseneck hitch', l: ['CURT 60638 ball in the Ram factory puck system', '38,000 lb gross trailer weight, 9,500 lb vertical', 'Safety chain anchors in the bed', 'Cargo ceiling is 15,300 lb. The 14,000 lb truck GVWR binds'] },
-      { id: 'bed', p: [-9.6, 4.95, -1.6], n: [0, 1, 0], subj: 'truck', t: 'Bed: 6 ft 4 in box', l: ['76.3 in floor length, 66.4 in wall to wall', '51.0 in between the wheel wells, 20.1 in deep', 'Mopar spray-in liner; CURT 60638 ball in the factory puck system'] },
+      { id: 'bed', p: [-9.6, 4.95, -1.6], n: [0, 1, 0], subj: 'truck', t: 'Bed: 8 ft box', l: ['98.3 in floor length, 66.4 in wall to wall', '51.0 in between the wheel wells, 20.1 in deep', 'Mopar spray-in liner; CURT 60638 ball in the factory puck system'] },
       { id: 'mirrors', p: [3.4, 6.05, 4.15], subj: 'truck rig', t: 'Mirrors and lights', l: ['Black trailer-tow mirrors (Night Edition, GT4)', 'Outboard LED running / turn strip, under-mirror puddle lamps', 'Forward utility and rear guidance lights, blind-spot indicator in the glass'] },
       { id: 'coupler', p: [CPL_X, 4.75, 0.45], subj: 'rig trailer', t: 'Coupler, chains, breakaway', l: ['Demco 2-5/16 in gooseneck coupler', 'Latch closed and pinned before every trip', '2 safety chains, crossed, hooked to the truck', 'Zip breakaway cable on its own anchor'] },
       { id: 'lock', p: [CPL_X, 3.72, -0.42], n: [0, 0, -1], subj: 'trailer', t: 'S5 Coupler Lock + Trimax THP XL', l: ['S5 Coupler Lock + Trimax THP XL puck lock - blocks the gooseneck coupler when parked/unhooked', 'Steel box over the Demco coupler, puck lock in the side shroud', 'Lube the puck lock every 3 months; keep the key off the trailer'] },
@@ -5859,6 +5906,9 @@
     var trailerFront = NECK_F;
     var res = {
       deck: { d0: D0, d1: D1, dv: DV, y: DECK_Y, halfW: HALF_W },
+      wheelbase: FX - RX,
+      ballX: BALL_X,
+      bedLength: BL,
       group: group, truck: truck, trailer: trailer, tailgate: tailgate, toolbox: toolbox, toolboxLid: toolboxLid, tbContents: tbContents, tbLight: tbLight, rearDoors: rearDoors, rearSeats: rearSeatsG, rearBacks: rearBacksG, rearFold: rearFoldG, rearBed: rearBedG, domeLight: domeLight, cabinLights: cabinLamps,
       hood: hood, struts: struts, hoodPivot: HOOD_PIVOT, lock: lock, lockY0: LOCK_Y0, lockH: LB.y, puck: puck,
       hitchedOnly: [chainsHitched, cableHitched, umbHitched], parkedOnly: [chainsParked, cableParked, lock],
@@ -5891,7 +5941,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js?v=290';
+      s.src = 'cargo3d.js?v=291';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);

@@ -28,8 +28,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=290" />
-  <link rel="stylesheet" href="desktop.css?v=290" />
+  <link rel="stylesheet" href="styles.css?v=291" />
+  <link rel="stylesheet" href="desktop.css?v=291" />
   <style>
     /* Launch screen. The hide animation is the timeout: it runs with no script. */
     #launch {
@@ -1001,21 +1001,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=290"></script>
-  <script defer src="tiles.js?v=290"></script>
-  <script defer src="wxicons.js?v=290"></script>
-  <script defer src="truckloc.js?v=290"></script>
-  <script defer src="vetting.js?v=290"></script>
-  <script defer src="app.js?v=290"></script>
-  <script defer src="pullbar.js?v=290"></script>
-  <script defer src="gallery.js?v=290"></script>
-  <script defer src="targets.js?v=290"></script>
-  <script defer src="econ.js?v=290"></script>
-  <script defer src="maintenance.js?v=290"></script>
-  <script defer src="dotready.js?v=290"></script>
-  <script defer src="tax.js?v=290"></script>
-  <script defer src="actions.js?v=290"></script>
-  <script defer src="billwf.js?v=290"></script>
+  <script defer src="relaycache.js?v=291"></script>
+  <script defer src="tiles.js?v=291"></script>
+  <script defer src="wxicons.js?v=291"></script>
+  <script defer src="truckloc.js?v=291"></script>
+  <script defer src="vetting.js?v=291"></script>
+  <script defer src="app.js?v=291"></script>
+  <script defer src="pullbar.js?v=291"></script>
+  <script defer src="gallery.js?v=291"></script>
+  <script defer src="targets.js?v=291"></script>
+  <script defer src="econ.js?v=291"></script>
+  <script defer src="maintenance.js?v=291"></script>
+  <script defer src="dotready.js?v=291"></script>
+  <script defer src="tax.js?v=291"></script>
+  <script defer src="actions.js?v=291"></script>
+  <script defer src="billwf.js?v=291"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1045,7 +1045,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=290';
+        m.src = 'maps.js?v=291';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1069,7 +1069,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=290';
+        s.src = 'rig360.js?v=291';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1139,7 +1139,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=290', function () {
+        window.BlackRamLoadScript('search.js?v=291', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1157,13 +1157,13 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=290"></script>
-  <script defer src="messages.js?v=290"></script>
-  <script defer src="today.js?v=290"></script>
-  <script defer src="loadmoney.js?v=290"></script>
-  <script defer src="loadwf.js?v=290"></script>
-  <script defer src="wxbar.js?v=290"></script>
-  <script defer src="fold.js?v=290"></script>
+  <script defer src="bottomline.js?v=291"></script>
+  <script defer src="messages.js?v=291"></script>
+  <script defer src="today.js?v=291"></script>
+  <script defer src="loadmoney.js?v=291"></script>
+  <script defer src="loadwf.js?v=291"></script>
+  <script defer src="wxbar.js?v=291"></script>
+  <script defer src="fold.js?v=291"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

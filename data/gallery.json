@@ -69,9 +69,9 @@
       ],
       "cargo": {
         "type": "telehandler",
-        "feetFromFront": 17,
-        "length": 12,
-        "width": 6.1,
+        "feetFromFront": 18,
+        "length": 16.2,
+        "width": 6.6,
         "color": "#F2A300",
         "label": "compact yellow rental telehandler, carriage forward, 4 chains",
         "cam": {
@@ -155,7 +155,7 @@
         "length": 29.75,
         "width": 1.92,
         "height": 1.83,
-        "straps": 5,
+        "straps": 8,
         "color": "#3E7CC0",
         "label": "blue steel machine part 357 x 23 x 22 in on blocking",
         "cam": {
@@ -237,7 +237,7 @@
         "width": 8.0,
         "height": 8.5,
         "straps": 6,
-        "color": "#8A4A32",
+        "color": "#C45C32",
         "label": "40 ft open-top container, 6 straps (no photo)",
         "cam": {
           "angle": 0,
@@ -553,9 +553,9 @@
       ],
       "cargo": {
         "type": "backhoe",
-        "feetFromFront": 10,
-        "length": 23,
-        "width": 7.5,
+        "feetFromFront": 8,
+        "length": 23.75,
+        "width": 7.25,
         "color": "#F0C400",
         "label": "310L backhoe, loader forward, backhoe folded, chains",
         "cam": {
@@ -612,7 +612,7 @@
         "length": 42,
         "count": 5,
         "diameterIn": 14,
-        "color": "#A8B0B6",
+        "color": "#6A5344",
         "label": "5 steel pipes, 14 in x 42 ft, overhanging the rear",
         "cam": {
           "angle": 0,

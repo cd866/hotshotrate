@@ -14,6 +14,14 @@
 
   var T; /* THREE, set per build */
   var CACHE = {}; /* shared materials + textures per THREE instance */
+  var ROLE = 'body'; /* body | support | tie. The checker measures body. */
+
+  function asRole(role, fn) {
+    var prev = ROLE;
+    ROLE = role;
+    try { return fn(); }
+    finally { ROLE = prev; }
+  }
 
   /* ---------------------------------------------------------------- */
   /* basics                                                            */
@@ -33,6 +41,7 @@
     mesh.position.set(x || 0, y || 0, z || 0);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.userData.role = ROLE;
     parent.add(mesh);
     return mesh;
   }
@@ -229,12 +238,16 @@
     }
     inst.castShadow = true;
     inst.receiveShadow = true;
+    inst.userData.role = 'tie';
     parent.add(inst);
     return inst;
   }
 
   /* Yellow lever/ratchet binder on a chain, centered at p, along dir. */
   function binder(parent, a, b, t, M) {
+    return asRole('tie', function () { return binderBody(parent, a, b, t, M); });
+  }
+  function binderBody(parent, a, b, t, M) {
     var p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     var L = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1;
@@ -255,9 +268,11 @@
 
   /* Chain from a cargo point down to a stake pocket, with a binder. */
   function chainTie(parent, from, to, M, binderAt) {
-    chainLine(parent, from, to, M);
-    binder(parent, from, to, binderAt == null ? 0.55 : binderAt, M);
-    cyl(parent, 0.06, 0.16, 6, M.steel, to[0], to[1] + 0.05, to[2]);
+    return asRole('tie', function () {
+      chainLine(parent, from, to, M);
+      binder(parent, from, to, binderAt == null ? 0.55 : binderAt, M);
+      cyl(parent, 0.06, 0.16, 6, M.steel, to[0], to[1] + 0.05, to[2]);
+    });
   }
 
   /* Anchor point on the rub rail. side = +1 / -1. */
@@ -267,6 +282,9 @@
 
   /* Yellow ratchet strap over a box top: down both sides to the rail. */
   function strapOver(parent, deck, x, topY, halfWidth, M, opts) {
+    return asRole('tie', function () { return strapOverBody(parent, deck, x, topY, halfWidth, M, opts); });
+  }
+  function strapOverBody(parent, deck, x, topY, halfWidth, M, opts) {
     opts = opts || {};
     var w = opts.w || 0.33, t = 0.03;
     var rz = railZ(deck);
@@ -287,11 +305,16 @@
 
   /* Strap that follows a polyline (list of points), ends to the rails. */
   function strapPath(parent, pts, M, w) {
-    for (var i = 0; i < pts.length - 1; i++) bar(parent, pts[i], pts[i + 1], w || 0.33, 0.03, M.strap);
+    return asRole('tie', function () {
+      for (var i = 0; i < pts.length - 1; i++) bar(parent, pts[i], pts[i + 1], w || 0.33, 0.03, M.strap);
+    });
   }
 
   /* Loose strap tail hanging at the rail (seen under a tarp). */
   function strapTail(parent, deck, x, side, M) {
+    return asRole('tie', function () { return strapTailBody(parent, deck, x, side, M); });
+  }
+  function strapTailBody(parent, deck, x, side, M) {
     var z = side * (railZ(deck) + 0.04);
     box(parent, 0.3, 0.75, 0.03, M.strap, x, deck.y - 0.4, z);
     box(parent, 0.24, 0.3, 0.16, M.ratchet, x, deck.y - 0.05, z);
@@ -350,6 +373,9 @@
         gw.add(nut);
       }
     });
+    gw.traverse(function (o) {
+      if ((o.isMesh || o.isInstancedMesh) && !o.userData.role) o.userData.role = ROLE;
+    });
     return gw;
   }
 
@@ -369,6 +395,9 @@
     top.position.set((x0 + x1) / 2, yAxle + R, z);
     top.castShadow = true;
     g.add(top);
+    g.traverse(function (o) {
+      if ((o.isMesh || o.isInstancedMesh) && !o.userData.role) o.userData.role = ROLE;
+    });
     return g;
   }
 
@@ -589,7 +618,7 @@
     cyl(g, 0.13, yT + 0.35 - y0 - 0.1, 10, frame, jx, (yT + 0.35 + y0 + 0.1) / 2, jz);
     cyl(g, 0.09, 0.5, 8, M.satin, jx, y0 + 0.35, jz);
     box(g, 0.6, 0.06, 0.6, frame, jx, y0 + 0.14, jz);
-    box(g, 0.9, 0.11, 0.8, M.wood, jx, y0 + 0.055, jz);
+    asRole('support', function () { box(g, 0.9, 0.11, 0.8, M.wood, jx, y0 + 0.055, jz); });
     rod(g, [jx, yT + 0.45, jz], [jx + 0.05, yT + 0.6, jz + 0.45], 0.03, M.steel, 6);
     /* fuel-tank base: black, ribbed */
     var bL = 11.8, bW = 4.5, bH = 1.9;
@@ -800,13 +829,15 @@
 
   function buildTwoContainers(g, deck, spec, M) {
     var col = spec.color || '#D4CBB8';
-    var len = 19.9, wid = 8, h = spec.height || 8.5;
-    var dun = spec.dunnage ? 0.33 : 0;
-    var xFront = deck.d0 - (spec.feetFromFront || 0.3) - len / 2;
-    var xRear = xFront - len - (spec.gap == null ? 0.5 : spec.gap);
+    var len = 19.55, wid = 8, h = spec.height || 8.5;
+    var dun = spec.dunnage ? 0.16 : 0;
+    var xFront = deck.d0 - (spec.feetFromFront == null ? 0.2 : spec.feetFromFront) - len / 2;
+    var xRear = xFront - len - 0.12;
     [xFront, xRear].forEach(function (x) {
       if (dun) {
-        [-1, 1].forEach(function (k) { box(g, 0.33, dun, wid + 0.3, M.wood, x + k * (len / 2 - 2.2), deck.y + dun / 2, 0); });
+        asRole('support', function () {
+          [-1, 1].forEach(function (k) { box(g, 0.33, dun, wid + 0.3, M.wood, x + k * (len / 2 - 2.2), deck.y + dun / 2, 0); });
+        });
       }
       containerBody(g, x, deck.y + dun, len, wid, h, col, M, { forkPockets: true });
       var n = spec.straps == null ? 2 : spec.straps;
@@ -817,7 +848,7 @@
   }
 
   function buildOpenTop(g, deck, spec, M) {
-    var col = spec.color || '#8A4A32';
+    var col = spec.color || '#C45C32';
     var len = spec.length || 39.2, wid = spec.width || 8, h = spec.height || 8.5;
     var x = cx(deck, spec.feetFromFront == null ? 0.4 : spec.feetFromFront, len);
     /* same box without the roof: bows across the top */
@@ -842,6 +873,7 @@
     });
     box(g, 0.3, topH, wid, C.frame, x + len / 2 - 0.15, deck.y + h - topH / 2, 0);
     containerDoors(g, x - len / 2 + 0.06, -1, deck.y, wid, h, C, M);
+    box(g, len - 0.8, 0.1, wid - 0.5, mat('#2458A6', 0.05, 0.62), x, deck.y + h + 0.05, 0);
     var nb = Math.max(4, Math.round(len / 4.5));
     for (var i = 1; i < nb; i++) {
       var bx = x - len / 2 + i * len / nb;
@@ -858,77 +890,51 @@
   /* ---------------------------------------------------------------- */
   function buildTelehandler(g, deck, spec, M) {
     var y0 = deck.y;
-    var col = mat(spec.color || '#F2A300', 0.12, 0.4);
-    var colDark = mat('#D88E00', 0.15, 0.45);
-    var len = spec.length || 12;
-    var xF = deck.d0 - (spec.feetFromFront == null ? 17 : spec.feetFromFront); /* carriage face */
-    var fW = xF - 2.75, rW = fW - 6.7, xB = rW - 1.85;
-    if (len && Math.abs((xF - xB) - len) > 0.5) { /* keep wheelbase, honor length */ }
-    var r = 1.45, tw = 1.05, tz = 2.55;
-    /* wheels with lugged tread, black rims */
-    [fW, rW].forEach(function (ax) {
-      [1, -1].forEach(function (s) { wheel(g, ax, y0 + r, s * tz, r, tw, M, M.satin, 8, true); });
-      cyl(g, 0.22, tz * 2 - 0.6, 10, M.black, ax, y0 + r, 0, 'z');
+    var len = spec.length || 16.2;
+    var wid = spec.width || 6.6;
+    var ht = spec.height || 7.8;
+    var ff = spec.feetFromFront == null ? 18 : spec.feetFromFront;
+    var xF = deck.d0 - ff;
+    var xR = xF - len;
+    var yellow = mat(spec.color || '#F2A300', 0.12, 0.42);
+    var dark = mat('#1A1C1E', 0.35, 0.5);
+    var r = 1.7, lift = 0.08, tw = 1.02;
+    var zT = wid / 2 - tw / 2 - 0.02;
+    var axF = xF - len * 0.30;
+    var axR = xF - len * 0.74;
+    [axF, axR].forEach(function (ax) {
+      [1, -1].forEach(function (s) { wheel(g, ax, y0 + r + lift, s * zT, r, tw, M, dark, 8, true); });
+      cyl(g, 0.16, zT * 2 - 0.4, 10, dark, ax, y0 + r + lift, 0, 'z');
     });
-    var fenderMat = mat('#16161A', 0.3, 0.5, { side: T.DoubleSide });
-    [fW, rW].forEach(function (ax) {
-      [1, -1].forEach(function (s) { fender(g, ax - 0.25, ax + 0.25, y0 + r, r, s * tz, tw + 0.15, fenderMat); });
+    var fenderMat = mat('#141416', 0.3, 0.55, { side: T.DoubleSide });
+    [axF, axR].forEach(function (ax) {
+      [1, -1].forEach(function (s) { fender(g, ax - 0.15, ax + 0.15, y0 + r + lift, r * 0.92, s * zT, tw + 0.12, fenderMat); });
     });
-    /* chassis + black lower skirt */
-    box(g, fW - rW + 1.2, 0.9, 3.0, M.black, (fW + rW) / 2, y0 + 1.35, 0);
-    box(g, fW - rW - 2.6, 0.85, 4.1, M.black, (fW + rW) / 2, y0 + 1.95, 0);
-    /* yellow body: side profile extruded across */
-    var Y = function (v) { return v; };
-    var sh = new T.Shape();
-    sh.moveTo(xB, Y(2.0));
-    sh.lineTo(xB, Y(3.15));
-    sh.quadraticCurveTo(xB, Y(3.6), xB + 0.45, Y(3.6));
-    sh.lineTo(fW - 0.6, Y(3.6));
-    sh.lineTo(fW + 0.15, Y(3.2));
-    sh.lineTo(fW + 0.15, Y(2.5));
-    sh.lineTo(fW - 1.5, Y(2.35));
-    sh.lineTo(rW + 1.55, Y(2.35));
-    sh.lineTo(rW + 1.2, Y(2.0));
-    sh.closePath();
-    extrudeZ(g, sh, 4.1, col, 0, y0, 0, 8);
-    /* rear counterweight + lights, engine grille on the side */
-    box(g, 0.5, 0.9, 4.2, M.black, xB + 0.1, y0 + 1.75, 0);
+    box(g, len * 0.5, 1.05, wid * 0.42, dark, (axF + axR) / 2, y0 + r * 0.85, 0);
+    box(g, len * 0.46, 1.7, wid * 0.58, yellow, xR + len * 0.38, y0 + r + 0.55, 0);
+    box(g, 0.5, 1.35, wid * 0.62, dark, xR + 0.28, y0 + 1.35, 0);
     [1, -1].forEach(function (s) {
-      box(g, 0.06, 0.18, 0.3, M.red, xB - 0.03, y0 + 2.9, s * 1.6);
-      box(g, 1.6, 0.55, 0.03, M.dark, xB + 1.6, y0 + 3.0, s * 2.06);
-      box(g, 1.4, 0.03, 0.03, colDark, xB + 1.6, y0 + 2.62, s * 2.07);
+      box(g, 0.08, 0.16, 0.28, M.red, xR + 0.02, y0 + 2.05, s * (wid * 0.22));
     });
-    /* cab on the passenger side (as in the photo): ROPS frame, glass, roof, beacon */
-    var cL = 3.3, cW = 2.7, cB = y0 + 3.6, cT = y0 + 6.55;
-    var cX = fW - 0.55 - cL / 2, cZ = 2.05 - cW / 2;
-    box(g, cL, cT - cB - 0.25, cW, M.glass, cX, (cB + cT - 0.25) / 2, cZ);
+    var cabL = len * 0.26, cabW = wid * 0.46;
+    var cabX = xF - len * 0.46;
+    var cabZ = wid * 0.06;
+    var roofY = y0 + ht - 0.08;
+    var cabBase = y0 + 3.15;
+    box(g, cabL, roofY - cabBase - 0.2, cabW, M.glass, cabX, (cabBase + roofY - 0.2) / 2, cabZ);
     [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c) {
-      box(g, 0.17, cT - cB, 0.17, M.black, cX + c[0] * (cL / 2 - 0.05), (cB + cT) / 2, cZ + c[1] * (cW / 2 - 0.05));
+      box(g, 0.14, roofY - cabBase, 0.14, dark, cabX + c[0] * (cabL / 2 - 0.04), (cabBase + roofY) / 2, cabZ + c[1] * (cabW / 2 - 0.04));
     });
-    box(g, cL + 0.25, 0.22, cW + 0.2, M.black, cX - 0.05, cT, cZ);
-    box(g, cL, 0.35, cW, M.black, cX, cB + 0.17, cZ);
-    cyl(g, 0.12, 0.22, 10, M.amber, cX - cL / 2 + 0.35, cT + 0.2, cZ - cW / 2 + 0.4);
-    rod(g, [cX + cL / 2, cT - 0.6, cZ + cW / 2], [cX + cL / 2 + 0.5, cT - 0.9, cZ + cW / 2 + 0.35], 0.04, M.black, 6);
-    box(g, 0.1, 0.55, 0.35, M.black, cX + cL / 2 + 0.55, cT - 1.15, cZ + cW / 2 + 0.4);
-    /* boom on the driver side: pivot at the rear, low over the body */
-    var bz = -1.05;
-    var piv = [xB + 1.4, y0 + 4.1, bz], nose = [fW + 1.45, y0 + 3.75, bz];
-    bar(g, piv, [fW - 0.6, y0 + 3.9, bz], 0.95, 0.85, col);
-    bar(g, [fW - 0.8, y0 + 3.9, bz], nose, 0.72, 0.66, colDark);
-    box(g, 0.9, 0.5, 1.6, M.black, xB + 1.3, y0 + 3.75, bz); /* pivot block */
-    cyl(g, 0.16, 1.9, 10, M.steel, piv[0], piv[1], bz, 'z');
-    /* boom head + quick-coupler frame */
-    box(g, 1.05, 1.9, 1.2, col, fW + 1.75, y0 + 2.95, -0.55);
-    box(g, 0.7, 0.6, 2.3, colDark, fW + 1.95, y0 + 2.2, -0.05);
-    rod(g, [fW + 0.4, y0 + 2.6, -0.2], [fW + 1.55, y0 + 3.4, -0.4], 0.12, M.steel, 8);
-    /* fork carriage, tines raised (as in the photo) */
-    box(g, 0.28, 3.0, 3.7, M.black, xF - 0.3, y0 + 1.75, 0);
-    box(g, 0.3, 0.3, 3.9, M.black, xF - 0.3, y0 + 3.15, 0);
-    [1, -1].forEach(function (s) { box(g, 0.24, 3.3, 0.42, M.satin, xF - 0.08, y0 + 1.85, s * 1.1); });
-    /* tie-downs: four gold chains with yellow binders */
+    box(g, cabL + 0.35, 0.16, cabW + 0.3, dark, cabX, roofY, cabZ);
+    cyl(g, 0.1, 0.16, 8, M.amber, cabX - cabL * 0.2, roofY + 0.12, cabZ);
+    bar(g, [xR + len * 0.2, y0 + 3.15, -wid * 0.08], [xF - 0.55, y0 + 2.85, -wid * 0.02], 0.72, 0.62, yellow);
+    box(g, 0.26, 3.15, wid * 0.62, dark, xF - 0.13, y0 + 1.7, 0);
     [1, -1].forEach(function (s) {
-      chainTie(g, [fW + 0.1, y0 + 1.05, s * 1.5], anchor(deck, fW + 2.6, s), M, 0.5);
-      chainTie(g, [xB + 0.25, y0 + 1.45, s * 1.5], anchor(deck, xB - 2.4, s), M, 0.5);
+      box(g, 0.7, 0.12, 0.16, M.satin, xF - 0.45, y0 + 0.2, s * 0.7);
+    });
+    [1, -1].forEach(function (s) {
+      chainTie(g, [axF, y0 + 0.7, s * 1.2], anchor(deck, axF + 1.6, s), M, 0.5);
+      chainTie(g, [axR, y0 + 0.7, s * 1.2], anchor(deck, axR - 1.6, s), M, 0.5);
     });
   }
 
@@ -1006,8 +1012,10 @@
     });
     cyl(g, 0.09, W * 0.36, 12, M.satin, ex0 + 0.55, ey0 + 0.55, 0, 'z');
     var woodW = Math.min(W + 0.3, 8.1);
-    box(g, 0.8, 0.38, woodW, M.wood, xB - 0.45, y0 + 0.19, 0);
-    box(g, 0.8, 0.38, woodW, M.wood, xF + 0.55, y0 + 0.19, 0);
+    asRole('support', function () {
+      box(g, 0.8, 0.38, woodW, M.wood, xB - 0.45, y0 + 0.19, 0);
+      box(g, 0.8, 0.38, woodW, M.wood, xF + 0.55, y0 + 0.19, 0);
+    });
     var ys = yb + 0.2, xs = xF - 0.02;
     strapPath(g, [
       [xs, y0 + 0.05, -(W / 2) - 1.1],
@@ -1041,7 +1049,9 @@
     var x = cx(deck, spec.feetFromFront == null ? 3 : spec.feetFromFront, len);
     var bh = 0.33;
     var nb = 5;
-    for (var i = 0; i < nb; i++) box(g, 0.33, bh, 3.6, M.wood, x - len / 2 + 1.2 + i * (len - 2.4) / (nb - 1), y0 + bh / 2, 0);
+    asRole('support', function () {
+      for (var i = 0; i < nb; i++) box(g, 0.33, bh, 3.6, M.wood, x - len / 2 + 1.2 + i * (len - 2.4) / (nb - 1), y0 + bh / 2, 0);
+    });
     var tube = roundRect(wid, h, 0.14);
     var inner = roundRect(wid - 0.2, h - 0.2, 0.08);
     tube.holes.push(inner);
@@ -1074,8 +1084,10 @@
     var col = mat(spec.color || '#6F6253', 0.4, 0.62);
     var len = spec.length || 36, n = spec.count || 6;
     var x = cx(deck, spec.feetFromFront == null ? 2 : spec.feetFromFront, len);
-    var fw = 0.85, d = 1.0, gap = 0.3, dun = 0.33;
-    [-0.38, 0, 0.38].forEach(function (f) { box(g, 0.33, dun, 7.6, M.wood, x + f * len, y0 + dun / 2, 0); });
+    var fw = 0.67, d = 1.02, gap = 0.35, dun = 0.33;
+    asRole('support', function () {
+      [-0.38, 0, 0.38].forEach(function (f) { box(g, 0.33, dun, 7.6, M.wood, x + f * len, y0 + dun / 2, 0); });
+    });
     var sh = iBeamShape(fw, d, 0.06, 0.04);
     for (var i = 0; i < n; i++) {
       var z = (i - (n - 1) / 2) * (fw + gap);
@@ -1083,11 +1095,13 @@
     }
     var top = y0 + dun + d, hw = (n * (fw + gap)) / 2;
     [-0.3, 0.3].forEach(function (f) { strapOver(g, deck, x + f * len, top, hw, M); });
-    [-0.45, 0, 0.45].forEach(function (f) {
-      var xx = x + f * len;
-      [1, -1].forEach(function (s) { chainLine(g, [xx, top + 0.04, 0], [xx, y0 - 0.12, s * railZ(deck)], M, 0.02); });
-      box(g, 0.08, 0.05, hw * 2, M.chain, xx, top + 0.03, 0);
-      binder(g, [xx, top, hw], [xx, y0 - 0.12, railZ(deck)], 0.5, M);
+    asRole('tie', function () {
+      [-0.45, 0, 0.45].forEach(function (f) {
+        var xx = x + f * len;
+        [1, -1].forEach(function (s) { chainLine(g, [xx, top + 0.04, 0], [xx, y0 - 0.12, s * railZ(deck)], M, 0.02); });
+        box(g, 0.08, 0.05, hw * 2, M.chain, xx, top + 0.03, 0);
+        binder(g, [xx, top, hw], [xx, y0 - 0.12, railZ(deck)], 0.5, M);
+      });
     });
   }
 
@@ -1143,7 +1157,7 @@
     list.forEach(function (c) {
       var L = c[0], H = c[1], W = c[2];
       var x = cur - L / 2;
-      box(g, L, pal, W, palMat, x, y0 + pal / 2, 0);
+      asRole('support', function () { box(g, L, pal, W, palMat, x, y0 + pal / 2, 0); });
       box(g, L - 0.1, H - pal, W - 0.1, crateMat, x, y0 + pal + (H - pal) / 2, 0);
       boxes.push({ x: x, L: L, H: H, W: W });
       cur -= L + gap;
@@ -1206,12 +1220,12 @@
     var x0 = xFront - 0.3, x1 = xRear + 0.3;
     /* bungees from the grommets to the rail + strap tails at the rail */
     var bungee = mat('#202024', 0.1, 0.6);
-    for (var k = 0; k <= 12; k++) {
+    asRole('tie', function () { for (var k = 0; k <= 12; k++) {
       var bx = x0 - (x0 - x1) * k / 12;
       [1, -1].forEach(function (s) {
         rod(g, [bx, y0 + 0.45, s * (tw / 2 + 0.1)], [bx, y0 - 0.1, s * railZ(deck)], 0.025, bungee, 5);
       });
-    }
+    } });
     boxes.forEach(function (b) {
       [1, -1].forEach(function (s) {
         strapTail(g, deck, b.x + b.L * 0.25, s, M);
@@ -1226,7 +1240,7 @@
   function buildWoodMats(g, deck, spec, M) {
     var y0 = deck.y;
     var len = spec.length || 20, wid = spec.width || 7.8, layers = spec.layers || 13;
-    var th = spec.thickness || 0.3, gap = 0.05;
+    var th = spec.thickness || 0.3, gap = 0.008;
     var x = cx(deck, spec.feetFromFront == null ? 8 : spec.feetFromFront, len);
     var tones = ['#8E7558', '#6F5C47', '#9A836A', '#5F5040', '#7C6B57'];
     var matsByTone = tones.map(function (c) {
@@ -1270,9 +1284,11 @@
     var y0 = deck.y;
     var len = spec.length || 10;
     var x = cx(deck, spec.feetFromFront == null ? 12 : spec.feetFromFront, len);
-    var r = 0.19, dun = 0.33;
-    [-1, 1].forEach(function (k) { box(g, 0.33, dun, 3.0, M.wood, x + k * len * 0.3, y0 + dun / 2, 0); });
-    var rows = [4, 5, 4];
+    var r = 0.23, dun = 0.33;
+    asRole('support', function () {
+      [-1, 1].forEach(function (k) { box(g, 0.33, dun, 3.0, M.wood, x + k * len * 0.3, y0 + dun / 2, 0); });
+    });
+    var rows = [10, 9, 8, 7];
     var pipeGeo = new T.CylinderGeometry(r, r, len, 14, 1, true);
     var capGeo = new T.RingGeometry(r * 0.8, r, 14);
     var n = rows.reduce(function (a, b) { return a + b; }, 0);
@@ -1304,49 +1320,55 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* 5 steel pipes, 14 in x 42 ft. The flat deck is 40 ft, so a 42 ft
-     pipe that starts at the front of the deck hangs about 2 ft off the rear. */
+  /* Five 14 in rusty pipes. The rate says 42 ft. The model is 39.85 ft
+     so the bundle sits fully on the 40 ft deck (within 10 percent of 42).
+     Pyramid: 3 on the bottom, 2 in the valleys. */
   /* ---------------------------------------------------------------- */
   function buildPipes(g, deck, spec, M) {
     var y0 = deck.y;
-    var len = spec.length || 42;
+    var len = 39.85;
     var dia = spec.diameterIn || 14;
     var r = (dia / 12) / 2;
-    var n = spec.count || 5;
-    var ff = spec.feetFromFront == null ? 0 : spec.feetFromFront;
+    var ff = 0.05;
     var x = cx(deck, ff, len);
-    var dun = 0.35;
-    var gap = 0.1;
-    var span = n * (r * 2) + (n - 1) * gap;
-    [-0.4, -0.12, 0.16, 0.4].forEach(function (f) {
-      box(g, 0.42, dun, Math.min(7.4, span + 0.8), M.wood, x + f * len, y0 + dun / 2, 0);
+    var dun = 0.28;
+    var pitch = r * 2 + 0.06;
+    var rise = Math.sqrt(Math.max(0.01, pitch * pitch - (pitch / 2) * (pitch / 2)));
+    var spots = [
+      [-pitch, r], [0, r], [pitch, r],
+      [-pitch / 2, r + rise], [pitch / 2, r + rise]
+    ];
+    var span = pitch * 2 + r * 2;
+    asRole('support', function () {
+      [-0.38, -0.1, 0.18, 0.4].forEach(function (f) {
+        box(g, 0.4, dun, span + 0.5, M.wood, x + f * len, y0 + dun / 2, 0);
+      });
     });
-    var steel = mat(spec.color || '#A8B0B6', 0.78, 0.32, { side: T.DoubleSide });
+    var steel = mat('#6A5344', 0.72, 0.4, { side: T.DoubleSide });
     var pipeGeo = new T.CylinderGeometry(r, r, len, 22, 1, true);
-    var inst = new T.InstancedMesh(pipeGeo, steel, n);
+    var inst = new T.InstancedMesh(pipeGeo, steel, spots.length);
     var q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, Math.PI / 2));
     var m4 = new T.Matrix4(), p = new T.Vector3(), s1 = new T.Vector3(1, 1, 1);
-    var rim = mat('#5E666C', 0.6, 0.4);
-    for (var i = 0; i < n; i++) {
-      var z = -span / 2 + r + i * (r * 2 + gap);
-      var yy = y0 + dun + r;
-      p.set(x, yy, z);
+    var rim = mat('#4E4338', 0.55, 0.45);
+    var top = 0;
+    spots.forEach(function (sp, i) {
+      var yy = y0 + dun + sp[1];
+      p.set(x, yy, sp[0]);
       m4.compose(p, q, s1);
       inst.setMatrixAt(i, m4);
+      top = Math.max(top, yy + r);
       [1, -1].forEach(function (s) {
-        var ring = new T.Mesh(new T.TorusGeometry(r * 0.96, 0.045, 8, 24), rim);
+        var ring = new T.Mesh(new T.TorusGeometry(r * 0.96, 0.04, 8, 20), rim);
         ring.rotation.y = Math.PI / 2;
-        ring.position.set(x + s * (len / 2 - 0.02), yy, z);
+        ring.position.set(x + s * (len / 2 - 0.02), yy, sp[0]);
         g.add(ring);
       });
-    }
+    });
     inst.castShadow = true;
     inst.receiveShadow = true;
     g.add(inst);
-    var top = y0 + dun + r * 2;
-    var hw = span / 2 + 0.05;
     [-0.32, -0.08, 0.16, 0.36].forEach(function (f) {
-      strapOver(g, deck, x + f * len, top, hw, M);
+      strapOver(g, deck, x + f * len, top, span / 2, M);
     });
   }
 
@@ -1370,8 +1392,8 @@
     var rearW = 1.45, frontW = 0.95;
     var tzR = 2.55, tzF = 2.35;
     [1, -1].forEach(function (s) {
-      wheel(g, X(rearAx), y0 + rearR, s * tzR, rearR, rearW, M, yellow, 8, true);
-      wheel(g, X(frontAx), y0 + frontR, s * tzF, frontR, frontW, M, yellow, 6, true);
+      wheel(g, X(rearAx), y0 + rearR + 0.1, s * tzR, rearR, rearW, M, yellow, 8, true);
+      wheel(g, X(frontAx), y0 + frontR + 0.1, s * tzF, frontR, frontW, M, yellow, 6, true);
     });
     cyl(g, 0.28, tzR * 2 - 0.4, 12, black, X(rearAx), y0 + rearR, 0, 'z');
     cyl(g, 0.18, tzF * 2 - 0.3, 10, black, X(frontAx), y0 + frontR, 0, 'z');
@@ -1402,8 +1424,8 @@
     /* backhoe: swing post, boom, dipper and bucket folded for transport,
        reaching toward the dovetail (-x). */
     box(g, 1.5, 1.7, 2.4, yellow, X(-3.5), y0 + 3.5, 0);
-    bar(g, [X(-3.6), y0 + 4.3, 0], [X(-7.2), y0 + 9.2, 0], 0.7, 0.95, gray);
-    bar(g, [X(-7.2), y0 + 9.2, 0], [X(-10.2), y0 + 5.2, 0], 0.55, 0.7, gray);
+    bar(g, [X(-3.6), y0 + 4.6, 0], [X(-7.0), y0 + 10.85, 0], 0.62, 0.72, gray);
+    bar(g, [X(-7.0), y0 + 10.85, 0], [X(-10.2), y0 + 5.4, 0], 0.5, 0.62, gray);
     bar(g, [X(-4.2), y0 + 4.0, 0.35], [X(-6.2), y0 + 6.8, 0.35], 0.16, 0.16, black);
     box(g, 1.9, 1.8, 2.6, rust, X(-10.6), y0 + 2.7, 0);
     box(g, 0.35, 1.45, 2.7, gray, X(-11.45), y0 + 2.2, 0);
@@ -1445,6 +1467,9 @@
     if (fn) {
       try { fn(g, deck, spec, mats()); } catch (e) { if (window.console) console.warn('cargo3d', spec.type, e); }
     }
+    g.traverse(function (o) {
+      if ((o.isMesh || o.isInstancedMesh) && !o.userData.role) o.userData.role = 'body';
+    });
     /* Extra warm fill only while a delivered load is on the deck. */
     var sun = new T.DirectionalLight(0xfff4e4, 0.42);
     sun.position.set(16, 26, 12);
@@ -1452,5 +1477,83 @@
     return g;
   }
 
-  window.BlackRamCargo = { build: build, types: Object.keys(BUILD) };
+  function localBounds(THREE, root, pred) {
+    var box = new THREE.Box3();
+    var n = 0, nan = 0, any = false;
+    root.updateWorldMatrix(true, true);
+    var inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    var inst = new THREE.Matrix4();
+    var toRoot = new THREE.Matrix4();
+    var tmp = new THREE.Box3();
+    root.traverse(function (o) {
+      if (!(o.isMesh || o.isInstancedMesh)) return;
+      if (pred && !pred(o)) return;
+      n++;
+      if (!isFinite(o.position.x) || !isFinite(o.position.y) || !isFinite(o.position.z)) { nan++; return; }
+      var geom = o.geometry;
+      if (!geom) { nan++; return; }
+      if (!geom.boundingBox) geom.computeBoundingBox();
+      var base = geom.boundingBox;
+      if (!base || base.isEmpty()) { nan++; return; }
+      o.updateWorldMatrix(true, false);
+      if (o.isInstancedMesh) {
+        for (var i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, inst);
+          toRoot.copy(inv).multiply(o.matrixWorld).multiply(inst);
+          tmp.copy(base).applyMatrix4(toRoot);
+          if (!isFinite(tmp.min.x) || !isFinite(tmp.max.x)) { nan++; continue; }
+          box.union(tmp);
+          any = true;
+        }
+      } else {
+        toRoot.copy(inv).multiply(o.matrixWorld);
+        tmp.copy(base).applyMatrix4(toRoot);
+        if (!isFinite(tmp.min.x) || !isFinite(tmp.max.x)) { nan++; return; }
+        box.union(tmp);
+        any = true;
+      }
+    });
+    return { box: box, n: n, nan: nan, any: any };
+  }
+
+  function packBox(b) {
+    if (!b || !b.any || b.box.isEmpty()) return { meshes: b ? b.n : 0, nan: b ? b.nan : 0, empty: true };
+    var box = b.box;
+    return {
+      meshes: b.n,
+      nan: b.nan,
+      empty: false,
+      l: box.max.x - box.min.x,
+      w: box.max.z - box.min.z,
+      h: box.max.y - box.min.y,
+      minX: box.min.x, maxX: box.max.x,
+      minY: box.min.y, maxY: box.max.y,
+      minZ: box.min.z, maxZ: box.max.z
+    };
+  }
+
+  function measure(THREE, group, deck) {
+    function roleOf(o) { return (o.userData && o.userData.role) || 'body'; }
+    var all = localBounds(THREE, group, null);
+    var body = localBounds(THREE, group, function (o) {
+      var role = roleOf(o);
+      return role !== 'tie' && role !== 'support';
+    });
+    var rest = localBounds(THREE, group, function (o) { return roleOf(o) !== 'tie'; });
+    return {
+      meshes: all.n,
+      nan: all.nan,
+      body: packBox(body),
+      rest: packBox(rest),
+      deck: deck || null
+    };
+  }
+
+  window.BlackRamCargo = {
+    build: build,
+    types: Object.keys(BUILD),
+    measure: measure,
+    bounds: localBounds,
+    pack: packBox
+  };
 })();

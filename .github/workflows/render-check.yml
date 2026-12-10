@@ -1,0 +1,37 @@
+name: Render check
+
+on:
+  pull_request:
+    paths:
+      - 'cargo3d.js'
+      - 'rig360.js'
+      - 'render.html'
+      - 'models/**'
+      - 'gallery/**'
+      - 'data/gallery.json'
+      - 'tools/render_check/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/render-check.yml'
+
+jobs:
+  render-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install checker
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Render and check every model
+        run: npm run render-check
+      - name: Upload contact sheets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-contact-sheets
+          path: tools/render_check/out/
+          if-no-files-found: warn

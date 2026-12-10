@@ -1,2 +1,4 @@
 DEPLOY.json
 .DS_Store
+node_modules/
+tools/render_check/out/
