@@ -483,7 +483,7 @@
     g.fillText('L O G I S T I C S', 384, 530);
     g.fillRect(224, 580, 320, 4);
     g.fillStyle = '#F2C94C'; g.font = '400 72px "Bebas Neue", Oswald, Impact, "Arial Narrow", sans-serif'; g.fillText(String(name || '').toUpperCase(), 384, 690);
-    g.fillStyle = '#9a96ad'; g.font = '500 34px sans-serif'; g.fillText('SAND LILY PAD LLC', 384, 930);
+    g.fillStyle = '#9a96ad'; g.font = '400 38px "Bebas Neue", Oswald, sans-serif'; g.fillText('SAND LILY PAD LLC', 384, 930);
     var t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
   function glowTex(THREE) {

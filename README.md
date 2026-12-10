@@ -105,7 +105,9 @@ Open http://127.0.0.1:4173
 
 ## Brand
 
-Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Bebas Neue (Google Fonts, display=swap) for headings, big numbers, nav labels and pills. Nunito Sans (self-hosted, SIL Open Font License in `fonts/OFL.txt`) for body text, rows, inputs and money tables. Oswald stays on disk as the display fallback. Logos in `brand/`. Home-screen icons in `icons/`.
+Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Bebas Neue (Google Fonts, display=swap) is the font for all text. Nunito Sans (self-hosted, SIL Open Font License in `fonts/OFL.txt`) is only the fallback. Logos in `brand/`. Home-screen icons in `icons/`.
+
+v289: Every label, row, button, field, chart and message uses Bebas Neue. Body type is a little larger, with 0.03em tracking and 1.3 line-height. Money stays right-aligned.
 
 v288: Headings, the Today strip, totals, scoreboard figures, nav labels and pills use Bebas Neue. Body text and cents in money rows stay in Nunito Sans. Each launch shows the ram mark for about a second and a half, then opens Today. A link to a load, a person, or About still opens that screen.
 

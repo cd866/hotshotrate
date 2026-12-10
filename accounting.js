@@ -723,7 +723,7 @@
       '.ac-pl{display:flex;flex-direction:column}' +
       '.ac-l{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-1);padding:7px 0;border-bottom:1px solid var(--c-line);font-size:var(--fs-sm);color:var(--c-text-2)}' +
       '.ac-l:last-child{border-bottom:0}' +
-      '.ac-l b,.ac-xr b{font-family:"Nunito Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;font-weight:700;letter-spacing:0}' +
+      '.ac-l b,.ac-xr b{font-family:"Bebas Neue",Oswald,"Nunito Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:right;font-weight:400;letter-spacing:.02em}' +
       '.ac-tot b,.ac-big{font-family:var(--font-display,"Bebas Neue",sans-serif);font-weight:400;letter-spacing:.02em;text-align:right;line-height:.95;font-synthesis:none}' +
       '.ac-l b{font-weight:800;color:var(--c-text-1);white-space:nowrap}' +
       '.ac-l small{color:var(--c-text-3);font-size:11px;margin-left:4px}' +

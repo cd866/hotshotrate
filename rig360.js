@@ -3003,7 +3003,7 @@
     // (no external logo fetch). Used on the gooseneck and the MEGA ramps.
     return canvasTex(THREE, 1024, 256, function (g, w, h) {
       g.clearRect(0, 0, w, h);
-      g.font = 'italic 900 168px "Arial Black", Arial, sans-serif';
+      g.font = 'italic 900 168px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = outline === 'red' ? 28 : 22;
       g.strokeStyle = outline === 'red' ? '#c41218' : '#111111';
@@ -3018,10 +3018,10 @@
     return canvasTex(THREE, 256, 512, function (g, w, h) {
       g.clearRect(0, 0, w, h);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '700 70px Arial, sans-serif';
+      g.font = '700 70px "Bebas Neue", Oswald, sans-serif';
       g.fillStyle = '#f4f1ea';
       g.fillText('25GN', w / 2, 130);
-      g.font = 'italic 900 210px "Arial Black", Arial, sans-serif';
+      g.font = 'italic 900 210px "Bebas Neue", Oswald, sans-serif';
       g.lineWidth = 14; g.strokeStyle = '#f4c21b';
       g.strokeText('HD', w / 2, 330);
       g.fillStyle = '#c41218';
@@ -3034,7 +3034,7 @@
       g.fillStyle = '#1a4fa0';
       g.beginPath(); g.roundRect ? g.roundRect(8, 10, w - 16, h - 20, 12) : g.rect(8, 10, w - 16, h - 20);
       g.fill();
-      g.font = '800 28px Arial, sans-serif';
+      g.font = '800 28px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#fff';
       g.fillText('TWISTGUARD', w / 2, h / 2);
@@ -3048,21 +3048,21 @@
       g.strokeStyle = '#e8e8ea'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
       g.fillStyle = '#f2f2f4';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '800 48px Arial, sans-serif';
+      g.font = '800 48px "Bebas Neue", Oswald, sans-serif';
       g.fillText('DEMCO', w / 2, 62);
-      g.font = '700 32px Arial, sans-serif';
+      g.font = '700 32px "Bebas Neue", Oswald, sans-serif';
       g.fillText('EZ-Latch', w / 2, 112);
-      g.font = '700 28px Arial, sans-serif';
+      g.font = '700 28px "Bebas Neue", Oswald, sans-serif';
       g.fillText('GOOSENECK COUPLER', w / 2, 158);
       g.fillStyle = '#f4c21b';
-      g.font = '800 36px Arial, sans-serif';
+      g.font = '800 36px "Bebas Neue", Oswald, sans-serif';
       g.fillText('30,000 LBS', w / 2, 206);
     });
   }
   function hiTensileTex(THREE) {
     return canvasTex(THREE, 512, 96, function (g, w, h) {
       g.clearRect(0, 0, w, h);
-      g.font = 'italic 900 52px "Arial Black", Arial, sans-serif';
+      g.font = 'italic 900 52px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 8; g.strokeStyle = '#111';
       g.strokeText('HI-TENSILE', w / 2, h / 2 + 2);
@@ -3073,7 +3073,7 @@
   function spreadAxleTex(THREE) {
     return canvasTex(THREE, 512, 96, function (g, w, h) {
       g.clearRect(0, 0, w, h);
-      g.font = '800 48px Arial, sans-serif';
+      g.font = '800 48px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#f4f4f6';
       g.fillText('48\u2033 SPREAD AXLE', w / 2, h / 2 + 2);
@@ -3082,11 +3082,11 @@
   function mudflapTex(THREE) {
     return canvasTex(THREE, 256, 512, function (g, w, h) {
       g.fillStyle = '#121214'; g.fillRect(0, 0, w, h);
-      g.font = 'italic 900 52px "Arial Black", Arial, sans-serif';
+      g.font = 'italic 900 52px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#f4c21b';
       g.fillText('BigTex', w / 2, 150);
-      g.font = '800 42px Arial, sans-serif';
+      g.font = '800 42px "Bebas Neue", Oswald, sans-serif';
       g.fillStyle = '#c41218';
       g.fillText('TRAILERS', w / 2, 220);
       g.fillStyle = '#f4f4f6';
@@ -3111,14 +3111,14 @@
       grd.addColorStop(0.45, '#c8cdd4');
       grd.addColorStop(1, '#f7f8fa');
       g.fillStyle = grd;
-      g.font = '900 132px "Arial Black", Arial, sans-serif';
+      g.font = '900 132px "Bebas Neue", Oswald, sans-serif';
       g.fillText('MARK', w / 2, 360);
-      g.font = '900 118px "Arial Black", Arial, sans-serif';
+      g.font = '900 118px "Bebas Neue", Oswald, sans-serif';
       g.fillText('DODGE', w / 2, 500);
-      g.font = '700 36px Arial, sans-serif';
+      g.font = '700 36px "Bebas Neue", Oswald, sans-serif';
       g.fillStyle = 'rgba(230,232,236,0.92)';
       g.fillText('CHRYSLER  ·  JEEP  ·  RAM', w / 2, 620);
-      g.font = '600 28px Arial, sans-serif';
+      g.font = '600 28px "Bebas Neue", Oswald, sans-serif';
       g.fillStyle = 'rgba(200,204,210,0.8)';
       g.fillText('LAKE CHARLES', w / 2, 690);
     });
@@ -3133,7 +3133,7 @@
       }
       g.fillStyle = '#17171b';
       g.fillRect(0, 96, w, 64);
-      g.font = '900 64px "Arial Black", Arial, sans-serif';
+      g.font = '900 64px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#3c3c44';
       g.save(); g.translate(w / 2, 129); g.scale(1.9, 1); g.fillText('R A M', 0, 0); g.restore();
@@ -3464,7 +3464,7 @@
       });
       function band(y, size, text, n) {
         g.save();
-        g.font = '700 ' + size + 'px "Arial Black", Arial, sans-serif';
+        g.font = '700 ' + size + 'px "Bebas Neue", Oswald, sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = bump ? '#d0d0d0' : '#3e3e44';
         var slot = w / n, i;
@@ -3531,7 +3531,7 @@
     var W = opts.w || 512, H = opts.h || 128;
     return canvasTex(THREE, W, H, function (g, w, h) {
       g.clearRect(0, 0, w, h);
-      g.font = (opts.font || '900 ' + Math.round(h * 0.78) + 'px "Arial Black", Arial, sans-serif');
+      g.font = (opts.font || '900 ' + Math.round(h * 0.78) + 'px "Bebas Neue", Oswald, sans-serif');
       g.textAlign = 'center'; g.textBaseline = 'middle';
       if (opts.spread) { g.save(); g.translate(w / 2, h / 2 + 2); g.scale(opts.spread, 1); }
       else { g.save(); g.translate(w / 2, h / 2 + 2); }
@@ -3550,11 +3550,11 @@
       for (var x = 20; x < w; x += 40) g.fillRect(x, 0, 6, h);
       g.fillStyle = '#c4161c';
       g.fillRect(0, 22, w, 10); g.fillRect(0, h - 32, w, 10);
-      g.font = 'italic 900 118px "Arial Black", Arial, sans-serif';
+      g.font = 'italic 900 118px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText('CUMMINS', w / 2, h / 2 - 8);
       g.fillStyle = '#d7191f'; g.fillText('CUMMINS', w / 2, h / 2 - 8);
-      g.font = '700 30px Arial, sans-serif'; g.fillStyle = '#e8e8ea';
+      g.font = '700 30px "Bebas Neue", Oswald, sans-serif'; g.fillStyle = '#e8e8ea';
       g.fillText('6.7L TURBO DIESEL  HIGH OUTPUT', w / 2, h / 2 + 64);
     });
   }
@@ -4302,7 +4302,7 @@
       g.fillStyle = '#152038'; g.fillRect(16, 16, w - 32, h - 32);
       g.strokeStyle = 'rgba(180,200,230,0.25)'; g.strokeRect(16, 16, w - 32, h - 32);
       g.fillStyle = 'rgba(200,210,230,0.35)';
-      g.font = '600 28px Arial, sans-serif';
+      g.font = '600 28px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('12:00', w / 2, 70);
       for (var i = 0; i < 6; i++) {
@@ -4815,7 +4815,7 @@
       var c = document.createElement('canvas'); c.width = 128; c.height = 48;
       var g = c.getContext('2d');
       g.fillStyle = '#1560d8'; g.fillRect(0, 0, 128, 48);
-      g.fillStyle = '#fff'; g.font = 'bold 26px sans-serif';
+      g.fillStyle = '#fff'; g.font = '400 30px "Bebas Neue", Oswald, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B&W', 64, 26);
       var tex = new THREE.CanvasTexture(c);
       if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -4907,9 +4907,9 @@
       g.clearRect(0, 0, w, h);
       g.fillStyle = '#ececf0';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = 'bold 36px Arial, sans-serif'; g.fillText('115VAC', w / 2, 90);
-      g.font = 'bold 28px Arial, sans-serif'; g.fillText('MAX 400W', w / 2, 160);
-      g.font = 'bold 40px Arial, sans-serif'; g.fillText('CARGO', w / 2, 230);
+      g.font = 'bold 36px "Bebas Neue", Oswald, sans-serif'; g.fillText('115VAC', w / 2, 90);
+      g.font = 'bold 28px "Bebas Neue", Oswald, sans-serif'; g.fillText('MAX 400W', w / 2, 160);
+      g.font = 'bold 40px "Bebas Neue", Oswald, sans-serif'; g.fillText('CARGO', w / 2, 230);
     });
     var vacDec = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.19), new THREE.MeshBasicMaterial({ map: vacTex, transparent: true }));
     vacDec.position.z = 0.028; vacG.add(vacDec);
@@ -5088,8 +5088,8 @@
         g.fillStyle = gr; g.fillRect(0, 0, w, h);
         g.globalAlpha = 0.14; for (var y = 0; y < h; y += 2) { g.fillStyle = y % 4 ? '#fff' : '#000'; g.fillRect(0, y, w, 1); }
         g.globalAlpha = 1; g.fillStyle = '#1a1a1e'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '700 86px Arial, sans-serif'; g.fillText('S5', w / 2, h * 0.36);
-        g.font = '600 58px Arial, sans-serif'; g.fillText('Coupler Locks', w / 2, h * 0.70);
+        g.font = '700 86px "Bebas Neue", Oswald, sans-serif'; g.fillText('S5', w / 2, h * 0.36);
+        g.font = '600 58px "Bebas Neue", Oswald, sans-serif'; g.fillText('Coupler Locks', w / 2, h * 0.70);
       }),
       metalness: 0.8, roughness: 0.35
     }));
@@ -5157,7 +5157,7 @@
         g.strokeStyle = '#6a6e76'; g.lineWidth = 10; g.beginPath(); g.arc(c, c, c - 8, 0, Math.PI * 2); g.stroke();
         // Embossed lettering (darker recessed stroke, lighter face)
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '700 64px Arial, sans-serif';
+        g.font = '700 64px "Bebas Neue", Oswald, sans-serif';
         g.fillStyle = '#5c6066'; g.fillText('TRIMAX THP XL', c + 2, c + 2);
         g.fillStyle = '#2e3136'; g.fillText('TRIMAX THP XL', c, c);
         g.fillStyle = '#3a3d42'; g.fillRect(c - 36, c + c * 0.42, 72, 12); // key slot
@@ -5891,7 +5891,7 @@
         return;
       }
       var s = document.createElement('script');
-      s.src = 'cargo3d.js?v=288';
+      s.src = 'cargo3d.js?v=289';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);
