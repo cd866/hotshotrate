@@ -105,7 +105,9 @@ Open http://127.0.0.1:4173
 
 ## Brand
 
-Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Bebas Neue (Google Fonts, display=swap) is the font for all text. Nunito Sans (self-hosted, SIL Open Font License in `fonts/OFL.txt`) is only the fallback. Logos in `brand/`. Home-screen icons in `icons/`.
+Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
+
+v290: Page titles, card titles and big figures use Archivo Black. Body, labels, nav and pills use Archivo. The Today strip figures use Archivo 700 so they fit a phone.
 
 v289: Every label, row, button, field, chart and message uses Bebas Neue. Body type is a little larger, with 0.03em tracking and 1.3 line-height. Money stays right-aligned.
 

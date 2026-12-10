@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v289';
+  var APP_VERSION = 'v290';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -3072,10 +3072,10 @@
       return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) +
         '" height="' + Math.max(bh, 0).toFixed(1) + '" rx="4" fill="' + fill + '"></rect>' +
         '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + labelY.toFixed(1) +
-        '" text-anchor="middle" fill="' + labelFill + '" font-size="13" letter-spacing="0.5" font-family="Bebas Neue, Oswald, Arial Narrow, sans-serif">' +
+        '" text-anchor="middle" fill="' + labelFill + '" font-size="13" letter-spacing="0.5" font-family="Archivo, system-ui, sans-serif">' +
         esc(row.text) + '</text>' +
         '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 14) +
-        '" text-anchor="middle" fill="#b9b3cc" font-size="13" letter-spacing="0.5" font-family="Bebas Neue, Oswald, Arial Narrow, sans-serif">' +
+        '" text-anchor="middle" fill="#b9b3cc" font-size="13" letter-spacing="0.5" font-family="Archivo, system-ui, sans-serif">' +
         esc(row.label) + '</text>';
     }).join('');
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(label) + '">' +
@@ -5431,7 +5431,7 @@
       '.cc-extra-body{min-width:0;flex:1}' +
       '.cc-extra-route{font-size:13px;font-weight:800;color:var(--ink,#f2f0f7)}' +
       '.no-fits{margin:8px 0 12px;padding:12px 14px;border-radius:16px;background:#1a1726;border:1px solid #2e2a3d}' +
-      '.nf-title{margin:0;font-family:var(--font-display,"Bebas Neue",sans-serif);font-size:22px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;line-height:1;color:#F2C94C;font-synthesis:none}' +
+      '.nf-title{margin:0;font-family:var(--font-display,"Archivo Black",sans-serif);font-size:22px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;line-height:1;color:#F2C94C;font-synthesis:none}' +
       '.nf-sub{margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--c-text-2,#d2cce4)}' +
       '.nf-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}' +
       '.nf-jump{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:0 10px;width:100%;text-align:left;padding:10px 12px;min-height:44px;border-radius:12px;border:1px solid #2e2a3d;background:#14111f;color:inherit}' +

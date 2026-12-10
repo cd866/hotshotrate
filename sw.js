@@ -10,17 +10,17 @@
    the network request fails, so live search progress shows without a version bump.
    Open-Meteo (appbar weather chip, wxbar.js) is cross-origin: this worker never touches or
    caches it, the page keeps its own 30 min copy in localStorage. */
-var CACHE = 'blackram-v289';
-var BEBAS_CSS = 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap';
+var CACHE = 'blackram-v290';
+var FONT_CSS = 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap';
 
 function isWebFont(url) {
   return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 }
 
-function cacheBebas(cache) {
-  return fetch(BEBAS_CSS, { mode: 'cors', credentials: 'omit' }).then(function (res) {
+function cacheWebFonts(cache) {
+  return fetch(FONT_CSS, { mode: 'cors', credentials: 'omit' }).then(function (res) {
     if (!res || !res.ok) return;
-    return cache.put(BEBAS_CSS, res.clone()).then(function () { return res.text(); }).then(function (css) {
+    return cache.put(FONT_CSS, res.clone()).then(function () { return res.text(); }).then(function (css) {
       var found = css.match(/https:\/\/fonts\.gstatic\.com\/[^)"']+/g) || [];
       return Promise.all(found.map(function (u) {
         return fetch(u, { mode: 'cors', credentials: 'omit' }).then(function (fr) {
@@ -35,57 +35,57 @@ var ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=289',
+  './styles.css?v=290',
   './desktop.css',
-  './desktop.css?v=289',
+  './desktop.css?v=290',
   './app.js',
-  './app.js?v=289',
+  './app.js?v=290',
   './pullbar.js',
-  './pullbar.js?v=289',
+  './pullbar.js?v=290',
   './wxicons.js',
-  './wxicons.js?v=289',
+  './wxicons.js?v=290',
   './gallery.js',
-  './gallery.js?v=289',
+  './gallery.js?v=290',
   './data/gallery.json',
   './targets.js',
-  './targets.js?v=289',
+  './targets.js?v=290',
   './econ.js',
   './maintenance.js',
-  './maintenance.js?v=289',
+  './maintenance.js?v=290',
   './dotready.js',
-  './dotready.js?v=289',
+  './dotready.js?v=290',
   './tax.js',
-  './tax.js?v=289',
+  './tax.js?v=290',
   './actions.js',
-  './actions.js?v=289',
+  './actions.js?v=290',
   './billwf.js',
-  './billwf.js?v=289',
+  './billwf.js?v=290',
   './data/actions.json',
   './fold.js',
-  './fold.js?v=289',
+  './fold.js?v=290',
   './relaycache.js',
-  './relaycache.js?v=289',
+  './relaycache.js?v=290',
   './tiles.js',
-  './tiles.js?v=289',
+  './tiles.js?v=290',
   './bottomline.js',
   './today.js',
-  './today.js?v=289',
+  './today.js?v=290',
   './messages.js',
-  './messages.js?v=289',
+  './messages.js?v=290',
   './data/messages.json',
   './loadmoney.js',
-  './loadmoney.js?v=289',
+  './loadmoney.js?v=290',
   './loadwf.js',
-  './loadwf.js?v=289',
+  './loadwf.js?v=290',
   './vetting.js',
-  './vetting.js?v=289',
+  './vetting.js?v=290',
   './data/broker_vetting.json',
   './truckloc.js',
-  './truckloc.js?v=289',
+  './truckloc.js?v=290',
   './wxbar.js',
-  './wxbar.js?v=289',
+  './wxbar.js?v=290',
   './brand/face-meshach-120.webp',
-  './econ.js?v=289',
+  './econ.js?v=290',
   './manifest.json',
   './manifest.json?v=3',
   './manifest.webmanifest',
@@ -160,7 +160,7 @@ self.addEventListener('install', function (event) {
     caches.open(CACHE).then(function (cache) {
       return Promise.all(ASSETS.map(function (url) {
         return cache.add(url).catch(function () {});
-      })).then(function () { return cacheBebas(cache); });
+      })).then(function () { return cacheWebFonts(cache); });
     })
   );
 });
