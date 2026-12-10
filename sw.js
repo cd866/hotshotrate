@@ -10,8 +10,8 @@
    the network request fails, so live search progress shows without a version bump.
    Open-Meteo (appbar weather chip, wxbar.js) is cross-origin: this worker never touches or
    caches it, the page keeps its own 30 min copy in localStorage. */
-var CACHE = 'blackram-v297';
-var FONT_CSS = 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap';
+var CACHE = 'blackram-v298';
+var FONT_CSS = 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=optional';
 
 function isWebFont(url) {
   return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
@@ -35,57 +35,57 @@ var ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=297',
+  './styles.css?v=298',
   './desktop.css',
-  './desktop.css?v=297',
+  './desktop.css?v=298',
   './app.js',
-  './app.js?v=297',
+  './app.js?v=298',
   './pullbar.js',
-  './pullbar.js?v=297',
+  './pullbar.js?v=298',
   './wxicons.js',
-  './wxicons.js?v=297',
+  './wxicons.js?v=298',
   './gallery.js',
-  './gallery.js?v=297',
+  './gallery.js?v=298',
   './data/gallery.json',
   './targets.js',
-  './targets.js?v=297',
+  './targets.js?v=298',
   './econ.js',
   './maintenance.js',
-  './maintenance.js?v=297',
+  './maintenance.js?v=298',
   './dotready.js',
-  './dotready.js?v=297',
+  './dotready.js?v=298',
   './tax.js',
-  './tax.js?v=297',
+  './tax.js?v=298',
   './actions.js',
-  './actions.js?v=297',
+  './actions.js?v=298',
   './billwf.js',
-  './billwf.js?v=297',
+  './billwf.js?v=298',
   './data/actions.json',
   './fold.js',
-  './fold.js?v=297',
+  './fold.js?v=298',
   './relaycache.js',
-  './relaycache.js?v=297',
+  './relaycache.js?v=298',
   './tiles.js',
-  './tiles.js?v=297',
+  './tiles.js?v=298',
   './bottomline.js',
   './today.js',
-  './today.js?v=297',
+  './today.js?v=298',
   './messages.js',
-  './messages.js?v=297',
+  './messages.js?v=298',
   './data/messages.json',
   './loadmoney.js',
-  './loadmoney.js?v=297',
+  './loadmoney.js?v=298',
   './loadwf.js',
-  './loadwf.js?v=297',
+  './loadwf.js?v=298',
   './vetting.js',
-  './vetting.js?v=297',
+  './vetting.js?v=298',
   './data/broker_vetting.json',
   './truckloc.js',
-  './truckloc.js?v=297',
+  './truckloc.js?v=298',
   './wxbar.js',
-  './wxbar.js?v=297',
+  './wxbar.js?v=298',
   './brand/face-meshach-120.webp',
-  './econ.js?v=297',
+  './econ.js?v=298',
   './manifest.json',
   './manifest.json?v=3',
   './manifest.webmanifest',
@@ -152,10 +152,9 @@ function pathKey(url) {
 }
 
 self.addEventListener('install', function (event) {
-  // Activate immediately so a new build takes over without waiting for every
-  // portrait and 3D asset to finish precaching. A 404 on one asset must not
-  // reject the rest (unlike cache.addAll).
-  self.skipWaiting();
+  // Stay waiting until the next open asks this worker to take over.
+  // skipWaiting here used to reload the open app under the user's finger.
+  // A 404 on one asset must not reject the rest (unlike cache.addAll).
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
       return Promise.all(ASSETS.map(function (url) {
@@ -168,26 +167,12 @@ self.addEventListener('install', function (event) {
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      // An older blackram-* cache means this is an update, not a first
-      // install. The install-time isUpdate flag is lost if the worker is
-      // killed and relaunched before activate.
-      var isUpdate = keys.some(function (key) { return key !== CACHE; });
       return Promise.all(keys.filter(function (key) {
         return key !== CACHE;
       }).map(function (key) {
         return caches.delete(key);
       })).then(function () {
         return self.clients.claim();
-      }).then(function () {
-        if (!isUpdate) return;
-        // v25 and earlier pages never reloaded on controllerchange, so a
-        // new worker has to navigate open windows itself. Later builds also
-        // reload from the page; the sessionStorage guard stops a loop.
-        return self.clients.matchAll({ type: 'window' }).then(function (windows) {
-          return Promise.all(windows.map(function (client) {
-            if (typeof client.navigate === 'function') return client.navigate(client.url);
-          }));
-        });
       });
     })
   );

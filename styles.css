@@ -59,8 +59,24 @@
   --stripe-take: #34D399;
   --stripe-maybe: #FBBF24;
   --stripe-pass: #F87171;
-  --display: "Archivo Black", "Archivo", system-ui, sans-serif;
-  --body: "Archivo", system-ui, sans-serif;
+  --display: "Archivo Black", "Archivo Black Adjust", "Archivo", system-ui, sans-serif;
+  --body: "Archivo", "Archivo Adjust", system-ui, sans-serif;
+}
+@font-face {
+  font-family: "Archivo Adjust";
+  src: local("Arial"), local("Helvetica Neue");
+  size-adjust: 97%;
+  ascent-override: 93%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Black Adjust";
+  src: local("Arial Black"), local("Arial");
+  size-adjust: 88%;
+  ascent-override: 100%;
+  descent-override: 20%;
+  line-gap-override: 0%;
 }
 
 * { box-sizing: border-box; }
@@ -86,7 +102,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-button, input { font: inherit; color: inherit; }
+button, input, summary { font: inherit; color: inherit; touch-action: manipulation; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--gold); color: var(--bg); }
 
