@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-09T19:30:00Z",
+  "generated_at": "2026-12-10T02:16:01Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -1310,11 +1310,11 @@
           "date": "2026-10-14",
           "vendor": "Love's #490 Jasper TN (BlueDEF)",
           "amount": 38.4,
-          "category": "def"
+          "category": "fuel"
         },
         {
           "date": "2026-10-14",
-          "vendor": "Pilot #1366 Holladay TN",
+          "vendor": "ONE9 (Pilot) Holladay TN (truck diesel)",
           "amount": 110.0,
           "category": "fuel"
         },
@@ -1348,7 +1348,7 @@
           "date": "2026-10-20",
           "vendor": "TA Earle AR #0033 (BlueDEF Platinum)",
           "amount": 39.68,
-          "category": "def"
+          "category": "fuel"
         },
         {
           "date": "2026-10-20",
@@ -1409,7 +1409,7 @@
           "date": "2026-10-25",
           "vendor": "QuikTrip #07019 McAlester OK (Prowerx DEF 2.5 gal)",
           "amount": 25.29,
-          "category": "def"
+          "category": "fuel"
         },
         {
           "date": "2026-10-25",
@@ -2718,14 +2718,13 @@
           "notes": "Rate con: $750.00 line haul, 2 x 20 ft empty containers (TRDU 197629, TRDU 197633), 8,500 lb, hot shot. PU Port Wentworth GA 11/24 11:00 AM, DEL Graceville FL 11/25. About 330 loaded mi EST plus about 143 deadhead mi EST from the Jacksonville home base (not on rate con), about $2.27/mi loaded and $1.59/mi all-in EST. Totni 13% fee $97.50, expected net $652.50; payment not received. Delivered 11/25 at Battle's Containers, Graceville FL (unloading photos on file, 10:36 AM CT EXIF / reported ~1:17 PM CT; signed BOL/POD and Totni submission still open). Needs 4 sticks of dunnage and PPE (closed-toe shoes and a safety vest). Container number photos required before leaving the shipper or $500 off; tracking required or $250 off; 4% quickpay available; signed BOL within 24 hours. Call the consignee ahead of arrival; GPS does not work.",
           "delivered_date": "2026-11-25",
           "pickup_date": "2026-11-24",
+          "received_date": "2026-12-07",
+          "net_received": 588.5,
           "pay_status": "paid_short",
           "net_due": 652.5,
-          "net_received": 588.5,
-          "received_date": "2026-12-07",
-          "eld_fee_withheld": 64.0,
-          "eld_fee_est": true,
-          "pay_note": "Paid 12/7: $588.50 from Totni, $64.00 ELD fees withheld (EST) vs $652.50 expected net ($750 less 13%)",
+          "pay_note": "Delivered 11/25 at Battle's Containers, Graceville FL (unloading photos on file, 10:36 AM CT EXIF / reported ~1:17 PM CT; payment not received). $652.50 = $750 less 13% ($97.50). About 330 loaded mi EST plus about 143 deadhead mi EST from the Jacksonville home base, about $2.27/mi loaded and $1.59/mi all-in EST. Container number photos required before leaving the shipper or $500 off; tracking required or $250 off; 4% quickpay available; signed BOL within 24 hours",
           "status": "delivered",
+          "eld_fee_withheld": 64.0,
           "rate_per_mi": 2.27,
           "pickup_place": "Port Wentworth, GA",
           "drop_place": "Graceville, FL",
@@ -3039,7 +3038,7 @@
           "miles_estimate": true,
           "broker": "Citation Logistics LLC",
           "load_no": "397556",
-          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026, [name removed], [phone removed], [email removed], Slidell, LA. Carrier TOTNI ENTERPRISE LLC, driver, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: 175 kW diesel generator (item 800566263). PU 11/30/2026 7 AM-4 PM at Herc Rentals, 11400 New Berlin Road, Jacksonville, FL 32226 (contact on file). DEL 12/01/2026 7-8 AM at Herc Rentals, 19380 SW 106th Ave, Cutler Bay, FL 33157 (contact on file); can deliver same day or next morning by 8 AM. Driver must call the broker for pickup numbers and load detail. PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction; notify the office immediately if anything will delay pickup or delivery. Any pickup or delivery changes must be verified through the office. Miles not on the rate con: about 370.7 loaded mi EST (OSRM, 32226 to 33157), 0 deadhead mi EST — 11/29: the truck is coming from Jacksonville (already in town for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST ($1,000 / 370.7 loaded mi). Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days (same-day delivery also allowed). Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). Overnight lows 11/30-12/1 stay well above 45 F (Jacksonville about 53 F Monday night, Cutler Bay about 73 F); slight chance of rain showers at Jacksonville pickup Monday morning. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA). The rate con carrier signature block already shows K / E.K. dated 11/27/2026; /Totni still need to return the signed rate confirmation with the updated insurance policy. Do not contact the broker from this bot; do not send the rate con back. Private PDF saved at receipts/2026-11-27-citation-397556-ratecon-PRIVATE.pdf. Status DELIVERED 12/01/2026 at Herc Rentals, Cutler Bay FL. sent a POD photo at about 1:04 PM CT Dec 1, 2026 (no usable EXIF date; yard photo of the Big Tex deck after unload, chains and binders on the deck, Herc MQ Power 220 / 175 kW diesel generator sitting on a neighboring trailer). Delivery window was 7-8 AM (consignee local time); the photo was reported after that window. Signed BOL/POD and Totni paperwork submission unconfirmed; payment not received. No broker or shipper was contacted from this bot. 12/1 ~3:44 PM CT: sent 4 cargo photos of the trailer-mounted Herc MQ Power Whisperwatt 220 (175 kW diesel) on its own tandem-axle trailer, chained with chains and yellow binders on the Big Tex at the Herc yard in Cutler Bay (front/chains, full side with the Ram 3500, tongue chained at the front of the deck, rear-quarter). | 12/1 5:24 PM: delivered on time.",
+          "notes": "Citation Logistics LLC rate con, load 397556, dated 11/27/2026, Jeffrey Guillotte, 985-641-8233, ap@citationlogistics.com, P.O. Box 70, Slidell, LA. Carrier TOTNI ENTERPRISE LLC, driver, hot shot with trailer, no tarp, $1,000.00 line haul / total, 13,500 lb. Commodity: 175 kW diesel generator (item 800566263). PU 11/30/2026 7 AM-4 PM at Herc Rentals, 11400 New Berlin Road, Jacksonville, FL 32226 (contact Ryan W. King). DEL 12/01/2026 7-8 AM at Herc Rentals, 19380 SW 106th Ave, Cutler Bay, FL 33157 (contact Serenatea B. Hernandez); can deliver same day or next morning by 8 AM. Driver must call the broker for pickup numbers and load detail. PPE required at pickup and delivery (hard hat, safety glasses, steel-toe boots) or $250.00 deduction. Chains, binders, and straps required. Units must remain chained except the one being loaded or unloaded. Clean signed BOL required for payment. Late delivery can mean a rate deduction; notify the office immediately if anything will delay pickup or delivery. Any pickup or delivery changes must be verified through the office. Miles not on the rate con: about 370.7 loaded mi EST (OSRM, 32226 to 33157), 0 deadhead mi EST — 11/29: the truck is coming from Jacksonville (already in town for the 11/30 pickup). About $2.70/mi loaded and $2.70/mi all-in EST ($1,000 / 370.7 loaded mi). Totni 13% fee $130.00, expected net $870.00 before fuel; net EST $648.9 after fuel and DEF at $4.50/gal, 8.0 mpg, plus $0.034/mi DEF on 370.7 loaded mi (no deadhead). Hours EST 9.41, about $68.93/hr, net/day about $324.4 over 2 scheduled days (same-day delivery also allowed). Weight 13,500 lb is MAYBE (12,501-15,300 lb: scale check, load centered just ahead of trailer axles). Overnight lows 11/30-12/1 stay well above 45 F (Jacksonville about 53 F Monday night, Cutler Bay about 73 F); slight chance of rain showers at Jacksonville pickup Monday morning. Citation Logistics LLC, MC-325904, USDOT 2223465 (active property broker, Slidell LA). The rate con carrier signature block already shows K / E.K. dated 11/27/2026; /Totni still need to return the signed rate confirmation with the updated insurance policy. Do not contact the broker from this bot; do not send the rate con back. Private PDF saved at receipts/2026-11-27-citation-397556-ratecon-PRIVATE.pdf. Status DELIVERED 12/01/2026 at Herc Rentals, Cutler Bay FL. sent a POD photo at about 1:04 PM CT Dec 1, 2026 (no usable EXIF date; yard photo of the Big Tex deck after unload, chains and binders on the deck, Herc MQ Power 220 / 175 kW diesel generator sitting on a neighboring trailer). Delivery window was 7-8 AM (consignee local time); the photo was reported after that window. Signed BOL/POD and Totni paperwork submission unconfirmed; payment not received. No broker or shipper was contacted from this bot. 12/1 ~3:44 PM CT: sent 4 cargo photos of the trailer-mounted Herc MQ Power Whisperwatt 220 (175 kW diesel) on its own tandem-axle trailer, chained with chains and yellow binders on the Big Tex at the Herc yard in Cutler Bay (front/chains, full side with the Ram 3500, tongue chained at the front of the deck, rear-quarter). | 12/1 5:24 PM: delivered on time.",
           "delivered_date": "2026-12-01",
           "delivery_window": "7-8 AM",
           "pickup_date": "2026-11-30",
@@ -3355,7 +3354,7 @@
           "date": "2026-11-04",
           "vendor": "Circle K (Pensacola FL) - DEF",
           "amount": 28.26,
-          "category": "DEF"
+          "category": "fuel"
         },
         {
           "date": "2026-11-04",
@@ -3430,7 +3429,7 @@
           "date": "2026-11-13",
           "vendor": "Pilot #087 Baldwin FL (Blue DEF $27.99 + $2.10 tax)",
           "amount": 30.09,
-          "category": "DEF"
+          "category": "fuel"
         },
         {
           "date": "2026-11-13",
@@ -3526,21 +3525,21 @@
         },
         {
           "date": "2026-11-30",
-          "vendor": "USPS Ground Advantage",
-          "amount": 9.35,
-          "category": "Other"
-        },
-        {
-          "date": "2026-11-30",
           "vendor": "RaceTrac 2586, Vero Beach FL (DEF)",
           "amount": 24.6,
-          "category": "def"
+          "category": "fuel"
         },
         {
           "date": "2026-11-30",
           "vendor": "RaceTrac 2586, Vero Beach FL (truck diesel)",
           "amount": 147.34,
           "category": "fuel"
+        },
+        {
+          "date": "2026-11-30",
+          "vendor": "USPS Ground Advantage",
+          "amount": 9.35,
+          "category": "Other"
         }
       ],
       "cancelled": [],
@@ -3593,64 +3592,55 @@
     },
     {
       "month": "2026-12",
-      "as_of": "2026-12-09",
+      "as_of": "2026-12-04",
       "fee_pct": 13,
       "loads": [
         {
-          "date": "2026-12-03",
+          "date": "2026-12-04",
           "desc": "Backhoe",
           "lane": "Pompano Beach, FL to Montgomery, AL",
           "weight_lb": 14800,
           "loaded_mi": 650.3,
           "gross": 1200.0,
           "delivery_date": "2026-12-06",
-          "delivery_window": "8:00 AM-3:00 PM",
-          "pickup_date": "2026-12-04",
-          "pickup_window": "8:00 AM-3:00 PM",
-          "deadhead_mi": 34.7,
+          "deadhead_mi": 58.3,
           "miles_estimate": true,
           "broker": "Rapid Transport Services LLC",
           "load_no": "229262",
-          "notes": "Rapid Transport Services LLC rate confirmation load 229262, dated 12/03/2026. Rate $1,200. Commodity Backhoe. Weight 14,800 lb MAYBE (scale check, load centered just ahead of the trailer axles). Trailer req on the rate con is Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck flatbed. Pickup Fri 12/04/2026 8:00 AM-3:00 PM at United Rentals, Pompano Beach, FL. Delivery Sun 12/06/2026 8:00 AM-3:00 PM at Alabama Cemetery Services LLC, Montgomery, AL. PPE required. Chains and binders required. Deadhead EST 34.7 mi from the truck in Miami, FL (set 12/2) to Pompano Beach, not from the last drop in Cutler Bay. Loaded EST 650.3 mi. Fuel EST $458.95 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 685.0 loaded and deadhead miles. DEF EST $23.29 at $0.034/mi. Totni 13% fee $156.00. Net EST $561.76. Payment not received. Delivered 12/6 per the fuel timeline (no POD seen). Payment not received.",
+          "notes": "Rapid Transport Services LLC carrier shipment confirmation, load 229262, dated 12/03/2026. Carrier TOTNI ENTERPRISE LLC. Rate $1,200.00. Trailer Req Stepdeck 24. Weight 14,800 lb. Commodity Backhoe. Pickup United Rentals, 205 NW 12th Ave, Pompano Beach, FL 33069, 12/04/2026 08:00-15:00, Pick Up # 7678213. PPE required. Chains and binders required. Unload Alabama Cemetery Services LLC, 2 N Jackson St, Montgomery, AL 36104, 12/06/2026 08:00-15:00. Driver. Trailer 03969. E-signed 12/03/2026 1:24 PM CST by E.WHEELER. Miles EST OSRM: 58.3 deadhead Cutler Bay (last drop 12/1) to Pompano Beach, 650.3 loaded Pompano Beach to Montgomery. Totni 13% $156.00. Fuel EST $474.76 (708.6 mi / 8 mpg x $5.36/gal, EIA Lower Atlantic week 2026-11-23 $5.378 plus pump premium -$0.018). DEF EST $24.09 ($0.034/mi). Net EST $545.15. Days span 3. Net/day $181.72. Hours EST 16.17 at 50 mph plus 2 h load/unload, $33.71/hr. Weight 14,800 lb is MAYBE (12,501-15,300: scale check, load centered just ahead of trailer axles). Trailer req on the rate con is Stepdeck 24; our trailer is a 40 ft Big Tex gooseneck flatbed, not a step deck. 12/3: treat this and any later dropped rate confirmation as the current load. | 12/4: picked up and is en route (odometer 7,935 at 5:06 AM, 8,003 at 9:42 AM = pickup odometer per 12/5; signed BOL/POD and payment not (payment not received).",
+          "delivered_date": "2026-12-06",
+          "delivery_window": "8:00 AM-3:00 PM",
+          "pickup_date": "2026-12-04",
           "status": "delivered",
           "pay_status": "unpaid",
-          "trailer_req": "Stepdeck 24",
-          "shipper": "United Rentals, Pompano Beach, FL",
-          "consignee": "Alabama Cemetery Services LLC, Montgomery, AL",
           "rate_per_mi": 1.85,
           "pickup_place": "Pompano Beach, FL",
           "drop_place": "Montgomery, AL",
           "pickup_coord": {
-            "lat": 26.24,
-            "lon": -80.12
+            "lat": 26.23153,
+            "lon": -80.12346
           },
           "drop_coord": {
-            "lat": 32.37,
-            "lon": -86.3
+            "lat": 32.3743,
+            "lon": -86.3118
           },
-          "empty_from": "Miami, FL",
+          "empty_from": "Cutler Bay, FL",
           "empty_from_coord": {
-            "lat": 25.76,
-            "lon": -80.19
+            "lat": 25.578,
+            "lon": -80.338
           },
-          "empty_inferred_from": "truck",
-          "empty_mi_est": 34.7,
-          "total_mi_est": 685.0,
-          "gross_per_mile": 1.75,
-          "net_est": 561.76,
-          "fuel_est": 458.95,
-          "def_est": 23.29,
-          "diesel_usd_gal": 5.36,
-          "mpg": 8,
-          "def_per_mi": 0.034,
-          "net_per_mile": 0.82,
-          "hours": 15.7,
-          "per_hour": 35.78,
+          "empty_inferred_from": "previous drop",
+          "empty_mi_est": 55.8,
+          "total_mi_est": 708.6,
+          "gross_per_mile": 1.69,
+          "net_est": 285.17,
+          "net_per_mile": 0.4,
+          "hours": 16.17,
+          "per_hour": 17.64,
           "days_span": 3,
           "days": 3,
-          "net_per_day": 187.25,
+          "net_per_day": 95.06,
           "flags": [
-            "12,501-15,300 lb, scale check",
             "net per day under $300"
           ],
           "route": {
@@ -3659,77 +3649,186 @@
                 "kind": "deadhead",
                 "path": [
                   [
-                    25.76,
-                    -80.19
+                    25.578,
+                    -80.338
                   ],
                   [
-                    26.24,
-                    -80.12
+                    25.62647,
+                    -80.37903
+                  ],
+                  [
+                    25.63457,
+                    -80.38503
+                  ],
+                  [
+                    25.68924,
+                    -80.38915
+                  ],
+                  [
+                    25.70763,
+                    -80.38329
+                  ],
+                  [
+                    25.89305,
+                    -80.38808
+                  ],
+                  [
+                    25.92979,
+                    -80.37382
+                  ],
+                  [
+                    25.96878,
+                    -80.32593
+                  ],
+                  [
+                    25.97426,
+                    -80.22869
+                  ],
+                  [
+                    25.9885,
+                    -80.22858
+                  ],
+                  [
+                    26.01357,
+                    -80.2126
+                  ],
+                  [
+                    26.17888,
+                    -80.21929
+                  ],
+                  [
+                    26.23153,
+                    -80.12346
                   ]
                 ],
-                "source": "estimate"
+                "source": "osrm"
               },
               {
                 "kind": "loaded",
                 "path": [
                   [
-                    26.24,
-                    -80.12
+                    26.23153,
+                    -80.12346
                   ],
                   [
-                    32.37,
-                    -86.3
+                    26.87772,
+                    -80.12933
+                  ],
+                  [
+                    27.41449,
+                    -80.40301
+                  ],
+                  [
+                    27.57128,
+                    -80.79952
+                  ],
+                  [
+                    28.10066,
+                    -81.27744
+                  ],
+                  [
+                    28.48752,
+                    -81.45592
+                  ],
+                  [
+                    28.56136,
+                    -81.68283
+                  ],
+                  [
+                    28.85308,
+                    -82.08622
+                  ],
+                  [
+                    29.46513,
+                    -82.2721
+                  ],
+                  [
+                    30.26651,
+                    -82.75181
+                  ],
+                  [
+                    30.43524,
+                    -83.46849
+                  ],
+                  [
+                    30.48639,
+                    -84.41389
+                  ],
+                  [
+                    30.75188,
+                    -85.26917
+                  ],
+                  [
+                    30.94879,
+                    -85.40222
+                  ],
+                  [
+                    31.24903,
+                    -85.42443
+                  ],
+                  [
+                    31.72998,
+                    -85.83528
+                  ],
+                  [
+                    31.79788,
+                    -85.98237
+                  ],
+                  [
+                    32.228,
+                    -86.11906
+                  ],
+                  [
+                    32.3743,
+                    -86.3118
                   ]
                 ],
-                "source": "estimate"
+                "source": "osrm"
               }
             ],
             "points": [
               {
-                "kind": "truck",
-                "label": "Miami, FL",
-                "lat": 25.76,
-                "lon": -80.19
+                "kind": "empty",
+                "label": "Cutler Bay, FL",
+                "lat": 25.578,
+                "lon": -80.338,
+                "n": 0
               },
               {
                 "kind": "pickup",
                 "label": "Pompano Beach, FL",
-                "lat": 26.24,
-                "lon": -80.12,
+                "lat": 26.23153,
+                "lon": -80.12346,
                 "n": 1
               },
               {
                 "kind": "drop",
                 "label": "Montgomery, AL",
-                "lat": 32.37,
-                "lon": -86.3,
+                "lat": 32.3743,
+                "lon": -86.3118,
                 "n": 2
               }
             ]
-          },
-          "delivered_date": "2026-12-06"
+          }
         },
         {
           "date": "2026-12-07",
-          "desc": "Steel pipes (5 pipes, 14 in x 42 ft)",
+          "desc": "Steel pipes (5 pipes 14 in x 42 ft, flatbed hotshot)",
           "lane": "Cleveland, AL to Clearwater, FL",
           "weight_lb": 11500,
           "loaded_mi": 623.0,
           "gross": 1400.0,
           "delivery_date": "2026-12-08",
-          "delivery_window": "7:00 AM (appointment)",
-          "pickup_date": "2026-12-07",
-          "pickup_window": "7:00 AM-3:30 PM (appointment)",
           "deadhead_mi": 131.0,
           "miles_estimate": true,
           "broker": "Rock City Logistics LLC",
           "load_no": "31432-01386",
-          "notes": "Rock City Logistics rate confirmation shipment 31432-01386, dated 12/07/2026. Rate $1,400 flat. Cargo: 5 steel pipes, 14 in x 42 ft, 11,500 lb (OK, 12,500 lb or under). Flatbed hotshot with straps. Pickup Mon 12/07/2026 7:00 AM-3:30 PM (appointment) in Cleveland, AL. Delivery Tue 12/08/2026 7:00 AM (appointment) in Clearwater, FL. Detention $35/hr after 2 free hours; invoice and POD due to the broker within 24 hours of delivery; rate reduction possible if the delivery time is missed or the driver app is not accepted. Loaded EST 623.0 mi plus deadhead EST 131.0 mi from the Montgomery, AL drop (OSRM; miles not on the rate con). Fuel EST $505.18 at $5.36/gal (EIA Lower Atlantic week of 2026-11-23 plus pump premium) at 8 mpg on 754.0 loaded and deadhead miles. DEF EST $25.64 at $0.034/mi. Totni 13% fee $182.00. Net EST $687.18. Delivered 12/8 (past the delivery appointment; no POD seen). Payment not received.",
+          "notes": "Rock City Logistics (MC 1077022) carrier rate confirmation, shipment 31432-01386, dated 12/07/2026. Carrier TOTNI ENTERPRISE LLC (MC 1122113, DOT 3448727). Driver (posted in the Black Ram Logistics group 12/7 12:48 PM CT). Rate $1,400.00 flat (1 x $1,400.00). Equipment Flatbed, Hotshot, services: straps. Cargo: 5 tubes/pipes, 14 in x 42 ft long (504 in L x 14 in W x 14 in H), 11,500 lb (OK, 12,500 lb or under). PU Mon 12/07/2026 07:00-15:30 (appointment) at Hornsby Steel, 57 Arena Dr, Cleveland, AL 35049. DEL Tue 12/08/2026 07:00 (appointment) at Hammer Haag Steel, 12707 US Hwy 19 N, Clearwater, FL 33764. Terms: detention $35/hr after 2 free hours; if double brokered the agreement is void and carrier is not paid; rate reduction possible if the delivery date and time are missed; rate reduction of $250 if the driver app is not accepted; invoice and POD to Rock City Logistics within 24 hours of delivery (accounting email on the rate con, reference shipment 31432-01386). Page 2 signed 12/07/2026 by Anord K, Owner. Miles not on the rate con: about 623.0 loaded mi EST (OSRM, Cleveland AL to Clearwater FL) plus about 131.0 deadhead mi EST (OSRM, from the Montgomery AL drop of 229262 on 12/6 to Cleveland AL), total 754.0 mi EST. About $2.25/mi loaded and $1.86/mi all-in EST ($1,400 / 754.0 mi). Money waterfall EST: gross $1,400.00, Totni 13% fee $182.00, expected net $1,218.00 before fuel; fuel EST $505.18 (754.0 mi / 8 mpg x $5.36/gal, EIA Lower Atlantic 11/23 week plus pump premium, same basis as 229262); DEF EST $25.64 ($0.034/mi); net EST $687.18. Hours EST 17.08 (754.0 mi at 50 mph plus 2 h load/unload), about $40.23/hr; the Lake Panasoffkee fuel stop 12/8 2:27 AM CT is consistent with arriving in Clearwater by 7 AM. Payment pending (not received). Invoice and POD were due to Rock City within 24 hours of delivery (about 12/9 7:00 AM); not sent. Broker was not contacted from this bot.",
+          "delivered_date": "2026-12-08",
+          "delivery_window": "7:00 AM (appointment)",
+          "pickup_date": "2026-12-07",
           "status": "delivered",
           "pay_status": "unpaid",
-          "delivered_date": "2026-12-08",
-          "shipper": "Hornsby Steel, Cleveland, AL",
-          "consignee": "Hammer Haag Steel, Clearwater, FL",
           "rate_per_mi": 2.25,
           "pickup_place": "Cleveland, AL",
           "drop_place": "Clearwater, FL",
@@ -3747,34 +3846,31 @@
             "lon": -86.3118
           },
           "empty_inferred_from": "previous drop",
-          "empty_mi_est": 131.0,
+          "empty_mi_est": 128.4,
           "total_mi_est": 754.0,
           "gross_per_mile": 1.86,
-          "net_est": 687.18,
-          "fuel_est": 505.18,
-          "def_est": 25.64,
-          "diesel_usd_gal": 5.36,
-          "mpg": 8,
-          "def_per_mi": 0.034,
-          "net_per_mile": 0.91,
+          "net_est": 468.48,
+          "net_per_mile": 0.62,
           "hours": 17.08,
-          "per_hour": 40.23,
+          "per_hour": 27.43,
           "days_span": 2,
           "days": 2,
-          "net_per_day": 343.59,
-          "flags": [],
+          "net_per_day": 234.24,
+          "flags": [
+            "net per day under $300"
+          ],
           "route": {
             "legs": [
               {
                 "kind": "deadhead",
                 "path": [
                   [
-                    32.37432,
-                    -86.31177
+                    32.3743,
+                    -86.3118
                   ],
                   [
-                    32.55332,
-                    -86.46064
+                    32.55294,
+                    -86.46042
                   ],
                   [
                     32.85359,
@@ -3801,19 +3897,19 @@
                     -86.71566
                   ],
                   [
-                    33.50211,
-                    -86.69903
+                    33.5016,
+                    -86.69951
                   ],
                   [
-                    33.53693,
-                    -86.64554
+                    33.54116,
+                    -86.64356
                   ],
                   [
                     33.59943,
                     -86.65196
                   ],
                   [
-                    33.63944,
+                    33.63962,
                     -86.61703
                   ],
                   [
@@ -3821,24 +3917,16 @@
                     -86.6821
                   ],
                   [
-                    33.797,
-                    -86.68644
+                    33.79604,
+                    -86.68666
                   ],
                   [
                     33.87614,
                     -86.65411
                   ],
                   [
-                    33.9462,
-                    -86.58564
-                  ],
-                  [
-                    33.98365,
-                    -86.58749
-                  ],
-                  [
-                    33.99209,
-                    -86.56009
+                    33.99211,
+                    -86.55935
                   ]
                 ],
                 "source": "osrm"
@@ -3847,12 +3935,12 @@
                 "kind": "loaded",
                 "path": [
                   [
-                    33.99209,
-                    -86.56009
+                    33.99211,
+                    -86.55935
                   ],
                   [
-                    33.9123,
-                    -86.3203
+                    33.91248,
+                    -86.3205
                   ],
                   [
                     33.83651,
@@ -3869,14 +3957,6 @@
                   [
                     33.58498,
                     -85.87979
-                  ],
-                  [
-                    33.71589,
-                    -85.03267
-                  ],
-                  [
-                    33.72242,
-                    -84.7799
                   ],
                   [
                     33.77684,
@@ -3899,20 +3979,8 @@
                     -83.9952
                   ],
                   [
-                    32.98393,
-                    -83.8341
-                  ],
-                  [
                     32.85655,
                     -83.74438
-                  ],
-                  [
-                    32.77121,
-                    -83.71091
-                  ],
-                  [
-                    32.38333,
-                    -83.76817
                   ],
                   [
                     31.92934,
@@ -3921,10 +3989,6 @@
                   [
                     31.5148,
                     -83.51568
-                  ],
-                  [
-                    31.44786,
-                    -83.53072
                   ],
                   [
                     30.90245,
@@ -3939,47 +4003,19 @@
                     -82.70699
                   ],
                   [
-                    29.76318,
-                    -82.50377
-                  ],
-                  [
                     29.35908,
                     -82.22293
-                  ],
-                  [
-                    29.07761,
-                    -82.18474
                   ],
                   [
                     28.87999,
                     -82.09307
                   ],
                   [
-                    28.7718,
-                    -82.08728
+                    27.95838,
+                    -82.45575
                   ],
                   [
-                    28.56263,
-                    -82.23632
-                  ],
-                  [
-                    28.39575,
-                    -82.31905
-                  ],
-                  [
-                    28.26778,
-                    -82.32941
-                  ],
-                  [
-                    28.11147,
-                    -82.4256
-                  ],
-                  [
-                    28.08543,
-                    -82.6124
-                  ],
-                  [
-                    27.9795,
+                    27.9799,
                     -82.7806
                   ]
                 ],
@@ -4043,15 +4079,16 @@
         },
         {
           "date": "2026-12-06",
-          "vendor": "QuikTrip #07174, Montgomery AL (truck diesel)",
-          "amount": 140.0,
-          "category": "fuel"
+          "vendor": "QuikTrip #07174, Montgomery AL (DEF)",
+          "amount": 25.29,
+          "category": "fuel",
+          "gallons": 2.5
         },
         {
           "date": "2026-12-06",
-          "vendor": "QuikTrip #07174, Montgomery AL (DEF)",
-          "amount": 25.29,
-          "category": "def"
+          "vendor": "QuikTrip #07174, Montgomery AL (truck diesel)",
+          "amount": 140.0,
+          "category": "fuel"
         },
         {
           "date": "2026-12-07",
@@ -4068,6 +4105,12 @@
           "category": "fuel",
           "est": true,
           "notes": "Estimate; final receipt not posted yet"
+        },
+        {
+          "date": "2026-12-08",
+          "vendor": "Same-day ACH fee (company checking)",
+          "amount": 10.0,
+          "category": "bank fees"
         },
         {
           "date": "2026-12-08",
@@ -4089,24 +4132,16 @@
           "text": "Rapid Transport Services LLC load 229262 (backhoe, Pompano Beach FL to Montgomery AL, $1,200 gross, $1,044 after Totni 13%) booked from the rate con dropped 12/3 1:24 PM CT"
         },
         {
-          "date": "2026-12-04",
-          "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL) picked up and in transit; delivery due 12/6. Two diesel fills logged ($145 prepay EST, $140)."
-        },
-        {
-          "date": "2026-12-05",
-          "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL) en route: diesel $140 (prepay EST) in Live Oak FL and $80 in Cottondale FL on the company card."
-        },
-        {
           "date": "2026-12-06",
-          "text": "Load 229262 (backhoe, Pompano Beach FL to Montgomery AL, $1,200 gross, $1,044 after Totni 13%) delivered 12/6 per the fuel timeline (Montgomery diesel $140 and DEF $25.29 about 1 PM CT); no POD seen. Payment not received."
+          "text": "No POD seen. Payment not received."
         },
         {
           "date": "2026-12-07",
-          "text": "Rock City Logistics load 31432-01386 picked up: 5 steel pipes (11,500 lb), Cleveland AL to Clearwater FL, $1,400 gross, $1,218 net after Totni 13%, delivery due 12/8 7:00 AM. About 623.0 loaded mi EST plus about 131.0 deadhead mi EST from Montgomery AL. Diesel $130 in Oneonta AL and $130 in Albany GA (prepay EST)."
+          "text": "Rock City Logistics load 31432-01386 booked and picked up: 5 steel pipes (11,500 lb), Cleveland AL to Clearwater FL, $1,400.00 gross, $1,218.00 net after Totni 13%, delivery due 12/8 7:00 AM. About 623.0 loaded mi EST plus about 131.0 deadhead mi EST from Montgomery AL. Diesel $130.00 AJ Quick Stop Oneonta AL and $130.00 Raceway Albany GA (prepay EST) on the company card."
         },
         {
           "date": "2026-12-08",
-          "text": "Rock City Logistics load 31432-01386 delivered in Clearwater FL (past the 7:00 AM delivery appointment; no POD seen), $1,400 gross, $1,218 net after Totni 13%, payment not received. Diesel $130 in Lake Panasoffkee FL (prepay EST). Truck is now in the Clearwater FL area; no load is booked."
+          "text": "Rock City Logistics load 31432-01386 delivery due 12/8 7:00 AM at Hammer Haag Steel, Clearwater FL; marked delivered per the past-delivery-date rule (no POD seen); payment pending. Diesel $130.00 Pilot Lake Panasoffkee FL (prepay EST) overnight. Truck is now in the Clearwater FL area; no load is booked."
         }
       ]
     }
