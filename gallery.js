@@ -10,7 +10,7 @@
   var SORT_KEY = 'blackram_gal_order_v1';
   /* Cargo for loads that the feed has and a stale gallery file does not. */
   var CARGO_FALLBACK = {
-    '229262': { type: 'backhoe', feetFromFront: 6, length: 24, width: 7.2, color: '#E0B000', label: 'yellow rental backhoe, chains', cam: { angle: 0, az: -0.55, elev: 16, zoom: 1.4, panX: 0, panY: 1.2 } },
+    '229262': { type: 'backhoe', feetFromFront: 10, length: 23, width: 7.5, color: '#F0C400', label: '310L backhoe, loader forward, backhoe folded, chains', cam: { angle: 0, az: -0.95, elev: 14, zoom: 1.2, panX: 0, panY: 0.6 } },
     '31432-01386': { type: 'pipes', feetFromFront: 0, length: 42, count: 5, diameterIn: 14, color: '#A8B0B6', label: '5 steel pipes, 14 in x 42 ft, overhanging the rear', cam: { angle: 0, az: -0.35, elev: 14, zoom: 1.15, panX: -2, panY: 1.2 } }
   };
   var st = { data: null, feed: null, merged: null, err: '', loading: false, openId: 0, photoI: 0, viewer: null, lighting: false, order: 'new' };
@@ -400,7 +400,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js?v=286';
+    var cargoSrc = 'cargo3d.js?v=287';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');
