@@ -8447,6 +8447,66 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
   font-feature-settings: "tnum" 1;
 }
 .bwm-v { font-family: "Archivo", system-ui, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.1; }
+
+/* v295: more air, one muted secondary color, lighter borders. */
+.page-sub,
+.fin-asof,
+.fin-posted-line,
+.fin-row-main .fin-row-sub,
+.fin-call > span,
+.in-jump,
+.mt-jump,
+.ln-jump,
+.ac-jump,
+.search-updated {
+  display: none;
+}
+.fin-panel,
+#fin-root { gap: 20px; }
+.fin-card { padding: 18px; border-color: rgba(167, 139, 250, 0.16); box-shadow: none; }
+.gal-grid { gap: 20px; }
+.gal-card,
+.search-card,
+.dr-card,
+.mt-card,
+.in-card,
+.tm-card {
+  border-color: rgba(167, 139, 250, 0.16);
+  box-shadow: none;
+}
+.search-card { padding: 18px; }
+.gal-body { padding: 16px 16px 18px; }
+.td-fine,
+.td-now-sub,
+.td-now-loc,
+.fin-sub,
+.fin-row-sub,
+.gal-lane,
+.gal-meta,
+.plc-when,
+.dr-sub1,
+.dr-fine,
+.tx-rm small,
+.tx-nm small,
+.km-label,
+.km-sub,
+.brm-sub {
+  color: #8d87a3;
+}
+.fin-row-end,
+.td-in-v,
+.gal-pay,
+.td-mc-side,
+.km-face .km-val,
+.rp-pr-body > b {
+  text-align: right;
+}
+.km-face { display: flex; justify-content: flex-end; }
+.km-face .km-tile { text-align: right; align-items: flex-end; }
+.tx-more { margin: 8px 0 20px; }
+.tx-more > summary { cursor: pointer; color: #c4b5fd; font-weight: 600; padding: 8px 0; }
+.ld-more { margin-top: 8px; }
+.ld-more > summary { cursor: pointer; color: #8d87a3; font-weight: 600; }
 @media (min-width: 720px) {
   .td-strip button b, .td-strip button b.brm-amt { font-size: 22px; }
 }

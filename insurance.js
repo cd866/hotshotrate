@@ -550,8 +550,6 @@
     else if (st.loading) gated = (window.BlackRamApp && window.BlackRamApp.skeleton) ? window.BlackRamApp.skeleton('Loading insurance') : '<section class="in-card"><p class="in-fine">Loading...</p></section>';
     else gated = lockCard(st.error || 'Loading...');
     var nav = [['in-live', 'Live'], ['in-pols', 'Ours'], ['in-idcards', 'ID cards'], ['in-prem', 'Premium'], ['in-pay', 'Payments'], ['in-lim', 'Limits'], ['in-claims', 'Claims'], ['in-totni', 'Totni'], ['in-cmp', 'Who pays first'], ['in-tire', 'Tires'], ['in-theft', 'Anti-theft'], ['in-steps', 'Accident'], ['in-docs', 'Documents']];
-    var built = D && D.built_at ? new Date(D.built_at) : null;
-    var stamp = built && !isNaN(built.getTime()) ? ' Private data built ' + built.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT.' : '';
     el.innerHTML =
       '<div class="in-top"><div><div class="in-kicker">Sand Lily Pad LLC</div><h2>Insurance</h2></div>' +
       '<div class="in-acts"><button type="button" class="in-btn" id="in-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
@@ -559,7 +557,7 @@
       '<nav class="in-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-in-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
       (pin() && st.error !== 'wrongpin' ? secLive() : '') + secPolicies() + secIdCards(I) + gated + secTotni(I) + secTire(I) + secTheft() + secSteps() + secDocs() +
       (I ? secNeed(I) : '') +
-      '<p class="in-foot">Policy numbers show the last 4 only. Summary of the documents on file, not the policy contract. Check the dec page for the final word.' + esc(stamp) + (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? ' ' + esc(st.error) : '') + '</p>';
+      (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? '<p class="in-foot">' + esc(st.error) + '</p>' : '');
     bind();
   }
   function bind() {

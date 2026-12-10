@@ -354,7 +354,7 @@
         lastTxt = 'Last drop ' + city(last.l.drop_place || last.l.lane) + (dd ? ', ' + md(dd) : '');
       }
       body = '<div class="td-now-top">' + pill('muted', 'NO LOAD BOOKED') + (idle != null ? '<span class="td-now-when">' + (idle === 0 ? 'dropped today' : idle + ' d since last drop') + '</span>' : '') + '</div>' +
-        (tagHasDrop ? '' : '<p class="td-now-sub">' + esc(lastTxt) + '</p>') +
+        (idle != null || tagHasDrop ? '' : '<p class="td-now-sub">' + esc(lastTxt) + '</p>') +
         '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>';
     }
     var T = window.BlackRamTruck, tl = T ? T.get() : null;
@@ -849,10 +849,9 @@
     var G = window.BlackRamGallery;
     if (!n && G && G.ready && G.ready() && G.count) n = G.count();
     if (!n && G && G.load) { try { G.load(); } catch (e) { /* ignore */ } }
-    var label = 'Tap for photos and 3D';
     return '<section class="td-deliv" aria-label="Delivered loads">' +
       '<button type="button" class="td-deliv-btn" data-td-go="gallery" aria-label="Delivered loads, ' + n + '. Open">' +
-      '<span>Delivered loads</span><b>' + n + '</b><small>' + esc(label) + '</small></button></section>';
+      '<span>Delivered loads</span><b>' + n + '</b></button></section>';
   }
 
   /* Delivered loads that are not paid yet. Expected payout is the rate times 0.87. */
@@ -881,12 +880,9 @@
     return rows;
   }
   function incomingRow(r) {
-    var sub = 'Delivered ' + (md(r.dd) || 'date not on file') +
-      (r.age != null ? ' | ' + r.age + (r.age === 1 ? ' day' : ' days') : '') +
-      ' | rate ' + money2(r.gross);
     return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', not paid, expected ' + money2(r.expected)) + '">' +
-      '<span class="td-in-m"><b>' + esc(r.name) + '</b><small>' + esc(r.route) + '</small><small>' + esc(sub) + '</small></span>' +
-      '<span class="td-in-v"><span class="brm-pill brm-pill-unpaid">Not paid</span><b class="brm-amt">' + money2(r.expected) + '</b><small>after ' + r.pct + '%</small></span></button>';
+      '<span class="td-in-m"><b>' + esc(r.name) + '</b></span>' +
+      '<span class="td-in-v"><span class="brm-pill brm-pill-unpaid">Not paid</span><b class="brm-amt">' + money2(r.expected) + '</b></span></button>';
   }
   function secIncoming(f) {
     var rows = unpaidRows(f);
@@ -896,9 +892,8 @@
     var rest = rows.slice(5);
     var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="td-ins">' + rest.map(incomingRow).join('') + '</div></details>' : '';
     var totalRow = rows.length ? '<div class="brm-total"><span>Not paid</span><b class="brm-amt">' + money2(total) + '</b></div>' : '';
-    return '<section class="td-card td-inpay" id="fin-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2>' +
-      (rows.length ? '<span class="brm-pill brm-pill-pend">Pending</span>' : '') + '</div>' +
-      (rows.length ? '<div class="td-ins">' + shown + '</div>' + more + totalRow + '<p class="td-fine">Expected payout is the rate times 0.87. Open a row for the delivered load.</p>' : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
+    return '<section class="td-card td-inpay" id="fin-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2></div>' +
+      (rows.length ? '<div class="td-ins">' + shown + '</div>' + more + totalRow : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
       '</section>';
   }
   function nextBill() {
@@ -948,7 +943,6 @@
       return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><h2 class="td-h">Message center</h2><p class="td-fine">' +
         (M && M.ready && M.ready() ? 'Nothing due right now.' : 'Loading...') + '</p></section>';
     }
-    var bad = list.filter(function (x) { return x.tone === 'bad'; }).length;
     function row(x) {
       var payTag = x.tag === 'Not paid';
       var side = (x.amount || x.when)
@@ -959,15 +953,14 @@
         : '';
       return '<button type="button" class="td-mc td-mc-' + x.tone + '" data-mc-go="' + esc(x.go) + '">' +
         '<span class="' + (payTag ? 'brm-pill brm-pill-unpaid' : 'td-mc-tag') + '">' + esc(x.tag) + '</span>' +
-        '<span class="td-mc-m"><b>' + esc(ascii(x.label || x.tag)) + '</b><small>' + esc(ascii(x.text)) + '</small></span>' +
+        '<span class="td-mc-m"><b>' + esc(ascii(x.label || x.tag)) + '</b></span>' +
         side +
         '</button>';
     }
     var head = list.slice(0, 3).map(row).join('');
     var rest = list.slice(3);
     var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="td-mcs">' + rest.map(row).join('') + '</div></details>' : '';
-    return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><div class="td-h-row"><h2 class="td-h">Message center</h2>' +
-      pill(bad ? 'bad' : 'warn', String(list.length)) + '</div><div class="td-mcs">' + head + '</div>' + more + '</section>';
+    return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><div class="td-h-row"><h2 class="td-h">Message center</h2></div><div class="td-mcs">' + head + '</div>' + more + '</section>';
   }
 
   function secBottom() {
@@ -1026,7 +1019,7 @@
     el.innerHTML = hdr + secOffline(f) + secStrip(f) + secNow(f) + secMessages(f) +
       '<details class="td-rest" id="td-rest"><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
       secFresh(f) + secPeek(f) + secQuick() + secBook(f) + secActions() + secAlerts(f) + secReady() +
-      '<p class="td-fine td-foot">Bank, incoming pay, and bills are on Finance and Bills. Month totals are on Scoreboard. Delivered loads are on Delivered. Tap a number above to jump.</p></div></details>';
+      '</div></details>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 
@@ -1115,7 +1108,7 @@
     if (document.getElementById('td-css')) return;
     var s = document.createElement('style'); s.id = 'td-css';
     s.textContent =
-      '.td-root{display:flex;flex-direction:column;gap:var(--s-1h);padding:var(--s-1h) 0 var(--s-4)}' +
+      '.td-root{display:flex;flex-direction:column;gap:20px;padding:18px 0 32px}' +
       '.td-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
       '.td-strip button{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:2px;min-height:76px;margin:0;padding:10px;border-radius:14px;border:1px solid rgba(167,139,250,.45);background:#1a1726;color:#f4f0ff;font:inherit;cursor:pointer;text-align:right}' +
       '.td-strip button span{font-family:"Archivo",system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#c4b5fd;text-align:left;line-height:1.15}' +
@@ -1125,7 +1118,7 @@
       '.td-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-1);flex-wrap:wrap}' +
       '.td-h1{margin:0;font-family:var(--font-display,"Archivo Black",sans-serif);font-size:var(--fs-2xl);font-weight:400;color:var(--c-text-1);letter-spacing:.01em;text-transform:uppercase;line-height:1.05;font-synthesis:none}' +
       '.td-hdr span{font-size:var(--fs-xs);font-weight:800;color:var(--c-text-3)}' +
-      '.td-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg);padding:var(--s-1h) var(--s-2);box-shadow:var(--shadow-1);display:flex;flex-direction:column;gap:var(--s-1)}' +
+      '.td-card{background:var(--c-surface-1);border:1px solid rgba(167,139,250,.16);border-radius:var(--radius-lg);padding:18px;box-shadow:none;display:flex;flex-direction:column;gap:14px}' +
       '.td-h{margin:0;font-family:var(--font-display,"Archivo Black",sans-serif);font-size:16px;font-weight:400;letter-spacing:.01em;text-transform:uppercase;color:var(--c-accent-hi);line-height:1.15;font-synthesis:none}' +
       '.td-h-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-1)}' +
       '.td-h-sub{font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-align:right}.td-h-sub b{font-size:var(--fs-sm)}' +
@@ -1187,8 +1180,8 @@
       '.td-now .load-progress button.go{color:var(--c-text-1);border-color:var(--c-accent-hi,#c4b5fd);background:rgba(167,139,250,.2);box-shadow:none}' +
       '.td-now .load-status-meta{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--c-text-2)}' +
       '.td-btn:active,.td-q:active,.td-more:active{transform:scale(.98)}' +
-      '.td-als,.td-bds,.td-ins,.td-mcs{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +
-      '.td-in,.td-mc{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--c-line);background:var(--c-surface-2);color:inherit;font:inherit;cursor:pointer;min-height:44px}' +
+      '.td-als,.td-bds,.td-ins,.td-mcs{display:flex;flex-direction:column;border:0;border-radius:0;overflow:hidden;gap:2px}' +
+      '.td-in,.td-mc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 2px;border:0;border-bottom:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px}' +
       '.td-in:last-child,.td-mc:last-child{border-bottom:0}' +
       '.td-in-m,.td-mc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}' +
       '.td-in-m b,.td-mc-m b{font-size:14px;font-weight:900;color:var(--c-text-1);line-height:1.25}' +

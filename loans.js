@@ -197,7 +197,7 @@
       '<p class="ln-fine">' + esc(O.note) + ' Source: ' + esc(O.source) + '.</p></section>';
   }
   function lockView(msg) {
-    return '<header class="page-head"><h1 class="page-h1">Loans and Schedules</h1><p class="page-sub">Private. Unlocked with the app PIN.</p></header>' +
+    return '<header class="page-head"><h1 class="page-h1">Loans and Schedules</h1></header>' +
       '<section class="ln-card ln-lock pin-lock">' +
       '<div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>' +
       '<h3>Loans and Schedules is locked</h3><p class="ln-fine">' + esc(msg) + '</p>' +
