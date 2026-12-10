@@ -35,8 +35,8 @@
   }
   function money2(n) {
     if (n == null || !isFinite(n)) return '-';
-    var abs = Math.abs(n), cents = Math.round(abs * 100) % 100;
-    var body = cents ? abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(abs).toLocaleString('en-US');
+    var abs = Math.abs(n);
+    var body = abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return (n < 0 ? '-$' : '$') + body;
   }
   function md(iso) {
@@ -78,7 +78,7 @@
     if (row.kind === 'pay') {
       out.push({
         id: row.id || row.text, label: row.label || '', text: row.text, go: normGo(row.go),
-        band: 1, tone: 'warn', tag: 'NOT PAID', when: row.date ? ('since ' + md(row.date)) : '', sort: row.date || '9999-99-99'
+        band: 1, tone: 'warn', tag: 'Not paid', amount: row.amount || '', when: row.date ? ('since ' + md(row.date)) : '', sort: row.date || '9999-99-99'
       });
       return;
     }
@@ -113,7 +113,8 @@
     return {
       id: 'unpaid-loads',
       label: 'Waiting on pay',
-      text: n + (n === 1 ? ' delivered load is' : ' delivered loads are') + ' not paid yet. Expected ' + money2(sum) + ' after 13%.',
+      text: n + (n === 1 ? ' delivered load is' : ' delivered loads are') + ' not paid yet. Expected after 13%.',
+      amount: money2(sum),
       date: oldest,
       kind: 'pay',
       go: 'unpaid'

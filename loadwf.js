@@ -163,12 +163,21 @@
       '<span class="lwf-v' + (inside ? ' in' : '') + (chip ? ' chip' : '') + '" style="' + pos + '">' + esc(val) + '</span></div></div>';
   }
   function payHtml(m) {
-    var p = m.pay, cls, txt, sub = p.sub || '';
-    if (!p.paid) { cls = 'warn'; txt = 'Unpaid. Expecting ' + m2(p.deposit) + ' from Totni'; sub = 'gross less ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ' less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.'; }
-    else if (p.kind === 'eld') { cls = 'warn'; txt = 'Paid ' + m2(p.deposit) + ', short ' + m2(p.diff) + ': ' + p.title; }
-    else if (p.kind === 'short') { cls = 'bad'; txt = 'Paid ' + m2(p.deposit) + ', ' + p.title.toLowerCase(); sub = (sub ? sub + ' | ' : '') + 'no reason on file'; }
-    else { cls = 'good'; txt = 'Paid ' + m2(p.deposit) + ' (gross less ' + m.c.pct + '% fee)'; }
-    return '<div class="lwf-pay ' + cls + '"><b>' + esc(txt) + '</b>' + (sub ? '<small>' + esc(ascii(sub)) + '</small>' : '') + '</div>';
+    var p = m.pay, pill = 'brm-pill-paid', label = 'Paid', figure = p.deposit, sub = p.sub || '';
+    if (!p.paid) {
+      pill = 'brm-pill-unpaid'; label = 'Not paid';
+      sub = 'Expected after ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ', less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.';
+    } else if (p.kind === 'eld') {
+      pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = p.eld || p.diff;
+      sub = 'Deposit ' + m2(p.deposit) + (sub ? '. ' + sub : '');
+    } else if (p.kind === 'short') {
+      pill = 'brm-pill-short'; label = 'Paid short';
+      sub = (sub ? sub + '. ' : '') + 'Deposit ' + m2(p.deposit) + '. No reason on file.';
+    } else {
+      sub = 'Gross less ' + m.c.pct + '% fee' + (sub ? '. ' + sub : '');
+    }
+    return '<div class="brm-total lwf-pay"><span class="brm-pill ' + pill + '">' + esc(label) + '</span><b class="brm-amt">' + esc(m2(figure)) + '</b></div>' +
+      (sub ? '<p class="brm-sub">' + esc(ascii(sub)) + '</p>' : '');
   }
   function noteHtml(m) {
     var bits = [];
@@ -349,8 +358,7 @@
       '.lwf-z{position:absolute;top:0;bottom:0;width:2px;background:var(--c-text-2,#d2cce4);opacity:.6}' +
       '.lwf-n,.lwf-nn{padding:8px;margin:2px -8px 0;border-radius:var(--radius-md,12px);background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.35)}' +
       '.lwf-none,.lwf-fine{margin:8px 0 0;font-size:11px;font-weight:600;line-height:1.4;color:var(--c-text-3,#a9a2c2)}' +
-      '.lwf-pay{margin:10px 0 0;padding:9px 11px;border-radius:var(--radius-md,12px)}.lwf-pay b{display:block;font-size:13px;font-weight:900;line-height:1.3}.lwf-pay small{display:block;margin-top:2px;font-size:11px;font-weight:600;opacity:.9;line-height:1.35}' +
-      '.lwf-pay.good{background:var(--c-take-bg,rgba(52,211,153,.13));color:var(--c-take,#34D399)}.lwf-pay.warn{background:var(--c-maybe-bg,rgba(251,191,36,.13));color:var(--c-maybe,#FBBF24)}.lwf-pay.bad{background:rgba(248,113,113,.14);color:#FCA5A5}' +
+      '.lwf-v{font-family:Oswald,"Nunito Sans",sans-serif;font-variant-numeric:tabular-nums;font-weight:700}' +
       '.lwf-note{margin:8px 0 0;font-size:11.5px;font-weight:700;line-height:1.4;color:var(--c-text-3,#a9a2c2)}' +
       '.lwf-err{margin:8px 0 0;font-size:12px;font-weight:800;color:#FCA5A5}' +
       '.lwf-lock{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px;border:1px dashed var(--c-line-strong,#4a3f72);border-radius:var(--radius-md,12px)}.lwf-lock b{font-size:13px;color:var(--c-gold,#F2C94C)}' +

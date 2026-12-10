@@ -58,7 +58,7 @@
 
   /* ---------- body ---------- */
   function line(label, val, sub, cls) {
-    return '<div class="lm-r' + (cls ? ' ' + cls : '') + '"><span class="lm-l">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + val + '</b></div>';
+    return '<div class="lm-r' + (cls ? ' ' + cls : '') + '"><span class="lm-l">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><b class="brm-amt">' + val + '</b></div>';
   }
   function tag(t, cls) { return ' <span class="lm-tag ' + (cls || '') + '">' + t + '</span>'; }
   function pinView() {
@@ -111,12 +111,13 @@
       '<div class="lm-track" role="img" aria-label="Rate per loaded mile against the 2.82 break-even"><i style="width:' + pct.toFixed(1) + '%"></i><u style="left:' + bePct.toFixed(1) + '%"></u></div></div>';
 
     h += '<div class="lm-sec">Paid status</div>';
-    var paidTxt, paidCls;
-    if (d.kind === 'pend') { paidTxt = 'Expected ' + m2(d.expected) + ' - not paid yet'; paidCls = 'warn'; }
-    else if (d.kind === 'eld') { paidTxt = d.title; paidCls = 'warn'; }
-    else if (d.kind === 'short') { paidTxt = d.title; paidCls = 'bad'; }
-    else { paidTxt = 'Paid ' + m2(d.expected); paidCls = 'good'; }
-    h += '<div class="lm-paid ' + paidCls + '"><b>' + esc(paidTxt) + '</b>' + (d.sub ? '<small>' + esc(d.sub) + '</small>' : '') + '</div>';
+    var pill = 'brm-pill-paid', label = 'Paid', figure = d.expected;
+    if (d.kind === 'pend') { pill = 'brm-pill-pend'; label = 'Pending'; }
+    else if (d.kind === 'eld') { pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = d.eld || d.expected; }
+    else if (d.kind === 'short') { pill = 'brm-pill-short'; label = 'Paid short'; }
+    h += '<div class="brm-row"><span class="brm-pill ' + pill + '">' + esc(label) + '</span>' +
+      (figure != null ? '<span class="brm-amt">' + esc(m2(figure)) + '</span>' : '') + '</div>' +
+      (d.sub ? '<p class="brm-sub">' + esc(d.sub) + '</p>' : '');
     h += '<p class="lm-fine">' + (anyEst ? 'EST = no fuel receipts tied to this load yet; uses the app fuel model (EIA diesel, 8 mpg, $0.034/mi DEF). ' : '') + 'Driver pay is not in per-load net.</p>';
     return h;
   }
@@ -170,7 +171,7 @@
       '.lm-rows{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden}' +
       '.lm-r{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-top:1px solid var(--c-line);font-size:var(--fs-sm);color:var(--c-text-2)}.lm-r:first-child{border-top:0}' +
       '.lm-l{flex:1;min-width:0;font-weight:700}.lm-l small{display:block;font-size:11px;font-weight:600;color:var(--c-text-3)}.lm-r b{white-space:nowrap;font-weight:900;color:var(--c-text-1);font-variant-numeric:tabular-nums}' +
-      '.lm-sub{background:var(--c-surface-2)}.lm-tot{background:var(--c-surface-3);font-size:var(--fs-md)}.lm-tot b{color:var(--c-take)}' +
+      '.lm-sub{background:var(--c-surface-2)}.lm-tot{background:rgba(167,139,250,.12);font-size:var(--fs-md);border-top:2px solid #a78bfa;margin-top:4px}.lm-tot b{color:#f4f0ff}' +
       '.lm-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:var(--radius-pill)}.lm-tag.est{background:var(--c-maybe-bg);color:var(--c-maybe)}.lm-tag.act{background:var(--c-take-bg);color:var(--c-take)}' +
       '.lm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lm-grid div{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-sm);padding:10px 6px;text-align:center;min-width:0}' +
       '.lm-grid b{display:block;font-size:var(--fs-md);font-weight:900;color:var(--c-text-1)}.lm-grid span{display:block;font-size:11px;font-weight:700;color:var(--c-text-3)}.lm-grid em{display:block;font-size:10px;font-style:normal;color:var(--c-text-3)}' +

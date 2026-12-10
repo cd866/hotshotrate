@@ -23,8 +23,7 @@
   function money2(n) {
     if (n == null || !isFinite(n)) return '-';
     var neg = n < 0, abs = Math.abs(n);
-    var cents = Math.round(abs * 100) % 100;
-    var body = cents ? abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(abs).toLocaleString('en-US');
+    var body = abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return (neg ? '-$' : '$') + body;
   }
   function rpm(n) { return (n == null || !isFinite(n)) ? '-' : '$' + Number(n).toFixed(2) + '/mi'; }
@@ -124,20 +123,27 @@
     if (!st.merged) st.merged = mergeLoads(st.data);
     return st.merged;
   }
+  function amt(n) {
+    if (n == null || !isFinite(n)) return '';
+    return '<span class="brm-amt">' + esc(money2(n)) + '</span>';
+  }
   function payLine(l) {
     var p = l && l.pay;
     if (!p) return '';
     if (p.kind === 'eld') {
-      var eld = 'Paid - ELD fees (' + money2(p.eld) + ')' + (p.eldEst ? ' EST' : '');
-      var got = p.received != null ? ('Received ' + money2(p.received) + (p.date ? ' on ' + md(p.date) : '')) : 'Amount received not on file';
-      return '<div class="gal-paid gal-paid-short"><b>' + esc(eld) + '</b><span>' + esc(got) + '</span></div>';
+      var sub = p.received != null ? ('Received ' + money2(p.received) + (p.date ? ' on ' + md(p.date) : '')) : 'Amount received not on file';
+      return '<div class="brm-row"><span class="brm-pill brm-pill-eld">Paid - ELD fees' + (p.eldEst ? ' EST' : '') + '</span>' + amt(p.eld) + '</div>' +
+        '<p class="brm-sub">' + esc(sub) + '</p>';
     }
     if (p.kind === 'paid') {
-      var got2 = p.received != null ? ('Received ' + money2(p.received) + (p.date ? ' on ' + md(p.date) : '')) : 'Amount received not on file';
-      return '<div class="gal-paid gal-paid-ok"><b>Paid</b><span>' + esc(got2) + '</span></div>';
+      var show = p.received != null ? p.received : p.expected;
+      var when = p.date ? ('Received ' + md(p.date)) : (p.received == null ? 'Amount received not on file' : '');
+      return '<div class="brm-row"><span class="brm-pill brm-pill-paid">Paid</span>' + amt(show) + '</div>' +
+        (when ? '<p class="brm-sub">' + esc(when) + '</p>' : '');
     }
-    var exp = p.expected != null ? ('Expected ' + money2(p.expected) + ' after ' + (p.pct || 13) + '%') : 'Expected amount not on file';
-    return '<div class="gal-paid gal-paid-no"><b>Not paid</b><span>' + esc(exp) + '</span></div>';
+    var note = p.expected != null ? ('Expected after ' + (p.pct || 13) + '%') : 'Expected amount not on file';
+    return '<div class="brm-row"><span class="brm-pill brm-pill-unpaid">Not paid</span>' + amt(p.expected) + '</div>' +
+      '<p class="brm-sub">' + esc(note) + '</p>';
   }
   function loadSortDate(l) {
     if (!l) return '';
@@ -312,7 +318,7 @@
           '<span>' + esc(dates) + '</span>' +
           '<span>' + esc(ascii(l.broker)) + '</span>' +
         '</div>' +
-        '<div class="gal-pay"><b>' + money(l.gross) + '</b><span>' + rpm(l.rate_per_mi) + ' loaded</span></div>' +
+        '<div class="gal-pay brm-row"><span>' + rpm(l.rate_per_mi) + ' loaded</span><b class="brm-amt">' + money2(l.gross) + '</b></div>' +
         payLine(l) +
         pinRow +
       '</div>' +
@@ -327,8 +333,15 @@
     var newest = sortLoadsNewest(loads());
     var items = st.order === 'old' ? newest.slice().reverse() : newest;
     var chartItems = newest.slice().reverse();
-    var gross = 0;
-    items.forEach(function (l) { if (isFinite(Number(l.gross))) gross += Number(l.gross); });
+    var gross = 0, paidSum = 0, unpaidSum = 0;
+    items.forEach(function (l) {
+      if (isFinite(Number(l.gross))) gross += Number(l.gross);
+      var p = l.pay;
+      if (!p) return;
+      if (p.kind === 'unpaid') { if (p.expected != null) unpaidSum += p.expected; return; }
+      var got = p.received != null ? p.received : p.expected;
+      if (got != null) paidSum += got;
+    });
     var sortBtns = '<div class="gal-sort" role="group" aria-label="Sort by delivery date">' +
       '<button type="button" data-gal-sort="new" aria-pressed="' + (st.order !== 'old' ? 'true' : 'false') + '">Newest</button>' +
       '<button type="button" data-gal-sort="old" aria-pressed="' + (st.order === 'old' ? 'true' : 'false') + '">Oldest</button>' +
@@ -336,9 +349,11 @@
     el.innerHTML =
       '<header class="gal-head">' +
         '<div class="gal-head-row"><h1 class="gal-h1">Delivered loads</h1>' + sortBtns + '</div>' +
-        '<div class="gal-kpis">' +
-          '<div><b>' + items.length + '</b><span>Loads</span></div>' +
-          '<div><b>' + money(gross) + '</b><span>Gross</span></div>' +
+        '<div class="gal-kpis brm-totals">' +
+          '<div><b class="brm-amt">' + items.length + '</b><span>Loads</span></div>' +
+          '<div><b class="brm-amt">' + money2(gross) + '</b><span>Gross</span></div>' +
+          '<div class="brm-total-paid"><b class="brm-amt">' + money2(paidSum) + '</b><span>Paid</span></div>' +
+          '<div class="brm-total-open"><b class="brm-amt">' + money2(unpaidSum) + '</b><span>Not paid</span></div>' +
         '</div>' +
         barChart(chartItems) +
         '<p class="gal-head-note">' + (st.order === 'old' ? 'Oldest first' : 'Newest first') + '. One tap opens the photo and the 3D rig together.</p>' +
@@ -385,7 +400,7 @@
     var ver = (window.BlackRamApp && window.BlackRamApp.version) || '';
     /* Scripts already on the page (defer) may not have a mount API until rig360 is patched.
        Reload is skipped if the global is already present. */
-    var cargoSrc = 'cargo3d.js?v=284';
+    var cargoSrc = 'cargo3d.js?v=285';
     var rigSrc = 'rig360.js';
     var q = document.querySelector('script[src^="rig360.js"]');
     if (q && q.getAttribute('src')) rigSrc = q.getAttribute('src');
@@ -543,7 +558,7 @@
         '<div><dt>Dates</dt><dd>' + esc(dates) + '</dd></div>' +
         '<div><dt>Broker</dt><dd>' + esc(ascii(l.broker)) + '</dd></div>' +
         '<div><dt>Load no.</dt><dd>' + esc(ascii(l.load_no)) + '</dd></div>' +
-        '<div><dt>Rate</dt><dd>' + money(l.gross) + '</dd></div>' +
+        '<div><dt>Rate</dt><dd class="brm-amt">' + money2(l.gross) + '</dd></div>' +
         '<div><dt>Pay</dt><dd>' + payLine(l) + '</dd></div>' +
         '<div><dt>$ / loaded mi</dt><dd>' + rpm(l.rate_per_mi) + (l.loaded_mi ? '  (' + Math.round(l.loaded_mi) + ' mi)' : '') + '</dd></div>' +
         '<div><dt>Weight</dt><dd>' + (l.weight_lb ? Number(l.weight_lb).toLocaleString('en-US') + ' lb' : '-') + '</dd></div>' +

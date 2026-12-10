@@ -196,9 +196,13 @@
     if (g.ai) { var AC = window.BlackRamActions; if (!AC) return; a.showTab && a.showTab('actions'); setTimeout(function () { AC.openItem(g.ai); }, 120); return; }
     if (g.tax || g.taxrule) { var X = window.BlackRamTax; if (!X) return; a.showTab && a.showTab('tax'); setTimeout(function () { if (g.tax) X.openItem(g.tax); else X.openRule(g.taxrule); }, 120); return; }
     if (g.rig) {
-      a.showTab && a.showTab('check');
-      var d = document.querySelector('.rig-specs-panel'); if (d) d.open = true;
-      setTimeout(function () { var b = document.querySelector('.rig-specs-body'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+      a.showTab && a.showTab('rig');
+      var more = document.getElementById('rig-more'); if (more) more.open = true;
+      var specs = document.querySelector('.rig-specs-panel'); if (specs) specs.open = true;
+      setTimeout(function () {
+        var card = document.querySelector('header.top .rig-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
     }
   }
 

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v284';
+  var APP_VERSION = 'v285';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -2247,17 +2247,17 @@
     }
     var eld = eldFeeAmount(load);
     if (eld != null) {
-      var eldLabel = 'Paid - ELD fees (' + money(eld) + ')';
-      html += ' <span class="pay pay-paid_short">' + eldLabel +
+      html += ' <span class="pay pay-paid_short brm-pill brm-pill-eld">Paid - ELD fees (<span class="brm-amt">' + money(eld) + '</span>)' +
         (load.eld_fee_est ? ' <span class="est">EST</span>' : '') + '</span>';
     } else {
       var payLabels = {
         paid: 'Paid',
         paid_short: 'Paid short',
-        unpaid: 'Unpaid'
+        unpaid: 'Not paid'
       };
+      var pillKind = { paid: 'paid', paid_short: 'short', unpaid: 'unpaid' };
       if (payLabels[load.pay_status]) {
-        html += ' <span class="pay pay-' + load.pay_status + '">' + payLabels[load.pay_status] + '</span>';
+        html += ' <span class="pay pay-' + load.pay_status + ' brm-pill brm-pill-' + pillKind[load.pay_status] + '">' + payLabels[load.pay_status] + '</span>';
       }
     }
     return html;
@@ -2266,12 +2266,12 @@
   function payLine(load) {
     var bits = [];
     if (load.net_due != null && load.net_due !== '' && isFinite(Number(load.net_due))) {
-      var due = 'Due ' + money(Number(load.net_due));
+      var due = 'Due <span class="brm-amt">' + money(Number(load.net_due)) + '</span>';
       if (load.net_due_est) due = '<span class="est">EST</span> ' + due;
       bits.push(due);
     }
     if (load.net_received != null && load.net_received !== '' && isFinite(Number(load.net_received))) {
-      bits.push('Received ' + money(Number(load.net_received)));
+      bits.push('Received <span class="brm-amt">' + money(Number(load.net_received)) + '</span>');
     }
     if (load.pay_note) bits.push(esc(load.pay_note));
     if (!bits.length) return '';

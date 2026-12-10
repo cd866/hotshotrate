@@ -20,8 +20,8 @@
   function money(n) { if (n == null || !isFinite(n)) return '-'; var neg = n < 0; return (neg ? '-$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US'); }
   function money2(n) {
     if (n == null || !isFinite(n)) return '-';
-    var abs = Math.abs(n), cents = Math.round(abs * 100) % 100;
-    var body = cents ? abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(abs).toLocaleString('en-US');
+    var abs = Math.abs(n);
+    var body = abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return (n < 0 ? '-$' : '$') + body;
   }
   function n0(n) { return Math.round(n).toLocaleString('en-US'); }
@@ -883,13 +883,14 @@
       var sub = 'Delivered ' + (md(r.dd) || 'date not on file') +
         (r.age != null ? ' | ' + r.age + (r.age === 1 ? ' day' : ' days') : '') +
         ' | rate ' + money2(r.gross);
-      return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', expected ' + money2(r.expected)) + '">' +
+      return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', not paid, expected ' + money2(r.expected)) + '">' +
         '<span class="td-in-m"><b>' + esc(r.name) + '</b><small>' + esc(r.route) + '</small><small>' + esc(sub) + '</small></span>' +
-        '<span class="td-in-v"><b>' + money2(r.expected) + '</b><small>after ' + r.pct + '%</small></span></button>';
+        '<span class="td-in-v"><span class="brm-pill brm-pill-unpaid">Not paid</span><b class="brm-amt">' + money2(r.expected) + '</b><small>after ' + r.pct + '%</small></span></button>';
     }).join('');
+    var totalRow = rows.length ? '<div class="brm-total"><span>Not paid</span><b class="brm-amt">' + money2(total) + '</b></div>' : '';
     return '<section class="td-card td-inpay" id="td-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2>' +
-      (rows.length ? pill('warn', money2(total) + ' waiting') : '') + '</div>' +
-      (rows.length ? '<div class="td-ins">' + body + '</div><p class="td-fine">Expected payout is the rate times 0.87. Not paid yet.</p>' : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
+      (rows.length ? '<span class="brm-pill brm-pill-pend">Pending</span>' : '') + '</div>' +
+      (rows.length ? '<div class="td-ins">' + body + '</div>' + totalRow + '<p class="td-fine">Expected payout is the rate times 0.87. Not paid yet.</p>' : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
       '</section>';
   }
 
@@ -913,10 +914,17 @@
     }
     var bad = list.filter(function (x) { return x.tone === 'bad'; }).length;
     var rows = list.map(function (x) {
+      var payTag = x.tag === 'Not paid';
+      var side = (x.amount || x.when)
+        ? '<span class="td-mc-side">' +
+            (x.amount ? '<span class="brm-amt">' + esc(x.amount) + '</span>' : '') +
+            (x.when ? '<span class="td-mc-when">' + esc(x.when) + '</span>' : '') +
+          '</span>'
+        : '';
       return '<button type="button" class="td-mc td-mc-' + x.tone + '" data-mc-go="' + esc(x.go) + '">' +
-        '<span class="td-mc-tag">' + esc(x.tag) + '</span>' +
+        '<span class="' + (payTag ? 'brm-pill brm-pill-unpaid' : 'td-mc-tag') + '">' + esc(x.tag) + '</span>' +
         '<span class="td-mc-m"><b>' + esc(ascii(x.label || x.tag)) + '</b><small>' + esc(ascii(x.text)) + '</small></span>' +
-        (x.when ? '<span class="td-mc-when">' + esc(x.when) + '</span>' : '') +
+        side +
         '</button>';
     }).join('');
     return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><div class="td-h-row"><h2 class="td-h">Message center</h2>' +
@@ -1132,9 +1140,12 @@
       '.td-in-m,.td-mc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}' +
       '.td-in-m b,.td-mc-m b{font-size:14px;font-weight:900;color:var(--c-text-1);line-height:1.25}' +
       '.td-in-m small,.td-mc-m small{font-size:12px;font-weight:700;color:var(--c-text-3);line-height:1.35}' +
-      '.td-in-v{flex:none;text-align:right;display:flex;flex-direction:column}' +
-      '.td-in-v b{font-size:16px;font-weight:900;color:#c4b5fd}' +
+      '.td-in-v{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}' +
+      '.td-in-v b{font-size:16px;font-weight:700}' +
       '.td-in-v small{font-size:11px;font-weight:700;color:var(--c-text-3)}' +
+      '.td-mc-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:auto;max-width:42%}' +
+      '.td-mc-side .brm-amt{font-size:16px}' +
+      '.td-mc-side .td-mc-when{max-width:none}' +
       '.td-mc-tag{flex:none;min-width:64px;padding:3px 6px;border-radius:8px;font-size:10px;font-weight:900;letter-spacing:.04em;text-align:center;line-height:1.2}' +
       '.td-mc-bad .td-mc-tag{background:rgba(248,113,113,.18);color:#FCA5A5}' +
       '.td-mc-warn .td-mc-tag{background:rgba(242,201,76,.16);color:#F2C94C}' +

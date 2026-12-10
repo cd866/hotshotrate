@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Oswald (self-hosted, SIL Open Font License in `fonts/OFL.txt`) for headings and numbers. System sans for body text. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v285: Our Rig leads with the 15,300 lb cargo limit and a labeled truck. The Big Tex dovetail top drops about 4 in over the last 5 ft, and the side rail deepens toward the rear. Pay amounts use one style: tabular figures, and the same pill for Paid, Not paid, Pending, and Paid - ELD fees.
+
 v277: Boards cards (single loads and combos) show the waterfall inline: a cost waterfall (rate, Totni 13%, fuel, DEF, net EST; public, from waterfallModel in app.js) and, with the PIN session, a bill waterfall (the load net poured through the next 30 days of dated bills in due-date order; billwf.js pourHtml). Without the PIN only a lock line shows, no dollars.
 
 v279: Delivered loads. One tap opens the photo and the 3D rig together (side by side on a wide screen, stacked on a phone). Card photos share one height so titles and money line up. The 3D view fits the whole truck, trailer and cargo. Load 3's bucket mouth faces along the deck, the way the photo does. The expected-net amount sits on a solid chip so the EST hatch does not run through it.
