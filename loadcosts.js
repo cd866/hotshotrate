@@ -333,8 +333,11 @@
     if (!pending.length) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('section'); el.id = 'lc-pend'; el.className = 'lc-pend'; }
     var names = pending.map(function (r) { return (r.who ? r.who + ' ' : '') + '#' + r.id; }).join(' | ');
-    el.innerHTML = '<div class="rp-line"><span class="rp-line-name">Still to be deposited</span><b class="brm-amt">' + m2(total) + '</b></div>' +
-      '<details class="rp-fold"><summary>' + pending.length + (pending.length === 1 ? ' load' : ' loads') + '</summary>' +
+    var count = pending.length + (pending.length === 1 ? ' load' : ' loads');
+    el.innerHTML = '<details class="rp-fold lc-pend-fold"><summary class="rp-line">' +
+      '<span class="rp-pend-label"><span class="rp-line-name">Still to be deposited</span>' +
+      '<span class="rp-count-inline">' + count + '</span></span>' +
+      '<b class="brm-amt">' + m2(total) + '</b></summary>' +
       '<p class="fine">' + esc(names) + '</p></details>';
     var h2 = null;
     root.querySelectorAll('h2.sec').forEach(function (h) { if (/^Loads/i.test(h.textContent || '')) h2 = h; });
