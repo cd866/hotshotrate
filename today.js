@@ -337,8 +337,9 @@
         clockHtml +
         loadNextHtml(l, st) +
         statusBtns +
-        '<button type="button" class="td-money-btn" data-td-money="' + esc(A().loadId ? A().loadId(l) : (l.load_no || '')) + '">Load money: rate, costs, net</button>' +
+        '<details class="td-fold" id="td-wf-fold"><summary>Load money: rate, costs, net</summary>' +
         waterfallHtml(l, cur.e.pct, f) +
+        '</details>' +
         (function () {
           var tl = loadTimelineHtml(l, st);
           return tl ? '<details class="td-fold"><summary>Stops and times</summary>' + tl + '</details>' : '';
@@ -855,7 +856,7 @@
   }
 
   /* Delivered loads that are not paid yet. Expected payout is the rate times 0.87. */
-  function secIncoming(f) {
+  function unpaidRows(f) {
     var rows = [];
     allLoads(f).forEach(function (e) {
       var l = resolved(e.load);
@@ -877,20 +878,55 @@
       });
     });
     rows.sort(function (a, b) { return a.dd < b.dd ? 1 : (a.dd > b.dd ? -1 : 0); });
+    return rows;
+  }
+  function incomingRow(r) {
+    var sub = 'Delivered ' + (md(r.dd) || 'date not on file') +
+      (r.age != null ? ' | ' + r.age + (r.age === 1 ? ' day' : ' days') : '') +
+      ' | rate ' + money2(r.gross);
+    return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', not paid, expected ' + money2(r.expected)) + '">' +
+      '<span class="td-in-m"><b>' + esc(r.name) + '</b><small>' + esc(r.route) + '</small><small>' + esc(sub) + '</small></span>' +
+      '<span class="td-in-v"><span class="brm-pill brm-pill-unpaid">Not paid</span><b class="brm-amt">' + money2(r.expected) + '</b><small>after ' + r.pct + '%</small></span></button>';
+  }
+  function secIncoming(f) {
+    var rows = unpaidRows(f);
     var total = 0;
     rows.forEach(function (r) { if (r.expected != null) total += r.expected; });
-    var body = rows.map(function (r) {
-      var sub = 'Delivered ' + (md(r.dd) || 'date not on file') +
-        (r.age != null ? ' | ' + r.age + (r.age === 1 ? ' day' : ' days') : '') +
-        ' | rate ' + money2(r.gross);
-      return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', not paid, expected ' + money2(r.expected)) + '">' +
-        '<span class="td-in-m"><b>' + esc(r.name) + '</b><small>' + esc(r.route) + '</small><small>' + esc(sub) + '</small></span>' +
-        '<span class="td-in-v"><span class="brm-pill brm-pill-unpaid">Not paid</span><b class="brm-amt">' + money2(r.expected) + '</b><small>after ' + r.pct + '%</small></span></button>';
-    }).join('');
+    var shown = rows.slice(0, 5).map(incomingRow).join('');
+    var rest = rows.slice(5);
+    var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="td-ins">' + rest.map(incomingRow).join('') + '</div></details>' : '';
     var totalRow = rows.length ? '<div class="brm-total"><span>Not paid</span><b class="brm-amt">' + money2(total) + '</b></div>' : '';
-    return '<section class="td-card td-inpay" id="td-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2>' +
+    return '<section class="td-card td-inpay" id="fin-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2>' +
       (rows.length ? '<span class="brm-pill brm-pill-pend">Pending</span>' : '') + '</div>' +
-      (rows.length ? '<div class="td-ins">' + body + '</div>' + totalRow + '<p class="td-fine">Expected payout is the rate times 0.87. Not paid yet.</p>' : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
+      (rows.length ? '<div class="td-ins">' + shown + '</div>' + more + totalRow + '<p class="td-fine">Expected payout is the rate times 0.87. Open a row for the delivered load.</p>' : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
+      '</section>';
+  }
+  function nextBill() {
+    var items = billsThisWeek();
+    if (!items.length) return null;
+    return items[0];
+  }
+  function secStrip(f) {
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    if (BL && BL.ensure && (!BL.has || !BL.has())) { try { BL.ensure(null); } catch (e) { /* ignore */ } }
+    var R = null;
+    if (BW && BW.runway) { try { R = BW.runway(); } catch (e) { R = null; } }
+    var bankBig = (R && R.start != null && isFinite(R.start)) ? money2(R.start) : 'PIN';
+    var bankSub = (R && R.start != null) ? 'Estimate' : 'Open Finance';
+    var rows = unpaidRows(f), owed = 0;
+    rows.forEach(function (r) { if (r.expected != null) owed += r.expected; });
+    var bill = nextBill();
+    var billBig, billSub, billGo;
+    if (bill) { billBig = money2(bill.amount); billSub = (bill.overdue ? 'Overdue ' : 'Due ') + (md(bill.date) || ''); billGo = 'bills'; }
+    else if (!(BL && BL.has && BL.has()) && !R) { billBig = 'PIN'; billSub = 'Open Bills'; billGo = 'bills'; }
+    else { billBig = '$0.00'; billSub = 'None this week'; billGo = 'bills'; }
+    function cell(label, big, sub, go) {
+      return '<button type="button" data-td-q="' + go + '" aria-label="' + esc(label + ' ' + big + '. Open') + '"><span>' + esc(label) + '</span><b class="brm-amt">' + big + '</b><small>' + esc(sub) + '</small></button>';
+    }
+    return '<section class="td-strip" aria-label="Now">' +
+      cell('Bank est', bankBig, bankSub, 'fin') +
+      cell('Not paid', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
+      cell('Next bill', billBig, billSub, billGo) +
       '</section>';
   }
 
@@ -913,7 +949,7 @@
         (M && M.ready && M.ready() ? 'Nothing due right now.' : 'Loading...') + '</p></section>';
     }
     var bad = list.filter(function (x) { return x.tone === 'bad'; }).length;
-    var rows = list.map(function (x) {
+    function row(x) {
       var payTag = x.tag === 'Not paid';
       var side = (x.amount || x.when)
         ? '<span class="td-mc-side">' +
@@ -926,9 +962,12 @@
         '<span class="td-mc-m"><b>' + esc(ascii(x.label || x.tag)) + '</b><small>' + esc(ascii(x.text)) + '</small></span>' +
         side +
         '</button>';
-    }).join('');
+    }
+    var head = list.slice(0, 3).map(row).join('');
+    var rest = list.slice(3);
+    var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="td-mcs">' + rest.map(row).join('') + '</div></details>' : '';
     return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><div class="td-h-row"><h2 class="td-h">Message center</h2>' +
-      pill(bad ? 'bad' : 'warn', String(list.length)) + '</div><div class="td-mcs">' + rows + '</div></section>';
+      pill(bad ? 'bad' : 'warn', String(list.length)) + '</div><div class="td-mcs">' + head + '</div>' + more + '</section>';
   }
 
   function secBottom() {
@@ -984,10 +1023,10 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secFresh(f) + secGlance(f) + secDelivered(f) + secIncoming(f) + secMessages(f) + secNow(f) + secPeek(f) +
+    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secNow(f) + secMessages(f) +
       '<details class="td-rest" id="td-rest"><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
-      secRunway() + secBottom() + secQuick() + secBook(f) + secActions() + secAlerts(f) + secMoney(f) + secReady() + secBoards() +
-      '<p class="td-fine td-foot">Bottom line = net kept - monthly bills. Net kept = gross - Totni fee - fuel - non-fuel costs (ledger). Same numbers as Scoreboard. Cash is an estimate. Tap any card for the detail.</p></div></details>';
+      secFresh(f) + secPeek(f) + secQuick() + secBook(f) + secActions() + secAlerts(f) + secReady() +
+      '<p class="td-fine td-foot">Bank, incoming pay, and bills are on Finance and Bills. Month totals are on Scoreboard. Delivered loads are on Delivered. Tap a number above to jump.</p></div></details>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 
@@ -1056,6 +1095,14 @@
       return;
     }
     if (q === 'money') { revealLoadMoney(); return; }
+    if (q === 'incoming') {
+      goTab('fin');
+      setTimeout(function () {
+        var n = document.getElementById('fin-incoming');
+        if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' });
+      }, 240);
+      return;
+    }
     if (q === 'now') {
       var n = document.getElementById('td-now');
       if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' });
@@ -1069,6 +1116,11 @@
     var s = document.createElement('style'); s.id = 'td-css';
     s.textContent =
       '.td-root{display:flex;flex-direction:column;gap:var(--s-1h);padding:var(--s-1h) 0 var(--s-4)}' +
+      '.td-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
+      '.td-strip button{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:2px;min-height:76px;margin:0;padding:10px;border-radius:14px;border:1px solid rgba(167,139,250,.45);background:#1a1726;color:#f4f0ff;font:inherit;cursor:pointer;text-align:right}' +
+      '.td-strip button span{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c4b5fd;text-align:left}' +
+      '.td-strip button b{font-size:18px;line-height:1.1}' +
+      '.td-strip small{font-size:10px;font-weight:700;color:#9b94b0;line-height:1.25}' +
       '.td-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-1);flex-wrap:wrap}' +
       '.td-h1{margin:0;font-family:var(--font-display,Oswald,sans-serif);font-size:var(--fs-2xl);font-weight:600;color:var(--c-text-1);letter-spacing:.02em}' +
       '.td-hdr span{font-size:var(--fs-xs);font-weight:800;color:var(--c-text-3)}' +
@@ -1225,6 +1277,8 @@
     var titleEl = sheet && !sheet.hidden ? sheet.querySelector('.tl-h b') : null;
     var title = titleEl ? String(titleEl.textContent || '').trim() : '';
     if (/money$/i.test(title) && window.BlackRamTiles && window.BlackRamTiles.close) window.BlackRamTiles.close();
+    var fold = document.getElementById('td-wf-fold');
+    if (fold) fold.open = true;
     var el = document.querySelector('#td-now .td-wf') || document.getElementById('td-now');
     if (!el) return false;
     var bar = 56;
@@ -1297,8 +1351,17 @@
       if (AC && AC.load && !AC.ready()) AC.load();
       if (MSG && MSG.load && !(MSG.ready && MSG.ready())) MSG.load();
     }
-    document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'today') { warm(); render(); } });
-    document.addEventListener('blackram:data', soon);
+    document.addEventListener('blackram:tab', function (e) {
+      if (!e.detail) return;
+      if (e.detail.tab === 'today') { warm(); render(); }
+      if (e.detail.tab === 'fin') mountFinanceIncoming();
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('#fin-incoming [data-td-inpay]');
+      if (!b) return;
+      openDelivered(b.getAttribute('data-td-inpay'));
+    });
+    document.addEventListener('blackram:data', function () { soon(); mountFinanceIncoming(); });
     document.addEventListener('blackram:financials', soon);
     document.addEventListener('blackram:actions', soon);
     document.addEventListener('blackram:messages', soon);
@@ -1316,7 +1379,16 @@
     setInterval(function () { if (onToday() && document.visibilityState === 'visible') render(); }, 60000);
     warm();
     render();
+    mountFinanceIncoming();
   }
-  window.BlackRamToday = { render: render, city: city, act: act, revealMoney: revealLoadMoney };
+  function mountFinanceIncoming() {
+    var root = document.getElementById('fin-root');
+    if (!root) return;
+    var html = secIncoming(feed());
+    var old = document.getElementById('fin-incoming');
+    if (old) old.outerHTML = html;
+    else root.insertAdjacentHTML('afterbegin', html);
+  }
+  window.BlackRamToday = { render: render, city: city, act: act, revealMoney: revealLoadMoney, incomingHtml: function () { return secIncoming(feed()); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

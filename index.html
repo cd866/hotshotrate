@@ -19,8 +19,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=285" />
-  <link rel="stylesheet" href="desktop.css?v=285" />
+  <link rel="stylesheet" href="styles.css?v=286" />
+  <link rel="stylesheet" href="desktop.css?v=286" />
   <script>
     try {
       var h0 = String(location.hash || '').replace(/^#/, '');
@@ -665,8 +665,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v285</p>
-        <p class="fine app-version-note">v285: Our Rig leads with 15,300 lb, the dovetail slopes, and pay amounts share one style.</p>
+        <p class="app-version" id="app-version">v286</p>
+        <p class="fine app-version-note">v286: Today is the short list. Bank, incoming pay, and bills live on Finance and Bills.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -903,21 +903,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=285"></script>
-  <script defer src="tiles.js?v=285"></script>
-  <script defer src="wxicons.js?v=285"></script>
-  <script defer src="truckloc.js?v=285"></script>
-  <script defer src="vetting.js?v=285"></script>
-  <script defer src="app.js?v=285"></script>
-  <script defer src="pullbar.js?v=285"></script>
-  <script defer src="gallery.js?v=285"></script>
-  <script defer src="targets.js?v=285"></script>
-  <script defer src="econ.js?v=285"></script>
-  <script defer src="maintenance.js?v=285"></script>
-  <script defer src="dotready.js?v=285"></script>
-  <script defer src="tax.js?v=285"></script>
-  <script defer src="actions.js?v=285"></script>
-  <script defer src="billwf.js?v=285"></script>
+  <script defer src="relaycache.js?v=286"></script>
+  <script defer src="tiles.js?v=286"></script>
+  <script defer src="wxicons.js?v=286"></script>
+  <script defer src="truckloc.js?v=286"></script>
+  <script defer src="vetting.js?v=286"></script>
+  <script defer src="app.js?v=286"></script>
+  <script defer src="pullbar.js?v=286"></script>
+  <script defer src="gallery.js?v=286"></script>
+  <script defer src="targets.js?v=286"></script>
+  <script defer src="econ.js?v=286"></script>
+  <script defer src="maintenance.js?v=286"></script>
+  <script defer src="dotready.js?v=286"></script>
+  <script defer src="tax.js?v=286"></script>
+  <script defer src="actions.js?v=286"></script>
+  <script defer src="billwf.js?v=286"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -947,7 +947,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=285';
+        m.src = 'maps.js?v=286';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -971,7 +971,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=285';
+        s.src = 'rig360.js?v=286';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -982,7 +982,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '285';
+      var V = '286';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1041,7 +1041,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=285', function () {
+        window.BlackRamLoadScript('search.js?v=286', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1059,13 +1059,13 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=285"></script>
-  <script defer src="messages.js?v=285"></script>
-  <script defer src="today.js?v=285"></script>
-  <script defer src="loadmoney.js?v=285"></script>
-  <script defer src="loadwf.js?v=285"></script>
-  <script defer src="wxbar.js?v=285"></script>
-  <script defer src="fold.js?v=285"></script>
+  <script defer src="bottomline.js?v=286"></script>
+  <script defer src="messages.js?v=286"></script>
+  <script defer src="today.js?v=286"></script>
+  <script defer src="loadmoney.js?v=286"></script>
+  <script defer src="loadwf.js?v=286"></script>
+  <script defer src="wxbar.js?v=286"></script>
+  <script defer src="fold.js?v=286"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

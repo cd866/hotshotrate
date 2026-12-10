@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v285';
+  var APP_VERSION = 'v286';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9692,6 +9692,10 @@
     return '<span class="fin-chip fin-chip-' + esc(s.replace('?', 'q')) + '">' + esc(map[s] || s) + '</span>';
   }
 
+  function financeIncoming() {
+    var T = window.BlackRamToday;
+    return (T && T.incomingHtml) ? T.incomingHtml() : '';
+  }
   function renderFinance() {
     var root = $('fin-root');
     if (!root) return;
@@ -9700,10 +9704,10 @@
       try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') d = finState.data = JSON.parse(c); } catch (e) { d = null; }
     }
     if (!d) {
-      if (finState.error === 'nopin') root.innerHTML = finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.');
-      else if (finState.error === 'wrongpin') root.innerHTML = finPinForm('Wrong PIN. Try again.');
-      else if (finState.error) root.innerHTML = '<p class="fine">' + esc(finState.error) + '</p>';
-      else root.innerHTML = loadingSkeletonHtml('Loading financials');
+      if (finState.error === 'nopin') root.innerHTML = financeIncoming() + finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.');
+      else if (finState.error === 'wrongpin') root.innerHTML = financeIncoming() + finPinForm('Wrong PIN. Try again.');
+      else if (finState.error) root.innerHTML = financeIncoming() + '<p class="fine">' + esc(finState.error) + '</p>';
+      else root.innerHTML = financeIncoming() + loadingSkeletonHtml('Loading financials');
       bindFinance();
       return;
     }
@@ -9774,8 +9778,8 @@
     var unk = (d.unknown || []).length ? '<p class="fin-foot">Need dates: ' + esc(d.unknown.join(' | ')) + '</p>' : '';
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finState.error) + '</p>' : '');
 
-    root.innerHTML = bal + calls + chart + billsCard + incCard + txCard + unk + status +
-      '<p class="fin-foot">Private: loaded with your PIN, not stored on the public site. <button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
+    root.innerHTML = financeIncoming() + bal + calls + chart + billsCard + incCard + txCard + unk + status +
+      '<p class="fin-foot">Private bank numbers load with your PIN and are not stored on the public site. Incoming payments above are from the public delivered list. <button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
   }
 
@@ -9794,6 +9798,16 @@
     });
     var rf = $('fin-refresh');
     if (rf) rf.addEventListener('click', function () { fetchFinance(true); });
+    var incEl = document.getElementById('fin-incoming');
+    if (incEl && !incEl.getAttribute('data-bound')) {
+      incEl.setAttribute('data-bound', '1');
+      incEl.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-td-inpay]');
+        if (!b) return;
+        var G = window.BlackRamGallery;
+        if (G && G.open) G.open({ load_no: b.getAttribute('data-td-inpay') });
+      });
+    }
     var bv = $('fin-bv-refresh');
     if (bv) bv.addEventListener('click', function () { requestBluevineRefresh(); });
   }
