@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-09T21:00:00Z",
+  "generated_at": "2026-12-10T02:15:00Z",
   "note": "Public delivered loads. The load list, pay, and dates are joined to data/feed.json. Photos and 3D cargo stay here. Rates match the feed (gross is public).",
   "loads": [
     {
@@ -330,7 +330,18 @@
       "weight_lb": 1200,
       "status": "delivered",
       "ontime": null,
-      "photos": [],
+      "photos": [
+        {
+          "display": "gallery/load8a-display.webp",
+          "full": "gallery/load8a-full.jpg",
+          "caption": "10 ft conduit bundles strapped on the Big Tex at pickup in Jacksonville, FL"
+        },
+        {
+          "display": "gallery/load8b-display.webp",
+          "full": "gallery/load8b-full.jpg",
+          "caption": "Conduit load from the gooseneck end, three straps over dunnage"
+        }
+      ],
       "cargo": {
         "type": "conduit",
         "feetFromFront": 12,
@@ -508,7 +519,38 @@
       "weight_lb": 14800,
       "status": "delivered",
       "ontime": true,
-      "photos": [],
+      "photos": [
+        {
+          "display": "gallery/load12a-display.webp",
+          "full": "gallery/load12a-full.jpg",
+          "caption": "John Deere 310L EP backhoe chained on the Big Tex at pickup in Pompano Beach, FL"
+        },
+        {
+          "display": "gallery/load12b-display.webp",
+          "full": "gallery/load12b-full.jpg",
+          "caption": "Backhoe from the front, loader bucket down on the deck"
+        },
+        {
+          "display": "gallery/load12c-display.webp",
+          "full": "gallery/load12c-full.jpg",
+          "caption": "Chains and yellow binders on the loader bucket"
+        },
+        {
+          "display": "gallery/load12d-display.webp",
+          "full": "gallery/load12d-full.jpg",
+          "caption": "Rear view: backhoe arm over the dovetail"
+        },
+        {
+          "display": "gallery/load12e-display.webp",
+          "full": "gallery/load12e-full.jpg",
+          "caption": "Delivered in Montgomery, AL: backhoe off, ramps down"
+        },
+        {
+          "display": "gallery/load12f-display.webp",
+          "full": "gallery/load12f-full.jpg",
+          "caption": "Backhoe unloaded at delivery"
+        }
+      ],
       "cargo": {
         "type": "backhoe",
         "feetFromFront": 6,
