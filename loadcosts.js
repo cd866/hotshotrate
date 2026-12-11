@@ -327,7 +327,21 @@
     var root = document.getElementById('reports-root');
     if (!root) return;
     var rows = dueRows();
-    var pending = rows.filter(function (r) { return r.kind === 'pend'; });
+    var cards = document.querySelectorAll('#rp-load-list article.load');
+    var listed = null;
+    if (cards.length) {
+      listed = {};
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].hidden) continue;
+        var cid = cards[i].getAttribute('data-load-id');
+        if (cid) listed[cid] = 1;
+      }
+    }
+    var pending = rows.filter(function (r) {
+      if (r.kind !== 'pend') return false;
+      if (listed && !listed[r.id]) return false;
+      return true;
+    });
     var total = pending.reduce(function (s, r) { return s + r.expected; }, 0);
     var el = document.getElementById('lc-pend');
     if (!pending.length) { if (el) el.remove(); return; }

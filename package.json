@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "render-check": "node tools/render_check/check.js",
-    "tap-check": "node tools/tap_check/check.js"
+    "tap-check": "node tools/tap_check/check.js",
+    "number-check": "node tools/number_check/check.js"
   },
   "devDependencies": {
     "playwright": "1.49.1"

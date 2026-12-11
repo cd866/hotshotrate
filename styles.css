@@ -59,24 +59,8 @@
   --stripe-take: #34D399;
   --stripe-maybe: #FBBF24;
   --stripe-pass: #F87171;
-  --display: "Archivo Black", "Archivo Black Adjust", "Archivo", system-ui, sans-serif;
-  --body: "Archivo", "Archivo Adjust", system-ui, sans-serif;
-}
-@font-face {
-  font-family: "Archivo Adjust";
-  src: local("Arial"), local("Helvetica Neue");
-  size-adjust: 97%;
-  ascent-override: 93%;
-  descent-override: 23%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Archivo Black Adjust";
-  src: local("Arial Black"), local("Arial");
-  size-adjust: 88%;
-  ascent-override: 100%;
-  descent-override: 20%;
-  line-gap-override: 0%;
+  --display: "Archivo Black", "Archivo", system-ui, sans-serif;
+  --body: "Archivo", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -8554,8 +8538,9 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
   font-weight: 700;
   font-size: clamp(22px, 5.5vw, 32px);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
   text-align: left;
-  line-height: 1.05;
+  line-height: 1.15;
 }
 .rp-line {
   display: flex;
