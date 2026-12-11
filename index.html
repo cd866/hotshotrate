@@ -72,12 +72,12 @@
   <link rel="apple-touch-startup-image" href="icons/startup-1170x2532.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=optional" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap" />
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=298" />
-  <link rel="stylesheet" href="desktop.css?v=298" />
+  <link rel="stylesheet" href="styles.css?v=299" />
+  <link rel="stylesheet" href="desktop.css?v=299" />
   <style>
     /* Launch screen. The hide animation is the timeout: it runs with no script. */
     #launch {
@@ -808,8 +808,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v298</p>
-        <p class="fine app-version-note">v298: The opening splash no longer eats taps, and an update waits until the next open.</p>
+        <p class="app-version" id="app-version">v299</p>
+        <p class="fine app-version-note">v299: Money uses the real Archivo figures again, without the fallback that clipped digits.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1046,21 +1046,21 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=298"></script>
-  <script defer src="tiles.js?v=298"></script>
-  <script defer src="wxicons.js?v=298"></script>
-  <script defer src="truckloc.js?v=298"></script>
-  <script defer src="vetting.js?v=298"></script>
-  <script defer src="app.js?v=298"></script>
-  <script defer src="pullbar.js?v=298"></script>
-  <script defer src="gallery.js?v=298"></script>
-  <script defer src="targets.js?v=298"></script>
-  <script defer src="econ.js?v=298"></script>
-  <script defer src="maintenance.js?v=298"></script>
-  <script defer src="dotready.js?v=298"></script>
-  <script defer src="tax.js?v=298"></script>
-  <script defer src="actions.js?v=298"></script>
-  <script defer src="billwf.js?v=298"></script>
+  <script defer src="relaycache.js?v=299"></script>
+  <script defer src="tiles.js?v=299"></script>
+  <script defer src="wxicons.js?v=299"></script>
+  <script defer src="truckloc.js?v=299"></script>
+  <script defer src="vetting.js?v=299"></script>
+  <script defer src="app.js?v=299"></script>
+  <script defer src="pullbar.js?v=299"></script>
+  <script defer src="gallery.js?v=299"></script>
+  <script defer src="targets.js?v=299"></script>
+  <script defer src="econ.js?v=299"></script>
+  <script defer src="maintenance.js?v=299"></script>
+  <script defer src="dotready.js?v=299"></script>
+  <script defer src="tax.js?v=299"></script>
+  <script defer src="actions.js?v=299"></script>
+  <script defer src="billwf.js?v=299"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1090,7 +1090,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=298';
+        m.src = 'maps.js?v=299';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1114,7 +1114,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=298';
+        s.src = 'rig360.js?v=299';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1125,7 +1125,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '298';
+      var V = '299';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1184,7 +1184,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=298', function () {
+        window.BlackRamLoadScript('search.js?v=299', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1202,13 +1202,13 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=298"></script>
-  <script defer src="messages.js?v=298"></script>
-  <script defer src="today.js?v=298"></script>
-  <script defer src="loadmoney.js?v=298"></script>
-  <script defer src="loadwf.js?v=298"></script>
-  <script defer src="wxbar.js?v=298"></script>
-  <script defer src="fold.js?v=298"></script>
+  <script defer src="bottomline.js?v=299"></script>
+  <script defer src="messages.js?v=299"></script>
+  <script defer src="today.js?v=299"></script>
+  <script defer src="loadmoney.js?v=299"></script>
+  <script defer src="loadwf.js?v=299"></script>
+  <script defer src="wxbar.js?v=299"></script>
+  <script defer src="fold.js?v=299"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

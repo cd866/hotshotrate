@@ -19,3 +19,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Tap the main buttons right after load
         run: npm run tap-check
+      - name: Check report and Today figures against the feed
+        run: npm run number-check

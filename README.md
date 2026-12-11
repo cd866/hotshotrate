@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v299: Money is set in Archivo again. The size-adjust fallback is gone, so digits are not clipped or left on a stand-in font for the whole visit. The Reports deposit line counts only the loads on screen.
+
 v298: The opening splash does not block taps, and a service-worker update waits until the next open instead of reloading under a finger. Fallback fonts use size-adjust so the real font does not shove buttons.
 
 v297: The Reports update time is small text on the left of Refresh. The summary is a 2 by 2 of matching cards, and the unpaid count sits on the deposit row.
