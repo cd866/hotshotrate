@@ -1,8 +1,10 @@
 /* Black Ram Logistics - Team and partner 360 pages.
    Roster of first-and-last-name cards (Claudio Dias, Ben Smokovich, Meshach Riley, Felix Onyango / Totni, Mike Piazza / Big Tex) styled like Driver 360.
    Meshach opens the existing Driver 360. Pay, capital, coverage dollars and any other
-   money figures come ONLY from the PIN-gated relay /financials. Public chips are roles,
-   MC, lease rate, COI date, and dealer service notes. No phone, email, address, DOB, license or card numbers.
+   money figures come ONLY from the PIN-gated relay /financials. The company EIN uses
+   that same payload (company.ein), the way dispatch phone and email use dispatch.
+   It is never stored in this repo. Public chips are roles, MC, lease rate, COI date,
+   and dealer service notes. No phone, email, address, DOB, license, card, or tax id numbers.
    Reuses Driver 360 .d3-* styles when present; does not edit driver360.js.
    Tiles reuse tiles.js (BlackRamTiles). Plain ASCII. */
 (function () {
@@ -391,6 +393,55 @@
     return '<div class="d3-lock"><p' + (bad ? ' class="d3-err"' : '') + '>' + (bad ? 'Wrong PIN. Try again.' : esc(what) + ' Enter the app PIN.') + '</p>' +
       '<form class="d3-pin" data-tm-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN"><button type="submit" class="btn primary">Unlock</button></form></div>';
   }
+  var EIN_MASK = '**-***0564';
+  function unlockedEin() {
+    if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin' || !st.fin) return '';
+    var c = st.fin.company;
+    var ein = c && String(c.ein || '').trim();
+    if (!/^\d{2}-\d{7}$/.test(ein || '')) return '';
+    return ein;
+  }
+  function companyCard() {
+    var ein = unlockedEin();
+    var locked = !ein;
+    var row = '<div class="tm-ein"><span>EIN</span><b>' + esc(ein || EIN_MASK) + '</b>' +
+      '<button type="button" class="copy-btn" data-tm-ein-copy="1"' + (locked ? ' disabled' : '') + ' aria-label="Copy EIN">Copy</button></div>';
+    var extra = '';
+    if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin') {
+      extra = (st.finErr === 'wrongpin' ? '<p class="d3-err">Wrong PIN.</p>' : '') +
+        '<form class="d3-pin" data-tm-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN"><button type="submit" class="btn primary">Unlock</button></form>';
+    } else if (!st.fin) {
+      extra = '<p class="d3-fine">' + esc(st.finErr || 'Loading...') + '</p>';
+    } else if (locked) {
+      extra = '<p class="d3-fine">Not on the server yet.</p>';
+    }
+    return card('tm-company', 'Sand Lily Pad LLC', 'Company', row + extra);
+  }
+  function copyEin(btn) {
+    var ein = unlockedEin();
+    if (!ein) return;
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? 'Copied' : 'Copy';
+      setTimeout(function () { if (btn && btn.isConnected) btn.textContent = 'Copy'; }, 1200);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = ein;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ein).then(function () { done(true); }, fallback);
+    } else fallback();
+  }
 
   function partnerRec(name) {
     var P = (st.fin && st.fin.accounting && st.fin.accounting.partners) || [];
@@ -525,6 +576,7 @@
     var partners = PEOPLE.filter(function (p) { return p.group === 'partner'; }).map(function (p) { return rosterCard(p, s); }).join('');
     var outside = PEOPLE.filter(isOutside).map(function (p) { return rosterCard(p, s); }).join('');
     var body = '<div class="tm-intro"><span class="d3-kick">Sand Lily Pad LLC</span><b>Black Ram Logistics</b><span class="d3-role">Hotshot | leased onto Totni</span></div>' +
+      companyCard() +
       '<h3 class="tm-h">Partners</h3><div class="tm-list">' + partners + '</div>' +
       '<h3 class="tm-h">Outside partners</h3><div class="tm-list">' + outside + '</div>';
     h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-tm-close="1" aria-label="Close Team">Back</button><b>Team</b><span>Sand Lily Pad</span></div><div class="d3-scroll">' + body + '</div>';
@@ -538,10 +590,18 @@
     h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true'); h.setAttribute('aria-label', 'Team');
     document.body.appendChild(h);
     h.addEventListener('click', function (e) {
+      var copy = e.target.closest('[data-tm-ein-copy]');
+      if (copy) { e.preventDefault(); copyEin(copy); return; }
       if (e.target.closest('[data-tm-close]')) { closeTeam(); return; }
       if (e.target.closest('.tm-flip, .d3-flip')) return;
       var open = e.target.closest('[data-tm-open]');
       if (open) openPerson(open.getAttribute('data-tm-open'));
+    });
+    h.addEventListener('submit', function (e) {
+      var f = e.target.closest('[data-tm-pin]'); if (!f) return;
+      e.preventDefault();
+      var v = (f.querySelector('input').value || '').trim(); if (!v) return;
+      setPin(v); st.fin = null; st.finErr = ''; loadFin(true); renderTeam();
     });
     bindFlips(h);
     return h;
@@ -782,6 +842,11 @@
       '.tm-cs{display:flex;gap:10px;margin-left:auto;flex:0 0 auto}' +
       '.tm-cs span{display:flex;flex-direction:column;align-items:center;font-size:9.5px;color:var(--c-text-3);font-weight:700;line-height:1.1}' +
       '.tm-cs b{font-size:14px;color:var(--num-yellow,var(--c-gold,#F2C94C));font-weight:900}' +
+      '.tm-ein{display:flex;align-items:center;gap:10px;min-height:44px}' +
+      '.tm-ein>span{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.tm-ein>b{font-variant-numeric:tabular-nums;font-size:18px;font-weight:900;letter-spacing:.04em}' +
+      '.tm-ein .copy-btn{margin-left:auto;min-height:40px;min-width:72px;padding:0 12px;border-radius:8px;border:1px solid var(--c-line-strong);background:transparent;color:var(--c-text-1);font:700 14px var(--body,system-ui)}' +
+      '.tm-ein .copy-btn:disabled{opacity:.45}' +
       '@media (max-width:360px){.tm-cs{display:none}}';
     document.head.appendChild(s);
   }
