@@ -26,3 +26,29 @@ jobs:
               raise SystemExit("personal marker in feed: " + match.group(0))
           print("feed ok")
           PY
+      - name: Reject a full tax id in the public tree
+        run: |
+          python3 - << 'PY'
+          import re
+          from pathlib import Path
+          pat = re.compile(r"\b\d{2}-\d{7}\b")
+          skip = {"vendor", "node_modules", ".git"}
+          bad = []
+          for p in Path(".").rglob("*"):
+              if not p.is_file():
+                  continue
+              if any(part in skip for part in p.parts):
+                  continue
+              if p.suffix.lower() not in {".js", ".html", ".json", ".md", ".css", ".py", ".yml", ".txt"}:
+                  continue
+              try:
+                  text = p.read_text(encoding="utf-8")
+              except UnicodeError:
+                  continue
+              m = pat.search(text)
+              if m:
+                  bad.append(str(p) + ":" + m.group(0))
+          if bad:
+              raise SystemExit("tax id shape in public files: " + ", ".join(p.split(":")[0] for p in bad))
+          print("no full tax id in public files")
+          PY
