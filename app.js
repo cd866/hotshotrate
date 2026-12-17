@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v300';
+  var APP_VERSION = 'v301';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -7969,6 +7969,17 @@
     return 'mailto:' + addr + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   }
 
+  function dialAttrs(row, src, kind) {
+    var broker = (row && (row.broker || '')) || '';
+    var lane = '';
+    if (row && (row.origin || row.destination)) lane = (row.origin || '') + ' to ' + (row.destination || '');
+    var load = (row && (row.load_number || row.id || '')) || '';
+    var miles = Number(row && (row.total_mi || row.miles || row.loaded_mi));
+    var rate = Number(row && row.posted_rate);
+    var rpm = miles > 0 && isFinite(rate) && rate > 0 ? String(Math.round((rate / miles) * 100) / 100) : '';
+    return ' data-dial-kind="' + esc(kind) + '" data-dial-src="' + esc(src) + '" data-dial-broker="' + esc(broker) + '" data-dial-load="' + esc(String(load)) + '" data-dial-lane="' + esc(lane) + '"' + (rpm ? ' data-dial-rpm="' + esc(rpm) + '"' : '');
+  }
+
   function brokerTel(row) {
     var d = String((row && row.broker_phone) || '').replace(/\D/g, '');
     if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
@@ -8238,10 +8249,10 @@
     var hiddenDf = row && row.board === 'Direct Freight' && !row.broker && !row.broker_mc;
     var onUship = row && row.board === 'uShip';
     if (tel) {
-      html += '<a class="call-broker" href="' + esc(tel) + '">Call broker</a>';
+      html += '<a class="call-broker" href="' + esc(tel) + '"' + dialAttrs(row, 'boards', 'dial') + '>Call broker</a>';
     }
     if (mail) {
-      html += '<a class="email-broker" href="' + esc(mail) + '">Email broker</a>';
+      html += '<a class="email-broker" href="' + esc(mail) + '"' + dialAttrs(row, 'boards', 'email') + '>Email broker</a>';
     }
     if (!tel && !mail) {
       if (hiddenDf) {
@@ -8758,8 +8769,8 @@
       var tel = brokerTel(row);
       var mail = brokerMailto(row);
       var acts = '<button type="button" class="call-sheet-btn cc-mini">Call Sheet</button>' +
-        (tel ? '<a class="cc-mini cc-call" href="' + esc(tel) + '">Call</a>' : '') +
-        (mail ? '<a class="cc-mini cc-call" href="' + esc(mail) + '">Email</a>' : '');
+        (tel ? '<a class="cc-mini cc-call" href="' + esc(tel) + '"' + dialAttrs(row, 'combo', 'dial') + '>Call</a>' : '') +
+        (mail ? '<a class="cc-mini cc-call" href="' + esc(mail) + '"' + dialAttrs(row, 'combo', 'email') + '>Email</a>' : '');
       return '<div class="cc-leg" style="--lc:' + legColor(i) + '">' +
         '<span class="cc-legbadge">' + legLetter(i) + '</span>' +
         '<div class="cc-leg-body">' +
@@ -9136,8 +9147,8 @@
         var tel = brokerTel(r);
         return '<div class="compare-mini-actions">' +
           '<a href="' + esc(openLoadHref(r)) + '" target="_blank" rel="noopener noreferrer">Open</a>' +
-          (tel ? '<a href="' + esc(tel) + '">Call</a>' : '') +
-          (mail ? '<a href="' + esc(mail) + '">Email</a>' : '') +
+          (tel ? '<a href="' + esc(tel) + '"' + dialAttrs(r, 'compare', 'dial') + '>Call</a>' : '') +
+          (mail ? '<a href="' + esc(mail) + '"' + dialAttrs(r, 'compare', 'email') + '>Email</a>' : '') +
           '</div>';
       }), -1) +
       '</tbody></table></div>';
@@ -10587,10 +10598,10 @@
     if (c) {
       var rows = '';
       if (c.phone) {
-        rows += '<div class="callsheet-row" data-copy="' + esc(c.phone) + '"><span class="callsheet-k">Phone</span><span class="callsheet-v"><a href="tel:' + esc(c.tel || c.phone) + '">' + esc(c.phone) + '</a></span><button type="button" class="copy-btn">Copy</button></div>';
+        rows += '<div class="callsheet-row" data-copy="' + esc(c.phone) + '"><span class="callsheet-k">Phone</span><span class="callsheet-v"><a href="tel:' + esc(c.tel || c.phone) + '" data-dial-kind="dial" data-dial-src="callsheet" data-dial-broker="Dispatch">' + esc(c.phone) + '</a></span><button type="button" class="copy-btn">Copy</button></div>';
       }
       if (c.email) {
-        rows += '<div class="callsheet-row callsheet-wide" data-copy="' + esc(c.email) + '"><span class="callsheet-k">Email</span><span class="callsheet-v"><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a></span><button type="button" class="copy-btn">Copy</button></div>';
+        rows += '<div class="callsheet-row callsheet-wide" data-copy="' + esc(c.email) + '"><span class="callsheet-k">Email</span><span class="callsheet-v"><a href="mailto:' + esc(c.email) + '" data-dial-kind="email" data-dial-src="callsheet" data-dial-broker="Dispatch">' + esc(c.email) + '</a></span><button type="button" class="copy-btn">Copy</button></div>';
       }
       box.innerHTML = '<h3 class="callsheet-h">Dispatch</h3><div class="callsheet-grid">' + rows + '</div>';
       return;

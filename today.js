@@ -722,6 +722,8 @@
   function tallyGet() { try { var a = JSON.parse(localStorage.getItem(TALLY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function tallyPut(a) { try { localStorage.setItem(TALLY_KEY, JSON.stringify(a.slice(-400))); } catch (e) { /* private mode */ } }
   function tallyLog(k) {
+    var D = window.BlackRamDials;
+    if (D && D.manual) { D.manual(k); return; }
     var a = tallyGet();
     if (k === 'undo') a.pop(); else a.push({ t: Date.now(), k: k });
     tallyPut(a);
@@ -754,20 +756,23 @@
     var s = bookStats(f), c = tallyCounts();
     var tone = s.thisWeek >= BE_WK ? 'good' : (s.thisWeek >= 1 ? 'warn' : 'bad');
     var avgTxt = s.avg == null ? '-' : s.avg.toFixed(1);
-    var hit = c.all ? Math.round(100 * c.booked / c.all) + '%' : '-';
+    var D = window.BlackRamDials;
+    var sm = D && D.summary ? D.summary() : null;
+    var hit = sm ? sm.hit : (c.all ? Math.round(100 * c.booked / c.all) + '%' : '-');
     var tiles = '<div class="td-bk-kpis">' +
       '<span><b class="' + (s.thisWeek >= BE_WK ? 'td-good' : 'num-yellow') + '">' + s.thisWeek + '</b>this week</span>' +
       '<span><b>' + avgTxt + '</b>' + (s.avgN ? s.avgN + '-wk avg' : '4-wk avg') + '</span>' +
       '<span><b>' + hit + '</b>hit rate</span></div>';
-    var hitLine = c.all ? c.booked + ' booked of ' + c.all + ' broker contacts, last 4 weeks.' : 'No broker contacts logged yet.';
-    var btns = '<div class="td-bk-btns" role="group" aria-label="Log a broker contact">' +
+    var hitLine = sm ? sm.line : (c.all ? c.booked + ' booked of ' + c.all + ' broker contacts, last 4 weeks.' : 'No broker contacts logged yet.');
+    var canUndo = sm ? sm.count : tallyGet().length;
+    var btns = '<div class="td-bk-btns" role="group" aria-label="Edit the last dial">' +
       '<button type="button" class="td-btn gold" data-td-book="booked">Booked</button>' +
       '<button type="button" class="td-btn" data-td-book="called">Called</button>' +
       '<button type="button" class="td-btn" data-td-book="no">No</button>' +
-      '<button type="button" class="td-bk-undo" data-td-book="undo"' + (tallyGet().length ? '' : ' disabled') + '>Undo</button></div>';
+      '<button type="button" class="td-bk-undo" data-td-book="undo"' + (canUndo ? '' : ' disabled') + '>Undo</button></div>';
     return '<section class="td-card td-bk" aria-label="Booking scoreboard"><div class="td-h-row"><h2 class="td-h">Booking scoreboard</h2>' + pill(tone, s.thisWeek + ' of ' + BE_WK + ' this week') + '</div>' +
       '<div class="td-chart-wrap">' + bookChart(s) + '</div>' + tiles +
-      '<p class="td-fine"><b>' + esc(hitLine) + '</b> The app has no contact log, so tap the result of each broker contact. Saved on this phone only.</p>' + btns +
+      '<p class="td-fine"><b>' + esc(hitLine) + '</b> A call button logs the dial. These buttons edit the last one.</p>' + btns +
       '<p class="td-fine">Loads = ledger loads booked, in transit or delivered, by ledger date (weeks Mon-Sun). Break-even ' + BE_WK + ' a week on Totni. Avg = last full weeks.</p></section>';
   }
 
@@ -1365,6 +1370,7 @@
     document.addEventListener('blackram:tax', soon);
     document.addEventListener('blackram:actions', soon);
     document.addEventListener('blackram:truckloc', soon);
+    document.addEventListener('blackram:dials', soon);
     /* the DOT and maintenance modules re-render their own roots when their JSON lands */
     ['dr-root', 'mt-root'].forEach(function (id) {
       var r = document.getElementById(id);
