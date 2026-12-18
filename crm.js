@@ -234,8 +234,10 @@
     } else {
       var tel = telHref(c);
       var mail = mailHref(c);
-      if (tel) btns += '<a class="crm-btn crm-btn-call" href="' + esc(tel) + '">Call</a>';
-      if (mail) btns += '<a class="crm-btn crm-btn-mail" href="' + esc(mail) + '">Email</a>';
+      var lane = (e.hist && e.hist.last_lane) || '';
+      var attrs = ' data-dial-src="crm" data-dial-broker="' + esc(e.name) + '" data-dial-lane="' + esc(lane) + '"';
+      if (tel) btns += '<a class="crm-btn crm-btn-call" href="' + esc(tel) + '" data-dial-kind="dial"' + attrs + '>Call</a>';
+      if (mail) btns += '<a class="crm-btn crm-btn-mail" href="' + esc(mail) + '" data-dial-kind="email"' + attrs + '>Email</a>';
       if (!tel && !mail) btns += '<span class="crm-muted">No public phone on file</span>';
     }
     if (e.website) btns += '<a class="crm-btn crm-btn-web" href="' + esc(e.website) + '" target="_blank" rel="noopener">Website</a>';
@@ -307,6 +309,7 @@
     el.innerHTML =
       '<div class="crm-page">' +
         '<header class="crm-hdr"><h1>Broker CRM</h1><p>Jacksonville freight. Charts first. We do not contact anyone from this app.</p></header>' +
+        (window.BlackRamDials ? window.BlackRamDials.panel('mini') : '') +
         funnelHtml(list) +
         mapHtml() +
         pinHtml() +
@@ -446,6 +449,9 @@
 
   document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'crm') onShow(); });
   document.addEventListener('blackram:leaflet', function () { if ((document.documentElement.getAttribute('data-tab') || '') === 'crm') onShow(); });
+  document.addEventListener('blackram:dials', function () {
+    if ((document.documentElement.getAttribute('data-tab') || '') === 'crm' && root()) render();
+  });
   document.addEventListener('blackram:financials', function () {
     var fin = finSession();
     if (fin) harvestContacts(fin);

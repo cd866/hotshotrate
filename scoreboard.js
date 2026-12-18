@@ -516,7 +516,8 @@
       (window.BlackRamBottom ? window.BlackRamBottom.card() : '') +
       (window.BlackRamEcon ? window.BlackRamEcon.card() : hero) + '<section class="sb-calls">' + calls.slice(0, 3).map(function (c) { return '<p>' + c + '</p>'; }).join('') + '</section>' +
       '<div class="sb-grid">' + tiles.join('') + '</div>' +
-      '<details class="rp-fold"><summary>How these numbers are counted</summary><p class="sb-fine">Net kept = gross - carrier fee - fuel - non-fuel costs, before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month.</p></details>';
+      ((window.BlackRamDials && window.BlackRamDials.panel) ? window.BlackRamDials.panel('full') : '') +
+      '<details class="rp-fold"><summary>How these numbers are counted</summary><p class="sb-fine">Net kept = gross - carrier fee - fuel - non-fuel costs, before truck, trailer and insurance bills. Pace = target x ' + day + '/' + dim + ' of the month. Dialing rates use the call log.</p></details>';
     ['sb-fin-lock', 'sb-coc-lock'].forEach(function (id) {
       var lock = $(id);
       if (lock) lock.addEventListener('click', function () { var b = $('tab-fin'); if (b) b.click(); });
@@ -538,6 +539,7 @@
     if (k) new MutationObserver(soon).observe(k, { childList: true }); // app.js re-rendered KPIs (new feed / month switch)
     new MutationObserver(function () { if (!$('scoreboard-root')) soon(); }).observe(p, { childList: true });
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'kpis') soon(); });
+    document.addEventListener('blackram:dials', soon);
     document.addEventListener('blackram:financials', function () {
       try { var c = sessionStorage.getItem(FIN_KEY); if (c) fin.data = JSON.parse(c); } catch (e) { /* ignore */ }
       soon();

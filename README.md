@@ -107,6 +107,16 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v305: An installed desktop window opens centered. The move uses the target size, not the size Chrome still reports after a resize, and a second launch does not move it again.
+
+v304: An installed desktop window stays where Chrome or macOS opens it.
+
+v303: Today opens with the latest paid loads, loads still due, and bills due in the next week. Bill amounts stay behind the app PIN.
+
+v302: Finance opens on loads still due beside the latest paid loads, with the load number, route, broker, date, and the deposit note. The loan statement line follows the statement date.
+
+v301: A broker or shipper call logs itself. Coming back to the app asks how the call went. Dialing rates sit on the Scoreboard and the CRM. The log syncs with the app PIN and can be exported.
+
 v300: Team has a company card for Sand Lily Pad LLC. The EIN stays masked until the app PIN, then it is read from the PIN-gated relay. The number is not in this repo.
 
 v299: Money is set in Archivo again. The size-adjust fallback is gone, so digits are not clipped or left on a stand-in font for the whole visit. The Reports deposit line counts only the loads on screen.

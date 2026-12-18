@@ -487,7 +487,7 @@
     var meta = brandMeta(stop.brand);
     var digits = phoneDigits(stop.phone);
     var call = digits
-      ? '<a class="btn gold block" href="tel:+1' + digits + '">Call ' + esc(stop.phone) + '</a>'
+      ? '<a class="btn gold block" data-skip-dial="1" href="tel:+1' + digits + '">Call ' + esc(stop.phone) + '</a>'
       : '<p class="fine">Phone not listed.</p>';
     var road = roadLine(stop);
     var flags = stop.brand === 'roadranger' ? '' : '<p class="stop-flag">' + (stop.tireCare ? 'Tire care' : 'Tire care not listed') + '</p>' +
