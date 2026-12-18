@@ -13,7 +13,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
 .nc-desktop { display: none; }
 
 @media (min-width: 768px) {
-  .app { width: min(920px, 100%); }
+  .app { width: min(1120px, 100%); }
   main { padding-left: var(--s-3); padding-right: var(--s-3); }
 
   /* card containers flow into balanced columns (flex column roots become blocks);
@@ -173,13 +173,13 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   nav.tabbar.bnav > button#tab-more { margin-top: auto; }
   nav.tabbar.bnav > button:hover:not([aria-selected="true"]) { background: rgba(167, 139, 250, 0.08); color: var(--c-text-1); }
 
-  /* content area: right of the sidebar, centered, capped width */
-  main { margin-left: var(--side-w); padding: var(--s-2) var(--s-4) var(--s-5); }
-  .panel, main > .footer { width: 100%; max-width: 1360px; margin-left: auto; margin-right: auto; }
+  /* content fills the space beside the sidebar instead of sitting in a centered box */
+  main { margin-left: var(--side-w); padding: 20px 36px 40px; }
+  .panel, main > .footer { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
   .pad { display: none; }
-  header.top { margin-left: var(--side-w); padding-left: var(--s-4); padding-right: var(--s-4); }
-  header.top > * { max-width: 1100px; margin-left: auto; margin-right: auto; }
-  header.top .tag { display: block; width: fit-content; margin-left: max(0px, calc((100% - 1100px) / 2)); }
+  header.top { margin-left: var(--side-w); padding-left: 36px; padding-right: 36px; }
+  header.top > * { max-width: none; margin-left: 0; margin-right: 0; }
+  header.top .tag { display: block; width: fit-content; margin-left: 0; }
 }
 
 /* ---------- desktop polish (1024+ only) ---------- */
@@ -404,7 +404,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
     display: grid;
     columns: unset;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 14px 16px;
+    gap: 18px 28px;
     align-items: start;
   }
   html #today-root > * { break-inside: auto; margin-bottom: 0; }
@@ -412,13 +412,14 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html #today-root > .td-off,
   html #today-root > .td-strip,
   html #today-root > .pay-board,
+  html #today-root > .home-money,
   html #today-root > .td-rest { grid-column: 1 / -1; }
 
   html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) {
     display: grid;
     columns: unset;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 16px;
+    gap: 18px 28px;
     align-items: start;
   }
   html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) > * {
@@ -460,6 +461,41 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html #mt-root > .mt-next,
   html #ln-root > .ln-top,
   html #ln-root > .ln-jump { grid-column: 1 / -1; }
+
+  /* Drop the card-inside-a-card frame. Columns stay, rows are lines. */
+  html .home-money,
+  html .pay-board {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 28px;
+  }
+  html .home-col,
+  html .pay-col {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0 4px 0 0;
+  }
+  html .home-line,
+  html .pay-row {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid rgba(167, 139, 250, 0.2);
+    padding: 10px 0;
+  }
+  html .td-card,
+  html .fin-card,
+  html .search-card,
+  html .gal-card {
+    box-shadow: none;
+  }
+  html section.search-group {
+    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    gap: 20px;
+  }
 }
 @media (min-width: 1280px) {
   html :is(#acct-root, #reports-root, #scoreboard-root, #ins-root) {

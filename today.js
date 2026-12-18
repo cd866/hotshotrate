@@ -990,6 +990,38 @@
       '<div class="pay-col pay-paid">' + paidHead + payList(paid, paidRow, 'No paid loads on the ledger yet.') + '</div>' +
       '</section>';
   }
+  function homeLine(r, kind) {
+    var amt = kind === 'due' ? r.expected : r.paid;
+    var when = kind === 'due' ? (r.dd ? md(r.dd) : '') : (r.paidOn ? md(r.paidOn) : '');
+    var meta = [r.route, r.broker, when].filter(Boolean).join(' | ');
+    return '<button type="button" class="home-line" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc((r.no || 'Load') + ', ' + r.route + ', ' + money2(amt)) + '">' +
+      '<span class="home-line-m"><b>' + esc(r.no || 'Load') + '</b><small>' + esc(meta) + '</small></span>' +
+      '<b class="brm-amt">' + money2(amt) + '</b></button>';
+  }
+  function secHome(f) {
+    var due = unpaidRows(f);
+    var paid = paidRows(f).slice(0, 3);
+    var bills = billsThisWeek().slice(0, 4);
+    var owed = 0;
+    due.forEach(function (r) { if (r.expected != null) owed += r.expected; });
+    var pinOn = false;
+    try { pinOn = !!(localStorage.getItem('blackram_relay_pin_v1') || sessionStorage.getItem('blackram_fin_session_v1')); } catch (e) { pinOn = false; }
+    var dueBody = due.length ? due.slice(0, 4).map(function (r) { return homeLine(r, 'due'); }).join('') : '<p class="td-fine">All delivered loads are paid.</p>';
+    var paidBody = paid.length ? paid.map(function (r) { return homeLine(r, 'paid'); }).join('') : '<p class="td-fine">No paid loads yet.</p>';
+    var billBody = bills.length ? bills.map(function (b) {
+      return '<button type="button" class="home-line" data-td-q="bills" aria-label="' + esc(b.name + ', due ' + md(b.date) + ', ' + money2(b.amount)) + '">' +
+        '<span class="home-line-m"><b>' + esc(ascii(b.name)) + '</b><small>' + esc((b.overdue ? 'Overdue ' : 'Due ') + md(b.date)) + '</small></span>' +
+        '<b class="brm-amt">' + money2(b.amount) + '</b></button>';
+    }).join('') : '<p class="td-fine">' + (pinOn ? 'No bills due in the next 7 days.' : 'Unlock with the app PIN.') + '</p>';
+    function col(title, extra, body, tone) {
+      return '<div class="home-col home-col-' + tone + '"><div class="td-h-row"><h2 class="td-h">' + title + '</h2>' + (extra ? '<span>' + extra + '</span>' : '') + '</div><div class="home-list">' + body + '</div></div>';
+    }
+    return '<section class="td-card home-money" aria-label="Latest paid loads, loads due, and bills soon">' +
+      col('Loads due', due.length ? money2(owed) : '', dueBody, 'due') +
+      col('Latest paid', '', paidBody, 'paid') +
+      col('Bills soon', '', billBody, 'bills') +
+      '</section>';
+  }
   function nextBill() {
     var items = billsThisWeek();
     if (!items.length) return null;
@@ -1110,7 +1142,7 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secNow(f) + secMessages(f) +
+    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secHome(f) + secNow(f) + secMessages(f) +
       '<details class="td-rest" id="td-rest"><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
       secFresh(f) + secPeek(f) + secQuick() + secBook(f) + secActions() + secAlerts(f) + secReady() +
       '</div></details>';
@@ -1298,6 +1330,20 @@
       '.pay-amts b{font-size:16px;font-weight:700;color:var(--num-yellow,#F2C94C)}' +
       '.brm-pill-paid{background:rgba(52,211,153,.16);color:#6EE7B7}' +
       '@media (min-width:800px){.pay-board{grid-template-columns:1fr 1fr;align-items:start}}' +
+      '.home-money{display:grid;grid-template-columns:1fr;gap:12px}' +
+      '.home-col{min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px}' +
+      '.home-col-due{background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.35)}' +
+      '.home-col-paid{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.28)}' +
+      '.home-col-bills{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.3)}' +
+      '.home-col .td-h{font-size:16px}' +
+      '.home-col .td-h-row span{font-family:"Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;font-weight:700;color:var(--num-yellow,#F2C94C)}' +
+      '.home-list{display:flex;flex-direction:column;gap:6px}' +
+      '.home-line{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px;border:0;border-radius:10px;background:var(--c-surface-1,#1a1726);color:inherit;font:inherit;cursor:pointer;min-height:44px}' +
+      '.home-line-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}' +
+      '.home-line-m b{font-family:var(--font-display,"Archivo Black",sans-serif);font-weight:400;font-size:15px;letter-spacing:.02em;line-height:1.1}' +
+      '.home-line-m small{font-family:"Archivo",system-ui,sans-serif;font-size:12px;font-weight:600;color:#8d87a3;line-height:1.3}' +
+      '.home-line .brm-amt{flex:none;font-size:15px}' +
+      '@media (min-width:900px){.home-money{grid-template-columns:1fr 1fr 1fr;align-items:start}}' +
       '.td-in-v small{font-size:11px;font-weight:700;color:var(--c-text-3)}' +
       '.td-mc-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:auto;max-width:42%}' +
       '.td-mc-side .brm-amt{font-size:16px}' +

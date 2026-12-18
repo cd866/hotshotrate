@@ -115,6 +115,7 @@ async function main() {
     }, want.gross, { timeout: 8000 });
     await page.waitForFunction(function (n) {
       var el = document.getElementById('lc-pend');
+      if (!n) return !el;
       return el && el.innerText.indexOf(n + ' load') >= 0;
     }, want.unpaidN, { timeout: 8000 });
 
@@ -123,9 +124,13 @@ async function main() {
       if (sum.indexOf(want[k]) < 0) throw new Error('Reports ' + k + ' missing ' + want[k] + ' in ' + sum.replace(/\s+/g, ' '));
     });
     if (sum.indexOf(String(want.loads)) < 0) throw new Error('Reports load count missing ' + want.loads);
-    var pend = await page.locator('#lc-pend').innerText();
-    if (pend.indexOf(want.unpaidMonth) < 0) throw new Error('Deposit line is not ' + want.unpaidMonth + ': ' + pend.replace(/\s+/g, ' '));
-    if (pend.indexOf(want.unpaidN + ' load') < 0) throw new Error('Deposit count is not ' + want.unpaidN + ': ' + pend.replace(/\s+/g, ' '));
+    if (want.unpaidN) {
+      var pend = await page.locator('#lc-pend').innerText();
+      if (pend.indexOf(want.unpaidMonth) < 0) throw new Error('Deposit line is not ' + want.unpaidMonth + ': ' + pend.replace(/\s+/g, ' '));
+      if (pend.indexOf(want.unpaidN + ' load') < 0) throw new Error('Deposit count is not ' + want.unpaidN + ': ' + pend.replace(/\s+/g, ' '));
+    } else if (await page.locator('#lc-pend').count()) {
+      throw new Error('Deposit line is showing with nothing left to deposit');
+    }
     var font = await page.locator('#reports-root .rp-sum b').first().evaluate(function (el) { return getComputedStyle(el).fontFamily; });
     if (/Adjust/.test(font)) throw new Error('Summary still uses the size-adjust fallback: ' + font);
     var lines = await page.locator('#reports-root .rp-sum b').first().evaluate(function (el) { return el.getClientRects().length; });
