@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v303: Today opens with the latest paid loads, loads still due, and bills due in the next week. Bill amounts stay behind the app PIN.
+
 v302: Finance opens on loads still due beside the latest paid loads, with the load number, route, broker, date, and the deposit note. The loan statement line follows the statement date.
 
 v301: A broker or shipper call logs itself. Coming back to the app asks how the call went. Dialing rates sit on the Scoreboard and the CRM. The log syncs with the app PIN and can be exported.

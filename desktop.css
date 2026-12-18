@@ -412,6 +412,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html #today-root > .td-off,
   html #today-root > .td-strip,
   html #today-root > .pay-board,
+  html #today-root > .home-money,
   html #today-root > .td-rest { grid-column: 1 / -1; }
 
   html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) {
