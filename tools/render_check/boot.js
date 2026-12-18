@@ -8,7 +8,7 @@
 
   var POSES = {
     side: { az: 0, elev: 8, zoom: 0.5 },
-    threeq: { az: -0.7, elev: 18, zoom: 0.5 },
+    threeq: { az: -1.5, elev: 16, zoom: 0.62 },
     top: { az: 0, elev: 84, zoom: 0.5 }
   };
 
@@ -91,7 +91,7 @@
     ctx.strokeStyle = '#3A2A52';
     ctx.strokeRect(photoX + 0.5, photoY + 0.5, photoW - 1, photoH - 1);
 
-    var labels = { side: 'Side', threeq: 'Three-quarter', top: 'Top' };
+    var labels = { side: 'Side', threeq: 'Rear three-quarter', top: 'Top' };
     var names = ['side', 'threeq', 'top'];
     var vx = 504, vy = 92, vw = 752, vh = 168;
     names.forEach(function (name, i) {

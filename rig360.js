@@ -5568,10 +5568,9 @@
     [-1, 1].forEach(function (s) {
       cyl(0.07, 0.07, 0.06, 10, M.amber, 'z', D0 - 0.3, DECK_Y - 0.55, s * (HALF_W + 0.04));
     });
-    // Dovetail, about 5 ft. The photo keeps the top edge tucked under the
-    // container, only a few inches down. The lower edge drops farther, so
-    // the side is a wedge that gets deeper toward the rear. Tilting the
-    // whole rail (the previous 12 deg) opened a gap under the box.
+    // Dovetail, about 5 ft. With the MEGA ramps stowed, the top is level
+    // with the main deck. The lower edge drops, so the side rail gets
+    // deeper toward the rear. Tilting the whole rail opened a gap.
     var dvRun = 5;
     var topDrop = 0.32;                  // 3.8 in over 5 ft, about 3.7 deg
     var frontDepth = 0.72;               // matches the level side rail
@@ -5585,7 +5584,7 @@
       sh.moveTo(0, 0);
       sh.lineTo(0, -frontDepth);
       sh.lineTo(-dvRun, rearBot);
-      sh.lineTo(-dvRun, -topDrop);
+      sh.lineTo(-dvRun, 0);
       sh.closePath();
       return new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false });
     }
@@ -5605,17 +5604,18 @@
       tg.add(tp);
       dv.add(tg);
     });
-    // Sloped dovetail floor so the 40 ft deck is continuous into the drop.
-    var floorLen = Math.hypot(dvRun, topDrop);
+    // Level dovetail floor. Stowed MEGA ramps fold flat on it, so the rear
+    // 5 ft is a level continuation of the main deck. The rail below still
+    // deepens toward the bumper.
+    var floorLen = dvRun;
     var floorG = new THREE.Group();
-    floorG.rotation.z = Math.atan2(topDrop, dvRun);
-    floorG.position.set(-dvRun / 2, -topDrop / 2, 0);
+    floorG.position.set(-dvRun / 2, 0, 0);
     dv.add(floorG);
-    var dvFloor = add(new THREE.Mesh(new THREE.BoxGeometry(floorLen - 0.04, 0.1, HALF_W * 2 - 0.5), [M.frame, M.frame, M.wood, M.frame, M.frame, M.frame]), 0, 0.02, 0, floorG);
+    var dvFloor = add(new THREE.Mesh(new THREE.BoxGeometry(floorLen - 0.04, 0.1, HALF_W * 2 - 0.5), [M.frame, M.frame, M.wood, M.frame, M.frame, M.frame]), 0, -0.06, 0, floorG);
     dvFloor.userData.dim = 'deck';
-    // MEGA ramps. Stored upright on the dovetail tip (tail lights stay in view).
-    // The same hinge is the fold-flat point: rotation 0 lays a ramp on the slope.
-    // They meet the rear edge. Nothing floats past the crossmember.
+    // MEGA ramps stowed for transport. They fold flat and flush on the 5 ft
+    // dovetail, so the rear 5 ft stays a level continuation of the deck.
+    // Hinges, spring bars and knees stay under the slope. Nothing stands up.
     var rampMat = new THREE.MeshStandardMaterial({ map: canvasTex(THREE, 256, 256, function (g, w, h) {
       g.fillStyle = '#141417'; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(150,150,160,0.32)'; g.lineWidth = 3;
@@ -5627,30 +5627,32 @@
       for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { g.beginPath(); g.arc(32 + c * 64, 32 + r * 64, 9, 0, Math.PI * 2); g.fill(); }
     }), metalness: 0.6, roughness: 0.42 });
     rampMat.map.wrapS = rampMat.map.wrapT = THREE.RepeatWrapping;
-    rampMat.map.repeat.set(1.2, 3);
+    rampMat.map.repeat.set(2.4, 1.6);
     var mega = new THREE.MeshStandardMaterial({ map: textTex(THREE, 'MEGA', { w: 512, h: 128, color: '#f4c21b', stroke: 8, strokeColor: '#111' }), alphaTest: 0.4, roughness: 0.5 });
+    var rampTh = 0.045;
+    var rampY = -0.002;
+    var rampLen = floorLen - 0.04;
+    var rampW = HALF_W - 0.26;
+    [-1, 1].forEach(function (s) {
+      var pz = s * (rampW / 2 + 0.05);
+      box(rampLen, rampTh, rampW - 0.06, rampMat, -0.02, rampY, pz, floorG);
+      var rt = new THREE.Mesh(new THREE.PlaneGeometry(rampW - 0.16, 0.09), M.tape);
+      rt.rotation.y = -Math.PI / 2;
+      rt.position.set(-rampLen / 2 + 0.05, rampY + rampTh / 2 + 0.004, pz);
+      floorG.add(rt);
+      var mg = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.36), mega);
+      mg.rotation.x = -Math.PI / 2;
+      mg.position.set(-0.35, rampY + rampTh / 2 + 0.004, pz);
+      floorG.add(mg);
+      box(0.26, 0.035, 0.16, M.chrome, rampLen / 2 - 0.22, rampY + rampTh / 2 + 0.01, s * (rampW * 0.55), floorG);
+    });
+    box(rampLen - 0.2, 0.012, 0.045, M.frame, 0, rampY + rampTh / 2, 0, floorG);
+    cyl(0.05, 0.05, HALF_W * 2 - 0.5, 12, M.frame, 'z', -floorLen / 2 + 0.1, -0.2, 0, floorG);
+    [-1.7, -0.6, 0.6, 1.7].forEach(function (z) {
+      box(0.42, 0.1, 0.08, M.frame, -floorLen / 2 + 0.42, -0.28, z, floorG);
+    });
     var hingeX = -dvRun;
     var hingeY = -topDrop;
-    var rampH = 5.1;
-    var rampW = HALF_W - 0.22;
-    cyl(0.08, 0.08, HALF_W * 2 - 0.35, 14, M.frame, 'z', hingeX, hingeY, 0, dv);
-    [-1, 1].forEach(function (s) {
-      var rg = new THREE.Group();
-      rg.position.set(hingeX, hingeY, s * (rampW / 2 + 0.05));
-      rg.rotation.z = -0.16;
-      dv.add(rg);
-      box(0.11, rampH, rampW - 0.12, rampMat, 0.08, rampH / 2, 0, rg);
-      var mg = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.36), mega);
-      mg.position.set(0.15, rampH * 0.62, 0);
-      if (s < 0) mg.rotation.y = Math.PI;
-      rg.add(mg);
-      var tape = new THREE.Mesh(new THREE.PlaneGeometry(rampW - 0.3, 0.14), M.tape);
-      tape.rotation.x = Math.PI / 2;
-      tape.position.set(0.08, rampH - 0.08, 0);
-      rg.add(tape);
-      box(0.22, 0.1, 0.28, M.frame, 0.02, 0.08, s * 0.4, dv);
-      box(0.28, 0.05, 0.08, M.chrome, 0.06, 0.16, s * 0.4, dv);
-    });
     box(0.42, 0.62, HALF_W * 2 - 0.15, M.frame, hingeX - 0.16, hingeY - 0.48, 0, dv);
     [-1, 1].forEach(function (s) {
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.07, 18), M.satin), hingeX - 0.4, hingeY - 0.48, s * 1.45, dv).rotation.z = Math.PI / 2;
@@ -5901,7 +5903,7 @@
       { id: 'deck', p: [(D0 + D1) / 2 + 4, DECK_Y + 0.15, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Big Tex 25GN-40D5A-MRBK', l: ['40 ft deck incl. about 5 ft dovetail', '102 in wide, 34 in deck height, treated wood floor', 'GVWR 25,900 lb: 8,770 lb empty, 17,130 lb capacity', 'Stake pockets, rubrail, sliding winch track'] },
       { id: 'axles', p: [(AX1 + AX2) / 2, TT + 0.85, HALF_W + 0.1], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer axles', l: ['Tandem 12,000 lb dual-wheel axles', 'Electric brakes, forward self-adjusting', '30K HD adjustable suspension'] },
       { id: 'ttires', p: [AX2, TT, 4.0], n: [0, 0, 1], subj: 'rig trailer', t: 'Trailer tires', l: ['ST235/80R16 LR-E radials on black steel wheels', '80 psi cold', 'TrailerGard warranty to 10/5/2033', 'Spare tire and mount'] },
-      { id: 'dovetail', p: [D1 - 2.5, DECK_Y - 0.2, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail, sloping down toward the rear', 'Two MEGA ramps stand upright on the rear edge. They fold flat from that same hinge', 'Rear crossmember and round tail lights'] }
+      { id: 'dovetail', p: [D1 - 2.5, DECK_Y + 0.2, 0], n: [0, 1, 0], subj: 'rig trailer', t: 'Dovetail and ramps', l: ['About 5 ft dovetail. The top is level with the main deck', 'Two MEGA ramps folded flat and flush on the dovetail', 'Hinges and spring bars tucked under the deck', 'Rear crossmember and round tail lights'] }
     ];
     var trailerFront = NECK_F;
     var res = {
