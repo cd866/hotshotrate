@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v306';
+  var APP_VERSION = 'v307';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9991,13 +9991,14 @@
     return (bar ? bar.getBoundingClientRect().height : 0) + 8;
   }
 
-  /* v278: daily screens stay on the phone bar. Reports moves into More so it does not compete with them. */
+  /* Phone bar stays Today, Rate Check, Boards, Delivered, More.
+     Desktop lists every section under a label. Nothing is tucked in a dropdown. */
   var NAV_PRIMARY = ['today', 'check', 'searches', 'gallery'];
   var NAV_DAILY = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery'];
-  var NAV_FOLDS = [
-    { id: 'loads', label: 'Loads', ids: ['tab-reports', 'tab-crm', 'tab-stops', 'tab-actions', 'tab-pdfs', 'tab-callsheet'] },
-    { id: 'money', label: 'Money', ids: ['tab-kpis', 'tab-targets', 'tab-fin', 'tab-acct', 'tab-tax', 'tab-bills', 'tab-loans'] },
-    { id: 'rig', label: 'Rig and compliance', ids: ['tab-ins', 'tab-maint', 'tab-dot', 'tab-rig'] },
+  var NAV_SECTIONS = [
+    { id: 'loads', label: 'Loads', ids: ['tab-reports', 'tab-crm', 'tab-stops', 'tab-actions', 'tab-callsheet', 'tab-pdfs'] },
+    { id: 'money', label: 'Money', ids: ['tab-fin', 'tab-loans', 'tab-kpis', 'tab-acct', 'tab-targets', 'tab-tax', 'tab-bills'] },
+    { id: 'rig', label: 'Rig', ids: ['tab-maint', 'tab-ins', 'tab-dot', 'tab-rig'] },
     { id: 'people', label: 'People', ids: ['tab-team', 'tab-driver', 'tab-about'] }
   ];
   var MORE_GROUPS = [
@@ -10129,41 +10130,42 @@
     parent.insertBefore(node, before || null);
   }
 
-  /* Desktop sidebar: daily screens stay listed. The rest sit in labeled groups, closed until opened.
-     Phone hides the groups (styles.css); those sections are the More sheet. */
+  /* Desktop sidebar: every section is a button under a plain label.
+     Phone hides the labels and the overflow buttons; those sections stay in More. */
   function groupNav() {
     var nav = document.querySelector('.tabbar');
     if (!nav) return;
-    var more = document.getElementById('tab-more');
-    NAV_FOLDS.forEach(function (g) {
-      var fold = document.getElementById('nav-fold-' + g.id);
-      if (!fold) {
-        fold = document.createElement('details');
-        fold.className = 'tb-fold';
-        fold.id = 'nav-fold-' + g.id;
-        var sum = document.createElement('summary');
-        sum.textContent = g.label;
-        fold.appendChild(sum);
-        if (more && more.parentNode === nav) nav.insertBefore(fold, more);
-        else nav.appendChild(fold);
-      }
-      g.ids.forEach(function (id) {
-        var btn = document.getElementById(id);
-        if (btn && btn.parentNode !== fold) fold.appendChild(btn);
+    nav.querySelectorAll('details.tb-fold').forEach(function (d) {
+      Array.prototype.slice.call(d.children).forEach(function (kid) {
+        if (kid.tagName === 'SUMMARY') return;
+        nav.insertBefore(kid, d);
       });
+      if (d.parentNode) d.parentNode.removeChild(d);
     });
-    var anchor = nav.querySelector('details.tb-fold') || more;
-    NAV_DAILY.forEach(function (id) {
-      placeBefore(nav, document.getElementById(id), anchor);
+    nav.querySelectorAll(':scope > .tb-sec').forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
     });
+    var more = document.getElementById('tab-more');
+    var order = NAV_DAILY.slice();
+    NAV_SECTIONS.forEach(function (g) {
+      order.push('sec:' + g.label);
+      g.ids.forEach(function (id) { order.push(id); });
+    });
+    var ref = more;
+    var i;
+    for (i = order.length - 1; i >= 0; i--) {
+      var key = order[i];
+      var node;
+      if (key.indexOf('sec:') === 0) {
+        node = document.createElement('p');
+        node.className = 'tb-sec';
+        node.textContent = key.slice(4);
+      } else node = document.getElementById(key);
+      if (!node) continue;
+      placeBefore(nav, node, ref);
+      ref = node;
+    }
     if (more && more.parentNode === nav && more !== nav.lastElementChild) nav.appendChild(more);
-    syncNavFolds();
-  }
-
-  function syncNavFolds() {
-    document.querySelectorAll('nav.tabbar details.tb-fold').forEach(function (d) {
-      if (d.querySelector('button[aria-selected="true"], button.is-active')) d.open = true;
-    });
   }
 
   function syncSideActive() {
@@ -10201,7 +10203,6 @@
       if (btn.getAttribute('data-tab') === state.tab) inMore = true;
     });
     more.classList.toggle('is-active', inMore);
-    syncNavFolds();
     var cur = inMore ? document.querySelector('.tabbar button[data-tab="' + state.tab + '"]') : null;
     var lbl = more.querySelector('.tb-lbl');
     if (lbl) lbl.textContent = cur ? (NAV_SHORT[state.tab] || cur.getAttribute('data-label') || 'More') : 'More';
