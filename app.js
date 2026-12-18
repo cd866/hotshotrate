@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v317';
+  var APP_VERSION = 'v318';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -20,6 +20,7 @@
   var COMPARE_KEY = 'blackram_compare_v1';
   var SEARCH_PREFS_KEY = 'blackram_search_prefs_v1';
   var WEATHER_SWITCH_KEY = 'blackram_weather_on_v1';
+  var PULLS_PAUSED_KEY = 'blackram_pulls_paused_v1';
   var SPLASH_KEY = 'blackram_splash_seen';
   var ALL_TIME = 'all';
 
@@ -36,6 +37,7 @@
     hidePass: false,
     fitsOnly: false,
     weatherOn: true,
+    pullsPaused: true,
     savedLoads: null,
     compareKeys: null,
     seenLoads: null,
@@ -1247,6 +1249,9 @@
   }
 
   function postRelayRequest(type, payload) {
+    if (type === 'fresh_pull' && pullsPaused()) {
+      return Promise.resolve({ ok: false, status: 0, paused: true, error: pausedPullMessage() });
+    }
     if (type === 'fresh_pull' && !state.pullConfirmOk) {
       return Promise.resolve({ ok: false, status: 0, error: 'Confirm the load pull first.' });
     }
@@ -1282,6 +1287,9 @@
   var DF_LIVE_MAX_AGE = 30 * 60000;
   try { localStorage.removeItem('blackram_df_user_token'); } catch (e) { /* v268 leftover */ }
   function dfPost(path, body) {
+    if (path === '/df/search' && pullsPaused()) {
+      return Promise.resolve({ status: 0, data: { ok: false, paused: true, error: pausedPullMessage() } });
+    }
     body.pin = getRelayPin();
     return fetch(DF_URL + path, {
       method: 'POST', cache: 'no-store',
@@ -1312,6 +1320,10 @@
     updateDfStrip();
   }
   function dfLiveSearch(payload, reconnect) {
+    if (pullsPaused()) {
+      dfSetStatus('err', pausedPullMessage());
+      return;
+    }
     if (!state.pullConfirmOk) return;
     var had = !!state.dfLive;
     state.dfLive = null; // the last tap's DF loads are gone; only this new live search shows
@@ -1367,6 +1379,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('#df-reconnect') : null;
     if (!t || !state.dfLastPayload) return;
+    if (pullsPaused()) { refusePausedPull(); return; }
     openPullConfirm({ kind: 'df' });
   });
 
@@ -5443,6 +5456,8 @@
       '.plc-from{flex:1;min-width:0;font-weight:800;font-size:14px;color:var(--gold,#F2C94C);line-height:1.25;white-space:normal}' +
       '.plc-refresh{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--purple,#a78bfa);background:var(--purple,#a78bfa);color:var(--gold-ink,#0f0d17);font:inherit;font-size:13px;font-weight:800}' +
       '.plc-refresh:disabled{opacity:.6;background:transparent;color:var(--purple-hi,#c4b5fd)}' +
+      '.plc-refresh.is-paused{background:rgba(232,163,23,.16);border-color:#E8A317;color:#fff6df}' +
+      '.plc-paused{color:#fff6df;font-weight:800}' +
       '.plc-row2{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 6px;margin-top:4px;font-size:12.5px;color:var(--muted,#b9b3cc);white-space:normal;line-height:1.35}' +
       '.plc-row2::-webkit-scrollbar{display:none}' +
       '.plc-sep{opacity:.4}.plc-on{color:var(--gold,#F2C94C)}.plc-err{color:#F87171}.plc-pin{color:var(--purple-hi,#c4b5fd)}' +
@@ -5543,8 +5558,9 @@
     var from = boardsFromText();
     var html = '<div class="pull-live plc' + (active ? ' on' : '') + '" id="pull-live-strip" aria-live="polite">' +
       '<div class="plc-row1"><span class="plc-from">' + esc(from || 'Load Boards') + '</span>' +
-      '<button type="button" class="plc-refresh" id="search-refresh-btn" aria-label="Pull fresh loads now"' +
-        (state.searchRefreshing || active ? ' disabled' : '') + '>Refresh</button></div>';
+      '<button type="button" class="plc-refresh' + (pullsPaused() ? ' is-paused' : '') + '" id="search-refresh-btn" aria-label="' +
+        (pullsPaused() ? 'Load pulls paused. Tap for how to resume.' : 'Pull fresh loads now') + '"' +
+        (state.searchRefreshing || active ? ' disabled' : '') + '>' + (pullsPaused() ? 'Paused' : 'Refresh') + '</button></div>';
     var line = [];
     if (active) {
       var t0 = L && Date.parse(L.started_at || L.requested_at || '');
@@ -5559,6 +5575,7 @@
       var when = last ? 'Pulled ' + agoText(Date.now() - last) : 'No pull yet';
       line.push('<span class="plc-when">' + esc(when) +
         (!getRelayPin() ? ' - <span class="plc-pin">PIN needed</span>' : '') + '</span>');
+      if (pullsPaused()) line.push('<span class="plc-paused">Pulls paused</span>');
     }
     html += '<div class="plc-row2">' + line.join('<span class="plc-sep" aria-hidden="true">|</span>') + '</div>';
     return html + '</div>';
@@ -5621,6 +5638,7 @@
   }
 
   function openPullConfirm(pending) {
+    if (pullsPaused()) { refusePausedPull(); return; }
     ensurePullConfirm();
     state.pullConfirmPending = pending || { kind: 'form', mode: 'manual' };
     state.pullConfirmOk = false;
@@ -5715,8 +5733,8 @@
             '<option value="150"' + (rad === 150 ? ' selected' : '') + '>150 mi</option>' +
             '<option value="250"' + (rad === 250 ? ' selected' : '') + '>250 mi</option>' +
           '</select></label>' +
-        '<button type="submit" class="fresh-pull-go-btn" id="fresh-pull-go"' + (state.freshPullBusy ? ' disabled' : '') + '>' +
-          (state.freshPullBusy ? 'Starting search...' : 'Pull fresh loads') +
+        '<button type="submit" class="fresh-pull-go-btn' + (pullsPaused() ? ' is-paused' : '') + '" id="fresh-pull-go"' + (state.freshPullBusy ? ' disabled' : '') + '>' +
+          (state.freshPullBusy ? 'Starting search...' : (pullsPaused() ? 'Pulls paused' : 'Pull fresh loads')) +
         '</button>' +
       '</form>' +
       '<p class="fresh-pull-status' + stCls + '" id="fresh-pull-status">' + esc(stText) + '</p>' +
@@ -5879,6 +5897,7 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (state.freshPullBusy) return;
+      if (pullsPaused()) { refusePausedPull(); return; }
       if (!getRelayPin()) {
         state.relayConnectOpen = true;
         state.relayConnectMsg = 'Enter your app PIN to pull fresh loads.';
@@ -5913,6 +5932,7 @@
         openPullConfirm({ kind: 'form', mode: mode });
         return;
       }
+      if (pullsPaused()) { refusePausedPull(); return; }
       state.freshPullBusy = true;
       var goBtn = $('fresh-pull-go');
       if (goBtn) { goBtn.disabled = true; goBtn.textContent = 'Starting search...'; }
@@ -6021,10 +6041,12 @@
     if (Date.now() - state.lastLiveRefreshAt > 8000) { state.lastLiveRefreshAt = Date.now(); refreshSearches(); }
   });
   document.addEventListener('blackram:pull-retry', function () {
+    if (pullsPaused()) { refusePausedPull(); return; }
     state.freshPullLastOkAt = 0;
     state.freshPullBusy = false;
     showTab('searches');
     setTimeout(function () {
+      if (pullsPaused()) { refusePausedPull(); return; }
       if (!getRelayPin()) {
         state.relayConnectOpen = true;
         state.relayConnectMsg = 'Enter your app PIN to pull fresh loads.';
@@ -7836,6 +7858,74 @@
 
   function weatherOn() { return state.weatherOn !== false; }
 
+  function pullsPaused() { return state.pullsPaused !== false; }
+
+  function pausedPullMessage() {
+    return 'Load pulls are paused. Tap Pulls Paused in the top bar to resume.';
+  }
+
+  function loadPullsPaused() {
+    try {
+      var raw = localStorage.getItem(PULLS_PAUSED_KEY);
+      state.pullsPaused = raw === 'active' ? false : true;
+    } catch (err) { state.pullsPaused = true; }
+  }
+
+  function savePullsPaused() {
+    try { localStorage.setItem(PULLS_PAUSED_KEY, pullsPaused() ? 'paused' : 'active'); } catch (err) { /* ignore */ }
+  }
+
+  function refusePausedPull() {
+    var msg = pausedPullMessage();
+    setFreshPullStatus(msg, 'err');
+    if (window.BlackRamPullBar && window.BlackRamPullBar.toast) {
+      window.BlackRamPullBar.toast(msg, 'err', 'resume-pulls', 8000);
+    }
+    var btn = $('hdr-pulls');
+    if (btn) {
+      try { btn.focus({ preventScroll: true }); } catch (err) { btn.focus(); }
+    }
+  }
+
+  function syncPullsPausedHeader() {
+    var paused = pullsPaused();
+    document.documentElement.classList.toggle('pulls-paused', paused);
+    var btn = $('hdr-pulls');
+    if (!btn) return;
+    btn.classList.toggle('paused', paused);
+    btn.classList.toggle('active', !paused);
+    btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    var label = paused ? 'Load pulls paused. Tap to resume pulling loads.' : 'Pause pulling loads. Tap to pause load pulls.';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    var full = btn.querySelector('.hdr-pulls-full');
+    var short = btn.querySelector('.hdr-pulls-short');
+    if (full) full.textContent = paused ? 'Pulls Paused' : 'Pause Pulls';
+    if (short) short.textContent = paused ? 'Paused' : 'Pause';
+  }
+
+  function syncPullsPausedUi() {
+    var paused = pullsPaused();
+    syncPullsPausedHeader();
+    var refresh = $('search-refresh-btn');
+    if (refresh && !refresh.disabled) {
+      refresh.classList.toggle('is-paused', paused);
+      refresh.textContent = paused ? 'Paused' : 'Refresh';
+      refresh.setAttribute('aria-label', paused ? 'Load pulls paused. Tap for how to resume.' : 'Pull fresh loads now');
+    }
+    var go = $('fresh-pull-go');
+    if (go && !state.freshPullBusy) {
+      go.classList.toggle('is-paused', paused);
+      go.textContent = paused ? 'Pulls paused' : 'Pull fresh loads';
+    }
+  }
+
+  function setPullsPaused(paused) {
+    state.pullsPaused = !!paused;
+    savePullsPaused();
+    syncPullsPausedUi();
+  }
+
   function loadWeatherSwitch() {
     try {
       var raw = localStorage.getItem(WEATHER_SWITCH_KEY);
@@ -9130,6 +9220,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#search-refresh-btn') : null;
     if (!b || b.disabled) return;
+    if (pullsPaused()) { refusePausedPull(); return; }
     if (!getRelayPin()) {
       refreshSearches();
       fetchPullLive();
@@ -10464,6 +10555,7 @@
       var l = sw.querySelector('.hdr-wx-label');
       if (l) l.textContent = on ? 'WX ON' : 'WX OFF';
     }
+    syncPullsPausedHeader();
   }
 
   function bindUiShell() {
@@ -10530,6 +10622,15 @@
       saveWeatherSwitch();
       updateAppbar();
       if (state.searches) refreshDeadheads(); else if (state.tab === 'searches') renderSearches();
+    });
+    var pullsBtn = document.getElementById('hdr-pulls');
+    if (pullsBtn) pullsBtn.addEventListener('click', function () {
+      setPullsPaused(!pullsPaused());
+      if (state.tab === 'searches') renderSearches();
+    });
+    document.addEventListener('blackram:pulls-resume', function () {
+      setPullsPaused(false);
+      if (state.tab === 'searches') renderSearches();
     });
     document.addEventListener('click', function (ev) {
       var sum = ev.target.closest && ev.target.closest('.card-summary');
@@ -11248,6 +11349,8 @@
     loadView();
     loadSearchPrefs();
     loadWeatherSwitch();
+    loadPullsPaused();
+    syncPullsPausedHeader();
     $('offer').addEventListener('submit', function (event) { event.preventDefault(); });
     $('offer').addEventListener('input', renderCheck);
     $('settings').addEventListener('input', function () {
@@ -11387,7 +11490,9 @@
     showTab: showTab,
     getFeed: function () { return viewFeed(); },
     getSearches: function () { return state.searches; },
-    getScored: function () { return state.scoredSearches; }
+    getScored: function () { return state.scoredSearches; },
+    pullsPaused: pullsPaused,
+    setPullsPaused: setPullsPaused
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

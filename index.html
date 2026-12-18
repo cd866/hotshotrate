@@ -1,8 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" data-tab="today" style="background-color:#0b0a0e">
+<html lang="en" class="pulls-paused" data-tab="today" style="background-color:#0b0a0e">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <script>
+    /* First visit starts paused. A saved Active choice is restored before paint. */
+    try {
+      if (localStorage.getItem('blackram_pulls_paused_v1') === 'active') {
+        document.documentElement.classList.remove('pulls-paused');
+      } else {
+        document.documentElement.classList.add('pulls-paused');
+      }
+    } catch (e) {
+      document.documentElement.classList.add('pulls-paused');
+    }
+  </script>
   <style>
     html, body { background: #0b0a0e; margin: 0; }
     html { background-color: #0b0a0e; }
@@ -100,8 +112,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=317" />
-  <link rel="stylesheet" href="desktop.css?v=317" />
+  <link rel="stylesheet" href="styles.css?v=318" />
+  <link rel="stylesheet" href="desktop.css?v=318" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -269,6 +281,10 @@
       <button type="button" class="hdr-wxnow" id="hdr-wxnow" data-state="busy" aria-label="Truck weather loading. Open details" aria-haspopup="dialog"><span class="wxb-na">WX --</span></button>
       <button type="button" class="hdr-wx on" id="hdr-wx" role="switch" aria-checked="true" aria-label="Weather rules" title="Weather rules">
         <span class="hdr-wx-track" aria-hidden="true"><span class="hdr-wx-knob"></span></span><span class="hdr-wx-label">WX ON</span>
+      </button>
+      <button type="button" class="hdr-pulls paused" id="hdr-pulls" aria-pressed="true" aria-label="Load pulls paused. Tap to resume pulling loads." title="Load pulls paused. Tap to resume pulling loads.">
+        <svg class="hdr-pulls-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>
+        <span class="hdr-pulls-label"><span class="hdr-pulls-full">Pulls Paused</span><span class="hdr-pulls-short">Paused</span></span>
       </button>
       <button type="button" class="appbar-icon" id="search-open" aria-label="Search the app" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></g></svg>
@@ -887,8 +903,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v317</p>
-        <p class="fine app-version-note">v317: Load pulls need Confirm Pull. Dispatch handles pulls now.</p>
+        <p class="app-version" id="app-version">v318</p>
+        <p class="fine app-version-note">v318: Pause pulling loads from the top bar. Dispatch handles pulls now.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1140,22 +1156,22 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=317"></script>
-  <script defer src="tiles.js?v=317"></script>
-  <script defer src="wxicons.js?v=317"></script>
-  <script defer src="truckloc.js?v=317"></script>
-  <script defer src="vetting.js?v=317"></script>
-  <script defer src="app.js?v=317"></script>
-  <script defer src="fleet.js?v=317"></script>
-  <script defer src="pullbar.js?v=317"></script>
-  <script defer src="gallery.js?v=317"></script>
-  <script defer src="targets.js?v=317"></script>
-  <script defer src="econ.js?v=317"></script>
-  <script defer src="maintenance.js?v=317"></script>
-  <script defer src="dotready.js?v=317"></script>
-  <script defer src="tax.js?v=317"></script>
-  <script defer src="actions.js?v=317"></script>
-  <script defer src="billwf.js?v=317"></script>
+  <script defer src="relaycache.js?v=318"></script>
+  <script defer src="tiles.js?v=318"></script>
+  <script defer src="wxicons.js?v=318"></script>
+  <script defer src="truckloc.js?v=318"></script>
+  <script defer src="vetting.js?v=318"></script>
+  <script defer src="app.js?v=318"></script>
+  <script defer src="fleet.js?v=318"></script>
+  <script defer src="pullbar.js?v=318"></script>
+  <script defer src="gallery.js?v=318"></script>
+  <script defer src="targets.js?v=318"></script>
+  <script defer src="econ.js?v=318"></script>
+  <script defer src="maintenance.js?v=318"></script>
+  <script defer src="dotready.js?v=318"></script>
+  <script defer src="tax.js?v=318"></script>
+  <script defer src="actions.js?v=318"></script>
+  <script defer src="billwf.js?v=318"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1185,7 +1201,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=317';
+        m.src = 'maps.js?v=318';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1209,7 +1225,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=317';
+        s.src = 'rig360.js?v=318';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1279,7 +1295,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=317', function () {
+        window.BlackRamLoadScript('search.js?v=318', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1337,14 +1353,14 @@
     });
   })();
   </script>
-  <script defer src="bottomline.js?v=317"></script>
-  <script defer src="messages.js?v=317"></script>
-  <script defer src="dials.js?v=317"></script>
-  <script defer src="today.js?v=317"></script>
-  <script defer src="loadmoney.js?v=317"></script>
-  <script defer src="loadwf.js?v=317"></script>
-  <script defer src="wxbar.js?v=317"></script>
-  <script defer src="fold.js?v=317"></script>
+  <script defer src="bottomline.js?v=318"></script>
+  <script defer src="messages.js?v=318"></script>
+  <script defer src="dials.js?v=318"></script>
+  <script defer src="today.js?v=318"></script>
+  <script defer src="loadmoney.js?v=318"></script>
+  <script defer src="loadwf.js?v=318"></script>
+  <script defer src="wxbar.js?v=318"></script>
+  <script defer src="fold.js?v=318"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
