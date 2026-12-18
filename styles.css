@@ -8874,3 +8874,70 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
 .au-hero-studio .rs-frame { border-radius: var(--radius-md, 12px); }
 @media (max-width: 380px) { .rs-switch button { padding: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .rs-pic, .rs-switch button { transition: none; } }
+
+/* v317: 2-step load-pull confirmation. Dispatch handles pulls; a tap never fires the webhook. */
+html.pull-confirm-open { overflow: hidden; }
+.pull-confirm {
+  position: fixed; inset: 0; z-index: 3400;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  background: rgba(11, 10, 14, 0.86);
+}
+.pull-confirm[hidden] { display: none !important; }
+.pull-confirm-card {
+  width: min(440px, 100%);
+  background: #0b0a0e;
+  color: #f7f4ee;
+  border: 1px solid #8d6cf0;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgba(228, 178, 60, 0.38), 0 18px 44px rgba(0, 0, 0, 0.72);
+  padding: 22px 20px 18px;
+  font-family: var(--body, "Archivo", system-ui, sans-serif);
+}
+.pull-confirm-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cbbdff;
+}
+.pull-confirm-card h2 {
+  margin: 0 0 10px;
+  font-family: var(--display, "Archivo Black", "Archivo", sans-serif);
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: #E4B23C;
+  font-synthesis: none;
+}
+.pull-confirm-card p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #f7f4ee;
+}
+.pull-confirm-actions { display: flex; gap: 10px; }
+.pull-confirm-actions button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 800;
+  font-size: 15px;
+}
+#pull-confirm-go {
+  background: #E4B23C;
+  color: #1a1408;
+  border: 1px solid #E4B23C;
+}
+#pull-confirm-cancel {
+  background: transparent;
+  color: #cbbdff;
+  border: 1px solid #8d6cf0;
+}
+@media (max-width: 420px) {
+  .pull-confirm-actions { flex-direction: column-reverse; }
+}
