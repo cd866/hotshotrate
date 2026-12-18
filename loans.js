@@ -141,6 +141,19 @@
   }
 
   /* ---------- sections ---------- */
+  function dueWhen(iso) {
+    if (!iso) return '';
+    var p = String(iso).slice(0, 10).split('-');
+    if (p.length < 3 || !p[0]) return '';
+    var base = Number(p[1]) + '/' + Number(p[2]);
+    return p[0] === String(new Date().getFullYear()) ? base : base + '/' + p[0].slice(2);
+  }
+  function dayCount(n) {
+    if (n < 0) { var k = -n; return k === 1 ? '1 day late' : k + ' days late'; }
+    if (n === 0) return 'Today';
+    if (n === 1) return '1 day';
+    return n + ' days';
+  }
   function statementSub(L) {
     var shown = mdy(L.statement_date);
     var next = '';
@@ -164,6 +177,18 @@
     var tiTxt = L.contract_interest != null ? m0(L.contract_interest) : m0(ti) + ' EST';
     var tiSub = L.contract_interest != null ? 'contract finance charge' : 'from the schedule';
     function kv(k, v, s) { return '<div class="ln-kv"><span>' + k + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; }
+    function stat(k, v, s, cls) {
+      return '<div class="ln-stat' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
+    }
+    var paidShown = (L.payments_made != null && isFinite(Number(L.payments_made))) ? Number(L.payments_made) : made;
+    var termShown = (L.term != null && isFinite(Number(L.term))) ? Number(L.term) : n;
+    var dueCls = nd ? (nd.n < 0 ? 'ln-stat-hot' : nd.n <= 7 ? 'ln-stat-soon' : '') : '';
+    var facts = '<div class="ln-stats" aria-label="Purchase, first payment, payments made, and next due">' +
+      stat('Purchase', mdy(L.start)) +
+      stat('First payment', mdy(L.first_payment)) +
+      stat('Payments made', paidShown + ' of ' + termShown) +
+      stat('Next due', nd ? dayCount(nd.n) : 'Not set', L.next_due ? 'Due ' + dueWhen(L.next_due) : '', dueCls) +
+      '</div>';
     var today = todayIso();
     var rows = L.rows.map(function (q, i) {
       var paid = i < made, late = !paid && q[1] < today, nxt = !paid && !late && (i === made);
@@ -172,16 +197,14 @@
     return '<section class="ln-card" id="loans-' + esc(L.id) + '">' +
       '<div class="ln-h"><div><div class="ln-kick">' + esc(L.name) + ' | ' + esc(L.lender) + '</div><div class="ln-asset">' + esc(L.asset) + '</div></div>' + ring(made, n) + '</div>' +
       '<div class="ln-big"><b class="num-yellow">' + m0(bal) + '</b><span>balance EST after ' + made + ' paid</span></div>' +
+      facts +
       balChart(L, made) +
       yearBars(L) +
       '<div class="ln-grid2">' +
       kv('Payment', m2(L.payment), 'the ' + L.due_day + (L.due_day === 1 ? 'st' : 'th') + ' monthly') +
-      kv('Next due', L.next_due ? '<span class="ln-u ' + nd.cls.replace('bd-', 'ln-u-') + '">' + mdy(L.next_due) + '</span>' : 'Due date not set', nd ? nd.rel : '') +
       kv('Original principal', m2(L.principal), 'amount financed') +
       kv('APR', L.apr.toFixed(2) + '%', 'fixed') +
       kv('Term', L.term + ' mo', (L.term / 12) + ' years') +
-      kv('Start', mdy(L.start), '1st pmt ' + mdy(L.first_payment)) +
-      kv('Paid / left', made + ' / ' + (n - made), L.last_paid ? 'last ' + mdy(L.last_paid) : '') +
       kv('Payoff', monY(payoff), 'last pmt ' + mdy(payoff)) +
       kv('Total interest', tiTxt, tiSub) +
       kv('Interest paid', m0(tiPaid) + ' EST', 'of the ' + made + ' paid') +
@@ -264,7 +287,7 @@
     var s = document.createElement('style'); s.id = 'ln-css';
     s.textContent =
       '.bd{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:var(--radius-pill,999px);white-space:nowrap;font-variant-numeric:tabular-nums}' +
-      '.bd-red{background:rgba(248,113,113,.16);color:#FCA5A5}.bd-amb{background:var(--c-maybe-bg);color:var(--c-maybe)}.bd-mut{background:var(--c-pass-bg);color:var(--c-text-3)}' +
+      '.bd-red{background:rgba(225,91,80,.16);color:#ffc9c2}.bd-amb{background:var(--c-maybe-bg);color:#f6d48a}.bd-mut{background:var(--c-surface-3);color:var(--c-text-2)}' +
       '.ln-u-red{color:#FCA5A5}.ln-u-amb{color:var(--c-maybe)}.ln-u-mut{color:var(--c-text-1)}' +
       '.tl-m small .bd{margin-top:3px}' +
       '.bd-strip{margin-top:var(--s-1,8px);border-top:1px solid var(--c-line);padding-top:8px;display:flex;flex-direction:column;gap:5px}' +
@@ -285,6 +308,14 @@
       '.ln-now{stroke:var(--c-text-3);stroke-width:1;stroke-dasharray:2 3}.ln-dot{fill:var(--c-gold);stroke:var(--c-bg);stroke-width:2}.ln-lbl{fill:var(--c-gold);font-size:11px;font-weight:900;font-family:var(--body)}' +
       '.ln-bp{fill:var(--c-gold)}.ln-bi{fill:#F87171;opacity:.85}' +
       '.ln-leg{display:flex;gap:12px;font-size:12px;color:var(--c-text-2);margin:0 0 8px}.ln-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.ln-leg .lg-p{background:var(--c-gold)}.ln-leg .lg-i{background:#F87171}.ln-leg-n{margin-left:auto;color:var(--c-text-3)}' +
+      '.ln-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}' +
+      '.ln-stat{background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:12px;padding:10px 12px;min-width:0}' +
+      '.ln-stat span{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c-text-3);white-space:nowrap}' +
+      '.ln-stat b{display:block;margin-top:3px;font-size:18px;font-weight:800;line-height:1.15;color:var(--c-text-1);font-variant-numeric:tabular-nums}' +
+      '.ln-stat small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--c-text-2)}' +
+      '.ln-stat-soon{background:rgba(232,163,23,.16);border-color:transparent}.ln-stat-soon b{color:#f6d48a}' +
+      '.ln-stat-hot{background:rgba(225,91,80,.16);border-color:transparent}.ln-stat-hot b{color:#ffc9c2}' +
+      '@media(min-width:800px){.ln-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
       '.ln-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}' +
       '.ln-kv{background:var(--c-surface-2);border-radius:var(--radius-md,12px);padding:8px 10px;min-width:0}.ln-kv span{display:block;font-size:11px;font-weight:700;color:var(--c-text-3)}.ln-kv b{display:block;font-size:16px;font-weight:900;color:var(--c-text-1);font-variant-numeric:tabular-nums}.ln-kv small{display:block;font-size:11px;color:var(--c-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.ln-sched,.ln-src{border-top:1px solid var(--c-line);padding-top:6px;margin-top:6px}' +
