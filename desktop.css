@@ -117,9 +117,21 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   .appbar-status { flex: 0 1 340px; }
   .appbar .hdr-wx { margin-left: auto; }
 
+  /* Fleet switcher sits at the top of the sidebar. The tab list starts under it. */
+  #fleet-switch {
+    position: fixed;
+    top: var(--appbar-h);
+    left: 0;
+    width: var(--side-w);
+    z-index: 2750;
+    box-sizing: border-box;
+    border-right: 1px solid var(--c-line);
+    border-bottom: 0;
+  }
+  .fl-grid { grid-template-columns: 1fr 1fr; align-items: start; }
   /* bottom tab bar becomes a left sidebar */
   nav.tabbar.bnav {
-    left: 0; right: auto; top: var(--appbar-h); bottom: 0;
+    left: 0; right: auto; top: calc(var(--appbar-h) + 88px); bottom: 0;
     width: var(--side-w);
     flex-direction: column; justify-content: flex-start; align-items: stretch;
     gap: 2px; padding: var(--s-1h) var(--s-1) var(--s-2);

@@ -1,0 +1,20 @@
+{
+  "units": [
+    {
+      "id": "ram-3500",
+      "name": "Unit 1 · 2026 Ram 3500",
+      "short": "Unit 1",
+      "subtitle": "Laramie Dually · 2027 Big Tex 40 ft",
+      "status": "Active",
+      "image": "assets/fleet-ram3500.webp",
+      "trailer": "2027 Big Tex 40 ft",
+      "specs": [
+        ["Deck", "40 ft"],
+        ["Width", "8.5 ft"],
+        ["Max cargo", "15,300 lb"],
+        ["Cab", "Mega Cab 4x4 DRW"],
+        ["Color", "Diamond Black"]
+      ]
+    }
+  ]
+}

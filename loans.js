@@ -229,17 +229,19 @@
       else el.innerHTML = '<section class="ln-card"><p class="ln-fine">' + esc(st.error || (d ? 'Loan schedules are not on the server yet.' : 'Loading...')) + '</p></section>';
       bind(); return;
     }
-    var loans = LN.loans || [], tot = 0, pay = 0;
+    var loans = (LN.loans || []).filter(function (L) { return !window.BlackRamFleet || BlackRamFleet.match(L); });
+    var others = (LN.others || []).filter(function (O) { return !window.BlackRamFleet || BlackRamFleet.match(O); });
+    var tot = 0, pay = 0;
     loans.forEach(function (L) { var m = Math.min(L.payments_made || 0, L.rows.length); tot += m ? L.rows[m - 1][5] : L.principal; pay += L.payment; });
     var B = decorate([{ id: 'truck', label: 'Truck note (Chase)' }, { id: 'trailer', label: 'Trailer note (Synchrony)' }, { id: 'ins', label: 'Insurance (Progressive)' }]);
     var nav = '<nav class="ln-jump">' + loans.map(function (L) { return '<a href="#" data-ln-jump="loans-' + esc(L.id) + '">' + esc(L.name) + '</a>'; }).join('') +
-      (LN.others || []).map(function (O) { return '<a href="#" data-ln-jump="loans-' + esc(O.id) + '">' + esc(O.name.split(' ')[0]) + '</a>'; }).join('') + '</nav>';
+      others.map(function (O) { return '<a href="#" data-ln-jump="loans-' + esc(O.id) + '">' + esc(O.name.split(' ')[0]) + '</a>'; }).join('') + '</nav>';
     el.innerHTML =
       '<div class="ln-top"><div><div class="ln-kick">Sand Lily Pad LLC</div><h2>Loans and Schedules</h2></div><button type="button" class="ln-btn" id="ln-refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div>' +
       '<section class="ln-card ln-sum"><div class="ln-sum-row"><div><span>Owed on equipment</span><b class="num-yellow">' + m0(tot) + '</b><small>EST, schedule</small></div><div><span>Notes per month</span><b class="num-yellow">' + m0(pay) + '</b><small>truck + trailer</small></div></div>' +
       '<div class="ln-due">' + B.map(function (b) { return '<div class="bd-li"><span>' + esc(b.label) + '</span>' + b.dueHtml + '</div>'; }).join('') +
       '<div class="bd-li"><span>Other monthly (phone, software)</span><span class="bd bd-mut">Due date not set</span></div></div></section>' +
-      nav + loans.map(loanCard).join('') + (LN.others || []).map(otherCard).join('') +
+      nav + loans.map(loanCard).join('') + others.map(otherCard).join('') +
       (LN.needed && LN.needed.length ? '<details class="ln-src"><summary>Still needed (' + LN.needed.length + ')</summary><ul>' + LN.needed.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<p class="ln-fine">EST schedules: lenders charge simple interest, so real balances move with the actual pay dates. Not a payoff quote.</p>';
     bind();
@@ -315,6 +317,10 @@
     if (pin() && !(fin() && fin().loans)) setTimeout(function () { ensure(null); }, 1500);
   }
   window.BlackRamBills = { fin: fin, decorate: decorate, todayStrip: todayStrip, ensure: ensure, nextDue: nextDue, urg: urg, idFor: idFor, has: function () { return !!fin(); } };
+  document.addEventListener('blackram:fleet', function () {
+    var panel = document.getElementById('panel-loans');
+    if (panel && !panel.hidden) render();
+  });
   window.BlackRamLoans = { render: render, show: onShow };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
