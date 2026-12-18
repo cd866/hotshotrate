@@ -249,7 +249,7 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); });
 
   /* ---------- Refresh buttons: instant feedback ---------- */
-  var REFRESH_SEL = '#search-refresh-btn,#refresh-btn,#fin-refresh,#fin-bv-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh';
+  var REFRESH_SEL = '#refresh-btn,#fin-refresh,#fin-bv-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh';
   var DONE_TEXT = {
     'search-refresh-btn': function () { var t = $('search-updated-text'); return 'Loads reloaded' + (t && t.textContent && !/Updating/.test(t.textContent) ? ' - ' + t.textContent : ''); },
     'refresh-btn': function () { return 'Reports reloaded'; },

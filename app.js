@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v316';
+  var APP_VERSION = 'v317';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -63,6 +63,8 @@
     relayConnectMsg: '',
     relayConnectErr: false,
     freshPullBusy: false,
+    pullConfirmOk: false,
+    pullConfirmPending: null,
     freshPullStatus: '',
     freshPullStatusType: '',
     freshPullPollTimer: null,
@@ -1245,6 +1247,9 @@
   }
 
   function postRelayRequest(type, payload) {
+    if (type === 'fresh_pull' && !state.pullConfirmOk) {
+      return Promise.resolve({ ok: false, status: 0, error: 'Confirm the load pull first.' });
+    }
     var pin = getRelayPin();
     if (!pin) {
       return Promise.resolve({ ok: false, status: 401, noPin: true, error: 'Enter your app PIN in Connect first.' });
@@ -1307,6 +1312,7 @@
     updateDfStrip();
   }
   function dfLiveSearch(payload, reconnect) {
+    if (!state.pullConfirmOk) return;
     var had = !!state.dfLive;
     state.dfLive = null; // the last tap's DF loads are gone; only this new live search shows
     if (had) dfRescore();
@@ -1361,7 +1367,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('#df-reconnect') : null;
     if (!t || !state.dfLastPayload) return;
-    dfLiveSearch(state.dfLastPayload, true); // Claudio's tap: fresh DF sign-in, then one live search
+    openPullConfirm({ kind: 'df' });
   });
 
   function flushDeliveredOutbox() {
@@ -5241,7 +5247,7 @@
   // The box writes each board's scored loads to the relay (KV "pull_live") the moment that board
   // finishes (/workspace/bigtex/dashboard/stream_pull.py). Boards polls GET /pull-live every 3 s while a
   // pull runs, shows per-board chips, and merges the new cards in. Opening Boards only shows the last
-  // scan and its age. A new pull starts only when Refresh is tapped or the Pull fresh loads form is submitted.
+  // scan and its age. A new pull starts only after Confirm Pull on the 2-step dialog.
   var PULL_LIVE_POLL_MS = 3000;
   var PULL_RUN_STALE_MS = 15 * 60 * 1000;
   var BOARD_LABEL = { truckstop: 'Truckstop', direct_freight: 'Direct Freight', uship: 'uShip' };
@@ -5580,7 +5586,83 @@
     else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     return true;
   }
-  // v242: no auto pull on Boards open. Refresh and the Pull fresh loads form remain the only starters.
+  // v317: no auto pull anywhere. A tap only opens the confirm dialog; Confirm Pull is the starter.
+
+  function ensurePullConfirm() {
+    if ($('pull-confirm')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'pull-confirm';
+    wrap.className = 'pull-confirm';
+    wrap.hidden = true;
+    wrap.setAttribute('role', 'presentation');
+    wrap.innerHTML =
+      '<div class="pull-confirm-card" role="dialog" aria-modal="true" aria-labelledby="pull-confirm-title" aria-describedby="pull-confirm-copy">' +
+        '<p class="pull-confirm-kicker">Step 2 of 2</p>' +
+        '<h2 id="pull-confirm-title">Confirm load pull</h2>' +
+        '<p id="pull-confirm-copy">Dispatch handles load pulls now. Confirm only if you still need this app to start a fresh board search. Cancel leaves the boards unchanged.</p>' +
+        '<div class="pull-confirm-actions">' +
+          '<button type="button" id="pull-confirm-cancel" data-pull-confirm="cancel">Cancel</button>' +
+          '<button type="button" id="pull-confirm-go" data-pull-confirm="go">Confirm Pull</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (ev) {
+      var go = ev.target && ev.target.closest ? ev.target.closest('[data-pull-confirm="go"]') : null;
+      if (go) { runConfirmedPull(); return; }
+      var cancel = ev.target && ev.target.closest ? ev.target.closest('[data-pull-confirm="cancel"]') : null;
+      if (cancel || ev.target === wrap) closePullConfirm();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && wrap && !wrap.hidden) {
+        ev.preventDefault();
+        closePullConfirm();
+      }
+    });
+  }
+
+  function openPullConfirm(pending) {
+    ensurePullConfirm();
+    state.pullConfirmPending = pending || { kind: 'form', mode: 'manual' };
+    state.pullConfirmOk = false;
+    var el = $('pull-confirm');
+    if (!el) return;
+    el.hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    document.documentElement.classList.add('pull-confirm-open');
+    var cancel = $('pull-confirm-cancel');
+    if (cancel) {
+      try { cancel.focus({ preventScroll: true }); } catch (err) { cancel.focus(); }
+    }
+  }
+
+  function closePullConfirm() {
+    var el = $('pull-confirm');
+    if (el) el.hidden = true;
+    state.pullConfirmPending = null;
+    state.pullConfirmOk = false;
+    document.documentElement.classList.remove('sheet-open');
+    document.documentElement.classList.remove('pull-confirm-open');
+  }
+
+  function runConfirmedPull() {
+    var pending = state.pullConfirmPending || { kind: 'form', mode: 'manual' };
+    var el = $('pull-confirm');
+    if (el) el.hidden = true;
+    state.pullConfirmPending = null;
+    document.documentElement.classList.remove('sheet-open');
+    document.documentElement.classList.remove('pull-confirm-open');
+    state.pullConfirmOk = true;
+    if (pending.kind === 'df') {
+      if (state.dfLastPayload) dfLiveSearch(state.dfLastPayload, true);
+      state.pullConfirmOk = false;
+      return;
+    }
+    if (!$('fresh-pull-form')) {
+      state.pullConfirmOk = false;
+      return;
+    }
+    submitFreshPull(pending.mode || 'manual');
+  }
 
   function renderConnectPanel() {
     if (!state.relayConnectOpen) return '';
@@ -5809,15 +5891,26 @@
       }
       var mode = state.freshPullMode || 'manual';
       state.freshPullMode = '';
-      state.freshPullAutoRun = mode === 'auto';
+      if (mode === 'auto') {
+        state.freshPullAutoRun = false;
+        setFreshPullStatus('Automatic load pulls are off. Dispatch handles load pulls now.', 'err');
+        return;
+      }
+      state.freshPullAutoRun = false;
       var cooldownLeft = state.freshPullLastOkAt ? Math.ceil((120000 - (Date.now() - state.freshPullLastOkAt)) / 1000) : 0;
       if (liveActive(state.pullLive)) {
+        state.pullConfirmOk = false;
         setFreshPullStatus('A pull is already running - loads appear below as each board finishes.', 'ok');
         startPullLivePolling();
         return;
       }
       if (cooldownLeft > 0) {
+        state.pullConfirmOk = false;
         setFreshPullStatus('Search already running - wait ' + cooldownLeft + 's before starting another.', 'err');
+        return;
+      }
+      if (!state.pullConfirmOk) {
+        openPullConfirm({ kind: 'form', mode: mode });
         return;
       }
       state.freshPullBusy = true;
@@ -5840,6 +5933,7 @@
         var d = resolved[1];
         if (!o || o.lat == null || o.lon == null) {
           state.freshPullBusy = false;
+          state.pullConfirmOk = false;
           if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
           setFreshPullStatus('Pick an origin city, ZIP, or tap Use my GPS.', 'err');
           pullEvt('error', 'Pick an origin city, ZIP, or tap Use my GPS.');
@@ -5848,6 +5942,7 @@
         originRec = o;
         if (!isAny && (!d || d === 'anywhere' || d.lat == null || d.lon == null)) {
           state.freshPullBusy = false;
+          state.pullConfirmOk = false;
           if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
           setFreshPullStatus('Pick a destination city or check Anywhere.', 'err');
           pullEvt('error', 'Pick a destination city or check Anywhere.');
@@ -5871,14 +5966,16 @@
           destination: isAny ? 'anywhere' : d,
           radius_mi: rad,
           max_weight_lb: 19999,
-          auto: mode === 'auto',
-          force: mode !== 'auto'
+          auto: false,
+          force: true
         };
         if (launch && launch.date) payload.origin_date = launch.date;
         if (launch && launch.load_no) payload.after_load = String(launch.load_no);
-        // v268: one live Direct Freight search per user tap (never on auto).
-        if (mode !== 'auto') dfLiveSearch(payload);
-        return postRelayRequest('fresh_pull', payload).then(function (res) {
+        // v268: one live Direct Freight search per confirmed pull.
+        dfLiveSearch(payload);
+        var pullReq = postRelayRequest('fresh_pull', payload);
+        state.pullConfirmOk = false;
+        return pullReq.then(function (res) {
           state.freshPullBusy = false;
           if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
           if (res.ok) {
@@ -5911,6 +6008,7 @@
         });
       }).catch(function () {
         state.freshPullBusy = false;
+        state.pullConfirmOk = false;
         if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
         setFreshPullStatus('Could not start search. Try again.', 'err');
         pullEvt('error', 'Could not start search. Try again.');
@@ -5927,10 +6025,14 @@
     state.freshPullBusy = false;
     showTab('searches');
     setTimeout(function () {
-      var f = $('fresh-pull-form');
-      if (!f) return;
-      if (typeof f.requestSubmit === 'function') f.requestSubmit();
-      else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      if (!getRelayPin()) {
+        state.relayConnectOpen = true;
+        state.relayConnectMsg = 'Enter your app PIN to pull fresh loads.';
+        state.relayConnectErr = true;
+        renderSearches();
+        return;
+      }
+      openPullConfirm({ kind: 'form', mode: 'manual' });
     }, 120);
   });
 
@@ -9028,8 +9130,16 @@
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#search-refresh-btn') : null;
     if (!b || b.disabled) return;
-    refreshSearches();
-    if (getRelayPin()) submitFreshPull('refresh'); else fetchPullLive();
+    if (!getRelayPin()) {
+      refreshSearches();
+      fetchPullLive();
+      state.relayConnectOpen = true;
+      state.relayConnectMsg = 'Enter your app PIN to pull fresh loads.';
+      state.relayConnectErr = true;
+      renderSearches();
+      return;
+    }
+    openPullConfirm({ kind: 'form', mode: 'refresh' });
   });
   function bindSearchRefresh() {
     bindConnectPanel();
