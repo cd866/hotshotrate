@@ -113,7 +113,7 @@
     h += '<div class="lm-sec">Paid status</div>';
     var pill = 'brm-pill-paid', label = 'Paid', figure = d.expected;
     if (d.kind === 'pend') { pill = 'brm-pill-pend'; label = 'Pending'; }
-    else if (d.kind === 'eld') { pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = d.eld || d.expected; }
+    else if (d.kind === 'eld') { pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = d.expected; }
     else if (d.kind === 'short') { pill = 'brm-pill-short'; label = 'Paid short'; }
     h += '<div class="brm-row"><span class="brm-pill ' + pill + '">' + esc(label) + '</span>' +
       (figure != null ? '<span class="brm-amt">' + esc(m2(figure)) + '</span>' : '') + '</div>' +

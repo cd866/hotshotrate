@@ -8448,6 +8448,8 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .brm-pill-short { background: var(--c-pass-bg); border-color: transparent; color: #ffc9c2; }
 .pay.brm-pill { margin-left: 6px; vertical-align: middle; font-family: "Nunito Sans", sans-serif; }
 .brm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; min-width: 0; }
+.brm-row.has-note { flex-wrap: wrap; }
+.gal-eld-note { flex: 1 0 100%; margin: 0; font-size: 12px; font-weight: 600; color: var(--c-text-3); text-align: right; }
 .brm-row .brm-amt { margin-left: auto; font-size: 18px; }
 .brm-sub { margin: 2px 0 0; font-size: 12px; font-weight: 700; line-height: 1.35; color: #9b94b0; }
 .brm-total {

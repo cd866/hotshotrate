@@ -133,7 +133,11 @@
     var p = l && l.pay;
     if (!p) return '';
     if (p.kind === 'eld') {
-      return '<div class="brm-row"><span class="brm-pill brm-pill-eld">ELD fees' + (p.eldEst ? ' EST' : '') + '</span>' + amt(p.eld) + '</div>';
+      var show = p.received != null ? p.received : p.expected;
+      var note = (p.eld != null && isFinite(p.eld))
+        ? '<small class="gal-eld-note">ELD ' + esc(money2(p.eld)) + ' withheld' + (p.eldEst ? ' EST' : '') + '</small>'
+        : '';
+      return '<div class="brm-row has-note"><span class="brm-pill brm-pill-paid">Paid</span>' + amt(show) + note + '</div>';
     }
     if (p.kind === 'paid') {
       var show = p.received != null ? p.received : p.expected;
