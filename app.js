@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v314';
+  var APP_VERSION = 'v315';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1889,10 +1889,9 @@
     });
     var bits = [];
     if (counts.unpaid) bits.push(counts.unpaid + ' unpaid');
-    if (counts.paid_short) bits.push(counts.paid_short + ' paid - ELD fees');
     if (counts.in_transit) bits.push(counts.in_transit + ' in transit');
     if (counts.booked) bits.push(counts.booked + ' booked');
-    if (counts.paid) bits.push(counts.paid + ' paid');
+    if (counts.paid || counts.paid_short) bits.push((counts.paid + counts.paid_short) + ' paid');
     return {
       received: receivedC / 100,
       owed: owedC / 100,
@@ -2246,20 +2245,14 @@
     if (runLabels[load.status]) {
       html += ' <span class="pay pay-' + load.status + '">' + runLabels[load.status] + '</span>';
     }
+    var payLabels = { paid: 'Paid', paid_short: 'Paid', unpaid: 'Not paid' };
+    var pillKind = { paid: 'paid', paid_short: 'paid', unpaid: 'unpaid' };
+    if (payLabels[load.pay_status]) {
+      html += ' <span class="pay pay-' + (load.pay_status === 'paid_short' ? 'paid' : load.pay_status) + ' brm-pill brm-pill-' + pillKind[load.pay_status] + '">' + payLabels[load.pay_status] + '</span>';
+    }
     var eld = eldFeeAmount(load);
-    if (eld != null) {
-      html += ' <span class="pay pay-paid_short brm-pill brm-pill-eld">Paid - ELD fees (<span class="brm-amt">' + money(eld) + '</span>)' +
-        (load.eld_fee_est ? ' <span class="est">EST</span>' : '') + '</span>';
-    } else {
-      var payLabels = {
-        paid: 'Paid',
-        paid_short: 'Paid short',
-        unpaid: 'Not paid'
-      };
-      var pillKind = { paid: 'paid', paid_short: 'short', unpaid: 'unpaid' };
-      if (payLabels[load.pay_status]) {
-        html += ' <span class="pay pay-' + load.pay_status + ' brm-pill brm-pill-' + pillKind[load.pay_status] + '">' + payLabels[load.pay_status] + '</span>';
-      }
+    if (eld != null && (load.pay_status === 'paid' || load.pay_status === 'paid_short')) {
+      html += ' <span class="pay-eld-note">ELD ' + money(eld) + (load.eld_fee_est ? ' EST' : '') + '</span>';
     }
     return html;
   }
@@ -2444,8 +2437,7 @@
     var payKey = String(load.pay_status || '').replace(/_/g, '-');
     var facePay = '';
     if (payKey === 'unpaid') facePay = '<span class="brm-pill brm-pill-unpaid">Not paid</span>';
-    else if (payKey === 'paid') facePay = '<span class="brm-pill brm-pill-paid">Paid</span>';
-    else if (payKey === 'paid-short' || payKey === 'short') facePay = '<span class="brm-pill brm-pill-unpaid">Paid short</span>';
+    else if (payKey === 'paid' || payKey === 'paid-short' || payKey === 'short') facePay = '<span class="brm-pill brm-pill-paid">Paid</span>';
     var faceNet = sc.netVal != null && isFinite(Number(sc.netVal)) ? money(sc.netVal) : (sc.afterFee != null ? money(sc.afterFee) : '--');
     var fitRow = '<div class="fit-row">' +
       weightFitBadge(load.weight_lb) +
@@ -2455,8 +2447,7 @@
       '</div>';
     var payChip = (function (p) {
       p = String(p || '').replace(/_/g, '-');
-      if (p === 'paid-short' || p === 'short') return 'short';
-      if (p === 'paid') return 'paid';
+      if (p === 'paid' || p === 'paid-short' || p === 'short') return 'paid';
       if (p === 'unpaid') return 'unpaid';
       return 'other';
     })(load.pay_status);
@@ -2751,8 +2742,7 @@
     var payN = { all: entries.length, unpaid: 0, short: 0, paid: 0, other: 0 };
     entries.forEach(function (entry) {
       var p = String((entry.load && entry.load.pay_status) || '').replace(/_/g, '-');
-      if (p === 'paid-short' || p === 'short') payN.short += 1;
-      else if (p === 'paid') payN.paid += 1;
+      if (p === 'paid' || p === 'paid-short' || p === 'short') payN.paid += 1;
       else if (p === 'unpaid') payN.unpaid += 1;
       else payN.other += 1;
     });
@@ -2773,7 +2763,6 @@
       '<div class="chips" role="group" aria-label="Filter loads by pay">' +
       rpChip('pay', 'all', 'All', payN.all) +
       rpChip('pay', 'unpaid', 'Unpaid', payN.unpaid) +
-      rpChip('pay', 'short', 'Short', payN.short) +
       rpChip('pay', 'paid', 'Paid', payN.paid) +
       '</div><p class="rp-count" id="rp-load-count"></p></div>'
     ) : '';

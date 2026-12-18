@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v315: Delivered loads are one column. A paid load says Paid, and an ELD fee is a note under that amount.
+
 v314: The Our Rig studio photo leads the tab. It stays 16:9, uncropped, on the dark studio background.
 
 v312: Delivered cards show the deposited amount. An ELD fee stays a note under Paid, not the main figure.

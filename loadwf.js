@@ -77,7 +77,7 @@
     steps.push({ k: 'def', label: 'DEF', sub: defEst ? 'DEF EST, $0.034/mi' : (c.def.n + ' DEF receipt' + (c.def.n === 1 ? '' : 's')), a: r2(c.def.a), est: defEst, estAll: defEst });
     if (c.eld && c.eld.known && c.eld.a > 0.004) {
       var eDate = rp && rp.date ? md(rp.date) : '';
-      steps.push({ k: 'eld', label: 'Paid - ELD fees (' + m2(c.eld.a) + ')', sub: (eDate ? eDate + ' ' : '') + 'withheld by Totni from the deposit' + (c.eld.est ? ', amount EST' : ''), a: c.eld.a, est: !!c.eld.est, estAll: !!c.eld.est });
+      steps.push({ k: 'eld', label: 'ELD fees', sub: (eDate ? eDate + ' ' : '') + 'withheld from the deposit' + (c.eld.est ? ', amount EST' : ''), a: c.eld.a, est: !!c.eld.est, estAll: !!c.eld.est });
     }
     var items = (c.other && c.other.items ? c.other.items : []).slice().sort(function (a, b) { return String(a.d || '') < String(b.d || '') ? -1 : String(a.d || '') > String(b.d || '') ? 1 : 0; });
     items.forEach(function (r) {
@@ -167,12 +167,9 @@
     if (!p.paid) {
       pill = 'brm-pill-unpaid'; label = 'Not paid';
       sub = 'Expected after ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ', less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.';
-    } else if (p.kind === 'eld') {
-      pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = p.deposit;
-      sub = 'Deposit ' + m2(p.deposit) + (sub ? '. ' + sub : '');
-    } else if (p.kind === 'short') {
-      pill = 'brm-pill-short'; label = 'Paid short';
-      sub = (sub ? sub + '. ' : '') + 'Deposit ' + m2(p.deposit) + '. No reason on file.';
+    } else if (p.kind === 'eld' || p.kind === 'short') {
+      pill = 'brm-pill-paid'; label = 'Paid'; figure = p.deposit;
+      if (p.eld > 0.004) sub = 'ELD ' + m2(p.eld) + (sub ? '. ' + sub : '');
     } else {
       sub = 'Gross less ' + m.c.pct + '% fee' + (sub ? '. ' + sub : '');
     }
@@ -259,6 +256,8 @@
     needData(function () { renderOne(el); });
   }
   function ensureCards() {
+    /* The list is one scannable row per load. The waterfall stays on the open load. */
+    return;
     var root = $('gallery-root'), G = window.BlackRamGallery;
     if (!root || !G || !G.find) return;
     var cards = root.querySelectorAll('.gal-card[data-gal]');

@@ -961,10 +961,10 @@
       '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span></span></button>';
   }
   function paidRow(r) {
-    var pill = r.short ? 'Paid short' : 'Paid';
+    var pill = 'Paid';
     var meta = [r.broker, r.paidOn ? md(r.paidOn) : ''].filter(Boolean).join(' | ');
-    return '<button type="button" class="pay-row pay-row-paid" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc('Load ' + r.no + ', ' + r.route + ', ' + pill + ', expected ' + money2(r.expected) + ', paid ' + money2(r.paid)) + '">' +
-      '<span class="pay-top"><b>' + esc(r.no || 'Load') + '</b><span class="brm-pill brm-pill-' + (r.short ? 'unpaid' : 'paid') + '">' + pill + '</span></span>' +
+    return '<button type="button" class="pay-row pay-row-paid" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc('Load ' + r.no + ', ' + r.route + ', Paid, expected ' + money2(r.expected) + ', paid ' + money2(r.paid)) + '">' +
+      '<span class="pay-top"><b>' + esc(r.no || 'Load') + '</b><span class="brm-pill brm-pill-paid">' + pill + '</span></span>' +
       '<span class="pay-route">' + esc(r.route) + '</span>' +
       (meta ? '<span class="pay-meta">' + esc(meta) + '</span>' : '') +
       '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span><span>Paid <b class="brm-amt">' + money2(r.paid) + '</b></span></span>' +

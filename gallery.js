@@ -135,7 +135,7 @@
     if (p.kind === 'eld') {
       var show = p.received != null ? p.received : p.expected;
       var note = (p.eld != null && isFinite(p.eld))
-        ? '<small class="gal-eld-note">ELD ' + esc(money2(p.eld)) + ' withheld' + (p.eldEst ? ' EST' : '') + '</small>'
+        ? '<small class="gal-eld-note">ELD ' + esc(money2(p.eld)) + (p.eldEst ? ' EST' : '') + '</small>'
         : '';
       return '<div class="brm-row has-note"><span class="brm-pill brm-pill-paid">Paid</span>' + amt(show) + note + '</div>';
     }
@@ -234,7 +234,7 @@
     return n > 0 ? n : 1;
   }
   function netFor(l) {
-    if (!hasPin() || !l) return null;
+    if (!l) return null;
     var A = window.BlackRamApp;
     if (!A || !A.getFeed || !A.scoreLedgerLoad) return null;
     var feed = A.getFeed();
@@ -288,6 +288,14 @@
     return '<div class="gal-bars" aria-hidden="true">' + bars + '</div>';
   }
 
+  function miLabel(l) {
+    var n = Number(l && l.loaded_mi);
+    if (!isFinite(n) || n <= 0) return '';
+    return Math.round(n).toLocaleString('en-US') + ' mi';
+  }
+  function moneyCell(label, value, extra) {
+    return '<div class="gal-m"><span>' + label + '</span><b class="brm-amt">' + value + '</b>' + (extra || '') + '</div>';
+  }
   function card(l) {
     var photo = (l.photos && l.photos[0]) || null;
     var ot = ontimeLabel(l);
@@ -295,25 +303,32 @@
     if (photo) {
       media = '<img class="gal-photo" src="' + esc(photo.display) + '" alt="' + esc(ascii(l.desc)) + '" loading="lazy">';
     } else {
-      media = '<div class="gal-nophoto"><span>No photo on file</span><small>3D render of the cargo</small></div>';
+      media = '<div class="gal-nophoto"><span>No photo</span></div>';
     }
     var dates = mdRange(l.date, (l.delivery_date && l.delivery_date !== l.date) ? l.delivery_date : '');
-    var pinRow = '';
-    if (hasPin()) {
-      var sc = netFor(l);
-      var netTxt = sc && sc.netVal != null && isFinite(sc.netVal) ? money(sc.netVal) + ' net' : '';
-      if (netTxt) pinRow = '<div class="gal-pin"><b class="brm-amt">' + esc(netTxt) + '</b></div>';
-    }
+    var miles = miLabel(l);
+    var meta = [l.broker ? ascii(l.broker) : '', dates, miles].filter(Boolean).join('  ·  ');
+    var p = l.pay || {};
+    var paid = p.kind === 'eld' || p.kind === 'paid';
+    var paidFig = paid ? (p.received != null ? p.received : p.expected) : p.expected;
+    var paidLabel = paid ? 'Paid' : 'Not paid';
+    var eld = (paid && p.eld != null && isFinite(p.eld))
+      ? '<small class="gal-eld-note">ELD ' + esc(money2(p.eld)) + (p.eldEst ? ' EST' : '') + '</small>'
+      : '';
+    var sc = netFor(l);
+    var netFig = (sc && sc.netVal != null && isFinite(sc.netVal)) ? money2(sc.netVal) : '—';
     return '<article class="gal-card" data-gal="' + l.id + '" tabindex="0" role="button" aria-label="Load ' + l.id + ', ' + esc(ascii(l.desc)) + '">' +
-      '<div class="gal-media">' + media + '<span class="gal-3dtag">3D</span></div>' +
+      '<div class="gal-media">' + media + '</div>' +
       '<div class="gal-body">' +
         '<div class="gal-kicker">Load ' + l.id + ' <span class="gal-ot ' + ot.cls + '">' + esc(ot.t) + '</span></div>' +
         '<div class="gal-title">' + esc(ascii(l.desc)) + '</div>' +
         '<div class="gal-lane">' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</div>' +
-        (dates ? '<div class="gal-meta"><span>' + esc(dates) + '</span></div>' : '') +
-        '<div class="gal-pay brm-row"><b class="brm-amt">' + money2(l.gross) + '</b></div>' +
-        payLine(l) +
-        pinRow +
+        (meta ? '<div class="gal-meta"><span>' + esc(meta) + '</span></div>' : '') +
+      '</div>' +
+      '<div class="gal-money">' +
+        moneyCell('Gross', money2(l.gross)) +
+        moneyCell(paidLabel, paidFig != null && isFinite(paidFig) ? money2(paidFig) : '—', eld) +
+        moneyCell('Net EST', netFig) +
       '</div>' +
     '</article>';
   }
