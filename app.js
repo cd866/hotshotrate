@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v307';
+  var APP_VERSION = 'v309';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -2671,10 +2671,14 @@
     return html + (list.length ? '<div class="exp exp-tot"><div>Total, ' + list.length + (list.length === 1 ? ' line' : ' lines') + '</div><b>' + money(Math.round(tot * 100) / 100) + '</b></div>' : '');
   }
 
+  function viewFeed() {
+    if (window.BlackRamFleet && BlackRamFleet.scopeFeed) return BlackRamFleet.scopeFeed(state.feed);
+    return state.feed;
+  }
   function renderReports() {
     var root = $('reports-root');
     if (root) destroyRouteMaps();
-    var feed = state.feed;
+    var feed = viewFeed();
     var months = feed ? sortedMonths(feed) : [];
     var updated = 'Not loaded';
     if (feed) {
@@ -3542,7 +3546,7 @@
 
   function renderKpis() {
     var root = $('kpis-root');
-    var feed = state.feed;
+    var feed = viewFeed();
     var months = feed ? sortedMonths(feed) : [];
     if (!months.length) {
       root.innerHTML = state.error ? '<p class="fine">' + esc(state.error) + '</p>' : loadingSkeletonHtml('Loading KPIs');
@@ -4484,7 +4488,7 @@
   }
 
   function currentRollingLoad() {
-    var feed = state.feed;
+    var feed = viewFeed();
     if (!feed) return null;
     var live = [];
     (feed.months || []).forEach(function (m) {
@@ -9994,7 +9998,7 @@
   /* Phone bar stays Today, Rate Check, Boards, Delivered, More.
      Desktop lists every section under a label. Nothing is tucked in a dropdown. */
   var NAV_PRIMARY = ['today', 'check', 'searches', 'gallery'];
-  var NAV_DAILY = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery'];
+  var NAV_DAILY = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery', 'tab-fleet'];
   var NAV_SECTIONS = [
     { id: 'loads', label: 'Loads', ids: ['tab-reports', 'tab-crm', 'tab-stops', 'tab-actions', 'tab-callsheet', 'tab-pdfs'] },
     { id: 'money', label: 'Money', ids: ['tab-fin', 'tab-loans', 'tab-kpis', 'tab-acct', 'tab-targets', 'tab-tax', 'tab-bills'] },
@@ -10002,6 +10006,7 @@
     { id: 'people', label: 'People', ids: ['tab-team', 'tab-driver', 'tab-about'] }
   ];
   var MORE_GROUPS = [
+    { id: 'fleet', label: 'Fleet', items: [{ tab: 'fleet' }] },
     { id: 'loads', label: 'Loads', items: [
       { tab: 'reports' }, { tab: 'crm' }, { tab: 'stops' }, { tab: 'actions' }, { tab: 'pdfs' },
       { id: 'more-callsheet', label: 'Call sheet', icon: 'callsheet' }
@@ -10019,7 +10024,7 @@
       { id: 'about-open', label: 'About Us', icon: 'about' }
     ]}
   ];
-  var NAV_SHORT = { today: 'Today', check: 'Rate Check', searches: 'Boards', reports: 'Reports', targets: 'Targets', kpis: 'Scoreboard', fin: 'Finance', acct: 'Accounting', ins: 'Insurance', maint: 'Maint.', dot: 'DOT', tax: 'Tax', actions: 'Actions', loans: 'Loans', bills: 'Bills', stops: 'Stops', crm: 'CRM', pdfs: 'PDFs', gallery: 'Delivered' };
+  var NAV_SHORT = { today: 'Today', check: 'Rate Check', searches: 'Boards', fleet: 'Fleet', reports: 'Reports', targets: 'Targets', kpis: 'Scoreboard', fin: 'Finance', acct: 'Accounting', ins: 'Insurance', maint: 'Maint.', dot: 'DOT', tax: 'Tax', actions: 'Actions', loans: 'Loans', bills: 'Bills', stops: 'Stops', crm: 'CRM', pdfs: 'PDFs', gallery: 'Delivered' };
   var NAV_ICON_PATHS = {
     today: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
     check: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/>',
@@ -10045,6 +10050,7 @@
     driver: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
     callsheet: '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>',
     rig: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+    fleet: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     def: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'
   };
@@ -11104,7 +11110,7 @@
     isUshipBid: isUshipBid,
     ledgerEmpty: ledgerEmpty,
     openLoadsSheet: openLoadsSheet,
-    getFeed: function () { return state.feed; },
+    getFeed: function () { return viewFeed(); },
     settings: settings,
     monthFigures: monthFigures,
     utilizedDays: utilizedDays,
@@ -11262,6 +11268,16 @@
     });
   }
 
+  document.addEventListener('blackram:fleet', function () {
+    if (state.tab === 'today' && window.BlackRamToday) BlackRamToday.render();
+    else if (state.tab === 'reports') renderReports();
+    else if (state.tab === 'kpis') renderKpis();
+    else if (state.tab === 'fin') renderFinance();
+    else if (state.tab === 'searches') renderSearches();
+    else if (state.tab === 'gallery' && window.BlackRamGallery && window.BlackRamGallery.render) window.BlackRamGallery.render();
+    else if (state.tab === 'loans' && window.BlackRamLoans) window.BlackRamLoans.render();
+  });
+
   window.BlackRam = {
     compute: compute,
     settings: settings,
@@ -11270,7 +11286,7 @@
     monthFigures: monthFigures,
     latestMonth: latestMonth,
     showTab: showTab,
-    getFeed: function () { return state.feed; },
+    getFeed: function () { return viewFeed(); },
     getSearches: function () { return state.searches; },
     getScored: function () { return state.scoredSearches; }
   };

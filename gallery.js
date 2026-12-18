@@ -68,6 +68,7 @@
       var pct = isFinite(Number(m.fee_pct)) ? Number(m.fee_pct) : (isFinite(Number(f.fee_pct)) ? Number(f.fee_pct) : 13);
       (m.loads || []).forEach(function (l) {
         if (!l || String(l.status || '') !== 'delivered') return;
+        if (window.BlackRamFleet && !BlackRamFleet.match(l)) return;
         out.push({ load: l, pct: pct });
       });
     });
@@ -121,6 +122,7 @@
   }
   function loads() {
     if (!st.merged) st.merged = mergeLoads(st.data);
+    if (window.BlackRamFleet && BlackRamFleet.match) return st.merged.filter(function (l) { return BlackRamFleet.match(l); });
     return st.merged;
   }
   function amt(n) {
@@ -641,6 +643,7 @@
   }
 
   window.BlackRamGallery = {
+    render: render,
     count: function () { return loads().length || ((st.data && st.data.totals && st.data.totals.count) || 0); },
     ready: function () { return !!st.data; },
     load: loadData,
