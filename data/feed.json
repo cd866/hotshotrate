@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T06:04:35Z",
+  "generated_at": "2026-12-18T07:41:29Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -3043,7 +3043,7 @@
           "delivery_window": "7-8 AM",
           "pickup_date": "2026-11-30",
           "status": "delivered",
-          "pay_status": "unpaid",
+          "pay_status": "paid_short",
           "rate_per_mi": 2.7,
           "pickup_place": "Jacksonville, FL",
           "drop_place": "Cutler Bay, FL",
@@ -3312,7 +3312,12 @@
                 "n": 2
               }
             ]
-          }
+          },
+          "net_due": 870.0,
+          "net_received": 834.0,
+          "net_received_est": true,
+          "received_date": "2026-12-14",
+          "pay_note": "Paid 12/14: $834.00 Totni-side (Zora payroll) deposit to company checking, matched as best fit (EST, no Totni stub seen): oldest unpaid delivered load. $36.00 short of the $870.00 expected net ($1,000 less 13%); reason for the $36.00 not confirmed."
         }
       ],
       "expenses": [
@@ -3612,7 +3617,7 @@
           "delivery_window": "8:00 AM-3:00 PM",
           "pickup_date": "2026-12-04",
           "status": "delivered",
-          "pay_status": "unpaid",
+          "pay_status": "paid",
           "rate_per_mi": 1.85,
           "pickup_place": "Pompano Beach, FL",
           "drop_place": "Montgomery, AL",
@@ -3809,7 +3814,12 @@
                 "n": 2
               }
             ]
-          }
+          },
+          "net_due": 1044.0,
+          "net_received": 1044.0,
+          "net_received_est": true,
+          "received_date": "2026-12-18",
+          "pay_note": "Paid 12/18 in a combined $2,523.00 Totni-side (Zora payroll) deposit covering this load and Rock City 31432-01386, matched as best fit (EST, no Totni stub seen). Booked at the $1,044.00 expected net ($1,200 less 13%). The deposit is $261.00 more than the two expected nets ($2,262.00); the excess is unexplained."
         },
         {
           "date": "2026-12-07",
@@ -3828,7 +3838,7 @@
           "delivery_window": "7:00 AM (appointment)",
           "pickup_date": "2026-12-07",
           "status": "delivered",
-          "pay_status": "unpaid",
+          "pay_status": "paid",
           "rate_per_mi": 2.25,
           "pickup_place": "Cleveland, AL",
           "drop_place": "Clearwater, FL",
@@ -4045,7 +4055,12 @@
                 "n": 2
               }
             ]
-          }
+          },
+          "net_due": 1218.0,
+          "net_received": 1218.0,
+          "net_received_est": true,
+          "received_date": "2026-12-18",
+          "pay_note": "Paid 12/18 in a combined $2,523.00 Totni-side (Zora payroll) deposit covering this load and Rapid Transport 229262, matched as best fit (EST, no Totni stub seen). Booked at the $1,218.00 expected net ($1,400 less 13%). The deposit is $261.00 more than the two expected nets ($2,262.00); the excess is unexplained."
         }
       ],
       "expenses": [
@@ -4154,6 +4169,10 @@
         {
           "date": "2026-12-18",
           "text": "Loan statements: truck note (Chase) unpaid principal $93,150.78 as of 12/5/2026, account current; December truck payment $1,573.04 not paid yet, due Thu 12/24. Trailer note (Synchrony) balance $23,656.12 as of 11/29/2026; December trailer payment $434.84 paid 12/16 (confirmed 12/18), next trailer payment due Tue 1/19/2027."
+        },
+        {
+          "date": "2026-12-18",
+          "text": "Deposit check against loads due: Totni-side (Zora payroll) deposits $834.00 on 12/14 and $2,523.00 on 12/18. Best fit (EST, no stub): 12/14 paid Citation 397556, $36.00 short of $870.00; 12/18 paid Rapid Transport 229262 and Rock City 31432-01386 ($2,262.00 expected net), $261.00 over. No delivered load is still unpaid."
         }
       ]
     }
