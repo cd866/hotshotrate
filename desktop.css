@@ -216,11 +216,13 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   nav.tabbar.bnav > details.tb-fold > button[aria-selected="true"] .tb-ico,
   nav.tabbar.bnav > details.tb-fold > button.tb-side.is-active .tb-ico { color: var(--c-gold); }
   .td-rest[open] .td-rest-body {
-    display: block;
-    columns: 3;
-    column-gap: var(--s-3);
+    display: grid;
+    columns: unset;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 28px;
+    align-items: start;
   }
-  .td-rest-body > * { break-inside: avoid; margin-bottom: 14px; }
+  .td-rest-body > * { break-inside: auto; margin-bottom: 0; min-width: 0; }
 
   /* Today + Insurance: pack cards down each column; masonry when the engine has it */
   html :is(#today-root, #ins-root) {
