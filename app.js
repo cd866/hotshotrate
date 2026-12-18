@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v318';
+  var APP_VERSION = 'v319';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -10185,36 +10185,69 @@
     return (bar ? bar.getBoundingClientRect().height : 0) + 8;
   }
 
-  /* Phone bar stays Today, Rate Check, Boards, Delivered, More.
-     Desktop lists every section under a label. Nothing is tucked in a dropdown. */
-  var NAV_PRIMARY = ['today', 'check', 'searches', 'gallery'];
-  var NAV_DAILY = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery', 'tab-fleet'];
-  var NAV_SECTIONS = [
-    { id: 'loads', label: 'Loads', ids: ['tab-reports', 'tab-crm', 'tab-stops', 'tab-actions', 'tab-callsheet', 'tab-pdfs'] },
-    { id: 'money', label: 'Money', ids: ['tab-fin', 'tab-loans', 'tab-kpis', 'tab-acct', 'tab-targets', 'tab-tax', 'tab-bills'] },
-    { id: 'rig', label: 'Rig', ids: ['tab-maint', 'tab-ins', 'tab-dot', 'tab-rig'] },
-    { id: 'people', label: 'People', ids: ['tab-team', 'tab-driver', 'tab-about'] }
-  ];
-  var MORE_GROUPS = [
-    { id: 'fleet', label: 'Fleet', items: [{ tab: 'fleet' }] },
-    { id: 'loads', label: 'Loads', items: [
-      { tab: 'reports' }, { tab: 'crm' }, { tab: 'stops' }, { tab: 'actions' }, { tab: 'pdfs' },
-      { id: 'more-callsheet', label: 'Call sheet', icon: 'callsheet' }
-    ]},
-    { id: 'money', label: 'Money', items: [
-      { tab: 'kpis' }, { tab: 'targets' }, { tab: 'fin' }, { tab: 'acct' }, { tab: 'tax' }, { tab: 'bills' }, { tab: 'loans' }
-    ]},
-    { id: 'rig', label: 'Rig and compliance', items: [
-      { tab: 'ins' }, { tab: 'maint' }, { tab: 'dot' },
-      { id: 'more-rig', label: 'Our rig', icon: 'rig' }
-    ]},
-    { id: 'people', label: 'People', items: [
-      { id: 'more-team', label: 'Team', icon: 'team' },
-      { id: 'more-driver', label: 'Driver 360', icon: 'driver' },
-      { id: 'about-open', label: 'About Us', icon: 'about' }
-    ]}
-  ];
-  var NAV_SHORT = { today: 'Today', check: 'Rate Check', searches: 'Boards', fleet: 'Fleet', reports: 'Reports', targets: 'Targets', kpis: 'Scoreboard', fin: 'Finance', acct: 'Accounting', ins: 'Insurance', maint: 'Maint.', dot: 'DOT', tax: 'Tax', actions: 'Actions', loans: 'Loans', bills: 'Bills', stops: 'Stops', crm: 'CRM', pdfs: 'PDFs', gallery: 'Delivered' };
+  /* v319: five hubs. Every old view stays, reached from a hub sub-tab. */
+  var HUBS = {
+    today: { id: 'today', label: 'Today', defaultTab: 'today', groups: [] },
+    loads: {
+      id: 'loads', label: 'Loads', defaultTab: 'gallery',
+      groups: [
+        { id: 'delivered', label: 'Delivered', tab: 'gallery', btn: 'tab-gallery' },
+        { id: 'check', label: 'Rate Check', tab: 'check', btn: 'tab-check' },
+        { id: 'searches', label: 'Load Boards', tab: 'searches', btn: 'tab-searches' },
+        { id: 'docs', label: 'Reports & PDFs', defaultTab: 'reports', inner: [
+          { tab: 'reports', label: 'Reports', btn: 'tab-reports' },
+          { tab: 'pdfs', label: 'Daily PDFs', btn: 'tab-pdfs' }
+        ]},
+        { id: 'tools', label: 'Tools', defaultTab: 'stops', inner: [
+          { tab: 'stops', label: 'Stops', btn: 'tab-stops' },
+          { tab: 'crm', label: 'Broker CRM', btn: 'tab-crm' },
+          { call: true, label: 'Call Sheet', btn: 'tab-callsheet' },
+          { tab: 'actions', label: 'Action Items', btn: 'tab-actions' }
+        ]}
+      ]
+    },
+    money: {
+      id: 'money', label: 'Money', defaultTab: 'fin',
+      groups: [
+        { id: 'overview', label: 'Overview', tab: 'fin', btn: 'tab-fin' },
+        { id: 'bills', label: 'Bills & Loans', defaultTab: 'bills', inner: [
+          { tab: 'bills', label: 'Bill Waterfall', btn: 'tab-bills' },
+          { tab: 'loans', label: 'Loans & Schedules', btn: 'tab-loans' }
+        ]},
+        { id: 'books', label: 'Accounting', defaultTab: 'acct', inner: [
+          { tab: 'acct', label: 'Accounting', btn: 'tab-acct' },
+          { tab: 'kpis', label: 'Scoreboard', btn: 'tab-kpis' },
+          { tab: 'targets', label: 'Targets', btn: 'tab-targets' },
+          { tab: 'tax', label: 'Tax', btn: 'tab-tax' }
+        ]}
+      ]
+    },
+    rig: {
+      id: 'rig', label: 'Rig', defaultTab: 'rig',
+      groups: [
+        { id: 'ourrig', label: 'Our Rig', tab: 'rig', btn: 'tab-rig' },
+        { id: 'maint', label: 'Maintenance', tab: 'maint', btn: 'tab-maint' },
+        { id: 'ins', label: 'Insurance', tab: 'ins', btn: 'tab-ins' },
+        { id: 'dot', label: 'DOT Ready', tab: 'dot', btn: 'tab-dot' },
+        { id: 'fleet', label: 'Fleet', tab: 'fleet', btn: 'tab-fleet' }
+      ]
+    },
+    team: {
+      id: 'team', label: 'Team', defaultTab: 'team',
+      groups: [
+        { id: 'roster', label: 'Roster', team: true, btn: 'hub-team-roster' },
+        { id: 'driver', label: 'Driver 360', driver: true, btn: 'tab-driver' },
+        { id: 'about', label: 'About Us', about: true, btn: 'tab-about' }
+      ]
+    }
+  };
+  var TAB_HUB = { today: 'today', team: 'team' };
+  Object.keys(HUBS).forEach(function (hubId) {
+    (HUBS[hubId].groups || []).forEach(function (g) {
+      if (g.tab) TAB_HUB[g.tab] = hubId;
+      (g.inner || []).forEach(function (it) { if (it.tab) TAB_HUB[it.tab] = hubId; });
+    });
+  });
   var NAV_ICON_PATHS = {
     today: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
     check: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h2M13.5 18h2"/>',
@@ -10242,6 +10275,7 @@
     rig: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     fleet: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    gallery: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.2-3.4 3 2.4 3.3-3.8 6.5 5.2"/><circle cx="9" cy="9.2" r="1.3"/>',
     def: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'
   };
   function navIcon(name) {
@@ -10250,166 +10284,143 @@
       NAV_ICON_PATHS[key] + '</g></svg>';
   }
 
-  function enhanceNav() {
-    var nav = document.querySelector('.tabbar');
-    if (!nav) return;
-    nav.classList.add('bnav');
-    nav.querySelectorAll('button[data-tab]').forEach(function (btn) {
-      var tab = btn.getAttribute('data-tab');
-      if (!btn.querySelector('.tb-ico')) {
-        var full = btn.getAttribute('data-label') || btn.textContent.trim();
-        btn.setAttribute('data-label', full);
-        if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', full);
-        btn.innerHTML = '<span class="tb-ico">' + navIcon(tab) + '</span><span class="tb-lbl">' + esc(NAV_SHORT[tab] || full) + '</span><span class="tb-lbl-full">' + esc(full) + '</span>';
-      }
-      btn.classList.toggle('tb-overflow', NAV_PRIMARY.indexOf(tab) < 0);
-    });
-    var more = document.getElementById('tab-more');
-    if (!more) {
-      more = document.createElement('button');
-      more.type = 'button';
-      more.id = 'tab-more';
-      more.className = 'tb-more';
-      more.setAttribute('aria-haspopup', 'dialog');
-      more.setAttribute('aria-controls', 'more-sheet');
-      more.setAttribute('aria-label', 'More sections');
-      more.innerHTML = '<span class="tb-ico">' + navIcon('more') + '</span><span class="tb-lbl">More</span><span class="tb-lbl-full">More</span>';
-      nav.appendChild(more);
-    } else if (more !== nav.lastElementChild) {
-      nav.appendChild(more);
-    }
-    ensureSideExtras();
-    groupNav();
-    updateNavActive();
-    syncSideActive();
-  }
-
-  var SIDE_EXTRAS = [
-    ['tab-team', 'Team', 'team'],
-    ['tab-driver', 'Driver 360', 'driver'],
-    ['tab-rig', 'Our rig', 'rig'],
-    ['tab-callsheet', 'Call Sheet', 'callsheet'],
-    ['tab-about', 'About Us', 'about']
-  ];
-
-  function ensureSideBtn(id, label, iconKey) {
-    var btn = document.getElementById(id);
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = id;
-      btn.className = 'tb-side';
-      btn.setAttribute('aria-label', label);
-      btn.innerHTML = '<span class="tb-ico">' + navIcon(iconKey) + '</span><span class="tb-lbl">' + esc(label) + '</span><span class="tb-lbl-full">' + esc(label) + '</span>';
-    }
-    return btn;
-  }
-
-  function ensureSideExtras() {
-    var nav = document.querySelector('.tabbar');
-    if (!nav) return;
-    var leftover = document.getElementById('tb-side-label');
-    if (leftover && leftover.parentNode) leftover.parentNode.removeChild(leftover);
-    var more = document.getElementById('tab-more');
-    SIDE_EXTRAS.forEach(function (it) {
-      var btn = ensureSideBtn(it[0], it[1], it[2]);
-      if (!btn.parentNode) {
-        if (more) nav.insertBefore(btn, more);
-        else nav.appendChild(btn);
-      }
-    });
-  }
-
-  function placeBefore(parent, node, before) {
-    if (!node || !parent) return;
-    if (node.parentNode === parent && node.nextSibling === (before || null)) return;
-    parent.insertBefore(node, before || null);
-  }
-
-  /* Desktop sidebar: every section is a button under a plain label.
-     Phone hides the labels and the overflow buttons; those sections stay in More. */
-  function groupNav() {
-    var nav = document.querySelector('.tabbar');
-    if (!nav) return;
-    nav.querySelectorAll('details.tb-fold').forEach(function (d) {
-      Array.prototype.slice.call(d.children).forEach(function (kid) {
-        if (kid.tagName === 'SUMMARY') return;
-        nav.insertBefore(kid, d);
-      });
-      if (d.parentNode) d.parentNode.removeChild(d);
-    });
-    nav.querySelectorAll(':scope > .tb-sec').forEach(function (el) {
-      if (el.parentNode) el.parentNode.removeChild(el);
-    });
-    var more = document.getElementById('tab-more');
-    var order = NAV_DAILY.slice();
-    NAV_SECTIONS.forEach(function (g) {
-      order.push('sec:' + g.label);
-      g.ids.forEach(function (id) { order.push(id); });
-    });
-    var ref = more;
-    var i;
-    for (i = order.length - 1; i >= 0; i--) {
-      var key = order[i];
-      var node;
-      if (key.indexOf('sec:') === 0) {
-        node = document.createElement('p');
-        node.className = 'tb-sec';
-        node.textContent = key.slice(4);
-      } else node = document.getElementById(key);
-      if (!node) continue;
-      placeBefore(nav, node, ref);
-      ref = node;
-    }
-    if (more && more.parentNode === nav && more !== nav.lastElementChild) nav.appendChild(more);
-  }
-
-  function syncSideActive() {
+  function teamLayerOpen() {
     var team = document.getElementById('tm-view');
     var person = document.getElementById('p360-view');
     var driver = document.getElementById('d3-view');
     var about = document.getElementById('au-view');
-    var teamOn = (team && !team.hidden) || (person && !person.hidden);
-    var driverOn = !!(driver && !driver.hidden);
-    var aboutOn = !!(about && !about.hidden);
-    var tBtn = document.getElementById('tab-team');
-    var dBtn = document.getElementById('tab-driver');
-    var aBtn = document.getElementById('tab-about');
-    if (tBtn) {
-      tBtn.classList.toggle('is-active', !!teamOn && !driverOn);
-      tBtn.setAttribute('aria-current', teamOn && !driverOn ? 'page' : 'false');
+    return !!((team && !team.hidden) || (person && !person.hidden) || (driver && !driver.hidden) || (about && !about.hidden));
+  }
+
+  function currentHub() {
+    if (teamLayerOpen() || window.__brTeamWanted || window.__brDriverWanted) return 'team';
+    return TAB_HUB[state.tab] || 'today';
+  }
+
+  function groupForTab(hub, tab) {
+    var groups = (hub && hub.groups) || [];
+    var i, g, j;
+    for (i = 0; i < groups.length; i++) {
+      g = groups[i];
+      if (g.tab === tab) return g;
+      if (g.inner) {
+        for (j = 0; j < g.inner.length; j++) if (g.inner[j].tab === tab) return g;
+      }
     }
-    if (dBtn) {
-      dBtn.classList.toggle('is-active', driverOn);
-      dBtn.setAttribute('aria-current', driverOn ? 'page' : 'false');
+    return groups[0] || null;
+  }
+
+  function pillHtml(spec, on) {
+    var attrs = ' type="button" class="hub-pill' + (on ? ' is-active' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"';
+    if (spec.btn) attrs += ' id="' + spec.btn + '"';
+    if (spec.tab) attrs += ' data-tab="' + spec.tab + '" aria-controls="panel-' + spec.tab + '"';
+    if (spec.group) attrs += ' data-hub-group="' + spec.group + '"';
+    if (spec.call) attrs += ' data-hub-call="1"';
+    if (spec.team) attrs += ' data-hub-team="1"';
+    if (spec.driver) attrs += ' data-hub-driver="1"';
+    if (spec.about) attrs += ' data-hub-about="1"';
+    return '<button' + attrs + '>' + esc(spec.label) + '</button>';
+  }
+
+  function paintHubChrome() {
+    if (paintHubChrome.busy) return;
+    paintHubChrome.busy = true;
+    try { paintHubChromeNow(); } finally { paintHubChrome.busy = false; }
+  }
+
+  function paintHubChromeNow() {
+    var chrome = document.getElementById('hub-chrome');
+    var sub = document.getElementById('hub-subtabs');
+    var inner = document.getElementById('hub-inner');
+    if (!chrome || !sub || !inner) return;
+    var hubId = currentHub();
+    var hub = HUBS[hubId];
+    document.documentElement.setAttribute('data-hub', hubId);
+    document.querySelectorAll('.tabbar.hubnav > button[data-hub]').forEach(function (btn) {
+      var on = btn.getAttribute('data-hub') === hubId;
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.classList.toggle('is-active', on);
+    });
+    if (!hub || !hub.groups || !hub.groups.length) {
+      if (!chrome.hidden) chrome.hidden = true;
+      sub.innerHTML = '';
+      inner.innerHTML = '';
+      if (!inner.hidden) inner.hidden = true;
+      return;
     }
-    if (aBtn) {
-      aBtn.classList.toggle('is-active', aboutOn);
-      aBtn.setAttribute('aria-current', aboutOn ? 'page' : 'false');
+    if (chrome.hidden) chrome.hidden = false;
+    var tab = hubId === 'team' ? 'team' : state.tab;
+    var group = groupForTab(hub, tab);
+    if (hubId === 'team') {
+      var driver = document.getElementById('d3-view');
+      var about = document.getElementById('au-view');
+      if (driver && !driver.hidden) group = hub.groups[1];
+      else if (about && !about.hidden) group = hub.groups[2];
+      else group = hub.groups[0];
     }
+    sub.innerHTML = hub.groups.map(function (g) {
+      var on = group && g.id === group.id;
+      return pillHtml({
+        label: g.label,
+        btn: g.btn && !g.inner ? g.btn : ('hub-group-' + hubId + '-' + g.id),
+        tab: g.tab,
+        group: g.id,
+        call: g.call,
+        team: g.team,
+        driver: g.driver,
+        about: g.about
+      }, on);
+    }).join('');
+    if (group && group.inner && group.inner.length) {
+      if (inner.hidden) inner.hidden = false;
+      inner.innerHTML = group.inner.map(function (it) {
+        return pillHtml(it, it.tab === tab);
+      }).join('');
+    } else {
+      if (!inner.hidden) inner.hidden = true;
+      inner.innerHTML = '';
+    }
+  }
+
+  function closeTeamLayers() {
+    window.__brTeamWanted = false;
+    window.__brDriverWanted = false;
+    try { if (window.BlackRamDriver && window.BlackRamDriver.close) window.BlackRamDriver.close(); } catch (e1) { /* ignore */ }
+    try { if (window.BlackRamTeam && window.BlackRamTeam.close) window.BlackRamTeam.close({ fromHash: true }); } catch (e2) { /* ignore */ }
+    try { closeAboutUs(true); } catch (e3) { /* ignore */ }
+  }
+
+  function openTeamHub() {
+    closeMoreSheet();
+    document.documentElement.setAttribute('data-hub', 'team');
+    if (window.BlackRamDriver && window.BlackRamDriver.close) window.BlackRamDriver.close();
+    if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open();
+    paintHubChrome();
+    syncSideActive();
+  }
+
+  function showHub(hubId) {
+    var hub = HUBS[hubId];
+    if (!hub) return;
+    if (hubId === 'team') { openTeamHub(); return; }
+    closeTeamLayers();
+    var last = state.hubLast && state.hubLast[hubId];
+    showTab(last && TAB_HUB[last] === hubId ? last : hub.defaultTab);
+  }
+
+  function enhanceNav() {
+    var nav = document.querySelector('.tabbar');
+    if (nav) nav.classList.add('bnav', 'hubnav');
+    paintHubChrome();
+    syncSideActive();
+  }
+
+  function syncSideActive() {
+    paintHubChrome();
   }
 
   function updateNavActive() {
-    var more = document.getElementById('tab-more');
-    if (!more) return;
-    var inMore = false;
-    /* desktop sidebar lists every section, so More never stands in for the current one */
-    var wide = !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
-    if (!wide) document.querySelectorAll('.tabbar button.tb-overflow').forEach(function (btn) {
-      if (btn.getAttribute('data-tab') === state.tab) inMore = true;
-    });
-    more.classList.toggle('is-active', inMore);
-    var cur = inMore ? document.querySelector('.tabbar button[data-tab="' + state.tab + '"]') : null;
-    var lbl = more.querySelector('.tb-lbl');
-    if (lbl) lbl.textContent = cur ? (NAV_SHORT[state.tab] || cur.getAttribute('data-label') || 'More') : 'More';
-  }
-
-  if (window.matchMedia) {
-    try {
-      var wideMq = window.matchMedia('(min-width: 1024px)');
-      var onWide = function () { updateNavActive(); };
-      if (wideMq.addEventListener) wideMq.addEventListener('change', onWide); else if (wideMq.addListener) wideMq.addListener(onWide);
-    } catch (err) { /* ignore */ }
+    paintHubChrome();
   }
 
   function moreSpecialOn(id) {
@@ -10430,6 +10441,7 @@
     return false;
   }
 
+  var MORE_GROUPS = [];
   function renderMoreSheet() {
     var box = document.getElementById('more-groups');
     if (!box) return;
@@ -10566,36 +10578,53 @@
       nav.addEventListener('click', function (ev) {
         var btn = ev.target.closest('button');
         if (!btn || !nav.contains(btn)) return;
-        if (btn.id === 'tab-more') {
-          var sheet = document.getElementById('more-sheet');
-          if (sheet && !sheet.hidden) closeMoreSheet(); else openMoreSheet();
-          return;
-        }
-        if (btn.id === 'tab-team') {
-          if (window.BlackRamDriver && window.BlackRamDriver.close) window.BlackRamDriver.close();
-          if (window.BlackRamOpenTeam) window.BlackRamOpenTeam(); else if (window.BlackRamTeam) window.BlackRamTeam.open();
-          syncSideActive();
-          return;
-        }
-        if (btn.id === 'tab-driver') {
-          if (window.BlackRamTeam && window.BlackRamTeam.close) window.BlackRamTeam.close();
-          if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open();
-          syncSideActive();
-          return;
-        }
-        if (btn.id === 'tab-callsheet') { openCallSheet(); return; }
-        if (btn.id === 'tab-about') { openAbout(); return; }
-        if (btn.id === 'tab-rig') {
-          showTab('rig');
-          return;
-        }
+        var hub = btn.getAttribute('data-hub');
+        if (hub) { showHub(hub); return; }
         var tab = btn.getAttribute('data-tab');
         if (tab) showTab(tab);
       });
       if (typeof MutationObserver === 'function') {
-        new MutationObserver(function () { enhanceNav(); }).observe(nav, { childList: true });
-        new MutationObserver(syncSideActive).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        new MutationObserver(function () {
+          if (paintHubChrome.busy) return;
+          syncSideActive();
+        }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
       }
+    }
+    var chrome = document.getElementById('hub-chrome');
+    if (chrome) {
+      chrome.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button');
+        if (!btn || !chrome.contains(btn)) return;
+        if (btn.getAttribute('data-hub-call')) { openCallSheet(); return; }
+        if (btn.getAttribute('data-hub-team')) { openTeamHub(); return; }
+        if (btn.getAttribute('data-hub-driver')) {
+          if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open();
+          paintHubChrome();
+          return;
+        }
+        if (btn.getAttribute('data-hub-about')) { openAbout(); paintHubChrome(); return; }
+        var groupId = btn.getAttribute('data-hub-group');
+        if (groupId && !btn.getAttribute('data-tab')) {
+          var hub = HUBS[currentHub()] || HUBS[document.documentElement.getAttribute('data-hub')];
+          var groups = (hub && hub.groups) || [];
+          var i;
+          for (i = 0; i < groups.length; i++) {
+            if (groups[i].id === groupId) {
+              if (groups[i].team) { openTeamHub(); return; }
+              if (groups[i].driver) {
+                if (window.BlackRamOpenDriver) window.BlackRamOpenDriver(); else if (window.BlackRamDriver) window.BlackRamDriver.open();
+                paintHubChrome();
+                return;
+              }
+              if (groups[i].about) { openAbout(); paintHubChrome(); return; }
+              showTab(groups[i].defaultTab || groups[i].tab);
+              return;
+            }
+          }
+        }
+        var tab = btn.getAttribute('data-tab');
+        if (tab) showTab(tab);
+      });
     }
     var sheet = document.getElementById('more-sheet');
     if (sheet) {
@@ -10672,7 +10701,10 @@
     loadgallery: 'gallery',
     'our-rig': 'rig',
     ourrig: 'rig',
-    rig360: 'rig'
+    rig360: 'rig',
+    loads: 'gallery',
+    money: 'fin',
+    finance: 'fin'
   };
   function tabAlias(name) {
     var k = String(name || '').replace(/^#/, '').toLowerCase();
@@ -10682,8 +10714,12 @@
   function showTab(name) {
     if (!name) return;
     name = tabAlias(name);
+    if (name === 'team') { openTeamHub(); return; }
     if (!$('panel-' + name)) name = 'check';
+    closeTeamLayers();
     state.tab = name;
+    if (!state.hubLast) state.hubLast = {};
+    if (TAB_HUB[name]) state.hubLast[TAB_HUB[name]] = name;
     // Generic: every .tabbar button with data-tab="x" pairs with section#panel-x.
     // New sections (e.g. Reports PDFs, Scoreboard) only need those two pieces and
     // can listen for the 'blackram:tab' event to render.
@@ -11449,6 +11485,7 @@
       if (Tm && Tm.isOpen && Tm.isOpen()) Tm.close({ fromHash: true });
       var h = tabAlias(raw);
       closeAboutUs(true);
+      if (h === 'team') { openTeamHub(); return; }
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);
     });
     window.addEventListener('online', function () { flushDeliveredOutbox(); });

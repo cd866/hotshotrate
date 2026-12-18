@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Click the main tabs within 500ms of DOMContentLoaded.
+/* Click the main hubs within 500ms of DOMContentLoaded.
    The opening splash must not eat the tap, and the right view must open.
    Exits 1 on failure. Plain ASCII. */
 'use strict';
@@ -40,50 +40,32 @@ function serve() {
   });
 }
 
-var TABS = [
-  ['#tab-today', 'today', 'panel-today'],
-  ['#tab-check', 'check', 'panel-check'],
-  ['#tab-searches', 'searches', 'panel-searches'],
-  ['#tab-gallery', 'gallery', 'panel-gallery'],
-  ['#tab-reports', 'reports', 'panel-reports']
-];
+async function clickVisible(page, sel) {
+  var hit = await page.evaluate(function (id) {
+    var btn = document.querySelector(id);
+    if (!btn) return 'missing';
+    var r = btn.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return 'hidden';
+    var el = document.elementFromPoint(r.left + Math.min(12, r.width / 2), r.top + Math.min(12, r.height / 2));
+    if (!el) return 'none';
+    if (el.id === 'launch' || (el.closest && el.closest('#launch'))) return 'launch';
+    return 'ok';
+  }, sel);
+  if (hit === 'launch') throw new Error(sel + ' is covered by the launch splash');
+  if (hit !== 'ok') throw new Error(sel + ' is not tappable (' + hit + ')');
+  await page.click(sel);
+  return hit;
+}
 
-async function clickTab(page, sel, tab, panel, sinceLoad, limit) {
-  var hit = 'n/a';
-  if (sel !== '#tab-reports') {
-    var hit = await page.evaluate(function (id) {
-      var btn = document.querySelector(id);
-      if (!btn) return 'missing';
-      var r = btn.getBoundingClientRect();
-      var el = document.elementFromPoint(r.left + Math.min(12, r.width / 2), r.top + Math.min(12, r.height / 2));
-      if (!el) return 'none';
-      if (el.id === 'launch' || (el.closest && el.closest('#launch'))) return 'launch';
-      return 'ok';
-    }, sel);
-    if (hit === 'launch') throw new Error(sel + ' is covered by the launch splash');
+async function openLoadsView(page, subSel, tab, panel, sinceLoad) {
+  await clickVisible(page, '#hub-loads');
+  if (subSel === '#tab-reports') {
+    await clickVisible(page, '#hub-group-loads-docs');
   }
-  if (sel === '#tab-reports') {
-    var mode = await page.evaluate(function (id) {
-      var btn = document.querySelector(id);
-      if (!btn) return 'missing';
-      var fold = btn.closest('details');
-      var narrow = window.innerWidth < 1024;
-      if (getComputedStyle(btn).display === 'none' || (narrow && fold && !fold.open)) return 'more';
-      if (fold && !fold.open) fold.open = true;
-      return 'click';
-    }, sel);
-    if (mode === 'more') {
-      await page.click('#tab-more');
-      await page.click('#more-sheet [data-goto="reports"]');
-    } else {
-      await page.click(sel);
-    }
-  }
+  var hit = await clickVisible(page, subSel);
   var dt = Date.now() - sinceLoad;
-  if (limit && dt > 500) throw new Error(sel + ' clicked ' + dt + 'ms after load, limit is 500');
-  if (sel !== '#tab-reports') await page.click(sel);
   var got = await page.evaluate(function () { return document.documentElement.getAttribute('data-tab'); });
-  if (got !== tab) throw new Error(sel + ' opened ' + got + ', expected ' + tab);
+  if (got !== tab) throw new Error(subSel + ' opened ' + got + ', expected ' + tab);
   var hidden = await page.locator('#' + panel).getAttribute('hidden');
   if (hidden !== null) throw new Error(panel + ' stayed hidden');
   console.log('  tap', tab, dt + 'ms', 'hit', hit);
@@ -109,7 +91,7 @@ async function runSize(browser, base, opts) {
   var ready = Date.now() - started;
   if (ready > 4000) throw new Error(opts.label + ' was not ready within 4000ms (' + ready + ')');
   var burst = await page.evaluate(function () {
-    var ids = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery'];
+    var ids = ['tab-today', 'hub-money', 'hub-rig', 'tab-team', 'hub-loads'];
     var i;
     for (i = 0; i < ids.length; i++) {
       var btn = document.getElementById(ids[i]);
@@ -124,10 +106,18 @@ async function runSize(browser, base, opts) {
   if (burstAt > 4000) throw new Error(opts.label + ' burst at ' + burstAt + 'ms');
   if (burst !== 'gallery') throw new Error(opts.label + ' early taps ended on ' + burst);
   console.log('  early taps', burstAt + 'ms', 'landed on', burst);
-  var i;
-  for (i = 0; i < TABS.length; i++) {
-    await clickTab(page, TABS[i][0], TABS[i][1], TABS[i][2], started, false);
-  }
+
+  await clickVisible(page, '#tab-today');
+  var todayTab = await page.evaluate(function () { return document.documentElement.getAttribute('data-tab'); });
+  if (todayTab !== 'today') throw new Error('#tab-today opened ' + todayTab);
+  if (await page.locator('#panel-today').getAttribute('hidden') !== null) throw new Error('panel-today stayed hidden');
+  console.log('  tap today', (Date.now() - started) + 'ms');
+
+  await openLoadsView(page, '#tab-check', 'check', 'panel-check', started);
+  await openLoadsView(page, '#tab-searches', 'searches', 'panel-searches', started);
+  await openLoadsView(page, '#tab-gallery', 'gallery', 'panel-gallery', started);
+  await openLoadsView(page, '#tab-reports', 'reports', 'panel-reports', started);
+
   var month = page.locator('#reports-root .month-btn').first();
   await month.waitFor({ state: 'visible', timeout: 8000 });
   await month.click();

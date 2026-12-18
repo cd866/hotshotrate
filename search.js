@@ -26,7 +26,9 @@
     tax: ['Tax', 'tax filing irs 1065 k-1 1099 estimated quarterly franchise ifta 2290 deductions depreciation cpa due dates'],
     actions: ['Action Items', 'to do todo tasks sign documents release waiting on partners checklist open items'],
     bills: ['Bill Waterfall', 'bills due next waterfall cash left upcoming payments due dates bluevine owed overdue'],
-    loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase synchrony payoff interest principal balance apr due dates insurance progressive payments bills']
+    loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase synchrony payoff interest principal balance apr due dates insurance progressive payments bills'],
+    fleet: ['Fleet', 'unit truck ram 3500 fleet switch'],
+    rig: ['Our Rig', 'truck trailer 3d model ram big tex gooseneck']
   };
   var KIND = { tab: 'Section', load: 'Load', board: 'On the boards', mt: 'Maintenance', dot: 'DOT', tax: 'Tax', ai: 'Action item', chk: 'Checklist', man: 'Manual', rig: 'Our rig', act: 'Action' };
 
