@@ -212,7 +212,7 @@
     var sc = a.scoreLedgerLoad ? a.scoreLedgerLoad(l0, pct) : null;
     var netEst = sc && sc.netVal != null ? Number(sc.netVal) : null;
     var l = a.withResolvedStatus ? a.withResolvedStatus(l0) : l0;
-    var PAY = { paid: 'Paid', paid_short: 'Paid short', unpaid: 'Waiting on pay', in_transit: 'Not delivered yet' };
+    var PAY = { paid: 'Paid', paid_short: 'Paid', unpaid: 'Waiting on pay', in_transit: 'Not delivered yet' };
     var mi = Number(l.loaded_mi), g = Number(l.gross);
     var rows = [
       ['Pickup', esc(md(l.pickup_date || l.date))],

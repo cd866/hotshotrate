@@ -10,7 +10,7 @@
   'use strict';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var st = { showAll: false, timer: null, dieselBusy: false };
+  var st = { showAll: true, timer: null, dieselBusy: false };
   var diesel = null;
 
   function A() { return window.BlackRamApp || {}; }
@@ -337,12 +337,12 @@
         clockHtml +
         loadNextHtml(l, st) +
         statusBtns +
-        '<details class="td-fold" id="td-wf-fold"><summary>Load money: rate, costs, net</summary>' +
+        '<details class="td-fold" id="td-wf-fold" open><summary>Load money: rate, costs, net</summary>' +
         waterfallHtml(l, cur.e.pct, f) +
         '</details>' +
         (function () {
           var tl = loadTimelineHtml(l, st);
-          return tl ? '<details class="td-fold"><summary>Stops and times</summary>' + tl + '</details>' : '';
+          return tl ? '<details class="td-fold" open><summary>Stops and times</summary>' + tl + '</details>' : '';
         })();
     } else {
       var tagHasDrop = !!(window.BlackRamTruck && window.BlackRamTruck.get() && /last drop/i.test(String(window.BlackRamTruck.get().tag || '')));
@@ -961,10 +961,10 @@
       '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span></span></button>';
   }
   function paidRow(r) {
-    var pill = r.short ? 'Paid short' : 'Paid';
+    var pill = 'Paid';
     var meta = [r.broker, r.paidOn ? md(r.paidOn) : ''].filter(Boolean).join(' | ');
-    return '<button type="button" class="pay-row pay-row-paid" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc('Load ' + r.no + ', ' + r.route + ', ' + pill + ', expected ' + money2(r.expected) + ', paid ' + money2(r.paid)) + '">' +
-      '<span class="pay-top"><b>' + esc(r.no || 'Load') + '</b><span class="brm-pill brm-pill-' + (r.short ? 'unpaid' : 'paid') + '">' + pill + '</span></span>' +
+    return '<button type="button" class="pay-row pay-row-paid" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc('Load ' + r.no + ', ' + r.route + ', Paid, expected ' + money2(r.expected) + ', paid ' + money2(r.paid)) + '">' +
+      '<span class="pay-top"><b>' + esc(r.no || 'Load') + '</b><span class="brm-pill brm-pill-paid">' + pill + '</span></span>' +
       '<span class="pay-route">' + esc(r.route) + '</span>' +
       (meta ? '<span class="pay-meta">' + esc(meta) + '</span>' : '') +
       '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span><span>Paid <b class="brm-amt">' + money2(r.paid) + '</b></span></span>' +
@@ -975,7 +975,7 @@
     if (!rows.length) return '<p class="td-fine">' + empty + '</p>';
     var shown = rows.slice(0, 4).map(rowFn).join('');
     var rest = rows.slice(4);
-    var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="pay-list">' + rest.map(rowFn).join('') + '</div></details>' : '';
+    var more = rest.length ? '<details class="td-fold" open><summary>Show ' + rest.length + ' more</summary><div class="pay-list">' + rest.map(rowFn).join('') + '</div></details>' : '';
     return '<div class="pay-list">' + shown + '</div>' + more;
   }
   function secIncoming(f) {
@@ -1085,7 +1085,7 @@
     }
     var head = list.slice(0, 3).map(row).join('');
     var rest = list.slice(3);
-    var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="td-mcs">' + rest.map(row).join('') + '</div></details>' : '';
+    var more = rest.length ? '<details class="td-fold" open><summary>Show ' + rest.length + ' more</summary><div class="td-mcs">' + rest.map(row).join('') + '</div></details>' : '';
     return '<section class="td-card td-msg" id="td-messages" aria-label="Message center"><div class="td-h-row"><h2 class="td-h">Message center</h2></div><div class="td-mcs">' + head + '</div>' + more + '</section>';
   }
 
@@ -1143,7 +1143,7 @@
       return;
     }
     el.innerHTML = hdr + secOffline(f) + secStrip(f) + secHome(f) + secNow(f) + secMessages(f) +
-      '<details class="td-rest" id="td-rest"><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
+      '<details class="td-rest" id="td-rest" open><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
       secFresh(f) + secPeek(f) + secQuick() + secBook(f) + secActions() + secAlerts(f) + secReady() +
       '</div></details>';
   }
