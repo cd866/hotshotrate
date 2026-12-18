@@ -100,8 +100,8 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=312" />
-  <link rel="stylesheet" href="desktop.css?v=312" />
+  <link rel="stylesheet" href="styles.css?v=313" />
+  <link rel="stylesheet" href="desktop.css?v=313" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -395,6 +395,28 @@
                 <figure class="rig-figure">
           <div class="rig-stage">
             <div class="rig-floor" aria-hidden="true"></div>
+          </div>
+        </figure>
+        <figure class="rig-studio" id="rig-studio" data-rs-root>
+          <figcaption class="rig-studio-cap"><span class="rig-studio-k">Studio renders</span> <span class="rig-studio-t" data-rs-title>Hooked up: 2026 Ram 3500 dually and Big Tex 25GN 40 ft gooseneck</span></figcaption>
+          <div class="rs-switch" role="group" aria-label="Studio render view">
+            <button type="button" data-rs="rig-hooked" aria-pressed="true">Hooked Up</button>
+            <button type="button" data-rs="truck-studio" aria-pressed="false">Ram 3500</button>
+            <button type="button" data-rs="trailer-studio" aria-pressed="false">Big Tex 25GN</button>
+          </div>
+          <div class="rs-frame">
+            <picture class="rs-pic is-on" data-rs="rig-hooked">
+              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 720px) 720px, 100vw">
+              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 720px) 720px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
+            </picture>
+            <picture class="rs-pic" data-rs="truck-studio">
+              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 720px) 720px, 100vw">
+              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 720px) 720px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
+            </picture>
+            <picture class="rs-pic" data-rs="trailer-studio">
+              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 720px) 720px, 100vw">
+              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 720px) 720px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
+            </picture>
           </div>
         </figure>
         <details class="rig-specs-panel" id="rig-more">
@@ -865,8 +887,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v312</p>
-        <p class="fine app-version-note">v312: Delivered cards show the deposited amount. An ELD fee is a note under Paid.</p>
+        <p class="app-version" id="app-version">v313</p>
+        <p class="fine app-version-note">v313: Studio renders of the rig, truck and trailer, with a Hooked Up | Ram 3500 | Big Tex 25GN switch.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1067,11 +1089,26 @@
       <span>Black Ram</span>
     </div>
     <div class="au-scroll">
-      <figure class="au-hero">
-        <picture>
-          <source type="image/webp" srcset="brand/rig-800.webp 800w, brand/rig-1600.webp 1600w" sizes="(min-width: 720px) 640px, 100vw">
-          <img src="brand/rig-800.png" srcset="brand/rig-800.png 800w, brand/rig-1600.png 1600w" sizes="(min-width: 720px) 640px, 100vw" width="800" height="282" alt="Black Ram Logistics Diamond Black 2026 Ram 3500 dually and Big Tex 40 ft gooseneck." decoding="async">
-        </picture>
+      <figure class="au-hero au-hero-studio" data-rs-root>
+          <div class="rs-switch" role="group" aria-label="Studio render view">
+            <button type="button" data-rs="rig-hooked" aria-pressed="true">Hooked Up</button>
+            <button type="button" data-rs="truck-studio" aria-pressed="false">Ram 3500</button>
+            <button type="button" data-rs="trailer-studio" aria-pressed="false">Big Tex 25GN</button>
+          </div>
+          <div class="rs-frame">
+            <picture class="rs-pic is-on" data-rs="rig-hooked">
+              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 720px) 640px, 100vw">
+              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 720px) 640px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
+            </picture>
+            <picture class="rs-pic" data-rs="truck-studio">
+              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 720px) 640px, 100vw">
+              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 720px) 640px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
+            </picture>
+            <picture class="rs-pic" data-rs="trailer-studio">
+              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 720px) 640px, 100vw">
+              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 720px) 640px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
+            </picture>
+          </div>
       </figure>
       <header class="au-brand">
         <p class="au-kicker">Texas City / Houston area</p>
@@ -1103,22 +1140,22 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=312"></script>
-  <script defer src="tiles.js?v=312"></script>
-  <script defer src="wxicons.js?v=312"></script>
-  <script defer src="truckloc.js?v=312"></script>
-  <script defer src="vetting.js?v=312"></script>
-  <script defer src="app.js?v=312"></script>
-  <script defer src="fleet.js?v=312"></script>
-  <script defer src="pullbar.js?v=312"></script>
-  <script defer src="gallery.js?v=312"></script>
-  <script defer src="targets.js?v=312"></script>
-  <script defer src="econ.js?v=312"></script>
-  <script defer src="maintenance.js?v=312"></script>
-  <script defer src="dotready.js?v=312"></script>
-  <script defer src="tax.js?v=312"></script>
-  <script defer src="actions.js?v=312"></script>
-  <script defer src="billwf.js?v=312"></script>
+  <script defer src="relaycache.js?v=313"></script>
+  <script defer src="tiles.js?v=313"></script>
+  <script defer src="wxicons.js?v=313"></script>
+  <script defer src="truckloc.js?v=313"></script>
+  <script defer src="vetting.js?v=313"></script>
+  <script defer src="app.js?v=313"></script>
+  <script defer src="fleet.js?v=313"></script>
+  <script defer src="pullbar.js?v=313"></script>
+  <script defer src="gallery.js?v=313"></script>
+  <script defer src="targets.js?v=313"></script>
+  <script defer src="econ.js?v=313"></script>
+  <script defer src="maintenance.js?v=313"></script>
+  <script defer src="dotready.js?v=313"></script>
+  <script defer src="tax.js?v=313"></script>
+  <script defer src="actions.js?v=313"></script>
+  <script defer src="billwf.js?v=313"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1148,7 +1185,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=312';
+        m.src = 'maps.js?v=313';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1172,7 +1209,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=312';
+        s.src = 'rig360.js?v=313';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1242,7 +1279,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=312', function () {
+        window.BlackRamLoadScript('search.js?v=313', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1260,14 +1297,54 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=312"></script>
-  <script defer src="messages.js?v=312"></script>
-  <script defer src="dials.js?v=312"></script>
-  <script defer src="today.js?v=312"></script>
-  <script defer src="loadmoney.js?v=312"></script>
-  <script defer src="loadwf.js?v=312"></script>
-  <script defer src="wxbar.js?v=312"></script>
-  <script defer src="fold.js?v=312"></script>
+  <script>
+  /* v313: studio render switcher (Hooked Up | Ram 3500 | Big Tex 25GN) on Our rig and About Us. */
+  (function () {
+    var TITLES = {
+      'rig-hooked': 'Hooked up: 2026 Ram 3500 dually and Big Tex 25GN 40 ft gooseneck',
+      'truck-studio': '2026 Ram 3500 HD Laramie Dually, Diamond Black',
+      'trailer-studio': 'Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer'
+    };
+    function show(root, key) {
+      if (!TITLES[key]) key = 'rig-hooked';
+      root.querySelectorAll('.rs-pic').forEach(function (pic) {
+        pic.classList.toggle('is-on', pic.getAttribute('data-rs') === key);
+      });
+      root.querySelectorAll('.rs-switch button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-rs') === key ? 'true' : 'false');
+      });
+      var t = root.querySelector('[data-rs-title]');
+      if (t) t.textContent = TITLES[key];
+      root.setAttribute('data-rs-view', key);
+    }
+    document.querySelectorAll('[data-rs-root]').forEach(function (root) {
+      var sw = root.querySelector('.rs-switch');
+      if (!sw) return;
+      sw.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-rs]');
+        if (b) show(root, b.getAttribute('data-rs'));
+      });
+      sw.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+        var btns = Array.prototype.slice.call(sw.querySelectorAll('button[data-rs]'));
+        var i = btns.indexOf(document.activeElement);
+        if (i < 0) return;
+        ev.preventDefault();
+        var n = btns[(i + (ev.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length];
+        n.focus(); show(root, n.getAttribute('data-rs'));
+      });
+      show(root, 'rig-hooked');
+    });
+  })();
+  </script>
+  <script defer src="bottomline.js?v=313"></script>
+  <script defer src="messages.js?v=313"></script>
+  <script defer src="dials.js?v=313"></script>
+  <script defer src="today.js?v=313"></script>
+  <script defer src="loadmoney.js?v=313"></script>
+  <script defer src="loadwf.js?v=313"></script>
+  <script defer src="wxbar.js?v=313"></script>
+  <script defer src="fold.js?v=313"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

@@ -8774,3 +8774,51 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
     letter-spacing: 0.08em;
   }
 }
+
+/* v313: studio renders (Hooked Up | Ram 3500 | Big Tex 25GN) with a pill switcher */
+.rig-studio {
+  margin: 10px 10px 6px;
+  padding: 0;
+}
+.rig-studio-cap {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  margin: 0 2px 6px;
+  font-size: var(--fs-xs, 12px); color: var(--c-text-2, #d8d3e6);
+}
+.rig-studio-k {
+  font-weight: var(--fw-bold, 700); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--c-gold, #F2C94C);
+}
+.rs-switch {
+  display: flex; width: max-content; max-width: 100%;
+  margin: 0 auto 8px; padding: 3px; gap: 2px;
+  border-radius: 999px; border: 1px solid var(--c-line, rgba(255,255,255,0.12));
+  background: rgba(10, 9, 16, 0.72);
+}
+.rs-switch button {
+  flex: 1 1 auto; min-height: 44px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--c-text-3, #a9a3b8); font: inherit; font-size: var(--fs-xs, 12px);
+  font-weight: var(--fw-bold, 700); letter-spacing: 0.03em; white-space: nowrap; cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.rs-switch button[aria-pressed="true"] { background: var(--c-gold, #F2C94C); color: var(--c-gold-ink, #17120a); }
+.rs-switch button:focus-visible { outline: 2px solid var(--c-gold, #F2C94C); outline-offset: 2px; }
+.rs-frame {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  overflow: hidden; border-radius: 12px;
+  border: 1px solid var(--line, rgba(255,255,255,0.12));
+  background: #0b0a10;
+}
+.rs-pic {
+  position: absolute; inset: 0; display: block;
+  opacity: 0; transition: opacity 0.28s ease; pointer-events: none;
+}
+.rs-pic.is-on { opacity: 1; }
+.rs-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.au-hero.au-hero-studio {
+  aspect-ratio: auto; padding: 8px 8px 8px; background: #0b0a10;
+}
+.au-hero-studio .rs-frame { border-radius: var(--radius-md, 12px); }
+@media (max-width: 380px) { .rs-switch button { padding: 0 10px; } }
+@media (prefers-reduced-motion: reduce) { .rs-pic, .rs-switch button { transition: none; } }
