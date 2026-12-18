@@ -539,7 +539,8 @@ html.splash-seen #about:not(.open) { display: none; }
   position: sticky;
   bottom: 0;
   background: var(--bg);
-  padding: 8px 0 4px;
+  padding: 12px 0 calc(8px + env(safe-area-inset-bottom));
+  box-shadow: 0 -20px 18px var(--bg);
 }
 .sr-only {
   position: absolute;

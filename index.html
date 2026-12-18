@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <style>
     html, body { background: #0b0a0e; margin: 0; }
+    html { background-color: #0b0a0e; }
     #launch { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; margin: 0; background: #0b0a0e; }
+    html.launch-skip #launch { display: none; }
     /* Wide screens paint in the desktop shell. A phone column must not flash
-       in the middle and then jump when desktop.css arrives. */
+       in the middle and then jump when desktop.css arrives. The fleet switch
+       occupies the top of the sidebar, so the tab list starts below it. */
     @media (min-width: 1024px) {
       .app { width: 100%; max-width: none; margin: 0; }
       main { margin-left: 232px; }
+      #fleet-switch { position: fixed; top: 56px; left: 0; width: 232px; z-index: 2750; box-sizing: border-box; }
       nav.tabbar.bnav {
-        position: fixed; left: 0; right: auto; top: 56px; bottom: 0; width: 232px;
+        position: fixed; left: 0; right: auto; top: 144px; bottom: 0; width: 232px;
         display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
       }
     }
@@ -51,6 +55,11 @@
       } catch (err) { /* moveTo is ignored outside an installed window */ }
     }
     try { placeInstalledWindow(); } catch (errCenter) { /* ignore */ }
+    try {
+      if (sessionStorage.getItem('blackram-sw-reloaded') === '1') {
+        document.documentElement.classList.add('launch-skip');
+      }
+    } catch (errSkip) { /* storage blocked */ }
     try {
       if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
         window.launchQueue.setConsumer(function (params) {
@@ -91,10 +100,11 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=310" />
-  <link rel="stylesheet" href="desktop.css?v=310" />
+  <link rel="stylesheet" href="styles.css?v=311" />
+  <link rel="stylesheet" href="desktop.css?v=311" />
   <style>
-    /* Launch screen. The hide animation is the timeout: it runs with no script. */
+    /* Launch screen. The mark eases in, then stays until the first view is
+       ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
     #launch {
       position: fixed;
       inset: 0;
@@ -104,14 +114,16 @@
       margin: 0;
       background: #0b0a0e;
       pointer-events: none;
-      animation: launch-out 0.4s ease 1.25s forwards;
+    }
+    #launch.is-leaving {
+      animation: launch-out 0.4s ease forwards;
     }
     .launch-mark {
       display: flex;
       flex-direction: column;
       align-items: center;
       width: min(78vw, 420px);
-      animation: launch-in 0.45s ease both;
+      animation: launch-in 0.4s ease both;
     }
     .launch-mark svg { width: min(46vw, 220px); height: auto; display: block; }
     .launch-name, .launch-sub {
@@ -143,7 +155,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .launch-mark { animation: none; }
-      #launch { animation: launch-out 0.01s linear 1.1s forwards; }
+      #launch.is-leaving { animation: launch-out 0.01s linear forwards; }
     }
   </style>
   <script>
@@ -185,11 +197,34 @@
     (function () {
       var launch = document.getElementById('launch');
       if (!launch) return;
-      function drop() {
+      if (document.documentElement.classList.contains('launch-skip')) {
         if (launch.parentNode) launch.parentNode.removeChild(launch);
+        return;
       }
-      launch.addEventListener('animationend', drop);
-      setTimeout(drop, 1800);
+      var started = Date.now();
+      var MIN_MS = 1050;
+      var CAP_MS = 2400;
+      function viewReady() {
+        var root = document.getElementById('today-root');
+        return !!(root && root.childElementCount > 0);
+      }
+      function leave() {
+        if (!launch.parentNode || launch.classList.contains('is-leaving')) return;
+        launch.classList.add('is-leaving');
+      }
+      function tick() {
+        var elapsed = Date.now() - started;
+        if (elapsed >= CAP_MS || (elapsed >= MIN_MS && viewReady())) leave();
+        else setTimeout(tick, 40);
+      }
+      launch.addEventListener('animationend', function (ev) {
+        if (ev.target !== launch || !launch.classList.contains('is-leaving')) return;
+        if (launch.parentNode) launch.parentNode.removeChild(launch);
+      });
+      setTimeout(function () {
+        if (launch.parentNode) launch.parentNode.removeChild(launch);
+      }, CAP_MS + 700);
+      tick();
     })();
   </script>
   <div class="app">
@@ -830,8 +865,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v310</p>
-        <p class="fine app-version-note">v310: Each truck and trailer note leads with the purchase date, first payment, payments made, and days until the next due date.</p>
+        <p class="app-version" id="app-version">v311</p>
+        <p class="fine app-version-note">v311: The Ram mark stays up for about a second, then fades. A refresh does not flash it twice.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1068,22 +1103,22 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=310"></script>
-  <script defer src="tiles.js?v=310"></script>
-  <script defer src="wxicons.js?v=310"></script>
-  <script defer src="truckloc.js?v=310"></script>
-  <script defer src="vetting.js?v=310"></script>
-  <script defer src="app.js?v=310"></script>
-  <script defer src="fleet.js?v=310"></script>
-  <script defer src="pullbar.js?v=310"></script>
-  <script defer src="gallery.js?v=310"></script>
-  <script defer src="targets.js?v=310"></script>
-  <script defer src="econ.js?v=310"></script>
-  <script defer src="maintenance.js?v=310"></script>
-  <script defer src="dotready.js?v=310"></script>
-  <script defer src="tax.js?v=310"></script>
-  <script defer src="actions.js?v=310"></script>
-  <script defer src="billwf.js?v=310"></script>
+  <script defer src="relaycache.js?v=311"></script>
+  <script defer src="tiles.js?v=311"></script>
+  <script defer src="wxicons.js?v=311"></script>
+  <script defer src="truckloc.js?v=311"></script>
+  <script defer src="vetting.js?v=311"></script>
+  <script defer src="app.js?v=311"></script>
+  <script defer src="fleet.js?v=311"></script>
+  <script defer src="pullbar.js?v=311"></script>
+  <script defer src="gallery.js?v=311"></script>
+  <script defer src="targets.js?v=311"></script>
+  <script defer src="econ.js?v=311"></script>
+  <script defer src="maintenance.js?v=311"></script>
+  <script defer src="dotready.js?v=311"></script>
+  <script defer src="tax.js?v=311"></script>
+  <script defer src="actions.js?v=311"></script>
+  <script defer src="billwf.js?v=311"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1113,7 +1148,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=310';
+        m.src = 'maps.js?v=311';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1137,7 +1172,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=310';
+        s.src = 'rig360.js?v=311';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1148,7 +1183,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '310';
+      var V = '311';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1207,7 +1242,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=310', function () {
+        window.BlackRamLoadScript('search.js?v=311', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1225,14 +1260,14 @@
       else if (TAB_JS[bootTab]) window.BlackRamLoadTabScripts(bootTab);
     })();
   </script>
-  <script defer src="bottomline.js?v=310"></script>
-  <script defer src="messages.js?v=310"></script>
-  <script defer src="dials.js?v=310"></script>
-  <script defer src="today.js?v=310"></script>
-  <script defer src="loadmoney.js?v=310"></script>
-  <script defer src="loadwf.js?v=310"></script>
-  <script defer src="wxbar.js?v=310"></script>
-  <script defer src="fold.js?v=310"></script>
+  <script defer src="bottomline.js?v=311"></script>
+  <script defer src="messages.js?v=311"></script>
+  <script defer src="dials.js?v=311"></script>
+  <script defer src="today.js?v=311"></script>
+  <script defer src="loadmoney.js?v=311"></script>
+  <script defer src="loadwf.js?v=311"></script>
+  <script defer src="wxbar.js?v=311"></script>
+  <script defer src="fold.js?v=311"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
@@ -1264,8 +1299,13 @@
         try { applyNext = localStorage.getItem(NEXT_KEY) === '1'; } catch (err) { /* ignore */ }
         if (applyNext && reg.waiting && !justReloaded) {
           try { localStorage.removeItem(NEXT_KEY); } catch (err) { /* ignore */ }
-          allowReload = true;
-          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (err) { /* ignore */ }
+          /* Let the Ram mark finish, then reload once. The next open skips
+             the splash so the logo does not flash twice. */
+          setTimeout(function () {
+            if (justReloaded || reloading) return;
+            allowReload = true;
+            try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (err) { /* ignore */ }
+          }, 1500);
           return;
         }
         if (reg.waiting) markNext();
