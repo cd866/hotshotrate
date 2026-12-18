@@ -268,7 +268,7 @@
     clearTimeout(toastTimer);
     toastEl.className = 'br-toast' + (kind ? ' ' + kind : '');
     toastEl.innerHTML = (kind === 'busy' ? '<span class="br-spinner" aria-hidden="true"></span>' : '') +
-      '<span class="t">' + esc(text) + '</span>' + (retryId ? '<button type="button" data-br-retry="' + esc(retryId) + '">Retry</button>' : '');
+      '<span class="t">' + esc(text) + '</span>' + (retryId ? '<button type="button" data-br-retry="' + esc(retryId) + '">' + (retryId === 'resume-pulls' ? 'Resume' : 'Retry') + '</button>' : '');
     toastEl.hidden = false;
     if (ms) toastTimer = setTimeout(function () { toastEl.hidden = true; }, ms);
   }
@@ -345,10 +345,18 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     var btn = t && t.closest ? t.closest(REFRESH_SEL) : null;
-    if (btn) { startSess(btn.id); return; }
+    if (btn) {
+      if (btn.id === 'search-refresh-btn' && document.documentElement.classList.contains('pulls-paused')) return;
+      startSess(btn.id); return;
+    }
     var rb = t && t.closest ? t.closest('[data-br-retry]') : null;
     if (rb) {
       var id = rb.getAttribute('data-br-retry'), target = $(id);
+      if (id === 'resume-pulls') {
+        document.dispatchEvent(new CustomEvent('blackram:pulls-resume'));
+        toastEl.hidden = true;
+        return;
+      }
       if (target && !target.disabled) target.click();
       else showToast('Open that screen and tap Refresh again.', 'err', null, 5000);
     }

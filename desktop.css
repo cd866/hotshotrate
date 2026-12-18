@@ -116,6 +116,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   .appbar-brand span { display: inline; }
   .appbar-status { flex: 0 1 340px; }
   .appbar .hdr-wx { margin-left: auto; }
+  .appbar .hdr-pulls { margin-left: 4px; }
 
   /* Fleet switcher sits at the top of the sidebar. The tab list starts under it. */
   #fleet-switch {

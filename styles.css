@@ -3627,6 +3627,22 @@ article.load {
   padding: 0 16px;
 }
 .fresh-pull-go-btn:disabled { opacity: 0.65; }
+.fresh-pull-go-btn.is-paused,
+html.pulls-paused .fresh-pull-go-btn {
+  background: rgba(232, 163, 23, 0.16);
+  border-color: #E8A317;
+  color: #fff6df;
+}
+.plc-refresh.is-paused,
+html.pulls-paused .plc-refresh {
+  background: rgba(232, 163, 23, 0.16);
+  border-color: #E8A317;
+  color: #fff6df;
+}
+.plc-paused {
+  color: #fff6df;
+  font-weight: 800;
+}
 .fresh-pull-form .fresh-pull-gps-btn {
   min-height: 44px;
   padding: 0 12px;
@@ -4692,6 +4708,46 @@ main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-ins
 .hdr-wx.on .hdr-wx-track { background: var(--c-accent); }
 .hdr-wx.on .hdr-wx-knob { transform: translateX(14px); background: #fff; }
 .hdr-wx-label { font-size: var(--fs-xs); font-weight: var(--fw-black); letter-spacing: 0.04em; color: var(--c-text-2); white-space: nowrap; }
+.hdr-pulls {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #8d6cf0;
+  background: #16141c;
+  color: #cbbdff;
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hdr-pulls-ico { width: 14px; height: 14px; flex: 0 0 14px; display: block; }
+.hdr-pulls-full { display: none; }
+.hdr-pulls-short { display: inline; }
+.hdr-pulls.paused,
+html.pulls-paused .hdr-pulls {
+  border-color: #E8A317;
+  background: rgba(232, 163, 23, 0.18);
+  color: #fff6df;
+}
+.hdr-pulls.active,
+html:not(.pulls-paused) .hdr-pulls {
+  border-color: #8d6cf0;
+  background: rgba(141, 108, 240, 0.16);
+  color: #cbbdff;
+}
+@media (min-width: 560px) {
+  .hdr-pulls { padding: 0 12px; }
+  .hdr-pulls-full { display: inline; }
+  .hdr-pulls-short { display: none; }
+}
 .appbar-icon {
   flex: 0 0 var(--tap);
   flex-shrink: 0;
@@ -6185,6 +6241,9 @@ html.r360-fs-on, html.r360-fs-on body { overflow: hidden; }
   .appbar-brand svg { width: 32px; height: 32px; }
   .appbar-status { padding: 6px 10px; gap: 6px; }
   .hdr-wx { padding: 0 2px; gap: 5px; }
+  .hdr-pulls { width: var(--tap); padding: 0; gap: 0; }
+  .hdr-pulls-label { display: none; }
+  .appbar-status { min-width: 56px; }
   .appbar-icon { flex: 0 0 40px; width: 40px; height: 40px; }
 }
 @media (max-width: 379px) {
@@ -8940,4 +8999,10 @@ html.pull-confirm-open { overflow: hidden; }
 }
 @media (max-width: 420px) {
   .pull-confirm-actions { flex-direction: column-reverse; }
+}
+
+/* v318: top-bar pause for load pulls. First visit starts paused. */
+@media (max-width: 419px) {
+  .appbar { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .hdr-wxnow { padding: 0 6px; }
 }
