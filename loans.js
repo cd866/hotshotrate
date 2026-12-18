@@ -141,6 +141,19 @@
   }
 
   /* ---------- sections ---------- */
+  function statementSub(L) {
+    var shown = mdy(L.statement_date);
+    var next = '';
+    (L.rows || []).some(function (q) {
+      var day = String(q[1] || '').slice(0, 10);
+      if (day && L.statement_date && day > String(L.statement_date).slice(0, 10)) {
+        next = MON[Number(day.slice(5, 7)) - 1] || '';
+        return true;
+      }
+      return false;
+    });
+    return shown + (next ? ', before ' + next + ' pmt' : '');
+  }
   function loanCard(L) {
     var made = Math.max(0, Math.min(L.payments_made || 0, L.rows.length)), n = L.rows.length;
     var bal = made ? L.rows[made - 1][5] : L.principal;
@@ -172,7 +185,7 @@
       kv('Payoff', monY(payoff), 'last pmt ' + mdy(payoff)) +
       kv('Total interest', tiTxt, tiSub) +
       kv('Interest paid', m0(tiPaid) + ' EST', 'of the ' + made + ' paid') +
-      (L.statement_balance != null ? kv('Last statement', m2(L.statement_balance), mdy(L.statement_date) + ', before Nov pmt') : '') +
+      (L.statement_balance != null ? kv('Last statement', m2(L.statement_balance), statementSub(L)) : '') +
       (L.down != null ? kv('Down (cash)', m2(L.down), 'invoice ' + m0(L.price) + ' - financed') : '') +
       '</div>' +
       '<details class="ln-sched" id="loans-' + esc(L.id) + '-sched"><summary>Full schedule (' + n + ' payments)</summary>' +
