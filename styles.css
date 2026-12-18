@@ -4764,8 +4764,9 @@ nav.tabbar.bnav > details.tb-fold > button {
   box-shadow: none;
 }
 nav.tabbar.bnav > button.tb-overflow { display: none; }
-/* Phone: secondary sections are grouped in More, not a second row on the bar. */
-nav.tabbar.bnav > details.tb-fold { display: none; }
+/* Phone: secondary sections are the More sheet. Sidebar labels stay off the bar. */
+nav.tabbar.bnav > details.tb-fold,
+nav.tabbar.bnav > .tb-sec { display: none; }
 nav.tabbar.bnav > button .tb-ico,
 nav.tabbar.bnav > details.tb-fold > button .tb-ico { display: block; width: 24px; height: 24px; }
 nav.tabbar.bnav > button .tb-ico svg,
@@ -4777,7 +4778,7 @@ nav.tabbar.bnav > button.tb-more.is-active,
 nav.tabbar.bnav > details.tb-fold > button[aria-selected="true"],
 nav.tabbar.bnav > details.tb-fold > button.tb-side.is-active {
   color: var(--c-accent-hi);
-  background: rgba(167, 139, 250, 0.16);
+  background: rgba(141, 108, 240, 0.18);
   border: 0;
 }
 nav.tabbar.bnav > button[aria-selected="true"] .tb-ico,
@@ -8631,12 +8632,17 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
 }
 @media (min-width: 1024px) {
   nav.tabbar.bnav > button,
-  nav.tabbar.bnav > details.tb-fold > button,
-  nav.tabbar.bnav > details.tb-fold > summary {
+  nav.tabbar.bnav > details.tb-fold > button {
     font-family: var(--body);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
     letter-spacing: 0.01em;
     line-height: 1.2;
+  }
+  nav.tabbar.bnav > .tb-sec {
+    font-family: var(--body);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
   }
 }
