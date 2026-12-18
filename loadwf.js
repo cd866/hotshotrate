@@ -168,7 +168,7 @@
       pill = 'brm-pill-unpaid'; label = 'Not paid';
       sub = 'Expected after ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ', less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.';
     } else if (p.kind === 'eld') {
-      pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = p.eld || p.diff;
+      pill = 'brm-pill-eld'; label = 'Paid - ELD fees'; figure = p.deposit;
       sub = 'Deposit ' + m2(p.deposit) + (sub ? '. ' + sub : '');
     } else if (p.kind === 'short') {
       pill = 'brm-pill-short'; label = 'Paid short';

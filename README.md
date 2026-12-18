@@ -107,6 +107,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v312: Delivered cards show the deposited amount. An ELD fee stays a note under Paid, not the main figure.
+
 v311: The Ram mark stays up for about a second, then fades. A service-worker refresh does not flash the logo a second time.
 
 v310: Each truck and trailer note leads with the purchase date, first payment, payments made, and days until the next due date.
