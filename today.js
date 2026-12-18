@@ -859,46 +859,135 @@
       '<span>Delivered loads</span><b>' + n + '</b></button></section>';
   }
 
-  /* Delivered loads that are not paid yet. Expected payout is the rate times 0.87. */
+  /* Delivered loads. Expected payout is net due, or the rate after the fee. */
+  function expectNet(l, pct) {
+    if (l.net_due != null && l.net_due !== '' && isFinite(Number(l.net_due))) return Number(l.net_due);
+    var gross = Number(l.gross);
+    var p = isFinite(Number(pct)) ? Number(pct) : 13;
+    return isFinite(gross) ? Math.round(gross * (1 - p / 100) * 100) / 100 : null;
+  }
+  function routeOf(l) {
+    var a = city(l.pickup_place || '');
+    var b = city(l.drop_place || '');
+    if (a && b && a !== b) return a + ' to ' + b;
+    var lane = ascii(l.lane || '');
+    if (lane) return lane.replace(/\s*\u2192\s*/g, ' to ');
+    return ascii(l.desc || 'Load');
+  }
+  function payStamp(l) {
+    var keys = ['paid_date', 'received_date', 'payout_date'];
+    var i, v;
+    for (i = 0; i < keys.length; i++) {
+      v = String(l[keys[i]] || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    }
+    var note = String(l.pay_note || '');
+    var iso = note.match(/20\d{2}-\d{2}-\d{2}/g);
+    if (iso && iso.length) return iso[iso.length - 1];
+    var year = String(l.date || l.delivery_date || '2026').slice(0, 4);
+    var mds = note.match(/\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/g);
+    if (mds && mds.length) {
+      var p = mds[mds.length - 1].split('/');
+      var y = p[2] ? (p[2].length === 2 ? '20' + p[2] : p[2]) : year;
+      return y + '-' + ('0' + p[0]).slice(-2) + '-' + ('0' + p[1]).slice(-2);
+    }
+    return String(l.delivered_date || l.delivery_date || l.date || '').slice(0, 10);
+  }
+  function depositLine(l) {
+    var note = ascii(l.pay_note || '').replace(/\s+/g, ' ').trim();
+    var extra = '';
+    try {
+      var fin = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null');
+      var bag = fin && fin.load_costs && fin.load_costs.pay && fin.load_costs.pay.loads;
+      var id = String(l.load_no || l.load_id || '');
+      var pay = bag && (bag[id] || (l.load_id ? bag[String(l.load_id)] : null));
+      if (pay) {
+        var bits = [];
+        if (pay.date) bits.push('Deposited ' + md(String(pay.date).slice(0, 10)));
+        if (pay.deposited != null && isFinite(Number(pay.deposited))) bits.push(money2(Number(pay.deposited)));
+        if (pay.via) bits.push(ascii(pay.via));
+        extra = bits.filter(Boolean).join(' | ');
+      }
+    } catch (e) { extra = ''; }
+    var line = extra || note;
+    if (line.length > 120) line = line.slice(0, 117) + '...';
+    return line;
+  }
+  function loadRowBase(l, pct) {
+    var dd = String(l.delivered_date || l.delivery_date || l.date || '').slice(0, 10);
+    return {
+      no: String(l.load_no || ''),
+      route: routeOf(l),
+      broker: ascii(l.broker || ''),
+      dd: dd,
+      age: dd ? Math.max(0, daysBetween(dd, todayIso())) : null,
+      expected: expectNet(l, pct),
+      paid: (l.net_received != null && l.net_received !== '' && isFinite(Number(l.net_received))) ? Number(l.net_received) : null,
+      paidOn: payStamp(l),
+      deposit: depositLine(l),
+      short: String(l.pay_status || '') === 'paid_short'
+    };
+  }
   function unpaidRows(f) {
     var rows = [];
     allLoads(f).forEach(function (e) {
       var l = resolved(e.load);
       if (l.status !== 'delivered' || l.pay_status !== 'unpaid') return;
-      var pct = isFinite(Number(e.pct)) ? Number(e.pct) : 13;
-      var gross = Number(l.gross);
-      var expected = isFinite(gross) ? Math.round(gross * (1 - pct / 100) * 100) / 100 : null;
-      var dd = String(l.delivered_date || l.delivery_date || l.date || '').slice(0, 10);
-      var age = dd ? Math.max(0, daysBetween(dd, todayIso())) : null;
-      rows.push({
-        no: String(l.load_no || ''),
-        name: ascii(l.desc || 'Load'),
-        route: city(l.pickup_place || l.lane) + ' to ' + city(l.drop_place || l.lane),
-        dd: dd,
-        gross: isFinite(gross) ? gross : null,
-        expected: expected,
-        age: age,
-        pct: pct
-      });
+      rows.push(loadRowBase(l, e.pct));
     });
     rows.sort(function (a, b) { return a.dd < b.dd ? 1 : (a.dd > b.dd ? -1 : 0); });
     return rows;
   }
-  function incomingRow(r) {
-    return '<button type="button" class="td-in" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc(r.name + ', ' + r.route + ', not paid, expected ' + money2(r.expected)) + '">' +
-      '<span class="td-in-m"><b>' + esc(r.name) + '</b></span>' +
-      '<span class="td-in-v"><span class="brm-pill brm-pill-unpaid">Not paid</span><b class="brm-amt">' + money2(r.expected) + '</b></span></button>';
+  function paidRows(f) {
+    var rows = [];
+    allLoads(f).forEach(function (e) {
+      var l = resolved(e.load);
+      var pay = String(l.pay_status || '');
+      if (pay !== 'paid' && pay !== 'paid_short') return;
+      if (l.status === 'cancelled') return;
+      rows.push(loadRowBase(l, e.pct));
+    });
+    rows.sort(function (a, b) { return a.paidOn < b.paidOn ? 1 : (a.paidOn > b.paidOn ? -1 : 0); });
+    return rows;
+  }
+  function dueRow(r) {
+    var when = r.dd ? md(r.dd) : '';
+    if (r.age != null) when += (when ? ' | ' : '') + r.age + 'd';
+    var meta = [r.broker, when].filter(Boolean).join(' | ');
+    return '<button type="button" class="pay-row pay-row-due" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc('Load ' + r.no + ', ' + r.route + ', not paid, expected ' + money2(r.expected)) + '">' +
+      '<span class="pay-top"><b>' + esc(r.no || 'Load') + '</b><span class="brm-pill brm-pill-unpaid">Not paid</span></span>' +
+      '<span class="pay-route">' + esc(r.route) + '</span>' +
+      (meta ? '<span class="pay-meta">' + esc(meta) + '</span>' : '') +
+      '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span></span></button>';
+  }
+  function paidRow(r) {
+    var pill = r.short ? 'Paid short' : 'Paid';
+    var meta = [r.broker, r.paidOn ? md(r.paidOn) : ''].filter(Boolean).join(' | ');
+    return '<button type="button" class="pay-row pay-row-paid" data-td-inpay="' + esc(r.no) + '" aria-label="' + esc('Load ' + r.no + ', ' + r.route + ', ' + pill + ', expected ' + money2(r.expected) + ', paid ' + money2(r.paid)) + '">' +
+      '<span class="pay-top"><b>' + esc(r.no || 'Load') + '</b><span class="brm-pill brm-pill-' + (r.short ? 'unpaid' : 'paid') + '">' + pill + '</span></span>' +
+      '<span class="pay-route">' + esc(r.route) + '</span>' +
+      (meta ? '<span class="pay-meta">' + esc(meta) + '</span>' : '') +
+      '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span><span>Paid <b class="brm-amt">' + money2(r.paid) + '</b></span></span>' +
+      (r.deposit ? '<span class="pay-dep">' + esc(r.deposit) + '</span>' : '') +
+      '</button>';
+  }
+  function payList(rows, rowFn, empty) {
+    if (!rows.length) return '<p class="td-fine">' + empty + '</p>';
+    var shown = rows.slice(0, 4).map(rowFn).join('');
+    var rest = rows.slice(4);
+    var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="pay-list">' + rest.map(rowFn).join('') + '</div></details>' : '';
+    return '<div class="pay-list">' + shown + '</div>' + more;
   }
   function secIncoming(f) {
-    var rows = unpaidRows(f);
-    var total = 0;
-    rows.forEach(function (r) { if (r.expected != null) total += r.expected; });
-    var shown = rows.slice(0, 5).map(incomingRow).join('');
-    var rest = rows.slice(5);
-    var more = rest.length ? '<details class="td-fold"><summary>Show ' + rest.length + ' more</summary><div class="td-ins">' + rest.map(incomingRow).join('') + '</div></details>' : '';
-    var totalRow = rows.length ? '<div class="brm-total"><span>Not paid</span><b class="brm-amt">' + money2(total) + '</b></div>' : '';
-    return '<section class="td-card td-inpay" id="fin-incoming" aria-label="Incoming payments"><div class="td-h-row"><h2 class="td-h">Incoming payments</h2></div>' +
-      (rows.length ? '<div class="td-ins">' + shown + '</div>' + more + totalRow : '<p class="td-fine">No delivered loads are waiting on pay.</p>') +
+    var due = unpaidRows(f);
+    var paid = paidRows(f);
+    var owed = 0;
+    due.forEach(function (r) { if (r.expected != null) owed += r.expected; });
+    var dueHead = '<div class="td-h-row"><h2 class="td-h">Loads due</h2><span>' + (due.length ? money2(owed) : '$0.00') + '</span></div>';
+    var paidHead = '<div class="td-h-row"><h2 class="td-h">Latest payments</h2><span>' + paid.length + '</span></div>';
+    return '<section class="td-card pay-board" id="fin-incoming" aria-label="Loads due and latest payments">' +
+      '<div class="pay-col pay-due">' + dueHead + payList(due, dueRow, 'No delivered loads are waiting on pay.') + '</div>' +
+      '<div class="pay-col pay-paid">' + paidHead + payList(paid, paidRow, 'No paid loads on the ledger yet.') + '</div>' +
       '</section>';
   }
   function nextBill() {
@@ -925,7 +1014,7 @@
     }
     return '<section class="td-strip" aria-label="Now">' +
       cell('Bank est', bankBig, bankSub, 'fin') +
-      cell('Not paid', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
+      cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
       cell('Next bill', billBig, billSub, billGo) +
       '</section>';
   }
@@ -1193,6 +1282,22 @@
       '.td-in-m small,.td-mc-m small{font-size:12px;font-weight:700;color:var(--c-text-3);line-height:1.35}' +
       '.td-in-v{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}' +
       '.td-in-v b{font-size:16px;font-weight:700}' +
+      '.pay-board{display:grid;grid-template-columns:1fr;gap:16px;padding:14px}' +
+      '.pay-col{min-width:0;display:flex;flex-direction:column;gap:8px}' +
+      '.pay-due{padding:10px;border-radius:14px;background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.35)}' +
+      '.pay-paid{padding:10px;border-radius:14px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.28)}' +
+      '.pay-col .td-h{font-size:18px}' +
+      '.pay-col .td-h-row span{font-family:"Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;font-weight:700;color:var(--num-yellow,#F2C94C)}' +
+      '.pay-list{display:flex;flex-direction:column;gap:8px}' +
+      '.pay-row{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-1,#1a1726);color:inherit;font:inherit;cursor:pointer;min-height:44px}' +
+      '.pay-top{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
+      '.pay-top b{font-family:var(--font-display,"Archivo Black",sans-serif);font-weight:400;font-size:16px;letter-spacing:.02em;line-height:1.1}' +
+      '.pay-route{font-family:"Archivo",system-ui,sans-serif;font-size:14px;font-weight:600;color:var(--c-text-1);line-height:1.3}' +
+      '.pay-meta,.pay-dep{font-family:"Archivo",system-ui,sans-serif;font-size:12px;font-weight:600;color:#8d87a3;line-height:1.35}' +
+      '.pay-amts{display:flex;flex-wrap:wrap;gap:8px 14px;font-family:"Archivo",system-ui,sans-serif;font-size:12px;font-weight:600;color:#8d87a3}' +
+      '.pay-amts b{font-size:16px;font-weight:700;color:var(--num-yellow,#F2C94C)}' +
+      '.brm-pill-paid{background:rgba(52,211,153,.16);color:#6EE7B7}' +
+      '@media (min-width:800px){.pay-board{grid-template-columns:1fr 1fr;align-items:start}}' +
       '.td-in-v small{font-size:11px;font-weight:700;color:var(--c-text-3)}' +
       '.td-mc-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:auto;max-width:42%}' +
       '.td-mc-side .brm-amt{font-size:16px}' +
