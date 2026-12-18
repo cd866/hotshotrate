@@ -1404,12 +1404,16 @@
       '.td-peek{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:10px 14px;border-radius:var(--radius-lg);border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.1);color:var(--c-text-1);font:inherit;text-align:left;cursor:pointer}' +
       '.td-peek b{flex:none;font-size:13px;font-weight:900;color:#FCA5A5}.td-peek span{flex:1;min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.td-rest{border:1px solid var(--c-line);border-radius:var(--radius-lg);background:var(--c-surface-1)}' +
-      '.td-rest>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:12px 16px;cursor:pointer;font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1)}' +
+      '.td-rest[open]{background:transparent;border-color:transparent}' +
+      '.td-rest>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:44px;padding:8px 4px 4px;cursor:pointer;font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1)}' +
       '.td-rest>summary::-webkit-details-marker{display:none}' +
       '.td-rest>summary::after{content:"";flex:none;width:7px;height:7px;margin-left:8px;border-right:2px solid var(--c-accent-hi);border-bottom:2px solid var(--c-accent-hi);transform:rotate(45deg) translateY(-2px)}' +
       '.td-rest[open]>summary::after{transform:rotate(-135deg) translateY(2px)}' +
-      '.td-rest-sub{font-size:12px;font-weight:700;color:var(--c-text-3);text-align:right}' +
-      '.td-rest-body{display:flex;flex-direction:column;gap:var(--s-1h);padding:0 12px 12px}' +
+      '.td-rest-sub{flex:1 1 140px;min-width:0;font-size:12px;font-weight:700;color:var(--c-text-3);text-align:right}' +
+      '.td-rest-body{display:flex;flex-direction:column;gap:14px;padding:0 0 8px}' +
+      '.pay-route,.pay-meta,.home-line-m small{overflow-wrap:anywhere}' +
+      '.pay-row,.td-mc,.home-line{max-width:100%;box-sizing:border-box}' +
+      '.pay-amts b{font-variant-numeric:tabular-nums}' +
       '.td-fold{border-top:1px solid var(--c-line);margin-top:4px}' +
       '.td-fold>summary{list-style:none;min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:800;color:var(--c-accent-hi)}' +
       '.td-fold>summary::-webkit-details-marker{display:none}' +
