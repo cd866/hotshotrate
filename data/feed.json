@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T02:26:43Z",
+  "generated_at": "2026-12-18T06:04:35Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -4150,23 +4150,53 @@
         {
           "date": "2026-12-08",
           "text": "Rock City Logistics load 31432-01386 delivery due 12/8 7:00 AM at Hammer Haag Steel, Clearwater FL; marked delivered per the past-delivery-date rule (no POD seen); payment pending. Diesel $130.00 Pilot Lake Panasoffkee FL (prepay EST) overnight. Truck is now in the Clearwater FL area; no load is booked."
+        },
+        {
+          "date": "2026-12-18",
+          "text": "Loan statements: truck note (Chase) unpaid principal $93,150.78 as of 12/5/2026, account current; December truck payment $1,573.04 not paid yet, due Thu 12/24. Trailer note (Synchrony) balance $23,656.12 as of 11/29/2026; December trailer payment $434.84 paid 12/16 (confirmed 12/18), next trailer payment due Tue 1/19/2027."
         }
       ]
     }
   ],
   "fixed_costs": {
-    "as_of": "2026-11-03",
+    "as_of": "2026-12-18",
     "monthly_total": 3271.5,
     "items": [
       {
         "name": "Truck note (Chase, 84 mo)",
         "monthly": 1573.04,
-        "source": "loan terms in capital model; Oct paid 10/23, Nov paid 11/16"
+        "source": "Chase Auto statement 12/5/2026; Oct paid 10/23, Nov paid 11/16",
+        "lender": "Chase Auto",
+        "statement_balance": 93150.78,
+        "statement_balance_label": "Unpaid principal",
+        "statement_date": "2026-12-05",
+        "apr": 9.94,
+        "account_status": "Current ($0.00 past due, $0.00 fees)",
+        "december_payment": {
+          "amount": 1573.04,
+          "paid": false,
+          "due": "2026-12-24"
+        },
+        "next_due": "2026-12-24",
+        "note": "Chase statement 12/5/2026: unpaid principal $93,150.78 after the November payment. December payment $1,573.04 not paid yet, due Thu 12/24/2026. Cancelled $5,875 LDS warranty refund had not posted to principal as of 12/5. Not a payoff."
       },
       {
         "name": "Trailer note (Synchrony, 84 mo)",
         "monthly": 434.84,
-        "source": "trailer financing terms"
+        "source": "Synchrony Big Tex statement 11/29/2026; Nov paid 11/9, Dec paid 12/16",
+        "lender": "Synchrony",
+        "statement_balance": 23656.12,
+        "statement_balance_label": "Statement balance",
+        "statement_date": "2026-11-29",
+        "apr": 13.24,
+        "december_payment": {
+          "amount": 434.84,
+          "paid": true,
+          "sent": "2026-12-16",
+          "due": "2026-12-19"
+        },
+        "next_due": "2027-01-19",
+        "note": "Synchrony statement 11/29/2026: balance $23,656.12; the 11/9 payment of $434.84 posted ($135.06 principal / $299.78 interest). December payment $434.84 paid 12/16, confirmed 12/18. Next trailer payment due Tue 1/19/2027. Not a payoff."
       },
       {
         "name": "Commercial auto insurance (Progressive via TAP)",
