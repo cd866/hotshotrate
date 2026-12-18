@@ -8371,7 +8371,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .rig-fit .pass { background: #2a1830; color: #f4f0ff; border: 1px solid #a78bfa; }
 .rig-truck { margin: 8px 0 0; padding: 4px 12px 8px; }
 .rig-truck-cap { margin: 0 0 8px; font-size: 15px; font-weight: 700; line-height: 1.35; color: #f4f2fa; }
-.rig-truck-stage { position: relative; width: 100%; max-width: 920px; margin: 0 auto; }
+.rig-truck-stage { position: relative; width: 100%; max-width: 640px; margin: 0 auto; }
 .rig-truck-svg { display: block; width: 100%; height: auto; }
 .rig-mk {
   position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
@@ -8777,8 +8777,12 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
 
 /* v313: studio renders (Hooked Up | Ram 3500 | Big Tex 25GN) with a pill switcher */
 .rig-studio {
-  margin: 10px 10px 6px;
+  margin: 4px 10px 16px;
   padding: 0;
+}
+.rig-max-n { white-space: nowrap; }
+@media (max-width: 420px) {
+  .rig-max-n { font-size: 52px; }
 }
 .rig-studio-cap {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
@@ -8808,16 +8812,20 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
   position: relative; width: 100%; aspect-ratio: 16 / 9;
   overflow: hidden; border-radius: 12px;
   border: 1px solid var(--line, rgba(255,255,255,0.12));
-  background: #0b0a10;
+  background: #0b0a0e;
 }
 .rs-pic {
   position: absolute; inset: 0; display: block;
   opacity: 0; transition: opacity 0.28s ease; pointer-events: none;
 }
 .rs-pic.is-on { opacity: 1; }
-.rs-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.rs-pic img {
+  display: block; width: 100%; height: 100%;
+  object-fit: contain; object-position: center;
+  background: #0b0a0e;
+}
 .au-hero.au-hero-studio {
-  aspect-ratio: auto; padding: 8px 8px 8px; background: #0b0a10;
+  aspect-ratio: auto; padding: 8px 8px 8px; background: #0b0a0e;
 }
 .au-hero-studio .rs-frame { border-radius: var(--radius-md, 12px); }
 @media (max-width: 380px) { .rs-switch button { padding: 0 10px; } }
