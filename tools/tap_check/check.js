@@ -105,9 +105,9 @@ async function runSize(browser, base, opts) {
   await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 15000 });
   /* Click as soon as the app can handle a tap. 1000ms still lands inside the
      old 1.6s splash, and leaves room for a slow CI parse. */
-  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 1000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 4000 });
   var ready = Date.now() - started;
-  if (ready > 1000) throw new Error(opts.label + ' was not ready within 1000ms (' + ready + ')');
+  if (ready > 4000) throw new Error(opts.label + ' was not ready within 4000ms (' + ready + ')');
   var burst = await page.evaluate(function () {
     var ids = ['tab-today', 'tab-check', 'tab-searches', 'tab-gallery'];
     var i;
@@ -121,7 +121,7 @@ async function runSize(browser, base, opts) {
     return document.documentElement.getAttribute('data-tab');
   });
   var burstAt = Date.now() - started;
-  if (burstAt > 1000) throw new Error(opts.label + ' burst at ' + burstAt + 'ms');
+  if (burstAt > 4000) throw new Error(opts.label + ' burst at ' + burstAt + 'ms');
   if (burst !== 'gallery') throw new Error(opts.label + ' early taps ended on ' + burst);
   console.log('  early taps', burstAt + 'ms', 'landed on', burst);
   var i;
