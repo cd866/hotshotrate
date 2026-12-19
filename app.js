@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v319';
+  var APP_VERSION = 'v320';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -10212,7 +10212,8 @@
         { id: 'overview', label: 'Overview', tab: 'fin', btn: 'tab-fin' },
         { id: 'bills', label: 'Bills & Loans', defaultTab: 'bills', inner: [
           { tab: 'bills', label: 'Bill Waterfall', btn: 'tab-bills' },
-          { tab: 'loans', label: 'Loans & Schedules', btn: 'tab-loans' }
+          { tab: 'loans', label: 'Loans & Schedules', btn: 'tab-loans' },
+          { tab: 'equity', label: 'Value vs Loan', btn: 'tab-equity' }
         ]},
         { id: 'books', label: 'Accounting', defaultTab: 'acct', inner: [
           { tab: 'acct', label: 'Accounting', btn: 'tab-acct' },
@@ -10263,6 +10264,7 @@
     tax: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/>',
     bills: '<path d="M4 4v16h16"/><rect x="6.5" y="6" width="3" height="11" rx="1"/><rect x="11" y="9" width="3" height="4" rx="1"/><rect x="15.5" y="12" width="3" height="5" rx="1"/>',
     loans: '<path d="M4 20h16M5 17V10M9.5 17V10M14.5 17V10M19 17V10"/><path d="M3 8l9-5 9 5z"/>',
+    equity: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 14l3.2-3.4 2.6 2.2L18 7"/>',
     actions: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
     stops: '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     crm: '<circle cx="8" cy="8.5" r="3"/><path d="M3.5 18a4.5 4.5 0 0 1 9 0"/><rect x="13.2" y="5.5" width="7.3" height="13" rx="1.5"/><path d="M15 9h3.6M15 12h3.6M15 15h2.4"/>',
@@ -11515,6 +11517,7 @@
     else if (state.tab === 'searches') renderSearches();
     else if (state.tab === 'gallery' && window.BlackRamGallery && window.BlackRamGallery.render) window.BlackRamGallery.render();
     else if (state.tab === 'loans' && window.BlackRamLoans) window.BlackRamLoans.render();
+    else if (state.tab === 'equity' && window.BlackRamEquity) window.BlackRamEquity.render();
   });
 
   window.BlackRam = {
