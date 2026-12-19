@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T07:41:29Z",
+  "generated_at": "2026-12-19T02:25:00Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
   "authority": "Leased onto Totni Enterprise",
@@ -4142,6 +4142,12 @@
           "category": "legal/LLC admin",
           "est": true,
           "notes": "Estimate; final receipt not posted yet"
+        },
+        {
+          "date": "2026-12-17",
+          "vendor": "Same-day ACH fee (company checking)",
+          "amount": 10.0,
+          "category": "bank fees"
         }
       ],
       "cancelled": [],
