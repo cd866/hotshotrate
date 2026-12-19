@@ -1,4 +1,4 @@
-/* Black Ram Logistics v319: five-hub navigation and airy surfaces.
+/* Black Ram Logistics v320: five-hub navigation and airy surfaces.
    Today, Loads, Money, Rig, Team. Every old view stays reachable. */
 
 :root {
@@ -168,6 +168,7 @@ main { padding-top: 4px; }
 .mt-card,
 .dr-card,
 .ln-card,
+.eq-card,
 .bw-card,
 .search-card,
 .gal-card,
