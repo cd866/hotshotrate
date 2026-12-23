@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Accounts Receivable, Non-Load (v321).
+/* Black Ram Logistics - Accounts Receivable, Non-Load (v322).
    PIN-gated: every payer, title, amount, date, and note comes from the relay
    /financials payload key "receivables". Nothing confidential is in this repo.
    Shown on Money > Finance only after the app PIN unlocks financials, and only

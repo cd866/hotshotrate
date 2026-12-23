@@ -1,8 +1,9 @@
-/* Black Ram Logistics - Loans and Schedules (v112) + bill due dates.
-   PIN-gated: every balance, amount and date below comes from the relay /financials payload
-   (KV key "financials", keys "loans" and "bills", built on the box by loans_build.py and
-   push_financials.py from the Chase contract, the Synchrony statement and the Progressive
-   payment schedule). Nothing financial is in this repo. Locked = PIN form only.
+/* Black Ram Logistics - Loans and Schedules (v112, card layout v321) + bill due dates.
+   PIN-gated: every balance, amount, date and account number below comes from the relay
+   /financials payload (KV key "financials", keys "loans" and "bills", built on the box by
+   loans_build.py and push_financials.py from the Chase contract, the Synchrony statement
+   and the Progressive payment schedule). Nothing financial is in this repo. Locked = PIN
+   form only. Account numbers render only when present on the unlocked payload.
    window.BlackRamBills gives due dates to the Break-even sheets, the Finance bill list and Today.
    Plain ASCII. */
 (function () {
@@ -11,7 +12,7 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { loading: false, error: '', fetchedAt: 0, waiters: [] };
+  var st = { loading: false, error: '', fetchedAt: 0, waiters: [], cardTab: {} };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function m2(n) { if (n == null || !isFinite(n)) return '-'; return (n < -0.004 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -20,6 +21,12 @@
   function md(iso) { if (!iso) return '?'; var p = String(iso).slice(0, 10).split('-'); return Number(p[1]) + '/' + Number(p[2]); }
   function mdy(iso) { if (!iso) return '?'; var p = String(iso).slice(0, 10).split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0].slice(2); }
   function monY(iso) { var p = String(iso).slice(0, 10).split('-'); return MON[Number(p[1]) - 1] + ' ' + p[0]; }
+  function monDY(iso) {
+    if (!iso) return '-';
+    var p = String(iso).slice(0, 10).split('-');
+    if (p.length < 3 || !p[0]) return '-';
+    return (MON[Number(p[1]) - 1] || '?') + ' ' + Number(p[2]) + ', ' + p[0];
+  }
   function todayIso() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function days(a, b) { return Math.round((Date.parse(String(a).slice(0, 10) + 'T12:00:00') - Date.parse(String(b).slice(0, 10) + 'T12:00:00')) / 864e5); }
   function pin() { try { return (localStorage.getItem(PIN_KEY) || localStorage.getItem('blackram_fresh_pull_code') || '').trim(); } catch (e) { return ''; } }
@@ -27,6 +34,84 @@
 
   /* ---------- PIN-gated payload ---------- */
   function fin() { try { var c = sessionStorage.getItem(FIN_KEY); return c ? JSON.parse(c) : null; } catch (e) { return null; } }
+  /* Account number only from the unlocked PIN session. Never from feed.json or source. */
+  function accountNumber(id) {
+    var d = fin(); if (!d || !id) return '';
+    var L = d.loans && (d.loans.loans || []).filter(function (x) { return x.id === id; })[0];
+    var n = L && String(L.account_number == null ? '' : L.account_number).trim();
+    if (n) return n;
+    var b = (d.bills || []).filter(function (x) { return x.id === id; })[0];
+    n = b && String(b.account_number == null ? '' : b.account_number).trim();
+    return n || '';
+  }
+  function acctLast4(id) {
+    var n = accountNumber(id); if (!n) return '';
+    var digits = n.replace(/\D/g, '');
+    if (digits.length >= 4) return digits.slice(-4);
+    return n.length >= 4 ? n.slice(-4) : n;
+  }
+  function acctChip(id) {
+    var n = accountNumber(id); if (!n) return '';
+    return '<button type="button" class="ln-acct" data-ln-acct="' + esc(id) + '" title="Copy account number" aria-label="Copy account number">' +
+      '<span class="ln-acct-k">Acct #</span><span class="ln-acct-n">' + esc(n) + '</span>' +
+      '<svg class="ln-acct-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' +
+      '<span class="ln-acct-live" aria-live="polite"></span></button>';
+  }
+  function copyText(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) { /* ignore */ }
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      document.body.removeChild(ta);
+      done(!!ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else fallback();
+  }
+  function markCopied(btn, ok) {
+    if (!btn) return;
+    var live = btn.querySelector('.ln-acct-live');
+    var label = btn.querySelector('.ln-acct-k');
+    var num = btn.querySelector('.ln-acct-n');
+    btn.classList.toggle('is-copied', !!ok);
+    if (label) label.textContent = ok ? 'Copied' : 'Acct #';
+    if (num) num.hidden = !!ok;
+    if (live) live.textContent = ok ? 'Copied' : '';
+    btn.setAttribute('aria-label', ok ? 'Copied' : 'Copy account number');
+    clearTimeout(btn._lnCopyT);
+    btn._lnCopyT = setTimeout(function () {
+      if (!btn.isConnected) return;
+      btn.classList.remove('is-copied');
+      if (label) label.textContent = 'Acct #';
+      if (num) num.hidden = false;
+      if (live) live.textContent = '';
+      btn.setAttribute('aria-label', 'Copy account number');
+    }, 1800);
+  }
+  function bindAcctCopy() {
+    if (window.__brAcctCopyBound) return;
+    window.__brAcctCopyBound = true;
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest && e.target.closest('[data-ln-acct]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var id = btn.getAttribute('data-ln-acct');
+      var num = accountNumber(id);
+      if (!num) return;
+      copyText(num, function (ok) { markCopied(btn, ok); });
+    }, true);
+  }
   function ensure(cb, force) {
     var d = fin();
     if (d && d.loans && !force) { if (cb) cb(d); return; }
@@ -167,54 +252,125 @@
     });
     return shown + (next ? ', before ' + next + ' pmt' : '');
   }
-  function loanCard(L) {
-    var made = Math.max(0, Math.min(L.payments_made || 0, L.rows.length)), n = L.rows.length;
-    var bal = made ? L.rows[made - 1][5] : L.principal;
-    var ti = L.rows.reduce(function (a, q) { return a + q[4]; }, 0);
-    var tiPaid = L.rows.slice(0, made).reduce(function (a, q) { return a + q[4]; }, 0);
+  function loanBal(L) {
+    var made = Math.max(0, Math.min(L.payments_made || 0, (L.rows || []).length));
+    if (L.statement_balance != null && isFinite(Number(L.statement_balance))) return Number(L.statement_balance);
+    if (L.rows && L.rows.length) return made ? L.rows[made - 1][5] : L.principal;
+    return L.principal;
+  }
+  function loanMaturity(L) {
+    if (L.maturity_date) return String(L.maturity_date).slice(0, 10);
+    if (L.rows && L.rows.length) return String(L.rows[L.rows.length - 1][1]).slice(0, 10);
+    return '';
+  }
+  function shortAsset(L) {
+    var a = String(L.asset || L.name || '');
+    if (/ram/i.test(a) || L.id === 'truck') return '2026 Ram 3500';
+    if (/big tex|trailer|gooseneck/i.test(a) || L.id === 'trailer') return 'Big Tex';
+    return a || L.name || '';
+  }
+  function dueBanner(L) {
+    var due = L.total_due != null && isFinite(Number(L.total_due)) ? Number(L.total_due) : null;
+    var status = String(L.due_status || '').trim();
     var nd = L.next_due ? urg(L.next_due) : null;
-    var payoff = L.rows[n - 1][1];
-    var tiTxt = L.contract_interest != null ? m0(L.contract_interest) : m0(ti) + ' EST';
-    var tiSub = L.contract_interest != null ? 'contract finance charge' : 'from the schedule';
-    function kv(k, v, s) { return '<div class="ln-kv"><span>' + k + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; }
-    function stat(k, v, s, cls) {
-      return '<div class="ln-stat' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
+    if (due === 0 || /^no minimum payment due/i.test(status)) {
+      return '<div class="ln-sync-ban ln-sync-ban-ok" role="status">&#10003; ' + esc(status || 'No minimum payment due.') + '</div>';
     }
-    var paidShown = (L.payments_made != null && isFinite(Number(L.payments_made))) ? Number(L.payments_made) : made;
-    var termShown = (L.term != null && isFinite(Number(L.term))) ? Number(L.term) : n;
-    var dueCls = nd ? (nd.n < 0 ? 'ln-stat-hot' : nd.n <= 7 ? 'ln-stat-soon' : '') : '';
-    var facts = '<div class="ln-stats" aria-label="Purchase, first payment, payments made, and next due">' +
-      stat('Purchase', mdy(L.start)) +
-      stat('First payment', mdy(L.first_payment)) +
-      stat('Payments made', paidShown + ' of ' + termShown) +
-      stat('Next due', nd ? dayCount(nd.n) : 'Not set', L.next_due ? 'Due ' + dueWhen(L.next_due) : '', dueCls) +
-      '</div>';
+    var txt = status || (nd ? ('Next payment ' + monDY(L.next_due) + ' | ' + nd.rel) : 'Payment due');
+    var cls = nd && nd.n < 0 ? 'ln-sync-ban-hot' : 'ln-sync-ban-due';
+    return '<div class="ln-sync-ban ' + cls + '" role="status">' + esc(txt) + '</div>';
+  }
+  function activityHtml(L) {
+    var A = (L.activity || []).slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || ''));
+    });
+    if (!A.length) return '<p class="ln-fine">No recent activity on file.</p>';
+    return '<ul class="ln-act">' + A.map(function (x) {
+      var amt = Number(x.amount);
+      var pay = /payment/i.test(String(x.type || '')) || (isFinite(amt) && amt < 0);
+      var done = /complete/i.test(String(x.status || ''));
+      var shown = !isFinite(amt) ? '-' : (pay ? '-' + m2(Math.abs(amt)) : m2(amt));
+      return '<li class="ln-act-row">' +
+        '<div class="ln-act-d">' + esc(monDY(x.date)) + '</div>' +
+        '<div class="ln-act-m"><div class="ln-act-tags">' +
+        (done ? '<span class="ln-act-ok">&#10003; Completed</span>' : (x.status ? '<span class="ln-act-st">' + esc(x.status) + '</span>' : '')) +
+        (x.type ? '<span class="ln-act-ty">' + esc(x.type) + '</span>' : '') +
+        '</div><div class="ln-act-l">' + esc(x.label || '') + '</div></div>' +
+        '<b class="ln-act-a' + (pay ? ' is-pay' : '') + '">' + shown + '</b></li>';
+    }).join('') + '</ul>';
+  }
+  function detailsHtml(L) {
+    var bal = loanBal(L);
+    var auto = typeof L.autopay === 'boolean' ? (L.autopay ? 'On' : 'Off') : 'Not set';
+    function row(k, v, s) {
+      return '<div class="ln-drow"><span>' + k + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
+    }
+    var made = Math.max(0, Math.min(L.payments_made || 0, (L.rows || []).length));
+    var n = (L.rows || []).length;
+    var ti = (L.rows || []).reduce(function (a, q) { return a + q[4]; }, 0);
+    var tiPaid = (L.rows || []).slice(0, made).reduce(function (a, q) { return a + q[4]; }, 0);
+    var payoff = n ? L.rows[n - 1][1] : '';
+    return '<div class="ln-dlist">' +
+      row('Monthly Payment', m2(L.payment), L.due_day ? ('the ' + L.due_day + (L.due_day === 1 ? 'st' : 'th') + ' monthly') : '') +
+      row('Autopay Status', auto) +
+      row('Total Loan Balance', m2(bal), L.statement_date ? ('statement ' + monDY(L.statement_date)) : 'EST') +
+      row('Current Interest Rate', (L.apr != null ? Number(L.apr).toFixed(2) : '-') + '%', 'fixed') +
+      row('Loan Start Date', monDY(L.start)) +
+      row('Statement Date/Note', L.statement_date ? monDY(L.statement_date) : '-', L.statement_note || '') +
+      row('Original principal', m2(L.principal), 'amount financed') +
+      row('Term', (L.term || n) + ' mo', ((L.term || n) / 12) + ' years') +
+      (payoff ? row('Payoff', monY(payoff), 'last pmt ' + monDY(payoff)) : '') +
+      row('Payments made', made + ' of ' + (L.term || n)) +
+      row('Interest paid', m0(tiPaid) + ' EST', 'of the ' + made + ' paid') +
+      row('Total interest', L.contract_interest != null ? m0(L.contract_interest) : m0(ti) + ' EST', L.contract_interest != null ? 'contract finance charge' : 'from the schedule') +
+      (L.down != null ? row('Down (cash)', m2(L.down), 'invoice ' + m0(L.price) + ' - financed') : '') +
+      '</div>' +
+      '<p class="ln-fine">' + esc(L.method || '') + ' ' + esc(L.statement_note || '') + '</p>' +
+      (L.sources ? '<details class="ln-src"><summary>Sources</summary><ul>' + Object.keys(L.sources).map(function (k) { return '<li><b>' + esc(k) + ':</b> ' + esc(L.sources[k]) + '</li>'; }).join('') + '</ul></details>' : '');
+  }
+  function scheduleHtml(L) {
+    var made = Math.max(0, Math.min(L.payments_made || 0, (L.rows || []).length)), n = (L.rows || []).length;
     var today = todayIso();
-    var rows = L.rows.map(function (q, i) {
+    var rows = (L.rows || []).map(function (q, i) {
       var paid = i < made, late = !paid && q[1] < today, nxt = !paid && !late && (i === made);
       return '<tr class="' + (paid ? 'ln-paid-r' : late ? 'ln-late-r' : nxt ? 'ln-next-r' : '') + '"' + (paid ? ' aria-label="paid"' : late ? ' aria-label="past due, not logged"' : nxt ? ' aria-label="next payment"' : '') + '><td>' + q[0] + '</td><td>' + mdy(q[1]) + '</td><td>' + m2(q[2]) + '</td><td>' + m2(q[3]) + '</td><td>' + m2(q[4]) + '</td><td>' + m2(q[5]) + '</td></tr>';
     }).join('');
-    return '<section class="ln-card" id="loans-' + esc(L.id) + '">' +
-      '<div class="ln-h"><div><div class="ln-kick">' + esc(L.name) + ' | ' + esc(L.lender) + '</div><div class="ln-asset">' + esc(L.asset) + '</div></div>' + ring(made, n) + '</div>' +
-      '<div class="ln-big"><b class="num-yellow">' + m0(bal) + '</b><span>balance EST after ' + made + ' paid</span></div>' +
-      facts +
-      balChart(L, made) +
-      yearBars(L) +
-      '<div class="ln-grid2">' +
-      kv('Payment', m2(L.payment), 'the ' + L.due_day + (L.due_day === 1 ? 'st' : 'th') + ' monthly') +
-      kv('Original principal', m2(L.principal), 'amount financed') +
-      kv('APR', L.apr.toFixed(2) + '%', 'fixed') +
-      kv('Term', L.term + ' mo', (L.term / 12) + ' years') +
-      kv('Payoff', monY(payoff), 'last pmt ' + mdy(payoff)) +
-      kv('Total interest', tiTxt, tiSub) +
-      kv('Interest paid', m0(tiPaid) + ' EST', 'of the ' + made + ' paid') +
-      (L.statement_balance != null ? kv('Last statement', m2(L.statement_balance), statementSub(L)) : '') +
-      (L.down != null ? kv('Down (cash)', m2(L.down), 'invoice ' + m0(L.price) + ' - financed') : '') +
+    return balChart(L, made) + yearBars(L) +
+      '<div class="ln-key"><span><i class="k-paid"></i>Paid</span><span><i class="k-next"></i>Next</span><span><i class="k-late"></i>Past due, not logged</span></div>' +
+      '<div class="ln-tbl-wrap"><table class="ln-tbl"><thead><tr><th>#</th><th>Date</th><th>Pmt</th><th>Princ.</th><th>Int.</th><th>Balance</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="ln-fine">EST schedule: lenders charge simple interest, so real balances move with the actual pay dates.</p>';
+  }
+  function cardTabOf(L) {
+    var t = st.cardTab[L.id];
+    if (t === 'activity' || t === 'details' || t === 'schedule') return t;
+    return (L.activity && L.activity.length) ? 'activity' : 'details';
+  }
+  function loanCard(L) {
+    var made = Math.max(0, Math.min(L.payments_made || 0, (L.rows || []).length)), n = (L.rows || []).length;
+    var bal = loanBal(L);
+    var due = L.total_due != null && isFinite(Number(L.total_due)) ? Number(L.total_due) : (L.payment != null ? Number(L.payment) : null);
+    var mat = loanMaturity(L);
+    var last4 = acctLast4(L.id);
+    var tab = cardTabOf(L);
+    var pane = tab === 'schedule' ? scheduleHtml(L) : tab === 'details' ? detailsHtml(L) : activityHtml(L);
+    var auto = typeof L.autopay === 'boolean' ? '<span class="ln-auto' + (L.autopay ? ' is-on' : '') + '">Autopay: ' + (L.autopay ? 'On' : 'Off') + '</span>' : '';
+    return '<section class="ln-card ln-sync" id="loans-' + esc(L.id) + '">' +
+      '<div class="ln-sync-h"><div class="ln-sync-id"><div class="ln-sync-title">' + esc(L.lender || '') + ' | ' + esc(shortAsset(L)) + '</div>' +
+      (last4 ? '<div class="ln-sync-end">Loan ending in ' + esc(last4) + '</div>' : '<div class="ln-sync-end">' + esc(L.asset || L.name || '') + '</div>') +
+      '</div>' + acctChip(L.id) + '</div>' +
+      dueBanner(L) +
+      '<div class="ln-sync-grid" aria-label="Total due, loan balance, payment due date, and maturity">' +
+      '<div class="ln-sync-hero"><span>Total Due</span><b>' + (due != null ? m2(due) : '-') + '</b></div>' +
+      '<div class="ln-sync-hero"><span>Total Loan Balance</span><b>' + m2(bal) + '</b></div>' +
+      '<div class="ln-sync-hero"><span>Payment Due Date</span><b>' + (L.next_due ? monDY(L.next_due) : '-') + '</b></div>' +
+      '<div class="ln-sync-hero"><span>Loan Maturity Date</span><b>' + (mat ? monDY(mat) : '-') + '</b></div>' +
       '</div>' +
-      '<details class="ln-sched" id="loans-' + esc(L.id) + '-sched"><summary>Full schedule (' + n + ' payments)</summary>' +
-      '<div class="ln-key"><span><i class="k-paid"></i>Paid</span><span><i class="k-next"></i>Next</span><span><i class="k-late"></i>Past due, not logged</span></div><div class="ln-tbl-wrap"><table class="ln-tbl"><thead><tr><th>#</th><th>Date</th><th>Pmt</th><th>Princ.</th><th>Int.</th><th>Balance</th></tr></thead><tbody>' + rows + '</tbody></table></div></details>' +
-      '<p class="ln-fine">' + esc(L.method) + ' ' + esc(L.statement_note || '') + '</p>' +
-      '<details class="ln-src"><summary>Sources</summary><ul>' + Object.keys(L.sources || {}).map(function (k) { return '<li><b>' + esc(k) + ':</b> ' + esc(L.sources[k]) + '</li>'; }).join('') + '</ul></details>' +
+      (auto ? '<div class="ln-sync-meta">' + auto + ring(made, n) + '</div>' : '<div class="ln-sync-meta">' + ring(made, n) + '</div>') +
+      '<div class="ln-sync-tabs" role="tablist" aria-label="' + esc(L.name || L.id) + ' sections">' +
+      [['activity', 'Activity'], ['details', 'Details'], ['schedule', 'Schedule']].map(function (p) {
+        return '<button type="button" class="ln-sync-tab' + (tab === p[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (tab === p[0] ? 'true' : 'false') + '" data-ln-tab="' + p[0] + '" data-ln-id="' + esc(L.id) + '">' + p[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="ln-sync-pane" role="tabpanel">' + pane + '</div>' +
       '</section>';
   }
   function otherCard(O) {
@@ -278,6 +434,15 @@
     el.querySelectorAll('[data-ln-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = document.getElementById(a.getAttribute('data-ln-jump')); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); });
     });
+    el.querySelectorAll('[data-ln-tab]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        st.cardTab[b.getAttribute('data-ln-id')] = b.getAttribute('data-ln-tab');
+        render();
+      });
+    });
+    bindAcctCopy();
   }
   function onShow() { render(); ensure(function () { render(); }, !!(fin() && Date.now() - st.fetchedAt > 60000 && st.fetchedAt)); }
 
@@ -334,6 +499,46 @@
       '.ln-pr-d{width:62px;flex:none;color:var(--c-text-2);font-weight:700}.ln-pr-bar{flex:1;height:8px;background:var(--c-surface-3);border-radius:4px;overflow:hidden}.ln-pr-bar i{display:block;height:100%;background:var(--c-gold);border-radius:4px}' +
       '.ln-pr b{width:76px;text-align:right;color:var(--c-text-1);font-variant-numeric:tabular-nums}.ln-pr .bd,.ln-pr .ln-ok{width:76px;text-align:center}.ln-pr-paid{opacity:.6}.ln-pr-next b{color:var(--c-gold)}' +
       '.ln-fine{font-size:12px;color:var(--c-text-3);line-height:1.4;margin:8px 0 0}.ln-src ul{margin:0;padding-left:18px;font-size:12px;color:var(--c-text-3);line-height:1.45}' +
+      '.ln-acct{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:36px;max-width:100%;padding:0 10px;border-radius:999px;border:1px solid rgba(228,178,60,.4);background:rgba(141,108,240,.14);color:#f7f4ee;font:700 12px var(--body,Archivo,sans-serif);cursor:pointer;position:relative;white-space:nowrap}' +
+      '.ln-acct-k{color:#cbbdff;letter-spacing:.02em;flex:none}.ln-acct-n{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}' +
+      '.ln-acct-ico{width:14px;height:14px;color:#E4B23C;flex:none}.ln-acct-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}' +
+      '.ln-acct.is-copied{border-color:rgba(47,191,122,.55);background:rgba(47,191,122,.16);color:#7ddeb0}.ln-acct.is-copied .ln-acct-k,.ln-acct.is-copied .ln-acct-ico{color:#7ddeb0}' +
+      '.ln-sync{padding:0;overflow:hidden;background:#13111a}' +
+      '.ln-sync-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 14px 10px}' +
+      '.ln-sync-id{flex:1;min-width:0}' +
+      '.ln-sync-title{font-family:var(--font-display,"Archivo Black",sans-serif);font-size:18px;line-height:1.2;color:#f7f4ee}' +
+      '.ln-sync-end{margin-top:3px;font-size:12px;font-weight:700;color:#9a948a}' +
+      '.ln-sync-ban{margin:0;padding:8px 14px;font-size:13px;font-weight:800}' +
+      '.ln-sync-ban-ok{background:rgba(47,191,122,.14);color:#7ddeb0}' +
+      '.ln-sync-ban-due{background:rgba(141,108,240,.16);color:#cbbdff}' +
+      '.ln-sync-ban-hot{background:rgba(225,91,80,.16);color:#ffc9c2}' +
+      '.ln-sync-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 8px}' +
+      '.ln-sync-hero{background:#1a1722;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;min-width:0}' +
+      '.ln-sync-hero span{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9a948a}' +
+      '.ln-sync-hero b{display:block;margin-top:4px;font-family:var(--font-display,"Archivo Black",sans-serif);font-size:20px;line-height:1.15;color:#f7f4ee;font-variant-numeric:tabular-nums}' +
+      '.ln-sync-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 14px 10px}' +
+      '.ln-auto{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:rgba(232,163,23,.16);color:#f6d48a;font-size:12px;font-weight:800}' +
+      '.ln-auto.is-on{background:rgba(47,191,122,.16);color:#7ddeb0}' +
+      '.ln-sync-tabs{display:flex;gap:0;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}' +
+      '.ln-sync-tab{flex:1;min-height:44px;border:0;background:transparent;color:#9a948a;font:800 13px var(--body,Archivo,sans-serif);cursor:pointer}' +
+      '.ln-sync-tab.is-on{color:#f7f4ee;box-shadow:inset 0 -2px 0 #E4B23C}' +
+      '.ln-sync-pane{padding:12px 14px 14px}' +
+      '.ln-act{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}' +
+      '.ln-act-row{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}' +
+      '.ln-act-row:last-child{border-bottom:0}' +
+      '.ln-act-d{font-size:12px;font-weight:700;color:#9a948a}' +
+      '.ln-act-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 3px}' +
+      '.ln-act-ok{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:rgba(47,191,122,.16);color:#7ddeb0;font-size:11px;font-weight:800}' +
+      '.ln-act-st,.ln-act-ty{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:#1e1b26;color:#d4cec4;font-size:11px;font-weight:800}' +
+      '.ln-act-l{font-size:13px;font-weight:700;color:#f7f4ee}' +
+      '.ln-act-a{font-variant-numeric:tabular-nums;font-size:14px;font-weight:800;color:#f7f4ee}' +
+      '.ln-act-a.is-pay{color:#7ddeb0}' +
+      '.ln-dlist{display:flex;flex-direction:column}' +
+      '.ln-drow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}' +
+      '.ln-drow:last-child{border-bottom:0}.ln-drow span{font-size:13px;font-weight:700;color:#9a948a}.ln-drow b{font-size:14px;font-weight:800;color:#f7f4ee;font-variant-numeric:tabular-nums;text-align:right}' +
+      '.ln-drow small{grid-column:1/-1;font-size:12px;color:#9a948a}' +
+      '@media(max-width:520px){.ln-sync-h{flex-direction:column;align-items:stretch}.ln-sync-h .ln-acct{align-self:flex-start}}' +
+      '@media(min-width:800px){.ln-sync-hero b{font-size:24px}.ln-sync-title{font-size:20px}}' +
       '.ln-lock{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.ln-lock-ico{width:34px;height:34px;color:var(--c-gold)}.ln-lock h3{margin:0}' +
       '.ln-pin{display:flex;gap:8px;width:100%;max-width:320px}.ln-pin input{flex:1;min-width:0;min-height:var(--tap,44px);padding:0 12px;border-radius:var(--radius-sm,10px);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1)}' +
       '@media (prefers-reduced-motion: reduce){.ln-sched>summary::after,.ln-src>summary::after{transition:none}}';
@@ -341,13 +546,19 @@
   })();
 
   function init() {
-    document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'loans') onShow(); });
+    bindAcctCopy();
+    document.addEventListener('blackram:tab', function (e) {
+      if (!e.detail) return;
+      if (e.detail.tab === 'loans') onShow();
+      else if ((e.detail.tab === 'bills' || e.detail.tab === 'equity') && pin()) ensure(null);
+    });
     document.addEventListener('click', function (e) { var g = e.target.closest && e.target.closest('[data-bd-go]'); if (g && window.BlackRamApp && window.BlackRamApp.showTab) window.BlackRamApp.showTab(g.getAttribute('data-bd-go') || 'loans'); });
     var p = document.getElementById('panel-loans'); if (p && !p.hidden) onShow();
     // Warm the due dates once so the Break-even sheet and Today have them.
     if (pin() && !(fin() && fin().loans)) setTimeout(function () { ensure(null); }, 1500);
+    try { document.dispatchEvent(new CustomEvent('blackram:loans-ready')); } catch (e) { /* ignore */ }
   }
-  window.BlackRamBills = { fin: fin, decorate: decorate, todayStrip: todayStrip, ensure: ensure, nextDue: nextDue, urg: urg, idFor: idFor, has: function () { return !!fin(); } };
+  window.BlackRamBills = { fin: fin, decorate: decorate, todayStrip: todayStrip, ensure: ensure, nextDue: nextDue, urg: urg, idFor: idFor, has: function () { return !!fin(); }, accountNumber: accountNumber, acctChip: acctChip, acctLast4: acctLast4 };
   document.addEventListener('blackram:fleet', function () {
     var panel = document.getElementById('panel-loans');
     if (panel && !panel.hidden) render();
