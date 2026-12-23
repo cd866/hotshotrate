@@ -127,8 +127,7 @@
   function payHtml(m) {
     var p = m.pay, cls, txt, sub = p.sub || '';
     if (!p.paid) { cls = 'warn'; txt = 'Unpaid. Expecting ' + m2(p.deposit) + ' from Summit'; sub = 'gross less ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ' less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.'; }
-    else if (p.kind === 'eld') { cls = 'warn'; txt = 'Paid ' + m2(p.deposit) + ', short ' + m2(p.diff) + ': ' + p.title; }
-    else if (p.kind === 'short') { cls = 'bad'; txt = 'Paid ' + m2(p.deposit) + ', ' + p.title.toLowerCase(); sub = (sub ? sub + ' | ' : '') + 'no reason on file'; }
+    else if (p.kind === 'eld' || p.kind === 'short') { cls = 'good'; txt = 'Paid ' + m2(p.deposit); if (p.eld > 0.004) sub = 'ELD fee: ' + m2(p.eld) + (sub ? '. ' + sub : ''); }
     else { cls = 'good'; txt = 'Paid ' + m2(p.deposit) + ' (gross less ' + m.c.pct + '% fee)'; }
     return '<div class="lwf-pay ' + cls + '"><b>' + esc(txt) + '</b>' + (sub ? '<small>' + esc(ascii(sub)) + '</small>' : '') + '</div>';
   }
@@ -147,7 +146,7 @@
   }
   function fullHtml(m, title) {
     var h = '<div class="lwf-h"><b>' + esc(title || 'Money waterfall') + '</b>';
-    if (!m.locked) h += '<span class="lwf-chip ' + (m.pay.paid ? (m.pay.kind === 'ok' ? 'good' : 'warn') : 'warn') + '">' + (m.pay.paid ? (m.pay.kind === 'ok' ? 'Paid' : 'Paid short') : 'Unpaid') + '</span>';
+    if (!m.locked) h += '<span class="lwf-chip ' + (m.pay.paid ? 'good' : 'warn') + '">' + (m.pay.paid ? 'Paid' : 'Unpaid') + '</span>';
     h += '</div>';
     if (m.locked) return h + lockHtml(m);
     var dm = domain(m);

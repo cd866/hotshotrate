@@ -1125,7 +1125,6 @@
     var rec = load && load.net_received != null && load.net_received !== '' ? Number(load.net_received) : 0;
     var due = load && load.net_due != null && load.net_due !== '' ? Number(load.net_due) : null;
     if (isFinite(rec) && rec > 0) {
-      if (due != null && isFinite(due) && rec + 0.004 < due) return 'paid_short';
       return 'paid';
     }
     if (runStatus === 'in_transit' || runStatus === 'booked' || runStatus === 'en_route_pu' || runStatus === 'picked_up') return 'in_transit';
@@ -1740,7 +1739,7 @@
       var due = Number(load.net_due);
       var got = hasGot ? Number(load.net_received) : 0;
       receivedC += cents(got);
-      if (due - got > 0.004) {
+      if (due - got > 0.004 && load.pay_status !== 'paid' && load.pay_status !== 'paid_short') {
         owedC += cents(due - got);
         if (load.net_due_est) owedEst = true;
       }
@@ -2103,20 +2102,18 @@
     if (runLabels[load.status]) {
       html += ' <span class="pay pay-' + load.status + '">' + runLabels[load.status] + '</span>';
     }
+    var payLabels = {
+      paid: 'Paid',
+      paid_short: 'Paid',
+      unpaid: 'Unpaid'
+    };
+    if (payLabels[load.pay_status]) {
+      html += ' <span class="pay pay-' + (load.pay_status === 'paid_short' ? 'paid' : load.pay_status) + '">' + payLabels[load.pay_status] + '</span>';
+    }
     var eld = eldFeeAmount(load);
-    if (eld != null) {
-      var eldLabel = 'Paid - ELD fees (' + money(eld) + ')';
-      html += ' <span class="pay pay-paid_short">' + eldLabel +
-        (load.eld_fee_est ? ' <span class="est">EST</span>' : '') + '</span>';
-    } else {
-      var payLabels = {
-        paid: 'Paid',
-        paid_short: 'Paid short',
-        unpaid: 'Unpaid'
-      };
-      if (payLabels[load.pay_status]) {
-        html += ' <span class="pay pay-' + load.pay_status + '">' + payLabels[load.pay_status] + '</span>';
-      }
+    if (eld != null && (load.pay_status === 'paid' || load.pay_status === 'paid_short')) {
+      html += ' <span class="pay-eld-note">ELD fee: ' + money(eld) +
+        (load.eld_fee_est ? ' EST' : '') + '</span>';
     }
     return html;
   }

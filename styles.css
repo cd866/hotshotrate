@@ -607,7 +607,16 @@ html.splash-seen #about:not(.open) { display: none; }
   vertical-align: 3px;
 }
 .pay-paid { background: rgba(47, 191, 122, 0.18); color: #8eebc0; }
-.pay-paid_short { background: rgba(232, 163, 23, 0.18); color: #f6d48a; }
+.pay-paid_short { background: rgba(47, 191, 122, 0.18); color: #8eebc0; }
+.pay-eld-note {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #d7c48a;
+  vertical-align: 3px;
+}
 .pay-unpaid { background: var(--pass); color: var(--cream); }
 .pay-in_transit { background: #7EB6FF; color: #0E0E10; }
 .pay-booked { background: #7EB6FF; color: #0E0E10; }
@@ -1645,9 +1654,11 @@ article.load.load-pay-in-transit {
   border-left-color: #B45309;
 }
 article.load.load-cancelled,
-article.load.load-pay-unpaid,
-article.load.load-pay-paid-short {
+article.load.load-pay-unpaid {
   border-left-color: #BE123C;
+}
+article.load.load-pay-paid-short {
+  border-left-color: #047857;
 }
 
 .route-wrap {
@@ -1759,9 +1770,11 @@ article.load.load-pay-in-transit {
 .combo-card.pass,
 .combo-leg.pass,
 article.load.load-cancelled,
-article.load.load-pay-unpaid,
-article.load.load-pay-paid-short {
+article.load.load-pay-unpaid {
   border-left-color: var(--stripe-pass);
+}
+article.load.load-pay-paid-short {
+  border-left-color: var(--stripe-take);
 }
 .search-card.take { border-left-color: var(--stripe-take); }
 .search-card.maybe { border-left-color: var(--stripe-maybe); }
@@ -1793,9 +1806,11 @@ article.load.load-pay-in-transit {
   border-left-color: var(--stripe-maybe);
 }
 article.load.load-cancelled,
-article.load.load-pay-unpaid,
-article.load.load-pay-paid-short {
+article.load.load-pay-unpaid {
   border-left-color: var(--stripe-pass);
+}
+article.load.load-pay-paid-short {
+  border-left-color: var(--stripe-take);
 }
 
 .load-toggle, .search-link, .call-broker {

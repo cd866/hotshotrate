@@ -56,7 +56,10 @@
     var recvN = (x.net_received != null && x.net_received !== '') ? Number(x.net_received) : NaN;
     var recv = isFinite(recvN) ? recvN : null;
     var status = String(x.pay_status || '');
-    var paid = status === 'paid' || status === 'paid_short';
+    var paid = status === 'paid' || status === 'paid_short' || (recv != null && recv > 0);
+    if (paid && eld == null && expected != null && recv != null && expected - recv > 0.004) {
+      eld = Math.round((expected - recv) * 100) / 100;
+    }
     if (paid && eld != null) return { kind: 'eld', eld: eld, eldEst: !!x.eld_fee_est, received: recv, date: x.received_date || '', expected: expected, pct: p };
     if (paid) return { kind: 'paid', received: recv, date: x.received_date || '', expected: expected, pct: p };
     return { kind: 'unpaid', expected: expected, pct: p, gross: isFinite(gross) ? gross : null };
@@ -135,7 +138,7 @@
     if (p.kind === 'eld') {
       var show = p.received != null ? p.received : p.expected;
       var note = (p.eld != null && isFinite(p.eld))
-        ? '<small class="gal-eld-note">ELD ' + esc(money2(p.eld)) + (p.eldEst ? ' EST' : '') + '</small>'
+        ? '<small class="gal-eld-note">ELD fee: ' + esc(money2(p.eld)) + (p.eldEst ? ' EST' : '') + '</small>'
         : '';
       return '<div class="brm-row has-note"><span class="brm-pill brm-pill-paid">Paid</span>' + amt(show) + note + '</div>';
     }
@@ -313,7 +316,7 @@
     var paidFig = paid ? (p.received != null ? p.received : p.expected) : p.expected;
     var paidLabel = paid ? 'Paid' : 'Not paid';
     var eld = (paid && p.eld != null && isFinite(p.eld))
-      ? '<small class="gal-eld-note">ELD ' + esc(money2(p.eld)) + (p.eldEst ? ' EST' : '') + '</small>'
+      ? '<small class="gal-eld-note">ELD fee: ' + esc(money2(p.eld)) + (p.eldEst ? ' EST' : '') + '</small>'
       : '';
     var sc = netFor(l);
     var netFig = (sc && sc.netVal != null && isFinite(sc.netVal)) ? money2(sc.netVal) : '—';

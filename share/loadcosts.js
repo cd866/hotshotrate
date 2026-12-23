@@ -154,13 +154,11 @@
         kind = 'pend'; title = 'Pending';
         if (recPay.expected_date) sub = 'Expected ' + dayTxt(recPay.expected_date);
       } else if (recPay.status === 'short' && !(recPay.eld > 0.004)) {
-        kind = 'short'; title = 'Short by ' + m2(recPay.short);
+        kind = 'ok'; title = 'Paid';
         if (recPay.deposited != null) sub = (recPay.date ? 'Deposited ' + dayTxt(recPay.date) + ' | ' : 'Deposited ') + m2(recPay.deposited);
       } else {
         kind = recPay.eld > 0.004 ? 'eld' : 'ok';
-        title = recPay.eld > 0.004
-          ? 'Paid - ELD fees (' + m2(recPay.eld) + ')' + (recPay.eld_est ? ' EST' : '')
-          : 'Deposited';
+        title = 'Paid';
         var bits = [];
         if (recPay.date) bits.push(dayTxt(recPay.date) + ' | ' + m2(recPay.deposited));
         else if (recPay.period) bits.push(recPay.period.replace(/(\d{4})-(\d{2})-(\d{2})/g, function (_, y, m, d) { return Number(m) + '/' + Number(d); }) + ' | ' + m2(recPay.deposited));
@@ -175,8 +173,9 @@
       var unpaid = l.pay_status === 'unpaid' || recv == null || recv <= 0;
       if (unpaid) { kind = 'pend'; title = 'Pending'; }
       else if (eldKnown && eld > 0.004) {
-        kind = 'eld'; title = 'Paid - ELD fees (' + m2(eld) + ')' + (eldEst ? ' EST' : '');
-      } else { kind = 'ok'; title = 'Deposited'; }
+        kind = 'eld'; title = 'Paid';
+        sub = 'ELD fee: ' + m2(eld) + (eldEst ? ' EST' : '');
+      } else { kind = 'ok'; title = 'Paid'; }
     }
     return { id: loadId(l), expected: expected, kind: kind, title: title, sub: sub, pin: pin, eld: eld, eldEst: eldEst, who: (l.broker || '').replace(' LLC', '').replace(' Inc.', '').split(',')[0].trim() };
   }
