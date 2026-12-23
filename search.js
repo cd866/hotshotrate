@@ -18,7 +18,7 @@
     kpis: ['Scoreboard', 'kpi break-even cash on cash deadhead utilization on-time'],
     pdfs: ['Daily PDFs', 'nightly report pdf daily'],
     targets: ['Targets', 'goal break-even rate per mile loads per week plan bills'],
-    fin: ['Finance', 'bank balance bills cash owed income bluevine'],
+    fin: ['Finance', 'bank balance bills cash owed income bluevine accounts receivable refunds claims non-load'],
     acct: ['Accounting', 'p&l profit loss waterfall partners capital loans amex ar'],
     ins: ['Insurance', 'coi policy liability cargo progressive tire warranty trailergard claim anti-theft'],
     maint: ['Maintenance', 'service oil tires brakes bearings torque lube schedule mark done log checklists manuals'],

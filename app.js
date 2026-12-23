@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v321';
+  var APP_VERSION = 'v322';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9997,6 +9997,7 @@
         '<div class="fin-row-end"><b class="pos">+' + finMoney(i.amount, true) + '</b>' + (when ? '<span class="fin-row-sub">' + esc(when) + '</span>' : '') + finStatusChip(i.status) + '</div></li>';
     }).join('');
     var incCard = '<section class="fin-card" id="fin-income"><div class="fin-kicker">Money coming in</div><ul class="fin-list">' + (inc || '<li class="fin-row">Nothing owed right now.</li>') + '</ul></section>';
+    var arCard = (window.BlackRamReceivables && window.BlackRamReceivables.html) ? window.BlackRamReceivables.html(d) : '';
 
     var tx = (d.transactions || []).map(function (t) {
       var pos = t.amount >= 0;
@@ -10013,7 +10014,7 @@
     var unk = (d.unknown || []).length ? '<p class="fin-foot">Need dates: ' + esc(d.unknown.join(' | ')) + '</p>' : '';
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finState.error) + '</p>' : '');
 
-    root.innerHTML = financeIncoming() + bal + calls + chart + billsCard + incCard + txCard + unk + status +
+    root.innerHTML = financeIncoming() + bal + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
   }

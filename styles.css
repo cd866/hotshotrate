@@ -4012,6 +4012,46 @@ html.pulls-paused .plc-refresh {
 .fin-lock .fin-pin-row { display: flex; gap: 8px; margin-top: 10px; }
 .fin-lock input { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 12px; font: 600 16px var(--body); }
 
+/* v322 Accounts Receivable, Non-Load. PIN-gated; figures come from /financials. */
+.ar-card { background: #0b0a0e; border-color: rgba(228, 178, 60, 0.28); }
+.ar-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ar-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.ar-asof { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+.ar-banner { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(141, 108, 240, 0.12); border-left: 3px solid var(--purple); font-size: 12px; line-height: 1.35; color: var(--purple-hi); }
+.ar-kpis { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.ar-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.ar-kpi-l { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.ar-kpi-v { font-family: var(--display); font-size: 22px; line-height: 1.15; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.ar-kpi-s { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.ar-kpi-cash { border-color: rgba(52, 211, 153, 0.28); }
+.ar-kpi-loan { border-color: rgba(141, 108, 240, 0.35); }
+.ar-kpi-loan .ar-kpi-v { color: var(--purple-hi); }
+.ar-kpi-total { border-color: rgba(228, 178, 60, 0.4); background: linear-gradient(180deg, rgba(228, 178, 60, 0.08), var(--surface)); }
+.ar-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ar-item { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.ar-item-ok { border-color: rgba(47, 191, 122, 0.35); }
+.ar-item-loan { border-color: rgba(141, 108, 240, 0.28); }
+.ar-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ar-item-id { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ar-item-title { font-size: 15px; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
+.ar-item-payer { font-size: 12px; color: var(--muted); }
+.ar-item-amt { font-family: var(--display); font-size: 22px; line-height: 1.1; color: var(--gold-hi); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.ar-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ar-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; letter-spacing: .3px; }
+.ar-pill-cat { background: #3b2f63; color: var(--purple-hi); }
+.ar-pill-wait { background: var(--ok-bg); color: var(--ok-ink); }
+.ar-pill-ok { background: var(--good-bg); color: var(--good-ink); }
+.ar-pill-cash { background: rgba(52, 211, 153, 0.14); color: #b6f3d4; }
+.ar-pill-loan { background: rgba(141, 108, 240, 0.16); color: var(--purple-hi); }
+.ar-item-meta { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.ar-earmark { margin: 8px 0 0; padding: 7px 9px; border-radius: 8px; background: rgba(228, 178, 60, 0.1); border-left: 3px solid var(--gold); font-size: 12px; line-height: 1.35; color: var(--gold-hi); }
+.ar-note { margin-top: 8px; }
+.ar-note summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--purple-hi); }
+.ar-note p { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+@media (min-width: 720px) {
+  .ar-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 
 /* v42 Weather switch */
 .wx-switch-row {

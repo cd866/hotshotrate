@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v322: Money, Finance has an Accounts Receivable section for refunds, claims, and other non-load money. It opens only after the app PIN, and only when the private financials payload has items. Cash incoming and loan principal credits stay separate from load profit. Nothing from that list is stored in this repo.
+
 v321: Loans cards follow a compact lender layout: Total Due, loan balance, due date, maturity, autopay, and Activity / Details / Schedule. Truck and trailer account numbers copy with a tap after the PIN. The numbers stay in the PIN-gated financials payload.
 
 v320: Money, Bills and Loans has a Value vs Loan tab. It charts remaining loan balance against estimated market value and tax book value for the Ram and the Big Tex, with an extra-principal what-if.
