@@ -33,6 +33,23 @@
   function days(a, b) { return Math.round((Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5); }
   function fin() { try { var c = sessionStorage.getItem(FIN_KEY); return c ? JSON.parse(c) : null; } catch (e) { return null; } }
   function pin() { try { return (localStorage.getItem(PIN_KEY) || localStorage.getItem('blackram_fresh_pull_code') || '').trim(); } catch (e) { return ''; } }
+  function acctChip(id) {
+    if (id !== 'truck' && id !== 'trailer') return '';
+    if (window.BlackRamBills && window.BlackRamBills.acctChip) return window.BlackRamBills.acctChip(id);
+    var d = fin(); if (!d) return '';
+    var n = '';
+    var L = d.loans && (d.loans.loans || []).filter(function (x) { return x.id === id; })[0];
+    if (L && L.account_number) n = String(L.account_number).trim();
+    if (!n) {
+      var b = (d.bills || []).filter(function (x) { return x.id === id; })[0];
+      if (b && b.account_number) n = String(b.account_number).trim();
+    }
+    if (!n) return '';
+    return '<button type="button" class="ln-acct" data-ln-acct="' + esc(id) + '" title="Copy account number" aria-label="Copy account number">' +
+      '<span class="ln-acct-k">Acct #</span><span class="ln-acct-n">' + esc(n) + '</span>' +
+      '<svg class="ln-acct-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' +
+      '<span class="ln-acct-live" aria-live="polite"></span></button>';
+  }
   function urg(date, t) { var n = days(date, t); return { n: n, cls: n < 0 ? 'red' : n <= 7 ? 'amb' : 'ok', rel: n < 0 ? (-n) + 'd overdue' : n === 0 ? 'due today' : n === 1 ? '1 day left' : n + ' days left' }; }
 
   /* ---------- model ---------- */
@@ -651,6 +668,7 @@
       '<div class="bw-scard-top"><div class="bw-k">' + kick + '</div>' +
       '<div class="bw-days bw-days-sm" aria-hidden="true"><b>' + daysN + '</b><span>' + daysL + '</span></div></div>' +
       '<div class="bw-hn">' + esc(e.name) + '</div>' +
+      (acctChip(e.id) ? '<div class="bw-acct">' + acctChip(e.id) + '</div>' : '') +
       '<div class="bw-ha">' + m2(e.amount) + '</div>' +
       '<div class="bw-hd">Due ' + md(e.date) + ' | ' + u.rel + ' | ' + esc(e.reserve ? 'Reserve' : payMethod(e)) + '</div>' +
       (e.id === 'amex_8008' && e.totalBal != null ? '<div class="bw-hd">Statement ' + m2(e.amount) + '. Min ' + m2(e.minDue) + '. Total ' + m2(e.totalBal) + (e.asOf ? ' as of ' + md(e.asOf) : '') + (e.limit != null ? '. Limit ' + m0(e.limit) : '') + '</div>' : '') +
@@ -893,7 +911,8 @@
       M.adj.items.map(function (x) { return '<div class="bw-row bw-row-pend"><span>' + md(x.date) + '</span><span>' + esc(x.label) + ' <em>pending</em></span><span class="bw-neg">' + (x.amount < 0 ? '-' : '+') + m2(Math.abs(x.amount)) + '</span><span>' + m2(M.start) + '</span></div>'; }).join('') +
       (M.ev.length ? M.ev.map(function (e) {
         var u = urg(e.date, M.t);
-        return '<div class="bw-row' + (e.overdue ? ' bw-late' : u.n <= 7 ? ' bw-soon' : '') + '"><span>' + md(e.date) + '</span><span>' + esc(e.name) + (e.card ? ' <em>card</em>' : '') + (e.overdue ? ' <em class="bw-em-red">overdue</em>' : '') + '</span><span class="bw-neg">-' + m2(e.amount) + '</span><span class="' + (e.bal < 0 ? 'bw-neg' : '') + '">' + m2(e.bal) + '</span></div>';
+        var chip = acctChip(e.id);
+        return '<div class="bw-row' + (e.overdue ? ' bw-late' : u.n <= 7 ? ' bw-soon' : '') + (chip ? ' bw-row-acct' : '') + '"><span>' + md(e.date) + '</span><span>' + esc(e.name) + (e.card ? ' <em>card</em>' : '') + (e.overdue ? ' <em class="bw-em-red">overdue</em>' : '') + '</span><span class="bw-neg">-' + m2(e.amount) + '</span><span class="' + (e.bal < 0 ? 'bw-neg' : '') + '">' + m2(e.bal) + '</span>' + (chip ? '<span class="bw-acct">' + chip + '</span>' : '') + '</div>';
       }).join('') : '<div class="bw-row"><span></span><span>No dated bills in this range</span><span></span><span></span></div>') +
       ((M.incomes || []).length ? '<div class="bw-sec">Incoming</div>' + M.incomes.map(function (i) {
         return '<div class="bw-row bw-in' + (i.date ? '' : ' bw-in-nd') + '"><span>' + (i.date ? md(i.date) : 'no date') + '</span><span>' + esc(i.name) + '</span><span class="bw-pos">+' + m2(i.amount) + '</span><span></span></div>';
@@ -974,7 +993,7 @@
       '.bw-lab{font-size:9.5px;font-weight:800;fill:var(--c-text-2);font-family:var(--body)}.bw-sub{font-size:9px;font-weight:700;fill:var(--c-text-3);font-family:var(--body)}' +
       '.bw-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--c-text-2);margin-top:4px}.bw-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}' +
       '.bw-leg .lg-cash{background:var(--c-gold)}.bw-leg .lg-bill{background:#F87171}.bw-leg .lg-late{background:#DC2626}.bw-leg .lg-in{background:var(--c-take)}' +
-      '.bw-row{display:grid;grid-template-columns:52px 1fr 82px 84px;gap:6px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--c-line);font-size:13px;color:var(--c-text-2);font-variant-numeric:tabular-nums}' +
+      '.bw-row{display:grid;grid-template-columns:52px 1fr 82px 84px;gap:6px;align-items:start;padding:7px 0;border-bottom:1px solid var(--c-line);font-size:13px;color:var(--c-text-2);font-variant-numeric:tabular-nums}.bw-row>span{min-width:0}' +
       '.bw-row>span:nth-child(3),.bw-row>span:nth-child(4){text-align:right;font-weight:800;color:var(--c-text-1)}.bw-row>span:nth-child(3).bw-neg{color:#FCA5A5}.bw-row>span:nth-child(3).bw-pos{color:var(--c-take)}.bw-row>span.bw-neg{color:#FCA5A5}' +
       '.bw-row-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--c-text-3)}.bw-row-h>span{color:var(--c-text-3)!important;font-weight:800}' +
       '.bw-row-start>span{color:var(--c-gold)!important;font-weight:800}.bw-soon>span:first-child{color:var(--c-maybe);font-weight:800}.bw-late>span:first-child{color:#FCA5A5;font-weight:800}' +
@@ -1004,6 +1023,11 @@
       '.bw-scard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:64px}' +
       '.bw-days-sm{position:static;flex:none;width:58px;height:58px}' +
       '.bw-scard .bw-hn{margin:0 0 2px;min-height:2.3em}.bw-scard .bw-ha{margin:0 0 4px}.bw-scard .bw-hd{margin:0 0 10px}' +
+      '.bw-acct{display:block;margin:4px 0 6px}.bw-row-acct .bw-acct{grid-column:2/-1;margin:6px 0 0;max-width:100%}.bw-row-acct .ln-acct{max-width:100%}' +
+      '.ln-acct{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:36px;max-width:100%;padding:0 10px;border-radius:999px;border:1px solid rgba(228,178,60,.4);background:rgba(141,108,240,.14);color:#f7f4ee;font:700 12px var(--body,Archivo,sans-serif);cursor:pointer;position:relative;white-space:nowrap}' +
+      '.ln-acct-k{color:#cbbdff;letter-spacing:.02em;flex:none}.ln-acct-n{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}' +
+      '.ln-acct-ico{width:14px;height:14px;color:#E4B23C;flex:none}.ln-acct-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}' +
+      '.ln-acct.is-copied{border-color:rgba(47,191,122,.55);background:rgba(47,191,122,.16);color:#7ddeb0}.ln-acct.is-copied .ln-acct-k,.ln-acct.is-copied .ln-acct-ico{color:#7ddeb0}' +
       '.bw-ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.bw-ba div{background:var(--c-surface-2);border-radius:var(--radius-md,12px);padding:8px 10px}.bw-ba span{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--c-text-3)}.bw-ba b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--c-text-1)}.bw-ba b.bw-neg{color:#FCA5A5}.bw-ba b.bw-pos{color:var(--c-take)}' +
       '.bw-mini{width:100%;height:36px;display:block;margin:2px 0 6px;flex:none}.bw-mini-track{stroke:var(--c-line-strong);stroke-width:6;stroke-linecap:round}.bw-mini-zero{stroke:var(--c-text-3);stroke-width:1}' +
       '.bw-mini-drop{stroke:var(--c-gold);stroke-width:6;stroke-linecap:round}.bw-mini-drop-neg{stroke:#F87171;stroke-width:6;stroke-linecap:round}.bw-mini-short{stroke:#DC2626;stroke-width:6;stroke-linecap:round}' +
@@ -1034,11 +1058,67 @@
     document.head.appendChild(s);
   })();
 
+  function bindAcctCopy() {
+    if (window.__brAcctCopyBound) return;
+    window.__brAcctCopyBound = true;
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest && e.target.closest('[data-ln-acct]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var id = btn.getAttribute('data-ln-acct');
+      var num = '';
+      if (window.BlackRamBills && window.BlackRamBills.accountNumber) num = window.BlackRamBills.accountNumber(id);
+      if (!num) {
+        var d = fin();
+        var L = d && d.loans && (d.loans.loans || []).filter(function (x) { return x.id === id; })[0];
+        num = L && L.account_number ? String(L.account_number).trim() : '';
+        if (!num && d) {
+          var b = (d.bills || []).filter(function (x) { return x.id === id; })[0];
+          num = b && b.account_number ? String(b.account_number).trim() : '';
+        }
+      }
+      if (!num) return;
+      function done(ok) {
+        var live = btn.querySelector('.ln-acct-live');
+        var label = btn.querySelector('.ln-acct-k');
+        var nEl = btn.querySelector('.ln-acct-n');
+        btn.classList.toggle('is-copied', !!ok);
+        if (label) label.textContent = ok ? 'Copied' : 'Acct #';
+        if (nEl) nEl.hidden = !!ok;
+        if (live) live.textContent = ok ? 'Copied' : '';
+        btn.setAttribute('aria-label', ok ? 'Copied' : 'Copy account number');
+        clearTimeout(btn._lnCopyT);
+        btn._lnCopyT = setTimeout(function () {
+          if (!btn.isConnected) return;
+          btn.classList.remove('is-copied');
+          if (label) label.textContent = 'Acct #';
+          if (nEl) nEl.hidden = false;
+          if (live) live.textContent = '';
+          btn.setAttribute('aria-label', 'Copy account number');
+        }, 1800);
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = num; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        try { ta.setSelectionRange(0, num.length); } catch (e2) { /* ignore */ }
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e3) { ok = false; }
+        document.body.removeChild(ta); done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(num).then(function () { done(true); }, fallback);
+      else fallback();
+    }, true);
+  }
   function init() {
     st.view = vget();
+    bindAcctCopy();
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.fuelPanel) closeFuelPanel(); });
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'bills') load(false); });
     document.addEventListener('blackram:financials', function () { var p = document.getElementById('panel-bills'); if (p && !p.hidden) render(); });
+    document.addEventListener('blackram:loans-ready', function () { var p = document.getElementById('panel-bills'); if (p && !p.hidden) load(false); });
     var p = document.getElementById('panel-bills'); if (p && !p.hidden) load(false);
   }
   function copyText(s) {

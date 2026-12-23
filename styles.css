@@ -9006,3 +9006,12 @@ html.pull-confirm-open { overflow: hidden; }
   .appbar { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .hdr-wxnow { padding: 0 6px; }
 }
+
+/* v321: PIN-gated loan account copy chip */
+.ln-acct{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:36px;max-width:100%;padding:0 10px;border-radius:999px;border:1px solid rgba(228,178,60,.4);background:rgba(141,108,240,.14);color:#f7f4ee;font:700 12px var(--body,Archivo,sans-serif);cursor:pointer;position:relative;white-space:nowrap}
+.ln-acct-k{color:#cbbdff;letter-spacing:.02em;flex:none}
+.ln-acct-n{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
+.ln-acct-ico{width:14px;height:14px;color:#E4B23C;flex:none}
+.ln-acct-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.ln-acct.is-copied{border-color:rgba(47,191,122,.55);background:rgba(47,191,122,.16);color:#7ddeb0}
+.ln-acct.is-copied .ln-acct-k,.ln-acct.is-copied .ln-acct-ico{color:#7ddeb0}

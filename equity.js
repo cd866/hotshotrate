@@ -1,9 +1,10 @@
-/* Black Ram Logistics - Loan amortization vs depreciation (v320).
+/* Black Ram Logistics - Loan amortization vs depreciation (v321).
    Money hub, Bills and Loans, Value vs Loan. Contract facts and statement
    balances come from data/feed.json (equipment_finance and fixed_costs).
    Schedules are EST: lenders charge simple interest figured daily.
    Tax book value is a planning estimate, not tax advice.
-   No VINs, account numbers, phones, emails, street addresses, or EIN.
+   Account numbers come only from the unlocked PIN-gated /financials payload.
+   No VINs, phones, emails, street addresses, or EIN in this file.
    Plain ASCII. */
 (function () {
   'use strict';
@@ -111,6 +112,33 @@
     try { localStorage.setItem(STORE, JSON.stringify({ asset: st.asset, preset: st.preset, depRate: st.depRate, tax: st.tax, extra: st.extra, refund: st.refund, table: st.table })); } catch (e) { /* ignore */ }
   }
   function root() { return document.getElementById('eq-root'); }
+  function fin() {
+    if (window.BlackRamBills && window.BlackRamBills.fin) return window.BlackRamBills.fin();
+    try { var c = sessionStorage.getItem('blackram_fin_session_v1'); return c ? JSON.parse(c) : null; } catch (e) { return null; }
+  }
+  function acctChip(id) {
+    if (window.BlackRamBills && window.BlackRamBills.acctChip) return window.BlackRamBills.acctChip(id);
+    return '';
+  }
+  function acctLast4(id) {
+    if (window.BlackRamBills && window.BlackRamBills.acctLast4) return window.BlackRamBills.acctLast4(id);
+    return '';
+  }
+  function loanHeadHtml() {
+    if (!fin()) return '';
+    var ids = (st.asset === 'truck' || st.asset === 'trailer') ? [st.asset] : ['truck', 'trailer'];
+    var cards = ids.map(function (id) {
+      var a = assetById(id);
+      var chip = acctChip(id);
+      var last4 = acctLast4(id);
+      if (!chip && !last4) return '';
+      return '<article class="eq-loan-card"><div><div class="eq-loan-k">' + esc(a.lender) + ' | ' + esc(a.short || a.name) + '</div>' +
+        (last4 ? '<div class="eq-loan-end">Loan ending in ' + esc(last4) + '</div>' : '') +
+        '</div>' + chip + '</article>';
+    }).filter(Boolean);
+    if (!cards.length) return '';
+    return '<div class="eq-loan-heads">' + cards.join('') + '</div>';
+  }
 
   function facts() {
     var f = st.feed && st.feed.equipment_finance;
@@ -564,6 +592,7 @@
           return '<button type="button" class="eq-pill' + (st.asset === p[0] ? ' is-on' : '') + '" data-eq-asset="' + p[0] + '" role="tab" aria-selected="' + (st.asset === p[0] ? 'true' : 'false') + '">' + p[1] + '</button>';
         }).join('') +
       '</div>' +
+      loanHeadHtml() +
       '<div class="eq-kpis">' +
         kpi('Loan vs market', m0(now.loan) + ' / ' + m0(now.market), 'Dec 2026 EST', '') +
         kpi(now.equity >= 0 ? 'Net equity' : 'Underwater gap', m0(now.equity), 'Market EST minus loan', eqCls) +
@@ -661,7 +690,11 @@
       .catch(function (e) { st.err = e && e.message ? e.message : 'offline'; if (!st.feed) st.feed = { equipment_finance: FALLBACK }; })
       .then(function () { render(); });
   }
-  function onShow() { render(); if (!st.feed) fetchFeed(); }
+  function onShow() {
+    render();
+    if (!st.feed) fetchFeed();
+    if (window.BlackRamBills && window.BlackRamBills.ensure) window.BlackRamBills.ensure(function () { render(); });
+  }
 
   (function css() {
     if (document.getElementById('eq-css')) return;
@@ -723,13 +756,21 @@
       '.eq-today-r td{background:rgba(228,178,60,.10);color:#f7f4ee;font-weight:800}' +
       '.eq-cross-r td{background:rgba(47,191,122,.10)}' +
       '@media(min-width:800px){.eq-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.eq-kpi b{font-size:22px}.eq-controls{grid-template-columns:1fr 1fr}.eq-controls .eq-ctrl:last-child{grid-column:1/-1}}' +
-      '@media(max-width:799px){.eq-top h2{font-size:22px}.eq-kpi b{font-size:18px}.eq-tbl{font-size:11px}.eq-swipe{display:block}}';
+      '.eq-loan-heads{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 12px}' +
+      '.eq-loan-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:#13111a;border:1px solid var(--c-line,rgba(255,255,255,.07))}' +
+      '@media(max-width:520px){.eq-loan-card{flex-direction:column;align-items:flex-start}}' +
+      '.eq-loan-k{font-family:var(--font-display,"Archivo Black",sans-serif);font-size:16px;color:#f7f4ee}' +
+      '.eq-loan-end{margin-top:2px;font-size:12px;font-weight:700;color:#9a948a}' +
+      '@media(min-width:800px){.eq-loan-heads{grid-template-columns:1fr 1fr}}' +
+      '@media(max-width:799px){.eq-top h2{font-size:22px}.eq-kpi b{font-size:18px}.eq-tbl{font-size:11px}.eq-swipe{display:block}.eq-loan-heads{grid-template-columns:1fr}}';
     document.head.appendChild(s);
   })();
 
   function init() {
     loadPrefs();
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'equity') onShow(); });
+    document.addEventListener('blackram:financials', function () { var p = document.getElementById('panel-equity'); if (p && !p.hidden) render(); });
+    document.addEventListener('blackram:loans-ready', function () { var p = document.getElementById('panel-equity'); if (p && !p.hidden) onShow(); });
     var p = document.getElementById('panel-equity'); if (p && !p.hidden) onShow();
   }
   window.BlackRamEquity = { render: render, show: onShow, model: model };
