@@ -8613,7 +8613,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .brm-pill-eld { background: rgba(141, 108, 240, 0.2); border-color: transparent; color: var(--c-accent-hi); }
 .brm-pill-unpaid { background: var(--c-maybe-bg); border-color: transparent; color: #f6d48a; }
 .brm-pill-pend { background: var(--c-maybe-bg); border-color: transparent; color: #f6d48a; }
-.brm-pill-short { background: var(--c-pass-bg); border-color: transparent; color: #ffc9c2; }
+.brm-pill-short { background: var(--c-take-bg); border-color: transparent; color: #8eebc0; }
 .pay.brm-pill { margin-left: 6px; vertical-align: middle; font-family: "Nunito Sans", sans-serif; }
 .brm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; min-width: 0; }
 .brm-row.has-note { flex-wrap: wrap; }

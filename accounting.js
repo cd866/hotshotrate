@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Accounting tab (v55+).
+/* Black Ram Logistics - Accounting tab (v55+, cockpit layout v329).
    PIN-gated: every number comes from the relay /financials (Worker KV payload key "accounting",
    built by push_financials.py + accounting_build.py on the box). Nothing financial is in this repo.
    Wrong PIN = locked, nothing shown. CSV export is generated in the browser after unlock.
@@ -134,22 +134,148 @@
     return '<span class="ac-src ac-src-' + k + '">' + esc(s) + '</span>';
   }
   function statusPill(s) {
-    var k = /^deposited/i.test(s) ? 'ok' : (/meshach/i.test(s) ? 'held' : (/short/i.test(s) ? 'short' : 'pend'));
-    return '<span class="ac-pill ac-pill-' + k + '">' + esc(s) + '</span>';
+    var raw = String(s == null ? '' : s);
+    var paid = /^(deposited|paid)\b/i.test(raw) || /paid\s*short/i.test(raw) || /^short$/i.test(raw);
+    var held = /meshach/i.test(raw);
+    var k = paid ? 'ok' : (held ? 'held' : 'pend');
+    var label = paid ? 'Paid' : raw.replace(/paid\s*short/ig, 'Paid');
+    return '<span class="ac-pill ac-pill-' + k + '">' + esc(label) + '</span>';
+  }
+  function blobOf(x) {
+    if (!x) return '';
+    return [x.vendor, x.desc, x.label, x.note, x.title, x.payer, x.category, x.cat, x.source, x.via, x.what].join(' ');
+  }
+  function isClaimItem(x) {
+    var t = blobOf(x);
+    return /bulk environmental/i.test(t) || (/mirror/i.test(t) && /claim|settlement/i.test(t));
+  }
+  function isDefLine(x) {
+    if (catKey(x.cat || x.category) === 'def') return true;
+    return /\bdef\b|blue\s*def|diesel exhaust/i.test(blobOf(x));
+  }
+  function isFuelLine(x) {
+    var cat = catKey(x.cat || x.category);
+    return cat === 'fuel' || cat === 'def' || isDefLine(x);
+  }
+  function isOtherCost(x) {
+    var cat = catKey(x.cat || x.category);
+    return cat === 'other' || cat === 'misc' || cat === 'miscellaneous';
+  }
+  function periodExpenses(A) {
+    return (A.expenses || []).filter(function (x) { return inMonth(x.date) && !x.capex && !isClaimItem(x); });
+  }
+  function claimRows(A, D) {
+    var rows = [];
+    function push(x, amount, date, desc) {
+      if (!x || !isClaimItem(x)) return;
+      rows.push({
+        date: date || x.date || x.dep_date || x.expected_date || '',
+        desc: desc || x.vendor || x.desc || x.title || x.label || 'Bulk Environmental mirror claim settlement',
+        amount: amount != null ? Number(amount) : Number(x.amount != null ? x.amount : x.gross),
+        note: x.note || x.via || x.expected_label || ''
+      });
+    }
+    (A.expenses || []).forEach(function (x) { push(x, x.amount, x.date, x.vendor); });
+    (A.journal || []).forEach(function (x) { push(x, x.amount, x.date, x.desc); });
+    (A.revenue || []).forEach(function (x) { push(x, x.gross, x.pickup, x.broker); });
+    var rec = D && D.receivables && D.receivables.items;
+    (rec || []).forEach(function (x) { push(x, x.amount, x.expected_date || x.date, x.title || x.payer); });
+    var seen = {};
+    return rows.filter(function (r) {
+      var k = String(r.date) + '|' + String(r.desc) + '|' + String(r.amount);
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return isFinite(r.amount);
+    });
+  }
+  function sumAmt(list) {
+    return list.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
   }
 
+  function kpiCard(label, value, sub, tone) {
+    return '<div class="ac-kpi' + (tone ? ' ac-kpi-' + tone : '') + '"><span>' + esc(label) + '</span><b>' + value + '</b>' +
+      (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  }
+  function secKpis(A) {
+    var p = A.pl[st.sel] || {};
+    var opex = p.costs;
+    if (opex == null) {
+      opex = 0;
+      (A.cats || []).forEach(function (c) { if (c.key !== 'fee') opex += Number(p.lines && p.lines[c.key]) || 0; });
+      opex += Number(p.lines && p.lines.fee) || 0;
+    }
+    var inv = A.coc ? (A.coc.invested != null ? A.coc.invested : (A.coc.invest && A.coc.invest.total)) : null;
+    var back = A.coc && A.coc.back ? A.coc.back.to_date : null;
+    var cashVal = (inv != null || back != null) ? (m0(inv) + ' / ' + m0(back)) : '-';
+    var cashSub = (inv != null && back != null) ? ('Returned ' + m0(back) + ' of ' + m0(inv) + ' invested') : 'Unlock cash-on-cash for invested vs returned';
+    return '<section class="ac-kpis" aria-label="Accounting summary">' +
+      kpiCard('Revenue / Gross', m2(p.gross), (p.loads || 0) + ' load' + (p.loads === 1 ? '' : 's') + ' | ' + monLbl(st.sel), 'gold') +
+      kpiCard('Operating Expenses', m2(opex), 'Cash basis, including notes', 'coral') +
+      kpiCard('Net Profit', m2(p.net), p.margin != null ? Math.round(p.margin) + '% of gross' : 'After all expenses', p.net < 0 ? 'coral' : 'emerald') +
+      kpiCard('Cash Invested vs Returned', cashVal, cashSub, 'gold') +
+      '</section>';
+  }
+  function ledgerRow(date, desc, amount, extra) {
+    return '<div class="ac-led"><span class="ac-led-d">' + esc(date) + '</span><span class="ac-led-x">' + desc +
+      (extra ? '<small>' + extra + '</small>' : '') + '</span><b>' + amount + '</b></div>';
+  }
+  function costAmt(n) { return n ? '-' + m2(n).replace('-', '') : '$0.00'; }
+  function otherCostRows(list) {
+    return list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (x) {
+      return ledgerRow(day(x.date), esc(x.vendor || x.desc || 'Other cost') + (x.est ? ' <em>EST</em>' : ''), costAmt(x.amount), esc(x.source || ''));
+    }).join('');
+  }
   function secPL(A) {
-    var p = A.pl[st.sel], cats = A.cats, rows = [];
+    var p = A.pl[st.sel], cats = A.cats || [], rows = [];
+    var X = periodExpenses(A);
+    var diesel = X.filter(function (x) { return isFuelLine(x) && !isDefLine(x); });
+    var def = X.filter(isDefLine);
+    var other = X.filter(isOtherCost);
+    var dieselTot = diesel.length ? sumAmt(diesel) : (Number(p.lines.fuel) || 0);
+    var defTot = def.length ? sumAmt(def) : (Number(p.lines.def) || 0);
+    if (!def.length && p.lines.def) defTot = Number(p.lines.def) || 0;
+    if (!diesel.length && p.lines.fuel) dieselTot = Number(p.lines.fuel) || 0;
+    var fuelHead = dieselTot + defTot;
+    var otherShown = false;
     rows.push('<div class="ac-l ac-l-rev tl-tap tl-chev-row"' + ta('rev', 'Gross revenue ' + m2(p.gross) + '. Show the loads') + '><span>Gross revenue <small>' + p.loads + ' load' + (p.loads === 1 ? '' : 's') + '</small></span><b>' + m2(p.gross) + '</b></div>');
     cats.forEach(function (c) {
+      var key = catKey(c.key);
       var v = p.lines[c.key] || 0;
-      if (c.key === 'notes') rows.push('<div class="ac-l ac-l-sub"><span>Operating net (before notes)</span><b class="' + (p.op_net < 0 ? 'neg' : 'pos') + '">' + m2(p.op_net) + '</b></div>');
-      rows.push('<div class="ac-l' + (v ? ' tl-tap tl-chev-row"' + ta('cat:' + c.key, c.label + ' ' + m2(v) + '. Show the lines') : '"') + '><span><i style="background:' + COL[c.key] + '"></i>' + esc(tc(c.label)) + '</span><b>' + (v ? '-' + m2(v).replace('-', '') : '$0.00') + '</b></div>');
+      if (key === 'notes') rows.push('<div class="ac-l ac-l-sub"><span>Operating net (before notes)</span><b class="' + (p.op_net < 0 ? 'neg' : 'pos') + '">' + m2(p.op_net) + '</b></div>');
+      if (key === 'fuel' || key === 'def') {
+        if (key === 'fuel' || !cats.some(function (q) { return catKey(q.key) === 'fuel'; })) {
+          rows.push('<div class="ac-l ac-l-group"><span><i style="background:' + COL.fuel + '"></i>Fuel <small>diesel and DEF</small></span><b>' + costAmt(fuelHead) + '</b></div>');
+          rows.push('<div class="ac-l ac-l-subline tl-tap tl-chev-row"' + ta('cat:fuel', 'Diesel ' + m2(dieselTot) + '. Show diesel lines') + '><span>Diesel</span><b>' + costAmt(dieselTot) + '</b></div>');
+          rows.push('<div class="ac-l ac-l-subline tl-tap tl-chev-row"' + ta('cat:def', 'DEF ' + m2(defTot) + '. Show DEF lines') + '><span>DEF</span><b>' + costAmt(defTot) + '</b></div>');
+        }
+        return;
+      }
+      if (key === 'other' || /other/i.test(c.label || '')) {
+        var othTot = other.length ? sumAmt(other) : v;
+        rows.push('<div class="ac-l ac-l-group"><span><i style="background:' + (COL[c.key] || COL.overhead) + '"></i>Other costs <small>' + other.length + ' line' + (other.length === 1 ? '' : 's') + '</small></span><b>' + costAmt(othTot) + '</b></div>');
+        rows.push(otherCostRows(other));
+        otherShown = true;
+        return;
+      }
+      rows.push('<div class="ac-l' + (v ? ' tl-tap tl-chev-row"' + ta('cat:' + c.key, c.label + ' ' + m2(v) + '. Show the lines') : '"') + '><span><i style="background:' + (COL[c.key] || COL.overhead) + '"></i>' + esc(tc(c.label)) + '</span><b>' + costAmt(v) + '</b></div>');
     });
-    var wf = p.waterfall;
+    if (!cats.some(function (c) { var k = catKey(c.key); return k === 'fuel' || k === 'def'; })) {
+      rows.splice(1, 0,
+        '<div class="ac-l ac-l-group"><span><i style="background:' + COL.fuel + '"></i>Fuel <small>diesel and DEF</small></span><b>' + costAmt(fuelHead) + '</b></div>' +
+        '<div class="ac-l ac-l-subline tl-tap tl-chev-row"' + ta('cat:fuel', 'Diesel ' + m2(dieselTot) + '. Show diesel lines') + '><span>Diesel</span><b>' + costAmt(dieselTot) + '</b></div>' +
+        '<div class="ac-l ac-l-subline tl-tap tl-chev-row"' + ta('cat:def', 'DEF ' + m2(defTot) + '. Show DEF lines') + '><span>DEF</span><b>' + costAmt(defTot) + '</b></div>');
+    }
+    if (!otherShown && other.length) {
+      var othTot2 = sumAmt(other);
+      var otherHtml = '<div class="ac-l ac-l-group"><span><i style="background:' + COL.overhead + '"></i>Other costs <small>' + other.length + ' line' + (other.length === 1 ? '' : 's') + '</small></span><b>' + costAmt(othTot2) + '</b></div>' + otherCostRows(other);
+      var netAt = rows.length;
+      rows.forEach(function (html, i) { if (/Operating net/.test(html)) netAt = i; });
+      rows.splice(netAt, 0, otherHtml);
+    }
+    var wf = p.waterfall || {};
     rows.push('<div class="ac-l ac-l-net"><span>Net after all expenses <small>cash basis</small></span><b class="' + (p.net < 0 ? 'neg' : 'pos') + '">' + m2(p.net) + '</b></div>');
     var tgt = wf.target || 0;
-    if (tgt) rows.push('<div class="ac-l ac-l-sub"><span>Driver pay this month <small>' + m0(wf.driver_pay) + ' of ' + m0(tgt) + '</small></span><b>' + (wf.driver_pay ? '-' + m2(wf.driver_pay).replace('-', '') : '$0.00') + '</b></div>');
+    if (tgt) rows.push('<div class="ac-l ac-l-sub"><span>Driver pay this month <small>' + m0(wf.driver_pay) + ' of ' + m0(tgt) + '</small></span><b>' + (wf.driver_pay ? costAmt(wf.driver_pay) : '$0.00') + '</b></div>');
     rows.push('<div class="ac-l ac-l-net"><span>Left to split (1/3 each)</span><b class="' + (wf.left > 0 ? 'pos' : '') + '">' + m2(wf.left) + '</b></div>');
     if (wf.split) {
       ['Claudio', 'Ben', 'Meshach'].forEach(function (n) {
@@ -168,7 +294,19 @@
       call(p.op_net < 0 ? 'bad' : 'good', 'Before notes: <b>' + m0(p.op_net) + '</b>') + '</div>';
     return card('Profit and loss', esc(monLbl(st.sel)) + ' | cash basis',
       plChart(A) + '<div class="ac-legend"><span><i style="background:var(--c-take)"></i>Revenue</span><span><i style="background:#F87171"></i>Costs</span><span>Net under each month. Tap a month.</span></div>' +
-      callouts + '<div class="ac-pl">' + rows.join('') + '</div><p class="ac-fine tl-hint">Tap a line to see what makes it up.</p>' + (diff.length ? '<p class="ac-fine">' + diff.join(' ') + '</p>' : ''), 'ac-pl');
+      callouts + '<div class="ac-pl ac-ledger">' + rows.join('') + '</div><p class="ac-fine tl-hint">Tap a line to see what makes it up. DEF stays its own line inside Fuel. Other costs stay listed one by one.</p>' + (diff.length ? '<p class="ac-fine">' + diff.join(' ') + '</p>' : ''), 'ac-pl');
+  }
+  function secClaim(A, D) {
+    var rows = claimRows(A, D);
+    var tot = rows.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+    var list = rows.length ? rows.map(function (r) {
+      return ledgerRow(r.date ? day(r.date) : 'Claim', esc(r.desc), m2(r.amount), r.note ? esc(r.note) : 'Earmarked for mirror repair');
+    }).join('') : '<p class="ac-fine">No matching settlement row is in this period. When the Bulk Environmental mirror claim posts, it stays in this card.</p>';
+    return card('Claim settlement', 'Not operating income or expense',
+      '<div class="ac-claim-hero"><span>Bulk Environmental mirror claim</span><b>' + (rows.length ? m2(tot) : 'Earmarked') + '</b>' +
+      '<small>Kept separate from P&amp;L. Earmarked for mirror repair.</small></div>' +
+      '<div class="ac-ledger">' + list + '</div>' +
+      '<p class="ac-fine">This settlement is reserved for the mirror repair. It is not counted as load revenue, operating income, or an operating expense.</p>', 'ac-claim');
   }
 
   function wfChart(w) {
@@ -389,30 +527,40 @@
       return '<div class="ac-rv tl-tap tl-chev tl-chev-top"' + ta('load:' + r.load, 'Load ' + r.load + ' ' + r.broker + '. Show load money') + '><div class="ac-rv-t"><b>' + esc(r.load) + '</b><span class="ac-rv-b">' + esc(r.broker) + '</span>' + statusPill(r.status) + '</div>' +
         '<div class="ac-rv-g"><div><span>Gross</span><b>' + m2(r.gross) + '</b></div><div><span>Fee</span><b>-' + m2(r.fee).replace('-', '') + '</b></div>' +
         '<div><span>Net due</span><b>' + m2(r.net_due) + '</b></div><div><span>' + (r.dep_amount != null ? 'Paid ' + esc(day(r.dep_date)) : 'Paid') + '</span><b class="' + (r.dep_amount == null ? 'dim' : '') + '">' + (r.dep_amount != null ? m2(r.dep_amount) : '--') + '</b></div></div>' +
-        (r.via ? '<p class="ac-fine">' + esc(r.via) + '</p>' : '') + '</div>';
+        (r.eld ? '<p class="ac-fine">ELD fees ' + m2(r.eld) + (r.eld_est ? ' EST' : '') + ' noted on the settlement.</p>' : '') +
+        (r.via ? '<p class="ac-fine">' + esc(String(r.via).replace(/paid\s*short/ig, 'Paid')) + '</p>' : '') + '</div>';
     });
     return card('Revenue by load', R.length + ' load' + (R.length === 1 ? '' : 's') + ' | ' + esc(monLbl(st.sel)),
       '<div class="ac-tot"><div><span>Gross</span><b>' + m0(tg) + '</b></div><div><span>Net due</span><b>' + m0(td) + '</b></div><div><span>Paid</span><b>' + m0(tdep) + '</b></div></div>' + rows.join(''), 'ac-rev');
   }
 
   function secExpenses(A) {
-    var X = A.expenses.filter(function (x) { return inMonth(x.date) && !x.capex; });
+    var X = periodExpenses(A);
     var p = A.pl[st.sel], parts = [], total = 0;
     A.cats.forEach(function (c) { var v = p.lines[c.key] || 0; if (c.key === 'fee') return; parts.push({ k: c.key, l: SHORT[c.key] || c.label, v: v, c: COL[c.key] }); total += v; });
     parts.sort(function (a, b) { return b.v - a.v; });
     var bySrc = {}; X.forEach(function (x) { var s = x.source; bySrc[s] = (bySrc[s] || 0) + x.amount; });
-    var leg = parts.filter(function (q) { return q.v > 0; }).map(function (q) {
+    var dieselN = X.filter(function (x) { return isFuelLine(x) && !isDefLine(x); });
+    var defN = X.filter(isDefLine);
+    var otherN = X.filter(isOtherCost);
+    var leg = parts.filter(function (q) { return q.v > 0 && catKey(q.k) !== 'fuel' && catKey(q.k) !== 'def' && catKey(q.k) !== 'other'; }).map(function (q) {
       return '<div class="ac-lg tl-tap tl-chev-row"' + ta('cat:' + q.k, q.l + ' ' + m0(q.v) + '. Show the lines') + '><i style="background:' + q.c + '"></i><span>' + esc(q.l) + '</span><em>' + Math.round(q.v / total * 100) + '%</em><b>' + m0(q.v) + '</b></div>';
     }).join('');
+    var fuelLeg = '<div class="ac-lg"><i style="background:' + COL.fuel + '"></i><span>Fuel</span><em></em><b>' + m0(sumAmt(dieselN) + sumAmt(defN) || ((p.lines.fuel || 0) + (p.lines.def || 0))) + '</b></div>' +
+      '<div class="ac-lg tl-tap tl-chev-row"' + ta('cat:fuel', 'Diesel. Show diesel lines') + '><i style="background:' + COL.fuel + '"></i><span>Diesel</span><em></em><b>' + m0(dieselN.length ? sumAmt(dieselN) : (p.lines.fuel || 0)) + '</b></div>' +
+      '<div class="ac-lg tl-tap tl-chev-row"' + ta('cat:def', 'DEF. Show DEF lines') + '><i style="background:' + COL.def + '"></i><span>DEF</span><em></em><b>' + m0(defN.length ? sumAmt(defN) : (p.lines.def || 0)) + '</b></div>';
     var src = Object.keys(bySrc).sort(function (a, b) { return bySrc[b] - bySrc[a]; }).map(function (s) { return '<span>' + srcTag(s) + ' ' + m0(bySrc[s]) + '</span>'; }).join('');
-    var list = X.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (x) {
+    function expRow(x) {
       var tax = '';
       if (x.deductible_amount != null) {
         tax = 'Tax deductible ' + m2(x.deductible_amount) + ' (50%)' + (x.attendees_purpose ? '. ' + esc(x.attendees_purpose) : '');
       }
+      var cat = isDefLine(x) ? 'DEF' : (isFuelLine(x) ? 'Diesel' : catLabel(A, x.cat));
       return '<div class="ac-xr"><span class="ac-xd">' + day(x.date) + '</span><span class="ac-xv">' + esc(x.vendor) + (x.est ? ' <em>EST</em>' : '') +
-        '<small><i style="background:' + COL[x.cat] + '"></i>' + esc(catLabel(A, x.cat)) + ' ' + srcTag(x.source + (x.partner ? ' - ' + x.partner : '')) + (tax ? '<br>' + tax : '') + '</small></span><b>' + m2(x.amount) + '</b></div>';
-    }).join('');
+        '<small><i style="background:' + (COL[x.cat] || COL.overhead) + '"></i>' + esc(cat) + ' ' + srcTag(x.source + (x.partner ? ' - ' + x.partner : '')) + (tax ? '<br>' + tax : '') + '</small></span><b>' + m2(x.amount) + '</b></div>';
+    }
+    var otherList = otherN.length ? '<div class="ac-sub">Other costs</div><div class="ac-ledger">' + otherN.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(expRow).join('') + '</div>' : '';
+    var list = X.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(expRow).join('');
     var capex = A.expenses.filter(function (x) { return inMonth(x.date) && x.capex; });
     var cx = capex.length ? '<p class="ac-fine">Equipment not in the P&amp;L (on the balance sheet): ' + capex.map(function (x) { return esc(x.vendor) + ' ' + m2(x.amount) + ' (' + esc(x.partner || x.source) + ')'; }).join('; ') + '.</p>' : '';
     var mealAmt = 0, mealDed = 0;
@@ -428,9 +576,9 @@
       taxNote = '<p class="ac-fine">Business meals in this period: ' + m2(mealAmt) + ' in the cash books; tax-deductible ' + m2(mealDed) + ' (50%). ' + esc(rule) + '</p>';
     }
     return card('Expenses by category', m0(total) + ' | ' + X.length + ' items',
-      '<div class="ac-dn">' + donut(parts, total, m0(total)) + '<div class="ac-lgs">' + leg + '</div></div>' +
+      '<div class="ac-dn">' + donut(parts, total, m0(total)) + '<div class="ac-lgs">' + fuelLeg + leg + '</div></div>' +
       '<div class="ac-srcs">' + src + '</div>' + (p.lines.fee ? '<p class="ac-fine">Totni 13% (' + m0(p.lines.fee) + ') is shown in the P&amp;L, not here.</p>' : '') +
-      taxNote +
+      taxNote + otherList +
       '<details class="ac-more"' + (st.openExp ? ' open' : '') + ' id="ac-exp-d"><summary>All ' + X.length + ' expense lines</summary>' + list + '</details>' + cx, 'ac-exp');
   }
 
@@ -531,12 +679,12 @@
     var T = window.BlackRamTiles, D = st.data, A = D && D.accounting;
     if (!T || !A) return;
     var p = String(arg || '').split(':'), k = p[0], id = p.slice(1).join(':');
-    var X = A.expenses.filter(function (x) { return inMonth(x.date) && !x.capex; });
-    var R = A.revenue.filter(function (r) { return inMonth(r.pickup); });
+    var X = periodExpenses(A);
+    var R = A.revenue.filter(function (r) { return inMonth(r.pickup) && !isClaimItem(r); });
     if (k === 'jump') { T.jump(id); return; }
     if (k === 'rev') {
       T.open({ title: 'Gross revenue', sub: lbl(), body: T.hero(m2(sumOf(R, 'gross')), R.length + ' loads') +
-        T.rows(R.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: esc(r.status), v: m2(r.gross), vs: 'net due ' + m2(r.net_due) }; }), 'No loads.') +
+        T.rows(R.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: /paid|deposit|short/i.test(r.status || '') && !/unpaid|not paid/i.test(r.status || '') ? 'Paid' : esc(r.status), v: m2(r.gross), vs: 'net due ' + m2(r.net_due) }; }), 'No loads.') +
         T.fine('Tap a load in Revenue by load for its fuel, fees and pay.') });
     } else if (k === 'cat' || (k === 'wf' && id !== 'fee' && id !== 'ops')) {
       var key = id, L;
@@ -546,9 +694,13 @@
           T.rows(L.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: 'gross ' + m2(r.gross), v: m2(r.fee) }; })) });
         return;
       }
-      L = X.filter(function (x) { return catKey(x.cat) === catKey(key); });
-      T.open({ title: catLabel(A, key), sub: lbl() + ' | cash basis', body: T.hero(m2(sumOf(L)), L.length + ' line' + (L.length === 1 ? '' : 's')) + T.rows(xRows(L), 'No lines this period.') +
-        (key === 'meals' ? T.fine('Business meals: 50% deductible (IRS Pub 463).') : '') });
+      if (catKey(key) === 'fuel') L = X.filter(function (x) { return isFuelLine(x) && !isDefLine(x); });
+      else if (catKey(key) === 'def') L = X.filter(isDefLine);
+      else if (catKey(key) === 'other') L = X.filter(isOtherCost);
+      else L = X.filter(function (x) { return catKey(x.cat) === catKey(key); });
+      T.open({ title: catKey(key) === 'fuel' ? 'Diesel' : catLabel(A, key), sub: lbl() + ' | cash basis', body: T.hero(m2(sumOf(L)), L.length + ' line' + (L.length === 1 ? '' : 's')) + T.rows(xRows(L), 'No lines this period.') +
+        (key === 'meals' ? T.fine('Business meals: 50% deductible (IRS Pub 463).') : '') +
+        (catKey(key) === 'other' ? T.fine('Each Other cost stays its own line, with the date, the description, and the amount.') : '') });
     } else if (k === 'wf') {
       if (id === 'fee') {
         var fees = sumOf(R, 'fee'), E = X.filter(function (x) { return x.cat === 'eld'; });
@@ -669,6 +821,7 @@
       '<div class="ac-acts"><button type="button" class="ac-btn" id="ac-csv" aria-label="Export CSV">CSV</button><button type="button" class="ac-btn" id="ac-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       '<div class="ac-chips" role="tablist" aria-label="Month">' + chips + '</div>' +
       '<nav class="ac-jump">' + [['ac-pl', 'P&amp;L'], ['ac-wf', 'Waterfall'], ['ac-coc', 'CoC'], ['ac-driver', 'Driver'], ['ac-rev', 'Revenue'], ['ac-exp', 'Expenses'], ['ac-ar', 'AR'], ['ac-bills', 'Bills'], ['ac-cash', 'Cash'], ['ac-partners', 'Partners'], ['ac-bs', 'Balance']].map(function (j) { return '<a href="#' + j[0] + '" data-ac-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
+      secKpis(A) + secClaim(A, D) +
       (st.sel !== 'all' && window.BlackRamBottom ? window.BlackRamBottom.bridge(A.pl[st.sel], monLbl(st.sel)) : '') + secPL(A) + secWaterfall(A) + secCoc(A) + secDriver(A) + secRevenue(A) + secExpenses(A) + secAR(A) + secBills(A) + secCash(A) + secPartners(A) + secBalance(A) + gaps +
       '<p class="ac-foot">Built ' + esc(stamp) + ' from the ledger and Bluevine ...' + esc(A.cash.last4) + '. Basis: ' + esc(A.basis) + '. Not tax advice.' + (st.error && st.error !== 'nopin' ? ' ' + esc(st.error) : '') + '</p>';
     bind();
@@ -707,7 +860,7 @@
       '#ac-csv{background:var(--c-gold);color:var(--c-gold-ink);border-color:var(--c-gold)}' +
       '.ac-chips{display:flex;gap:var(--s-1);overflow-x:auto;scrollbar-width:none}' +
       '.ac-chip{flex:none;min-height:36px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--c-line);background:var(--c-surface-1);color:var(--c-text-2);font-weight:800;font-size:var(--fs-sm);cursor:pointer}' +
-      '.ac-chip.on{background:var(--c-accent);border-color:var(--c-accent);color:#14111f}' +
+      '.ac-chip.on{color:#f7f4ee;background:rgba(141,108,240,.2);border-color:rgba(228,178,60,.55);box-shadow:inset 0 0 0 1px rgba(228,178,60,.35)}' +
       '.ac-jump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0}' +
       '.ac-jump a{flex:none;font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-decoration:none;padding:4px 10px;border-radius:var(--radius-pill);background:var(--c-surface-1)}' +
       '.ac-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg);padding:var(--s-2) var(--s-2) var(--s-1h);display:flex;flex-direction:column;gap:var(--s-1h);scroll-margin-top:calc(var(--appbar-h) + 8px)}' +
@@ -816,7 +969,29 @@
       '.ac-lock h3{margin:0;font-size:var(--fs-xl);font-weight:800;color:var(--c-text-1)}' +
       '.ac-lock-ico{width:56px;height:56px;border-radius:50%;background:var(--c-surface-3);color:var(--c-accent-hi);display:grid;place-items:center}.ac-lock-ico svg{width:28px;height:28px}' +
       '.ac-pin{display:flex;gap:var(--s-1);width:100%;max-width:320px}' +
-      '.ac-pin input{flex:1;min-width:0;min-height:var(--tap);padding:0 var(--s-1h);border-radius:var(--radius-sm);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-size:var(--fs-base)}';
+      '.ac-pin input{flex:1;min-width:0;min-height:var(--tap);padding:0 var(--s-1h);border-radius:var(--radius-sm);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-size:var(--fs-base)}' +
+      '.ac-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
+      '.ac-kpi{background:#13111a;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px 14px 12px;min-width:0}' +
+      '.ac-kpi span{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9a948a}' +
+      '.ac-kpi b{display:block;margin-top:6px;font-family:var(--font-display,"Archivo Black",sans-serif);font-size:22px;line-height:1.15;color:#f7f4ee;font-variant-numeric:tabular-nums}' +
+      '.ac-kpi small{display:block;margin-top:6px;font-size:12px;color:#b7b1a6;line-height:1.3}' +
+      '.ac-kpi-emerald b{color:#48d694}.ac-kpi-coral b{color:#f46868}.ac-kpi-gold b{color:#ebc34c}' +
+      '.ac-ledger{display:flex;flex-direction:column}' +
+      '.ac-led,.ac-l{transition:background .15s ease}' +
+      '.ac-led{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px 12px;align-items:start;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;color:#d4cec4}' +
+      '.ac-led:hover,.ac-l:hover,.ac-xr:hover{background:rgba(255,255,255,.03)}' +
+      '.ac-led-d{font-size:12px;font-weight:700;color:#9a948a;font-variant-numeric:tabular-nums}' +
+      '.ac-led-x{min-width:0;line-height:1.3}.ac-led-x small{display:block;margin-top:2px;font-size:11px;color:#9a948a}' +
+      '.ac-led b,.ac-xr b,.ac-l b,.ac-lg b,.ac-kpi b,.ac-tot b,.ac-big,.ac-rv-g b{font-variant-numeric:tabular-nums;text-align:right}' +
+      '.ac-l-group{font-weight:800;color:#f7f4ee;background:rgba(255,255,255,.02)}' +
+      '.ac-l-subline{padding-left:18px;color:#b7b1a6}' +
+      '.ac-claim-hero{background:#1a1722;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}' +
+      '.ac-claim-hero span{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9a948a}' +
+      '.ac-claim-hero b{display:block;margin-top:4px;font-family:var(--font-display,"Archivo Black",sans-serif);font-size:24px;color:#ebc34c;font-variant-numeric:tabular-nums}' +
+      '.ac-claim-hero small{display:block;margin-top:4px;font-size:12px;color:#b7b1a6}' +
+      '.ac-h h3{font-family:var(--font-display,"Archivo Black",sans-serif);font-weight:400;letter-spacing:.01em}' +
+      '@media(min-width:800px){.ac-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ac-kpi b{font-size:24px}}' +
+      '@media(max-width:520px){.ac-kpi b{font-size:18px}.ac-led{grid-template-columns:44px minmax(0,1fr) auto}}';
     document.head.appendChild(s);
   }
 
