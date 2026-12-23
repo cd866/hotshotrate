@@ -27,7 +27,7 @@
     actions: ['Action Items', 'to do todo tasks sign documents release waiting on partners checklist open items'],
     bills: ['Bill Waterfall', 'bills due next waterfall cash left upcoming payments due dates bluevine owed overdue'],
     loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase synchrony payoff interest principal balance apr due dates insurance progressive payments bills'],
-    equity: ['Value vs Loan', 'loan amortization depreciation schedule equity crossover market value tax book macrs section 179 bonus ram trailer chase synchrony underwater extra principal'],
+    equity: ['Value vs Loan', 'loan amortization depreciation schedule equity crossover market value ram trailer chase synchrony underwater hotshot heavy miles lds warranty credit unit 2 international'],
     fleet: ['Fleet', 'unit truck ram 3500 international lt625 tractor fleet switch'],
     rig: ['Our Rig', 'truck trailer 3d model ram big tex gooseneck']
   };

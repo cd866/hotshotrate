@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Loans and Schedules (v112, card layout v321) + bill due dates.
+/* Black Ram Logistics - Loans and Schedules (v112, card layout v321, Value vs Loan link v327) + bill due dates.
    PIN-gated: every balance, amount, date and account number below comes from the relay
    /financials payload (KV key "financials", keys "loans" and "bills", built on the box by
    loans_build.py and push_financials.py from the Chase contract, the Synchrony statement
@@ -395,7 +395,8 @@
       '<h3>Loans and Schedules is locked</h3><p class="ln-fine">' + esc(msg) + '</p>' +
       '<form id="ln-pin-form" class="ln-pin" autocomplete="off"><input id="ln-pin" type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN" />' +
       '<button type="submit" class="btn primary">Unlock</button></form>' +
-      '<p class="pin-lock-note">One PIN unlocks Finance, Accounting, Daily PDFs, receipts and dispatch contact on this phone.</p></section>';
+      '<p class="pin-lock-note">One PIN unlocks Finance, Accounting, Daily PDFs, receipts and dispatch contact on this phone.</p>' +
+      '<button type="button" class="ln-btn" data-ln-equity>Open Value vs Loan EST chart</button></section>';
   }
   function root() { return document.getElementById('ln-root'); }
   function render() {
@@ -416,7 +417,7 @@
     var nav = '<nav class="ln-jump">' + loans.map(function (L) { return '<a href="#" data-ln-jump="loans-' + esc(L.id) + '">' + esc(L.name) + '</a>'; }).join('') +
       others.map(function (O) { return '<a href="#" data-ln-jump="loans-' + esc(O.id) + '">' + esc(O.name.split(' ')[0]) + '</a>'; }).join('') + '</nav>';
     el.innerHTML =
-      '<div class="ln-top"><div><div class="ln-kick">Sand Lily Pad LLC</div><h2>Loans and Schedules</h2></div><button type="button" class="ln-btn" id="ln-refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div>' +
+      '<div class="ln-top"><div><div class="ln-kick">Sand Lily Pad LLC</div><h2>Loans and Schedules</h2></div><div class="ln-top-actions"><button type="button" class="ln-btn" data-ln-equity>Value vs Loan</button><button type="button" class="ln-btn" id="ln-refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       '<section class="ln-card ln-sum"><div class="ln-sum-row"><div><span>Owed on equipment</span><b class="num-yellow">' + m0(tot) + '</b><small>EST, schedule</small></div><div><span>Notes per month</span><b class="num-yellow">' + m0(pay) + '</b><small>truck + trailer</small></div></div>' +
       '<div class="ln-due">' + B.map(function (b) { return '<div class="bd-li"><span>' + esc(b.label) + '</span>' + b.dueHtml + '</div>'; }).join('') +
       '<div class="bd-li"><span>Other monthly (phone, software)</span><span class="bd bd-mut">Due date not set</span></div></div></section>' +
@@ -430,6 +431,13 @@
     if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var v = (document.getElementById('ln-pin').value || '').trim(); if (!v) return; setPin(v); st.error = ''; ensure(null, true); render(); });
     var rf = document.getElementById('ln-refresh');
     if (rf) rf.addEventListener('click', function () { ensure(null, true); render(); });
+    var eln = root();
+    if (eln) eln.querySelectorAll('[data-ln-equity]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (window.BlackRam && window.BlackRam.showTab) window.BlackRam.showTab('equity');
+        else if (window.BlackRamApp && window.BlackRamApp.showTab) window.BlackRamApp.showTab('equity');
+      });
+    });
     var el = root(); if (!el) return;
     el.querySelectorAll('[data-ln-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = document.getElementById(a.getAttribute('data-ln-jump')); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); });
@@ -459,6 +467,7 @@
       '.bd-strip-h{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-text-3)}' +
       '.bd-li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--c-text-2)}.bd-li>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd-li>b{color:var(--c-text-1);font-variant-numeric:tabular-nums}' +
       '.ln-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:4px 2px 10px}.ln-top h2{margin:0;font-size:var(--fs-xl,22px)}' +
+      '.ln-top-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}' +
       '.ln-kick{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-text-3)}' +
       '.ln-btn{min-height:36px;padding:0 14px;border-radius:var(--radius-pill,999px);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-weight:800}' +
       '.ln-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg,16px);padding:14px;margin:0 0 12px}' +
