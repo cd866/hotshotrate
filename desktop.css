@@ -522,10 +522,31 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   }
 }
 @media (min-width: 1280px) {
-  html :is(#acct-root, #reports-root, #scoreboard-root, #ins-root) {
+  html :is(#reports-root, #scoreboard-root, #ins-root) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   html #gallery-root .gal-grid { display: flex; flex-direction: column; grid-template-columns: 1fr; }
+}
+@media (min-width: 1024px) {
+  html #acct-root {
+    display: grid;
+    columns: unset;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 18px 24px;
+  }
+  html #acct-root > .ac-top,
+  html #acct-root > .ac-chips,
+  html #acct-root > .ac-jump,
+  html #acct-root > .ac-kpis,
+  html #acct-root > #ac-claim,
+  html #acct-root > #ac-pl,
+  html #acct-root > .ac-more,
+  html #acct-root > .ac-gaps,
+  html #acct-root > .ac-foot,
+  html #acct-root > .ac-lock,
+  html #acct-root > .page-head {
+    grid-column: 1 / -1;
+  }
 }
 @media (min-width: 1024px) {
   nav.tabbar.bnav > button,

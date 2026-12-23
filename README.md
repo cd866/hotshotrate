@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v329: Accounting opens as a financial cockpit: KPI cards for gross, operating expenses, net profit, and cash invested vs returned. DEF stays its own line inside Fuel. Other costs stay listed with date, description, and amount. The Bulk Environmental mirror claim settlement stays separate from operating income and expense. Surfaces, pills, and figures match across Today, Loads, Money, Rig, and Team.
+
 v328: Rig, Our Rig shows Unit 2, the 2019 International LT625 day cab, beside Unit 1. All fleet lists both rigs. Choosing Unit 2 puts the International front and center. Public specs only.
 
 v327: Money, Value vs Loan overlays EST vehicle depreciation curves on the 84-month Ram 3500 and Big Tex 25GN amortization schedules. Combined, Ram, and trailer views show current value, amount owed, equity, and breakeven. PIN unlock uses live loan principal.
