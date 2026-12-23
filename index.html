@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="pulls-paused" data-tab="today" style="background-color:#0b0a0e">
+<html lang="en" class="pulls-paused" data-tab="today" data-fleet="all" style="background-color:#0b0a0e">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -13,6 +13,12 @@
       }
     } catch (e) {
       document.documentElement.classList.add('pulls-paused');
+    }
+    try {
+      var fleetSaved = localStorage.getItem('blackram_fleet_unit_v1');
+      document.documentElement.setAttribute('data-fleet', fleetSaved || 'all');
+    } catch (e2) {
+      document.documentElement.setAttribute('data-fleet', 'all');
     }
   </script>
   <style>
@@ -111,9 +117,9 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=327" />
-  <link rel="stylesheet" href="desktop.css?v=327" />
-  <link rel="stylesheet" href="hub.css?v=327" />
+  <link rel="stylesheet" href="styles.css?v=328" />
+  <link rel="stylesheet" href="desktop.css?v=328" />
+  <link rel="stylesheet" href="hub.css?v=328" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -299,7 +305,12 @@
       <div class="logo-wrap"><svg role="img" aria-label="Black Ram Logistics" xmlns="http://www.w3.org/2000/svg" width="720" height="190" viewBox="0 0 720 190"><rect width="720" height="190" fill="#0f0d17"/><g transform="translate(10,10) scale(.9)"><circle cx="100" cy="100" r="96" fill="#0f0d17" stroke="#D4A62A" stroke-width="5"/><path d="M84,72 C46,38 10,62 18,104 C24,140 62,144 64,116 C65,98 46,94 42,108" fill="none" stroke="#D4A62A" stroke-width="13" stroke-linecap="round"/><g transform="translate(200,0) scale(-1,1)"><path d="M84,72 C46,38 10,62 18,104 C24,140 62,144 64,116 C65,98 46,94 42,108" fill="none" stroke="#D4A62A" stroke-width="13" stroke-linecap="round"/></g><polygon points="80,62 120,62 134,96 120,158 100,176 80,158 66,96" fill="#2A2A2E" stroke="#D4A62A" stroke-width="5" stroke-linejoin="round"/>
 <polygon points="78,100 94,106 80,112" fill="#F2C94C"/><polygon points="122,100 106,106 120,112" fill="#F2C94C"/>
 <path d="M92,150 L100,160 L108,150" fill="none" stroke="#D4A62A" stroke-width="4"/></g><text x="205" y="105" style="font-family:'Archivo Black',Oswald,'Antonio',sans-serif;font-weight:700;font-size:78px;letter-spacing:5px" fill="#F5F1E6">BLACK RAM</text><text x="208" y="152" style="font-family:'Archivo Black',Oswald,'Antonio',sans-serif;font-weight:500;font-size:32px;letter-spacing:10px" fill="#D4A62A">LOGISTICS</text></svg></div>
-      <section class="rig-card" aria-label="Our rig. Max cargo, a labeled truck, and a 360 view. Drag to orbit or pinch to zoom.">
+      <div class="rig-fleet-picks" id="rig-fleet-picks" role="group" aria-label="Which rig to show"></div>
+      <section class="rig-card" data-rig-unit="ram-3500" aria-label="Unit 1. 2026 Ram 3500 and 2027 Big Tex 25GN-40. Max cargo, a labeled truck, and a 360 view. Drag to orbit or pinch to zoom.">
+        <header class="rig-unit-head">
+          <p class="rig-unit-k">Unit 1 · Active</p>
+          <h2 class="rig-unit-title">2026 Ram 3500 + 2027 Big Tex 25GN-40</h2>
+        </header>
         <figure class="rig-studio" id="rig-studio" data-rs-root>
           <figcaption class="rig-studio-cap"><span class="rig-studio-k">Studio renders</span> <span class="rig-studio-t" data-rs-title>Hooked up: 2026 Ram 3500 dually and Big Tex 25GN 40 ft gooseneck</span></figcaption>
           <div class="rs-switch" role="group" aria-label="Studio render view">
@@ -549,6 +560,62 @@
             <p class="rig-note">The $/hr estimate is net estimate divided by hours. Hours are (loaded miles + empty miles) / 50 mph, plus 2 hours to load and unload for each load. The net $/mi estimate is net estimate divided by (loaded miles + empty miles).</p>
           </div>
         </details>
+      </section>
+      <section class="rig-card rig-unit2" id="rig-unit2" data-rig-unit="intl-lt-2019" aria-labelledby="rig-unit2-title">
+        <header class="rig-unit-head">
+          <p class="rig-unit-k">Unit 2 · Acquiring</p>
+          <h2 class="rig-unit-title" id="rig-unit2-title">2019 International LT</h2>
+          <p class="rig-unit-sub">2019 International LT625 Day Cab</p>
+        </header>
+        <div class="rig-unit2-grid">
+          <figure class="rig-studio">
+            <figcaption class="rig-studio-cap"><span class="rig-studio-k">Studio render</span> <span class="rig-studio-t">White 2019 International LT625 day cab, dark studio.</span></figcaption>
+            <div class="rs-frame">
+              <img class="rig-unit2-img" src="assets/fleet-intl-lt-2019.webp" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab tractor, dark studio." decoding="async">
+            </div>
+          </figure>
+          <div class="rig-unit2-buy">
+            <p class="rig-max-k">Purchase price</p>
+            <p class="rig-max-n" id="rig-unit2-price">$21,500</p>
+            <p class="rig-unit2-badge"><span class="fl-badge is-wait">Acquiring</span></p>
+            <p class="rig-max-why">Pending delivery. Public specs only.</p>
+            <p class="rig-unit2-hitch">5th Wheel (Dry Van / Flatbed / Step Deck)</p>
+          </div>
+        </div>
+        <dl class="rig-spec-grid" id="rig-unit2-specs">
+          <div class="rig-spec">
+            <dt>Engine</dt>
+            <dd>International A26 13L · 430 HP w/ engine brake</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>Transmission</dt>
+            <dd>Eaton Fuller Advantage 10-speed automated</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>Drive / Axles</dt>
+            <dd>6×4 tandem · 3.25 ratio · 12.35K / 40K</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>GCW / Class</dt>
+            <dd>Class 8 · 80,000 lb GCW</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>Chassis</dt>
+            <dd>177 in wheelbase · Air ride · Sliding 5th wheel</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>Fuel / Tires</dt>
+            <dd>Dual 160 gal tanks · 11R22.5</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>Color / Base</dt>
+            <dd>White day cab · Jacksonville, FL</dd>
+          </div>
+          <div class="rig-spec">
+            <dt>Hitch</dt>
+            <dd>5th Wheel (Dry Van / Flatbed / Step Deck)</dd>
+          </div>
+        </dl>
       </section>
     </header>
 
@@ -890,8 +957,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v327</p>
-        <p class="fine app-version-note">v327: Value vs Loan overlays EST depreciation curves on the 84-month Ram and Big Tex payoff, with live principal after PIN unlock.</p>
+        <p class="app-version" id="app-version">v328</p>
+        <p class="fine app-version-note">v328: Our Rig shows Unit 2, the 2019 International LT625 day cab, with Unit 1. All fleet lists both. Unit 2 puts the International front and center.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1143,23 +1210,23 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=327"></script>
-  <script defer src="tiles.js?v=327"></script>
-  <script defer src="wxicons.js?v=327"></script>
-  <script defer src="truckloc.js?v=327"></script>
-  <script defer src="vetting.js?v=327"></script>
-  <script defer src="receivables.js?v=327"></script>
-  <script defer src="app.js?v=327"></script>
-  <script defer src="fleet.js?v=327"></script>
-  <script defer src="pullbar.js?v=327"></script>
-  <script defer src="gallery.js?v=327"></script>
-  <script defer src="targets.js?v=327"></script>
-  <script defer src="econ.js?v=327"></script>
-  <script defer src="maintenance.js?v=327"></script>
-  <script defer src="dotready.js?v=327"></script>
-  <script defer src="tax.js?v=327"></script>
-  <script defer src="actions.js?v=327"></script>
-  <script defer src="billwf.js?v=327"></script>
+  <script defer src="relaycache.js?v=328"></script>
+  <script defer src="tiles.js?v=328"></script>
+  <script defer src="wxicons.js?v=328"></script>
+  <script defer src="truckloc.js?v=328"></script>
+  <script defer src="vetting.js?v=328"></script>
+  <script defer src="receivables.js?v=328"></script>
+  <script defer src="app.js?v=328"></script>
+  <script defer src="fleet.js?v=328"></script>
+  <script defer src="pullbar.js?v=328"></script>
+  <script defer src="gallery.js?v=328"></script>
+  <script defer src="targets.js?v=328"></script>
+  <script defer src="econ.js?v=328"></script>
+  <script defer src="maintenance.js?v=328"></script>
+  <script defer src="dotready.js?v=328"></script>
+  <script defer src="tax.js?v=328"></script>
+  <script defer src="actions.js?v=328"></script>
+  <script defer src="billwf.js?v=328"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1189,7 +1256,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=327';
+        m.src = 'maps.js?v=328';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1213,7 +1280,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=327';
+        s.src = 'rig360.js?v=328';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1224,7 +1291,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '327';
+      var V = '328';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1289,7 +1356,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=327', function () {
+        window.BlackRamLoadScript('search.js?v=328', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1347,14 +1414,14 @@
     });
   })();
   </script>
-  <script defer src="bottomline.js?v=327"></script>
-  <script defer src="messages.js?v=327"></script>
-  <script defer src="dials.js?v=327"></script>
-  <script defer src="today.js?v=327"></script>
-  <script defer src="loadmoney.js?v=327"></script>
-  <script defer src="loadwf.js?v=327"></script>
-  <script defer src="wxbar.js?v=327"></script>
-  <script defer src="fold.js?v=327"></script>
+  <script defer src="bottomline.js?v=328"></script>
+  <script defer src="messages.js?v=328"></script>
+  <script defer src="dials.js?v=328"></script>
+  <script defer src="today.js?v=328"></script>
+  <script defer src="loadmoney.js?v=328"></script>
+  <script defer src="loadwf.js?v=328"></script>
+  <script defer src="wxbar.js?v=328"></script>
+  <script defer src="fold.js?v=328"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

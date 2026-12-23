@@ -29,7 +29,7 @@
     loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase synchrony payoff interest principal balance apr due dates insurance progressive payments bills'],
     equity: ['Value vs Loan', 'loan amortization depreciation schedule equity crossover market value ram trailer chase synchrony underwater hotshot heavy miles lds warranty credit unit 2 international'],
     fleet: ['Fleet', 'unit truck ram 3500 international lt625 tractor fleet switch'],
-    rig: ['Our Rig', 'truck trailer 3d model ram big tex gooseneck']
+    rig: ['Our Rig', 'truck trailer 3d model ram big tex gooseneck international lt625 unit 2 tractor']
   };
   var KIND = { tab: 'Section', load: 'Load', board: 'On the boards', mt: 'Maintenance', dot: 'DOT', tax: 'Tax', ai: 'Action item', chk: 'Checklist', man: 'Manual', rig: 'Our rig', act: 'Action' };
 
