@@ -65,7 +65,8 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { color-scheme: dark; }
+html { color-scheme: dark; overflow-x: clip; }
+body { overflow-x: clip; }
 html:not(.splash-seen),
 html.sheet-open,
 html.au-open,
@@ -4696,7 +4697,7 @@ html { scroll-padding-top: calc(var(--appbar-h) + 12px); -webkit-text-size-adjus
 body { font-family: var(--body); font-size: var(--fs-base); line-height: 1.45; letter-spacing: 0; text-transform: none; -webkit-tap-highlight-color: transparent; }
 button, a, summary, select, input { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--c-accent-hi); outline-offset: 2px; }
-main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-inset-bottom)); }
+main { padding: 0 var(--s-2) calc(var(--bnav-h) + var(--s-4) + env(safe-area-inset-bottom) + 8px); }
 .pad { height: calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
 
 /* ---- sticky compact app bar ---- */
@@ -4878,16 +4879,20 @@ header.top { padding-top: var(--s-2); }
   color: var(--c-text-3);
 }
 .fl-lead { margin: 0 0 12px; color: var(--c-text-2); }
-.fl-grid { display: grid; gap: 14px; }
+.fl-grid { display: grid; gap: 14px; align-items: stretch; }
 .fl-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   background: var(--c-surface-1);
   border: 1px solid var(--c-line);
   border-radius: 16px;
   overflow: hidden;
 }
 .fl-card.is-on { box-shadow: inset 0 0 0 1px var(--c-gold); }
-.fl-photo { position: relative; background: #0b0a0e; }
-.fl-photo img { display: block; width: 100%; height: auto; }
+.fl-photo { position: relative; background: #0b0a0e; aspect-ratio: 16 / 9; overflow: hidden; }
+.fl-photo img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; background: #0b0a0e; }
+.fl-focus { margin-top: auto; align-self: flex-start; }
 .fl-badge {
   position: absolute;
   top: 12px;
@@ -4906,7 +4911,7 @@ header.top { padding-top: var(--s-2); }
   color: #F2C94C;
   box-shadow: inset 0 0 0 1px rgba(242, 201, 76, 0.5);
 }
-.fl-body { padding: 14px; }
+.fl-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 14px; }
 .fl-body h2 {
   margin: 0;
   font-family: var(--font-display, "Archivo Black", sans-serif);
@@ -8244,7 +8249,8 @@ button.btn,
   flex: 1;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+  padding: 0 0 calc(28px + env(safe-area-inset-bottom, 0px));
 }
 .lr-photo { margin: 0; }
 .lr-pair {
@@ -8490,8 +8496,13 @@ button.btn,
 .bwf-none { padding: 8px 10px; }
 
 /* v285: Our Rig max cargo and one money system. */
+html.br-ourrig header.top {
+  position: relative;
+  top: auto;
+  z-index: 1;
+}
 html.br-ourrig header.top > .logo-wrap { display: none; }
-html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56px) + 8px); }
+html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56px) + var(--hub-sub-h, 0px) + 8px); }
 
 .rig-max { margin: 0; padding: 4px 14px 6px; }
 .rig-max-k {
@@ -8635,7 +8646,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
   text-align: right;
   letter-spacing: 0;
 }
-@media (min-width: 720px) {
+@media (min-width: 1100px) {
   .gal-kpis.brm-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

@@ -26,6 +26,7 @@
     @media (min-width: 1024px) {
       .app { width: 100%; max-width: none; margin: 0; }
       main { margin-left: 168px; }
+      .hub-chrome { margin-left: 168px; width: calc(100% - 168px); }
       nav.tabbar.bnav {
         position: fixed; left: 0; right: auto; top: 56px; bottom: 0; width: 168px;
         display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
@@ -111,9 +112,9 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=325" />
-  <link rel="stylesheet" href="desktop.css?v=325" />
-  <link rel="stylesheet" href="hub.css?v=325" />
+  <link rel="stylesheet" href="styles.css?v=326" />
+  <link rel="stylesheet" href="desktop.css?v=326" />
+  <link rel="stylesheet" href="hub.css?v=326" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -294,6 +295,11 @@
       </button>
       <div id="fleet-switch" class="fleet-switch" role="group" aria-label="Fleet"></div>
     </header>
+
+    <div id="hub-chrome" class="hub-chrome" hidden>
+      <div id="hub-subtabs" class="hub-subtabs" role="tablist" aria-label="Section"></div>
+      <div id="hub-inner" class="hub-inner" role="tablist" aria-label="More in this section" hidden></div>
+    </div>
 
     <header class="top">
       <div class="logo-wrap"><svg role="img" aria-label="Black Ram Logistics" xmlns="http://www.w3.org/2000/svg" width="720" height="190" viewBox="0 0 720 190"><rect width="720" height="190" fill="#0f0d17"/><g transform="translate(10,10) scale(.9)"><circle cx="100" cy="100" r="96" fill="#0f0d17" stroke="#D4A62A" stroke-width="5"/><path d="M84,72 C46,38 10,62 18,104 C24,140 62,144 64,116 C65,98 46,94 42,108" fill="none" stroke="#D4A62A" stroke-width="13" stroke-linecap="round"/><g transform="translate(200,0) scale(-1,1)"><path d="M84,72 C46,38 10,62 18,104 C24,140 62,144 64,116 C65,98 46,94 42,108" fill="none" stroke="#D4A62A" stroke-width="13" stroke-linecap="round"/></g><polygon points="80,62 120,62 134,96 120,158 100,176 80,158 66,96" fill="#2A2A2E" stroke="#D4A62A" stroke-width="5" stroke-linejoin="round"/>
@@ -559,11 +565,6 @@
         <button type="button" id="hub-rig" data-hub="rig" role="tab" aria-selected="false" aria-label="Rig"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></g></svg></span><span class="tb-lbl">Rig</span><span class="tb-lbl-full">Rig</span></button>
         <button type="button" id="tab-team" data-hub="team" role="tab" aria-selected="false" aria-label="Team" aria-current="false"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.2" r="3"/><circle cx="16" cy="8.2" r="3"/><path d="M3.2 19a5.2 5.2 0 0 1 9.6 0M11.2 19a5.2 5.2 0 0 1 9.6 0"/></g></svg></span><span class="tb-lbl">Team</span><span class="tb-lbl-full">Team</span></button>
     </nav>
-
-    <div id="hub-chrome" class="hub-chrome" hidden>
-      <div id="hub-subtabs" class="hub-subtabs" role="tablist" aria-label="Section"></div>
-      <div id="hub-inner" class="hub-inner" role="tablist" aria-label="More in this section" hidden></div>
-    </div>
 
     <main>
       <section id="panel-today" class="panel td-panel" role="tabpanel" aria-labelledby="tab-today">
@@ -890,8 +891,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v325</p>
-        <p class="fine app-version-note">v325: Fleet lists Unit 2, a 2019 International LT625 day cab, as Acquiring. Loads and notes with no unit stay on Unit 1.</p>
+        <p class="app-version" id="app-version">v326</p>
+        <p class="fine app-version-note">v326: Sub-tabs stay reachable, sheets restore the page scroll, and the 3D viewer lets the page scroll past.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1143,23 +1144,23 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=325"></script>
-  <script defer src="tiles.js?v=325"></script>
-  <script defer src="wxicons.js?v=325"></script>
-  <script defer src="truckloc.js?v=325"></script>
-  <script defer src="vetting.js?v=325"></script>
-  <script defer src="receivables.js?v=325"></script>
-  <script defer src="app.js?v=325"></script>
-  <script defer src="fleet.js?v=325"></script>
-  <script defer src="pullbar.js?v=325"></script>
-  <script defer src="gallery.js?v=325"></script>
-  <script defer src="targets.js?v=325"></script>
-  <script defer src="econ.js?v=325"></script>
-  <script defer src="maintenance.js?v=325"></script>
-  <script defer src="dotready.js?v=325"></script>
-  <script defer src="tax.js?v=325"></script>
-  <script defer src="actions.js?v=325"></script>
-  <script defer src="billwf.js?v=325"></script>
+  <script defer src="relaycache.js?v=326"></script>
+  <script defer src="tiles.js?v=326"></script>
+  <script defer src="wxicons.js?v=326"></script>
+  <script defer src="truckloc.js?v=326"></script>
+  <script defer src="vetting.js?v=326"></script>
+  <script defer src="receivables.js?v=326"></script>
+  <script defer src="app.js?v=326"></script>
+  <script defer src="fleet.js?v=326"></script>
+  <script defer src="pullbar.js?v=326"></script>
+  <script defer src="gallery.js?v=326"></script>
+  <script defer src="targets.js?v=326"></script>
+  <script defer src="econ.js?v=326"></script>
+  <script defer src="maintenance.js?v=326"></script>
+  <script defer src="dotready.js?v=326"></script>
+  <script defer src="tax.js?v=326"></script>
+  <script defer src="actions.js?v=326"></script>
+  <script defer src="billwf.js?v=326"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1189,7 +1190,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=325';
+        m.src = 'maps.js?v=326';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1213,7 +1214,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=325';
+        s.src = 'rig360.js?v=326';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1289,7 +1290,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=325', function () {
+        window.BlackRamLoadScript('search.js?v=326', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1347,14 +1348,14 @@
     });
   })();
   </script>
-  <script defer src="bottomline.js?v=325"></script>
-  <script defer src="messages.js?v=325"></script>
-  <script defer src="dials.js?v=325"></script>
-  <script defer src="today.js?v=325"></script>
-  <script defer src="loadmoney.js?v=325"></script>
-  <script defer src="loadwf.js?v=325"></script>
-  <script defer src="wxbar.js?v=325"></script>
-  <script defer src="fold.js?v=325"></script>
+  <script defer src="bottomline.js?v=326"></script>
+  <script defer src="messages.js?v=326"></script>
+  <script defer src="dials.js?v=326"></script>
+  <script defer src="today.js?v=326"></script>
+  <script defer src="loadmoney.js?v=326"></script>
+  <script defer src="loadwf.js?v=326"></script>
+  <script defer src="wxbar.js?v=326"></script>
+  <script defer src="fold.js?v=326"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

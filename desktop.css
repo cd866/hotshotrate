@@ -129,7 +129,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
     border-right: 1px solid var(--c-line);
     border-bottom: 0;
   }
-  .fl-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+  .fl-grid { grid-template-columns: 1fr 1fr; align-items: stretch; }
   /* bottom tab bar becomes a left sidebar */
   nav.tabbar.bnav {
     left: 0; right: auto; top: calc(var(--appbar-h) + 88px); bottom: 0;
@@ -385,7 +385,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html .deliver-undo-toast { left: calc(var(--side-w) + var(--s-2)); right: var(--s-2); margin: 0 auto; max-width: 560px; }
 
   /* full-screen Driver 360 and Team keep the app bar and sidebar visible and use the width */
-  html .d3-view, html .tm-view, html .au-view { left: var(--side-w); top: var(--appbar-h); }
+  html .d3-view, html .tm-view, html .au-view { left: var(--side-w); top: calc(var(--appbar-h) + var(--hub-sub-h, 0px)); }
   html .au-view .au-bar { padding-top: 6px; }
   html .au-view .au-scroll { max-width: 720px; padding-left: var(--s-3); padding-right: var(--s-3); }
   html .au-view .au-tiles { grid-template-columns: 1fr 1fr; gap: var(--s-1h, 10px); }
@@ -412,8 +412,17 @@ nav.tabbar.bnav > button.tb-side { display: none; }
     grid-auto-rows: min-content; align-items: start;
   }
   html.br-ourrig .app > .appbar { grid-column: 1 / -1; grid-row: 1; }
-  html.br-ourrig .app > header.top { grid-column: 2; grid-row: 2; margin-left: 0; padding-right: var(--s-4); }
-  html.br-ourrig .app > main { grid-column: 2; grid-row: 3; margin-left: 0; padding-left: var(--s-4); min-width: 0; }
+  html.br-ourrig .app > .hub-chrome {
+    grid-column: 2;
+    grid-row: 2;
+    margin-left: 0;
+    width: 100%;
+    padding-left: var(--s-4);
+    padding-right: var(--s-4);
+  }
+  html.br-ourrig .app > header.top { grid-column: 2; grid-row: 3; margin-left: 0; padding-right: var(--s-4); }
+  html.br-ourrig .app > main { grid-column: 2; grid-row: 4; margin-left: 0; padding-left: var(--s-4); min-width: 0; }
+  html.br-ourrig .app > nav.tabbar.bnav { grid-column: 1; grid-row: 2 / span 3; }
   html.br-ourrig #panel-rig { display: block; max-width: none; }
   html.br-ourrig header.top > .rig-card { max-width: none; width: 100%; }
   html.br-ourrig .rig-stage { max-height: none; width: 100%; }

@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v326: Hub sub-tabs stay under the top bar on Our Rig and Team. Drawers restore the page scroll on close. Leaving Team clears the Team link. The 3D viewer lets a vertical swipe or wheel scroll the page. Fleet cards share equal height and a 16:9 studio frame.
+
 v325: Fleet lists Unit 2, a 2019 International LT625 day cab tractor, as Acquiring. Public specs only. Loads and notes with no unit stay on Unit 1.
 
 v324: Delivered loads lead with a photorealistic dark-studio render of that load on the Ram and Big Tex. A future load with no studio_render yet shows the empty Studio Rig. The interactive 3D viewer stays under the studio hero.

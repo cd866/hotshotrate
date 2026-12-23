@@ -1462,7 +1462,9 @@
       begin(ev);
     }
     function pageScrollViewer() {
-      return standalone && stg.classList.contains('lr-3d');
+      if (isFullscreenView()) return false;
+      if (stg.classList.contains('lr-3d')) return true;
+      return !!(stg.closest && stg.closest('header.top'));
     }
     /* pending: one finger down, not yet orbit or page scroll.
        scroll: vertical swipe moves the delivered-load page. */
@@ -1470,7 +1472,8 @@
     var gestureY = 0;
     function scrollDelivered(dy) {
       var scroller = stg.closest('.lr-body');
-      if (scroller) scroller.scrollTop -= dy;
+      if (scroller) { scroller.scrollTop -= dy; return; }
+      try { window.scrollBy(0, -dy); } catch (e) { window.scrollTo(0, (window.scrollY || 0) - dy); }
     }
     function begin(ev) {
       if (pageScrollViewer() && ev.pointerType !== 'mouse' && count() === 0 && !ev._orbitLock) {

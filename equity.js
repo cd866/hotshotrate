@@ -745,7 +745,7 @@
       '.eq-check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}' +
       '.eq-check input{width:20px;height:20px;accent-color:#E4B23C;flex:none}' +
       '.eq-swipe{display:none;font-size:12px;color:#9a948a;margin:0 0 6px}' +
-      '.eq-tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--c-line,rgba(255,255,255,.07));border-radius:12px;max-height:none}' +
+      '.eq-tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--c-line,rgba(255,255,255,.07));border-radius:12px;max-height:none;max-width:100%}' +
       '.eq-tbl-full{max-height:480px}' +
       '.eq-tbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}' +
       '.eq-tbl th{position:sticky;top:0;background:#1a1722;color:#d4cec4;font-weight:800;text-align:right;padding:8px 6px;white-space:nowrap}' +
