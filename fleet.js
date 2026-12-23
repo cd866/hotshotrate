@@ -75,6 +75,11 @@
     return u ? u.name : 'Unit 1';
   }
 
+  function syncAppbarH() {
+    var bar = document.querySelector('.appbar');
+    if (!bar) return;
+    document.documentElement.style.setProperty('--appbar-h', bar.offsetHeight + 'px');
+  }
   function paintSwitch() {
     var box = document.getElementById('fleet-switch');
     if (!box) return;
@@ -88,6 +93,7 @@
     });
     html += '<p class="fleet-now">' + (id === 'all' ? 'Showing every truck' : 'Showing ' + esc(label())) + '</p>';
     box.innerHTML = html;
+    syncAppbarH();
   }
 
   function card(u) {
@@ -95,9 +101,11 @@
     var specs = (u.specs || []).map(function (s) {
       return '<div><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
     }).join('');
+    var status = u.status || 'Active';
+    var wait = String(status).toLowerCase() !== 'active';
     return '<article class="fl-card' + (on ? ' is-on' : '') + '" id="fleet-' + esc(u.id) + '">' +
       '<div class="fl-photo">' + (u.image ? '<img src="' + esc(u.image) + '" alt="' + esc(u.name) + '" />' : '') +
-      '<span class="fl-badge">' + esc(u.status || 'Active') + '</span></div>' +
+      '<span class="fl-badge' + (wait ? ' is-wait' : '') + '">' + esc(status) + '</span></div>' +
       '<div class="fl-body">' +
       '<h2>' + esc(u.name) + '</h2>' +
       '<p class="fl-sub">' + esc(u.subtitle || '') + '</p>' +
@@ -133,9 +141,11 @@
     document.documentElement.setAttribute('data-fleet', current());
     paintSwitch();
     paintView();
+    syncAppbarH();
   }
 
   document.addEventListener('click', onClick);
+  window.addEventListener('resize', syncAppbarH);
   document.addEventListener('blackram:tab', function (e) {
     if (e.detail && e.detail.tab === 'fleet') paintView();
   });

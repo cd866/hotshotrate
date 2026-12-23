@@ -75,6 +75,18 @@ html, body { background: #0b0a0e; }
   .fleet-pill[data-fleet-set="all"] { display: none; }
 }
 
+/* Two named trucks no longer fit beside the status chips. Drop the switcher
+   onto its own row so Unit 2 stays tappable from tablet through small desktop. */
+@media (min-width: 720px) and (max-width: 1279px) {
+  .appbar { flex-wrap: wrap; row-gap: 6px; }
+  #fleet-switch,
+  .appbar .fleet-switch {
+    flex: 1 0 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
 /* ---- five hub buttons ---- */
 nav.tabbar.bnav.hubnav {
   gap: 4px;
