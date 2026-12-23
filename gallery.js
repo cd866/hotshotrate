@@ -1,13 +1,15 @@
 /* Black Ram Logistics: Delivered loads (formerly Load Gallery).
-   Every delivered load, with its photo (PII blurred) and a 3D view of
-   the cargo on our Ram 3500 + Big Tex 25GN. 3D loads only when a card
-   is opened. Internal tab id stays "gallery"; #delivered and
-   #delivered-loads are aliases. Charts first. Plain ASCII. 44px taps. */
+   Every delivered load, with its dark-studio hero render, photo
+   (PII blurred) and a 3D view of the cargo on our Ram 3500 + Big Tex
+   25GN. 3D loads only when a card is opened. Internal tab id stays
+   "gallery"; #delivered and #delivered-loads are aliases. Charts first.
+   Plain ASCII. 44px taps. */
 (function () {
   'use strict';
   var URL_ = 'data/gallery.json';
   var FEED_URL = 'data/feed.json';
   var SORT_KEY = 'blackram_gal_order_v1';
+  var STUDIO_FALLBACK = 'img/studio-renders/rig-studio-reference.webp';
   /* Cargo for loads that the feed has and a stale gallery file does not. */
   var CARGO_FALLBACK = {
     '229262': { type: 'backhoe', feetFromFront: 10, length: 23, width: 7.5, color: '#F0C400', label: '310L backhoe, loader forward, backhoe folded, chains', cam: { angle: 0, az: -0.95, elev: 14, zoom: 1.2, panX: 0, panY: 0.6 } },
@@ -102,6 +104,7 @@
         if (!hit.broker) hit.broker = x.broker || '';
         if (!hit.desc) hit.desc = x.desc || '';
         if ((!hit.cargo || !hit.cargo.type) && CARGO_FALLBACK[no]) hit.cargo = CARGO_FALLBACK[no];
+        if (!studioPath(hit.studio_render) && studioPath(x.studio_render)) hit.studio_render = studioPath(x.studio_render);
         return;
       }
       maxId += 1;
@@ -110,7 +113,8 @@
         delivery_date: x.delivery_date || '', delivered_date: x.delivered_date || x.delivery_date || '',
         desc: x.desc || 'Load', broker: x.broker || '', pickup: x.pickup_place || '', drop: x.drop_place || '',
         gross: x.gross, loaded_mi: x.loaded_mi, rate_per_mi: x.rate_per_mi, weight_lb: x.weight_lb,
-        status: 'delivered', ontime: null, photos: [], cargo: CARGO_FALLBACK[no] || null, pay: payFromFeed(x, e.pct)
+        status: 'delivered', ontime: null, photos: [], cargo: CARGO_FALLBACK[no] || null, pay: payFromFeed(x, e.pct),
+        studio_render: studioPath(x.studio_render) || ''
       };
       list.push(neu);
       if (no) byNo[no] = neu;
@@ -201,11 +205,51 @@
     }
     return null;
   }
+  function studioPath(v) {
+    var s = String(v || '');
+    if (s.indexOf('img/studio-renders/') !== 0) return '';
+    if (s.indexOf('..') >= 0) return '';
+    if (!/\.webp$/i.test(s)) return '';
+    return s;
+  }
+  function studioFor(l) {
+    var custom = studioPath(l && l.studio_render);
+    var fallback = !custom;
+    return {
+      src: custom || STUDIO_FALLBACK,
+      fallback: fallback,
+      label: fallback ? 'Studio Rig' : 'Studio render',
+      alt: fallback
+        ? 'Studio Rig: empty Ram 3500 and Big Tex gooseneck in a dark studio'
+        : ('Studio render of ' + ascii((l && l.desc) || 'this load') + ' on our rig')
+    };
+  }
+  function studioHero(l, opts) {
+    opts = opts || {};
+    var s = studioFor(l);
+    var loading = opts.eager ? 'eager' : 'lazy';
+    var fetchPri = opts.eager ? ' fetchpriority="high"' : '';
+    var click = opts.clickable
+      ? ' data-studio-open="1" role="button" tabindex="0" aria-label="Open full-size ' + esc(s.label) + '"'
+      : '';
+    var cap = (s.fallback || opts.detail)
+      ? '<figcaption class="gal-studio-cap">' + esc(s.label) + '</figcaption>'
+      : '';
+    return '<figure class="gal-studio' + (opts.detail ? ' lr-studio' : '') + (s.fallback ? ' is-fallback' : '') + '"' + click + '>' +
+      '<img class="gal-studio-img" src="' + esc(s.src) + '" alt="' + esc(s.alt) + '" width="1280" height="720" loading="' + loading + '" decoding="async"' + fetchPri + '>' +
+      cap +
+    '</figure>';
+  }
   function photoFor(q) {
     var l = findLoad(q);
     if (!l) return null;
+    var studio = studioFor(l);
     var ph = (l.photos && l.photos[0]) || null;
-    return { id: l.id, load_no: l.load_no, desc: ascii(l.desc || ''), src: ph ? ph.display : '', hasPhoto: !!ph };
+    return {
+      id: l.id, load_no: l.load_no, desc: ascii(l.desc || ''),
+      src: studio.src, hasPhoto: true, studio: true, fallback: studio.fallback,
+      photoSrc: ph ? ph.display : ''
+    };
   }
   var pendingOpen = null;
   var readyCbs = [];
@@ -300,14 +344,8 @@
     return '<div class="gal-m"><span>' + label + '</span><b class="brm-amt">' + value + '</b>' + (extra || '') + '</div>';
   }
   function card(l) {
-    var photo = (l.photos && l.photos[0]) || null;
     var ot = ontimeLabel(l);
-    var media;
-    if (photo) {
-      media = '<img class="gal-photo" src="' + esc(photo.display) + '" alt="' + esc(ascii(l.desc)) + '" loading="lazy">';
-    } else {
-      media = '<div class="gal-nophoto"><span>No photo</span></div>';
-    }
+    var media = studioHero(l, { eager: false });
     var dates = mdRange(l.date, (l.delivery_date && l.delivery_date !== l.date) ? l.delivery_date : '');
     var miles = miLabel(l);
     var meta = [l.broker ? ascii(l.broker) : '', dates, miles].filter(Boolean).join('  ·  ');
@@ -471,6 +509,7 @@
 
   function closePage(opts) {
     opts = opts || {};
+    closeLightbox();
     disposeViewer();
     st.openId = 0;
     st.photoI = 0;
@@ -557,7 +596,8 @@
       photoBlock = '<div class="lr-photo"><div class="gal-nophoto gal-nophoto-lg"><span>No photo on file</span><small>The 3D view is built from the rate-con cargo description.</small></div></div>';
     }
     var dates = 'Picked up ' + md(l.date) + (l.delivery_date ? '  Delivered ' + md(l.delivered_date || l.delivery_date) : '');
-    return '<div class="lr-pair">' + photoBlock +
+    return studioHero(l, { eager: true, detail: true, clickable: true }) +
+      '<div class="lr-pair">' + photoBlock +
       '<div class="lr-3dwrap">' +
         '<h2 class="lr-h2">3D rig</h2>' +
         '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
@@ -591,15 +631,71 @@
     bindPage(l);
   }
 
+  function lightboxEl() {
+    var el = $('studio-lightbox');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'studio-lightbox';
+    el.className = 'studio-lightbox';
+    el.hidden = true;
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<button type="button" class="studio-lightbox-close" aria-label="Close full-size studio render">Close</button>' +
+      '<img class="studio-lightbox-img" alt="">';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el || (ev.target.closest && ev.target.closest('.studio-lightbox-close'))) closeLightbox();
+    });
+    return el;
+  }
+  function openLightbox(src, alt) {
+    var el = lightboxEl();
+    var img = el.querySelector('.studio-lightbox-img');
+    if (img) { img.src = src; img.alt = alt || 'Studio render'; }
+    el.hidden = false;
+    el.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('studio-lightbox-open');
+    try { var btn = el.querySelector('.studio-lightbox-close'); if (btn) btn.focus(); } catch (e) { /* ignore */ }
+  }
+  function closeLightbox() {
+    var el = $('studio-lightbox');
+    if (!el || el.hidden) return false;
+    el.hidden = true;
+    el.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('studio-lightbox-open');
+    var img = el.querySelector('.studio-lightbox-img');
+    if (img) img.removeAttribute('src');
+    return true;
+  }
+  function lightboxOpen() {
+    var el = $('studio-lightbox');
+    return !!(el && !el.hidden);
+  }
+
   function bindPage(l) {
     var body = $('load-render-body');
     if (!body) return;
     body.onclick = function (ev) {
+      var studio = ev.target.closest && ev.target.closest('[data-studio-open]');
+      if (studio) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var img = studio.querySelector('img');
+        openLightbox(img ? img.getAttribute('src') : studioFor(l).src, img ? img.getAttribute('alt') : studioFor(l).alt);
+        return;
+      }
       var t = ev.target.closest && ev.target.closest('[data-lr-nav]');
       if (!t) return;
       ev.preventDefault();
       ev.stopPropagation();
       showPhoto(l, st.photoI + (+t.getAttribute('data-lr-nav') || 0));
+    };
+    body.onkeydown = function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      var studio = ev.target.closest && ev.target.closest('[data-studio-open]');
+      if (!studio || ev.target !== studio) return;
+      ev.preventDefault();
+      var img = studio.querySelector('img');
+      openLightbox(img ? img.getAttribute('src') : studioFor(l).src, img ? img.getAttribute('alt') : studioFor(l).alt);
     };
   }
 
@@ -645,6 +741,10 @@
     var back = $('load-render-back');
     if (back) back.addEventListener('click', function () { closePage(); });
     document.addEventListener('keydown', function (ev) {
+      if (lightboxOpen()) {
+        if (ev.key === 'Escape') { ev.preventDefault(); closeLightbox(); }
+        return;
+      }
       if (!st.openId) return;
       if (ev.key === 'Escape') { ev.preventDefault(); closePage(); }
       else if (ev.key === 'ArrowLeft') {

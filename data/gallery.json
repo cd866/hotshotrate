@@ -1,11 +1,12 @@
 {
   "schema": 1,
   "generated_at": "2026-12-10T02:15:00Z",
-  "note": "Public delivered loads. The load list, pay, and dates are joined to data/feed.json. Photos and 3D cargo stay here. Rates match the feed (gross is public).",
+  "note": "Public delivered loads. The load list, pay, and dates are joined to data/feed.json. Photos, 3D cargo, and studio_render stay here. Rates match the feed (gross is public).",
   "loads": [
     {
       "id": 1,
       "load_no": "PO 2771215",
+      "studio_render": "img/studio-renders/load01-po-2771215-wood-mats.webp",
       "date": "2026-10-12",
       "delivery_date": "2026-10-13",
       "delivered_date": null,
@@ -47,6 +48,7 @@
     {
       "id": 2,
       "load_no": "4710856",
+      "studio_render": "img/studio-renders/load02-4710856-jcb-telehandler.webp",
       "date": "2026-10-13",
       "delivery_date": "2026-10-14",
       "delivered_date": null,
@@ -87,6 +89,7 @@
     {
       "id": 3,
       "load_no": "171297",
+      "studio_render": "img/studio-renders/load03-171297-excavator-bucket.webp",
       "date": "2026-10-14",
       "delivery_date": "2026-10-15",
       "delivered_date": null,
@@ -129,6 +132,7 @@
     {
       "id": 4,
       "load_no": "158756",
+      "studio_render": "img/studio-renders/load04-158756-machine-part.webp",
       "date": "2026-10-22",
       "delivery_date": "2026-10-22",
       "delivered_date": null,
@@ -171,6 +175,7 @@
     {
       "id": 5,
       "load_no": "9935849",
+      "studio_render": "img/studio-renders/load05-9935849-steel-beams.webp",
       "date": "2026-10-26",
       "delivery_date": "2026-10-26",
       "delivered_date": null,
@@ -205,6 +210,7 @@
     {
       "id": 6,
       "load_no": "U008069",
+      "studio_render": "img/studio-renders/load06-u008069-open-top-container.webp",
       "date": "2026-11-03",
       "delivery_date": "2026-11-04",
       "delivered_date": null,
@@ -252,6 +258,7 @@
     {
       "id": 7,
       "load_no": "60116522463",
+      "studio_render": "img/studio-renders/load07-60116522463-washing-machines.webp",
       "date": "2026-11-05",
       "delivery_date": "2026-11-06",
       "delivered_date": null,
@@ -317,6 +324,7 @@
     {
       "id": 8,
       "load_no": "1938674",
+      "studio_render": "img/studio-renders/load08-1938674-conduit.webp",
       "date": "2026-11-13",
       "delivery_date": "2026-11-13",
       "delivered_date": null,
@@ -361,6 +369,7 @@
     {
       "id": 9,
       "load_no": "251586",
+      "studio_render": "img/studio-renders/load09-251586-office-container.webp",
       "date": "2026-11-16",
       "delivery_date": "2026-11-17",
       "delivered_date": "2026-11-17",
@@ -405,6 +414,7 @@
     {
       "id": 10,
       "load_no": "168481",
+      "studio_render": "img/studio-renders/load10-168481-two-20ft-containers.webp",
       "date": "2026-11-24",
       "delivery_date": "2026-11-25",
       "delivered_date": "2026-11-25",
@@ -451,6 +461,7 @@
     {
       "id": 11,
       "load_no": "397556",
+      "studio_render": "img/studio-renders/load11-397556-generator.webp",
       "date": "2026-11-30",
       "delivery_date": "2026-12-01",
       "delivered_date": "2026-12-01",
@@ -506,6 +517,7 @@
     {
       "id": 12,
       "load_no": "229262",
+      "studio_render": "img/studio-renders/load12-229262-backhoe.webp",
       "date": "2026-12-04",
       "delivery_date": "2026-12-06",
       "delivered_date": "2026-12-06",
@@ -571,6 +583,7 @@
     {
       "id": 13,
       "load_no": "31432-01386",
+      "studio_render": "img/studio-renders/load13-31432-01386-steel-pipes.webp",
       "date": "2026-12-07",
       "delivery_date": "2026-12-08",
       "delivered_date": "2026-12-08",

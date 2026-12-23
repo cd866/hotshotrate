@@ -248,7 +248,8 @@
     var no = galleryLoadNo(); if (!no) return;
     var el = makeWrap(no, 'Money waterfall');
     var pair = body.querySelector(':scope > .lr-pair');
-    var anchor = pair || body.querySelector(':scope > .lr-3dwrap');
+    var studio = body.querySelector(':scope > .lr-studio');
+    var anchor = pair || studio || body.querySelector(':scope > .lr-3dwrap');
     if (pair && pair.nextSibling) body.insertBefore(el, pair.nextSibling);
     else if (anchor) body.insertBefore(el, anchor);
     else body.appendChild(el);
