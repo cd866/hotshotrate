@@ -416,6 +416,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html.br-ourrig .app > main { grid-column: 2; grid-row: 3; margin-left: 0; padding-left: var(--s-4); min-width: 0; }
   html.br-ourrig #panel-rig { display: block; max-width: none; }
   html.br-ourrig header.top > .rig-card { max-width: none; width: 100%; }
+  html.br-ourrig header.top > .rig-unit2 { max-width: none; width: 100%; }
   html.br-ourrig .rig-stage { max-height: none; width: 100%; }
   html.br-ourrig header.top .tag { margin-left: 0; }
 }
