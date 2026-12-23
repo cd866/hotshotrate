@@ -28,7 +28,7 @@
     bills: ['Bill Waterfall', 'bills due next waterfall cash left upcoming payments due dates bluevine owed overdue'],
     loans: ['Loans and Schedules', 'loans amortization schedule truck note trailer note chase synchrony payoff interest principal balance apr due dates insurance progressive payments bills'],
     equity: ['Value vs Loan', 'loan amortization depreciation schedule equity crossover market value tax book macrs section 179 bonus ram trailer chase synchrony underwater extra principal'],
-    fleet: ['Fleet', 'unit truck ram 3500 fleet switch'],
+    fleet: ['Fleet', 'unit truck ram 3500 international lt625 tractor fleet switch'],
     rig: ['Our Rig', 'truck trailer 3d model ram big tex gooseneck']
   };
   var KIND = { tab: 'Section', load: 'Load', board: 'On the boards', mt: 'Maintenance', dot: 'DOT', tax: 'Tax', ai: 'Action item', chk: 'Checklist', man: 'Manual', rig: 'Our rig', act: 'Action' };
