@@ -925,7 +925,14 @@
       paid: (l.net_received != null && l.net_received !== '' && isFinite(Number(l.net_received))) ? Number(l.net_received) : null,
       paidOn: payStamp(l),
       deposit: depositLine(l),
-      short: String(l.pay_status || '') === 'paid_short'
+      eld: (function () {
+        var n = Number(l.eld_fee_withheld);
+        if (isFinite(n) && n > 0) return n;
+        var due = expectNet(l, pct), got = (l.net_received != null && l.net_received !== '' && isFinite(Number(l.net_received))) ? Number(l.net_received) : null;
+        if (got != null && got > 0 && isFinite(due) && due - got > 0.004) return Math.round((due - got) * 100) / 100;
+        return null;
+      })(),
+      eldEst: !!l.eld_fee_est
     };
   }
   function unpaidRows(f) {
@@ -968,6 +975,7 @@
       '<span class="pay-route">' + esc(r.route) + '</span>' +
       (meta ? '<span class="pay-meta">' + esc(meta) + '</span>' : '') +
       '<span class="pay-amts"><span>Expected <b class="brm-amt">' + money2(r.expected) + '</b></span><span>Paid <b class="brm-amt">' + money2(r.paid) + '</b></span></span>' +
+      (r.eld != null ? '<span class="pay-dep">ELD fee: ' + money2(r.eld) + (r.eldEst ? ' EST' : '') + '</span>' : '') +
       (r.deposit ? '<span class="pay-dep">' + esc(r.deposit) + '</span>' : '') +
       '</button>';
   }

@@ -606,7 +606,7 @@ html.splash-seen #about:not(.open) { display: none; }
   vertical-align: 3px;
 }
 .pay-paid { background: var(--gold); color: var(--bg); }
-.pay-paid_short { background: var(--gold-hi); color: var(--bg); }
+.pay-paid_short { background: var(--gold); color: var(--bg); }
 .pay-unpaid { background: var(--pass); color: var(--cream); }
 .pay-in_transit { background: #7EB6FF; color: #0E0E10; }
 .pay-booked { background: #7EB6FF; color: #0E0E10; }

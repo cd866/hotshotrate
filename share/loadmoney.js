@@ -112,8 +112,7 @@
     h += '<div class="lm-sec">Paid status</div>';
     var paidTxt, paidCls;
     if (d.kind === 'pend') { paidTxt = 'Expected ' + m2(d.expected) + ' - not paid yet'; paidCls = 'warn'; }
-    else if (d.kind === 'eld') { paidTxt = d.title; paidCls = 'warn'; }
-    else if (d.kind === 'short') { paidTxt = d.title; paidCls = 'bad'; }
+    else if (d.kind === 'eld' || d.kind === 'short') { paidTxt = 'Paid ' + m2(d.expected); paidCls = 'good'; }
     else { paidTxt = 'Paid ' + m2(d.expected); paidCls = 'good'; }
     h += '<div class="lm-paid ' + paidCls + '"><b>' + esc(paidTxt) + '</b>' + (d.sub ? '<small>' + esc(d.sub) + '</small>' : '') + '</div>';
     h += '<p class="lm-fine">' + (anyEst ? 'EST = no fuel receipts tied to this load yet; uses the app fuel model (EIA diesel, 8 mpg, $0.034/mi DEF). ' : '') + 'Driver pay is not in per-load net.</p>';

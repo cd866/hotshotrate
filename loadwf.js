@@ -169,7 +169,7 @@
       sub = 'Expected after ' + m.c.pct + '% fee' + (p.eld > 0.004 ? ', less ELD fees' : '') + '. Fuel, DEF and other costs come out of that.';
     } else if (p.kind === 'eld' || p.kind === 'short') {
       pill = 'brm-pill-paid'; label = 'Paid'; figure = p.deposit;
-      if (p.eld > 0.004) sub = 'ELD ' + m2(p.eld) + (sub ? '. ' + sub : '');
+      if (p.eld > 0.004) sub = 'ELD fee: ' + m2(p.eld) + (sub ? '. ' + sub : '');
     } else {
       sub = 'Gross less ' + m.c.pct + '% fee' + (sub ? '. ' + sub : '');
     }

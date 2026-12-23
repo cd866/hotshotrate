@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v322';
+  var APP_VERSION = 'v323';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -1129,9 +1129,8 @@
     runStatus = runStatus || resolveRunStatus(load, nowParts);
     if (runStatus === 'cancelled') return '';
     var rec = load && load.net_received != null && load.net_received !== '' ? Number(load.net_received) : 0;
-    var due = load && load.net_due != null && load.net_due !== '' ? Number(load.net_due) : null;
     if (isFinite(rec) && rec > 0) {
-      if (due != null && isFinite(due) && rec + 0.004 < due) return 'paid_short';
+      /* A deposit after ELD or other Totni settlement fees is still paid in full. */
       return 'paid';
     }
     if (runStatus === 'in_transit' || runStatus === 'booked' || runStatus === 'waiting_pu_time' || runStatus === 'en_route_pu' || runStatus === 'picked_up') return 'in_transit';
@@ -1901,7 +1900,7 @@
       var due = Number(load.net_due);
       var got = hasGot ? Number(load.net_received) : 0;
       receivedC += cents(got);
-      if (due - got > 0.004) {
+      if (due - got > 0.004 && load.pay_status !== 'paid' && load.pay_status !== 'paid_short') {
         owedC += cents(due - got);
         if (load.net_due_est) owedEst = true;
       }
@@ -2247,6 +2246,11 @@
     if (load.eld_fee_withheld != null && load.eld_fee_withheld !== '' && isFinite(Number(load.eld_fee_withheld)) && Number(load.eld_fee_withheld) > 0) {
       return Number(load.eld_fee_withheld);
     }
+    var rec = load.net_received != null && load.net_received !== '' ? Number(load.net_received) : 0;
+    var due = load.net_due != null && load.net_due !== '' ? Number(load.net_due) : null;
+    if (isFinite(rec) && rec > 0 && due != null && isFinite(due) && due - rec > 0.004) {
+      return Math.round((due - rec) * 100) / 100;
+    }
     return null;
   }
 
@@ -2271,12 +2275,13 @@
     }
     var eld = eldFeeAmount(load);
     if (eld != null && (load.pay_status === 'paid' || load.pay_status === 'paid_short')) {
-      html += ' <span class="pay-eld-note">ELD ' + money(eld) + (load.eld_fee_est ? ' EST' : '') + '</span>';
+      html += ' <span class="pay-eld-note">ELD fee: ' + money(eld) + (load.eld_fee_est ? ' EST' : '') + '</span>';
     }
     return html;
   }
 
   function payLine(load) {
+    load = withResolvedStatus(load);
     var bits = [];
     if (load.net_due != null && load.net_due !== '' && isFinite(Number(load.net_due))) {
       var due = 'Due <span class="brm-amt">' + money(Number(load.net_due)) + '</span>';
@@ -2285,6 +2290,10 @@
     }
     if (load.net_received != null && load.net_received !== '' && isFinite(Number(load.net_received))) {
       bits.push('Received <span class="brm-amt">' + money(Number(load.net_received)) + '</span>');
+    }
+    var eld = eldFeeAmount(load);
+    if (eld != null && (load.pay_status === 'paid' || load.pay_status === 'paid_short' || (load.net_received != null && Number(load.net_received) > 0))) {
+      bits.push('ELD fee: <span class="brm-amt">' + money(eld) + '</span>' + (load.eld_fee_est ? ' EST' : ''));
     }
     if (load.pay_note) bits.push(esc(load.pay_note));
     if (!bits.length) return '';
@@ -11248,7 +11257,11 @@
         if (!isFinite(due)) return;
         var r = base(e);
         if (mode === 'collected') { if (!got) return; sum += got; r.v = money(got); r.vs = l.received_date ? 'paid ' + dayShort(l.received_date) : 'paid'; if (l.net_received_est) r.vs += ' | EST share'; }
-        else { if (due - got <= 0.004) return; sum += due - got; r.v = money(due - got); r.vs = (got ? 'short' : 'unpaid') + (l.net_due_est ? ' | EST' : ''); r.vc = 'warn'; }
+        else {
+          if (l.pay_status === 'paid' || l.pay_status === 'paid_short') return;
+          if (due - got <= 0.004) return;
+          sum += due - got; r.v = money(due - got); r.vs = 'unpaid' + (l.net_due_est ? ' | EST' : ''); r.vc = 'warn';
+        }
         list.push(r);
       });
       body = T.hero(money(sum), mode === 'collected' ? 'settlements received' : 'still owed') + T.rows(list, mode === 'owed' ? 'Nothing owed.' : 'Nothing collected yet.');
