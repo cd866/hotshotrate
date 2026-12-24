@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v331';
+  var APP_VERSION = 'v332';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -10394,16 +10394,99 @@
       inner.innerHTML = '';
     }
     syncHubChromeH();
+    try { syncAllTabRows(); } catch (ePill) { /* ignore */ }
+  }
+
+  var TAB_ROW_SEL = '.hub-subtabs, .hub-inner, .eq-switch, .ac-chips, .month-switch, .ln-sync-tabs, .ln-jump, .mt-segs, .mt-unit-pills, .gal-sort, .rs-switch, .rig-fleet-picks, #fleet-switch';
+
+  function tabScrollBehavior() {
     try {
-      var activePill = chrome.querySelector('.hub-pill.is-active, .hub-pill[aria-selected="true"]');
-      if (activePill && activePill.parentNode && activePill.parentNode.scrollWidth > activePill.parentNode.clientWidth + 4) {
-        var row = activePill.parentNode;
-        var left = activePill.offsetLeft - 12;
-        var right = left + activePill.offsetWidth + 24;
-        if (left < row.scrollLeft) row.scrollLeft = Math.max(0, left);
-        else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
+    } catch (eMot) { /* ignore */ }
+    return 'smooth';
+  }
+
+  function syncTabRowFade(row) {
+    if (!row || row.hidden) return;
+    var more = row.scrollWidth > row.clientWidth + 6;
+    var atEnd = !more || (row.scrollLeft + row.clientWidth >= row.scrollWidth - 8);
+    var atStart = !more || row.scrollLeft <= 4;
+    row.classList.toggle('has-more', more && !atEnd);
+    row.classList.toggle('has-prev', more && !atStart);
+  }
+
+  function revealTabButton(btn) {
+    if (!btn || !btn.parentNode) return;
+    var row = btn.parentNode;
+    if (!row || row.scrollWidth <= row.clientWidth + 4) {
+      syncTabRowFade(row);
+      return;
+    }
+    var left = btn.offsetLeft - 12;
+    var right = left + btn.offsetWidth + 24;
+    var off = left < row.scrollLeft || right > row.scrollLeft + row.clientWidth;
+    if (off) {
+      try {
+        btn.scrollIntoView({ behavior: tabScrollBehavior(), inline: 'nearest', block: 'nearest' });
+      } catch (e1) {
+        try {
+          if (left < row.scrollLeft) row.scrollLeft = Math.max(0, left);
+          else row.scrollLeft = right - row.clientWidth;
+        } catch (e2) { /* ignore */ }
       }
-    } catch (ePill) { /* ignore */ }
+    }
+    syncTabRowFade(row);
+  }
+
+  function bindTabRow(row) {
+    if (!row || row.getAttribute('data-tab-row') === '1') return;
+    row.setAttribute('data-tab-row', '1');
+    row.addEventListener('scroll', function () { syncTabRowFade(row); }, { passive: true });
+  }
+
+  function syncAllTabRows() {
+    document.querySelectorAll(TAB_ROW_SEL).forEach(function (row) {
+      bindTabRow(row);
+      syncTabRowFade(row);
+      var on = row.querySelector('[aria-selected="true"], [aria-pressed="true"], .is-active, .is-on, .on');
+      if (on) revealTabButton(on);
+    });
+    syncChromeFade();
+  }
+
+  function syncChromeFade() {
+    var chrome = document.getElementById('hub-chrome');
+    if (!chrome || chrome.hidden) return;
+    var more = false, prev = false;
+    chrome.querySelectorAll('.hub-subtabs, .hub-inner').forEach(function (row) {
+      if (row.hidden) return;
+      if (row.classList.contains('has-more')) more = true;
+      if (row.classList.contains('has-prev')) prev = true;
+    });
+    chrome.classList.toggle('has-more-right', more);
+    chrome.classList.toggle('has-more-left', prev);
+  }
+
+  function bindTabRows() {
+    if (bindTabRows.done) return;
+    bindTabRows.done = true;
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest && ev.target.closest('button');
+      if (!btn) return;
+      var row = btn.parentNode;
+      if (!row || !row.matches || !row.matches(TAB_ROW_SEL)) return;
+      setTimeout(function () {
+        try { syncAllTabRows(); } catch (eTap) { /* ignore */ }
+      }, 40);
+    }, true);
+    window.addEventListener('resize', function () {
+      try { syncAllTabRows(); } catch (eRs) { /* ignore */ }
+    });
+    document.addEventListener('blackram:tab', function () {
+      setTimeout(function () {
+        try { syncAllTabRows(); } catch (eTab) { /* ignore */ }
+      }, 40);
+    });
   }
 
   function syncHubChromeH() {
@@ -10483,6 +10566,8 @@
       new MutationObserver(syncPageScrollLock).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
     window.addEventListener('resize', syncHubChromeH);
+    bindTabRows();
+    syncAllTabRows();
   }
 
   function enhanceNav() {
