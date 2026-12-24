@@ -1,0 +1,58 @@
+/* Black Ram Logistics v348: keep Fleet and Our Rig spec values inside
+   their tiles on iPhone. Long multi-part specs take a full-width row. */
+
+.fl-spec,
+.fl-specs .fl-spec,
+.fl-specs div,
+.rig-spec {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fl-spec span,
+.fl-specs span,
+.rig-spec dt {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+}
+
+.fl-spec b,
+.fl-specs b,
+.rig-spec dd,
+.rig-spec-n {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.3;
+}
+
+.rig-spec.is-flag dd,
+.fl-spec.is-flag b,
+.fl-specs div.is-flag b {
+  line-height: 1.3;
+}
+
+@media (max-width: 640px) {
+  .fl-spec b,
+  .fl-specs b,
+  .rig-spec dd {
+    font-size: clamp(13px, 3.6vw, 16px);
+    line-height: 1.3;
+  }
+  .fl-spec.is-flag b,
+  .fl-specs div.is-flag b,
+  .rig-spec.is-flag dd,
+  .rig-spec-n {
+    font-size: clamp(14px, 3.8vw, 17px);
+    line-height: 1.3;
+  }
+  .fl-spec.is-wide,
+  .rig-spec.is-wide {
+    grid-column: 1 / -1;
+  }
+}

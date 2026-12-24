@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v348: Fleet and Our Rig spec tiles keep long values inside their boxes on iPhone. Engine, Transmission, Drive / Axles, and Purchase take a full-width row on small screens.
+
 v347: Accounting uses a two-column luxury books layout on desktop and 49-inch ultrawide. Paid delivered loads stay Paid. ELD and carrier settlement deductions show as ELD fee lines. Action Items is its own top-level tab on the left rail and phone bar, with an open-item count badge. International LT tractor and full-trailer studio renders match the Penske listing truck.
 
 v346: Cash Projection stays compact on desktop and 49-inch ultrawide. Accounting, Reports, and Today charts keep a capped height with sharp labels.
