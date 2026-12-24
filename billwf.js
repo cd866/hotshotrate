@@ -519,7 +519,7 @@
   }
 
 
-  /* ---------- v181 cash runway (PIN): EST Bluevine cash vs dated bills over the next 60 days ---------- */
+  /* ---------- v181 cash runway (PIN): Bluevine cash vs dated bills over the next 60 days ---------- */
   function runway(d) {
     var M = model(d, '60');
     if (M.start == null) return null;
@@ -546,13 +546,13 @@
     var path = '', prev = null;
     R.pts.forEach(function (p, i) { var x = X(p.date).toFixed(1); if (i === 0) path = 'M' + x + ' ' + Y(p.bal).toFixed(1); else path += 'L' + x + ' ' + Y(prev.bal).toFixed(1) + 'L' + x + ' ' + Y(p.bal).toFixed(1); prev = p; });
     path += 'L' + (W - r) + ' ' + Y(prev.bal).toFixed(1);
-    var o = ['<svg class="rw-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Estimated cash by date for the next 60 days">'];
+    var o = ['<svg class="rw-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cash by date for the next 60 days">'];
     if (lo < 0) o.push('<rect x="' + l + '" y="' + Y(0).toFixed(1) + '" width="' + (W - l - r) + '" height="' + (Y(lo) - Y(0)).toFixed(1) + '" class="rw-neg"/>');
     o.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="rw-zero"/>');
     o.push('<path d="' + path + '" class="rw-line"/>');
     R.pts.forEach(function (p) { if (p.ev) o.push('<circle cx="' + X(p.date).toFixed(1) + '" cy="' + Y(p.bal).toFixed(1) + '" r="3.5" class="' + (p.bal < 0 ? 'rw-dot rw-dot-neg' : (p.ev.bill ? 'rw-dot' : 'rw-dot rw-dot-in')) + '"/>'); });
     o.push('<text x="' + l + '" y="' + (tp - 19) + '" class="rw-t">' + esc(mk(R.start)) + ' now</text>');
-    o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t rw-t-pend">Pending</text>');
+    if (R.pending) o.push('<text x="' + l + '" y="' + (tp - 6) + '" class="rw-t rw-t-pend">Pending</text>');
     if (R.low.date !== R.t) o.push('<text x="' + Math.max(X(R.low.date) - 9, 70).toFixed(1) + '" y="' + Math.max(Y(R.low.bal) - 7, tp + 12).toFixed(1) + '" text-anchor="end" class="rw-t rw-t-low">low ' + esc(mk(R.low.bal)) + '</text>');
     o.push('<text x="' + l + '" y="' + (H - 5) + '" class="rw-t">' + esc(md(R.t)) + '</text><text x="' + (W - r) + '" y="' + (H - 5) + '" text-anchor="end" class="rw-t">' + esc(md(R.end)) + '</text></svg>');
     return o.join('');
@@ -569,7 +569,7 @@
     var age = R.asOf ? ' Bank pull ' + esc(md(String(R.asOf).slice(0, 10))) + '.' : '';
     return '<section class="rw-card ' + (bad ? 'rw-bad' : 'rw-ok') + '" aria-label="Cash runway" ' + tag + '>' + head +
       '<p class="rw-call ' + (bad ? 'rw-call-bad' : 'rw-call-ok') + '">' + line + '</p>' + runwayChart(R) +
-      '<p class="rw-fine">EST Bluevine cash (with pending items) minus dated bills and plus dated load pay.' + (R.tbd > 0.5 ? ' Not counted: ' + esc(m0(R.tbd)) + ' of bills with no date.' : '') + age + ' Tap for the Bill Waterfall.</p></section>';
+      '<p class="rw-fine">Bluevine cash' + (R.pending ? ' (Pending)' : '') + ' minus dated bills and plus dated load pay.' + (R.tbd > 0.5 ? ' Not counted: ' + esc(m0(R.tbd)) + ' of bills with no date.' : '') + age + ' Tap for the Bill Waterfall.</p></section>';
   }
 
   /* ---------- chart ---------- */
@@ -978,7 +978,8 @@
     var M = model(d, st.range);
     var seg = '<div class="bw-seg" role="group" aria-label="Range">' + [['30', '30 days'], ['60', '60 days'], ['mo', 'This month']].map(function (r) {
       return '<button type="button" data-bw-range="' + r[0] + '" aria-pressed="' + (st.range === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div>';
-    var tiles = '<div class="bw-tiles"><div><span>Cash now</span><b class="num-yellow">' + m0(M.start) + '</b><small>Pending</small></div><div><span>Bills due</span><b class="bw-neg">' + m0(billsTot(M.ev)) + '</b></div>' +
+    var accHtml = (window.BlackRamApp && window.BlackRamApp.bankAccuracyHtml) ? window.BlackRamApp.bankAccuracyHtml(d) : ((M.adj && M.adj.items && M.adj.items.length) ? '<small class="fin-bv-pend">Pending</small>' : '');
+    var tiles = '<div class="bw-tiles"><div><span>Cash now</span><b class="num-yellow">' + m0(M.start) + '</b>' + accHtml + '</div><div><span>Bills due</span><b class="bw-neg">' + m0(billsTot(M.ev)) + '</b></div>' +
       '<div><span>Left ' + md(M.end) + '</span><b class="' + (M.left < 0 ? 'bw-neg' : 'bw-pos') + '">' + m0(M.left) + '</b></div></div>';
     var rows = '<div class="bw-row bw-row-h"><span>Date</span><span>Bill</span><span>Amount</span><span>Balance</span></div>' +
       '<div class="bw-row bw-row-start"><span>' + md(String(M.asOf).slice(0, 10)) + '</span><span>Bluevine cash' + (M.adj.total ? '<small>' + m2(M.cash) + ' as of the ' + md(String(M.asOf).slice(0, 10)) + ' pull</small>' : '') + '</span><span></span><span>' + m2(M.cash) + '</span></div>' +
