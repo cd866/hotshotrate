@@ -10116,7 +10116,10 @@
             if (!v) return;
             setRelayPin(v);
             finState.error = '';
-            fetchFinance(true).then(function () { if (finState.bvPanelOpen) openBluevinePanel(); });
+            fetchFinance(true).then(function () {
+              if (window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
+              if (finState.bvPanelOpen) openBluevinePanel();
+            });
           });
           var inp = body.querySelector('#bv-panel-pin-input');
           if (inp) { try { inp.focus(); } catch (e) { /* ignore */ } }
