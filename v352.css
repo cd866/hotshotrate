@@ -1,0 +1,32 @@
+/* Black Ram Logistics v352: Bluevine balance is the first Finance block
+   on iPhone, desktop, and 49-inch ultrawide. Incoming loads, bills, and
+   the cash projection stay below that hero. */
+
+#panel-fin #fin-root > .fin-balance,
+#panel-fin #fin-root > .fin-lock,
+#panel-fin #fin-root > .loading-state {
+  order: -2;
+}
+#panel-fin #fin-root > .fin-refresh-row {
+  order: -1;
+}
+
+@media (min-width: 768px) {
+  html #fin-root > #fin-incoming,
+  html #fin-root > .fin-lock,
+  html #fin-root > .loading-state {
+    column-span: all;
+  }
+}
+
+@media (min-width: 1024px) {
+  html #fin-root > .fin-balance,
+  html #fin-root > .fin-refresh-row,
+  html #fin-root > #fin-incoming,
+  html #fin-root > .fin-lock,
+  html #fin-root > .loading-state,
+  html #fin-root > .fin-callouts,
+  html #fin-root > .fin-card:has(.fin-seg) {
+    grid-column: 1 / -1;
+  }
+}

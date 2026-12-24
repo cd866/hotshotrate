@@ -1759,8 +1759,15 @@
     if (!root) return;
     var html = secIncoming(feed());
     var old = document.getElementById('fin-incoming');
-    if (old) old.outerHTML = html;
-    else root.insertAdjacentHTML('afterbegin', html);
+    if (old) { old.outerHTML = html; return; }
+    /* Keep Bluevine (or the PIN / loading gate) as the first Finance block. */
+    var anchor = root.querySelector('.fin-refresh-row') ||
+      root.querySelector('.fin-balance') ||
+      root.querySelector('.fin-lock') ||
+      root.querySelector('.loading-state') ||
+      root.querySelector('p.fine');
+    if (anchor) anchor.insertAdjacentHTML('afterend', html);
+    else root.insertAdjacentHTML('beforeend', html);
   }
   window.BlackRamToday = { render: render, city: city, act: act, revealMoney: revealLoadMoney, incomingHtml: function () { return secIncoming(feed()); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

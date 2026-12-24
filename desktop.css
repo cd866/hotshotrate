@@ -32,7 +32,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   /* full-width rows */
   #today-root > .td-hdr, #today-root > .td-foot, #today-root > .td-rest, #today-root > .td-peek, #today-root > .td-card:first-of-type,
   #ai-root > .dr-top, #ai-root > .dr-fine,
-  #fin-root > .fin-balance, #fin-root > .fin-refresh-row, #fin-root > .fin-callouts, #fin-root > .fin-foot, #fin-root > #fin-ar,
+  #fin-root > .fin-balance, #fin-root > .fin-refresh-row, #fin-root > .fin-callouts, #fin-root > .fin-foot, #fin-root > #fin-ar, #fin-root > #fin-incoming, #fin-root > .fin-lock, #fin-root > .loading-state,
   #acct-root > .ac-top, #acct-root > .ac-chips, #acct-root > .ac-jump, #acct-root > .ac-more, #acct-root > .ac-foot,
   #ins-root > .in-top, #ins-root > .in-tiles, #ins-root > .in-jump, #ins-root > .in-sechead, #ins-root > .in-foot,
   #mt-root > .mt-top, #mt-root > .mt-tiles, #mt-root > .mt-next, #mt-root > .mt-jump, #mt-root > .mt-foot,
