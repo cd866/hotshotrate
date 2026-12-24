@@ -1,0 +1,41 @@
+/* Black Ram Logistics v351: Action Items can be assigned to Claudio, Ben,
+   Meshach, or Unassigned. Filter chips and assign pills keep a 44px tap. */
+
+#ai-root .ai-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#ai-root .ai-wb,
+#ai-root .ai-asg,
+#ai-root .ai-pk,
+.tl-sheet .ai-pk {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+#ai-root .ai-row {
+  min-width: 0;
+}
+
+#ai-root .ai-rm {
+  min-width: 0;
+}
+
+#ai-root .ai-asg span {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#ai-root .ai-obar {
+  grid-template-columns: 78px 1fr 22px;
+}
+
+@media (max-width: 420px) {
+  #ai-root .ai-asg span {
+    max-width: 78px;
+  }
+}

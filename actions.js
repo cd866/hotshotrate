@@ -1,8 +1,10 @@
-/* Black Ram Logistics - Action items (v105+, top-level tab v347). #actions and a one-line jump on Today.
+/* Black Ram Logistics - Action items (v105+, top-level tab v347, assignees v351). #actions and a one-line jump on Today.
    Public part: data/actions.json (titles, first names, dates, links; no amounts, phones, emails or addresses).
    PIN part: the relay POST /maintenance log (KV maint_log), item_id "act-<id>":
      "[done]" / "[open]" notes set status (latest wins), "[info] ..." notes carry private detail (amounts),
      "[new] {json}" adds a partner item (item_id "act-u-<rand>"); undo on that entry removes it.
+     "[assign] Name" reassigns an item (latest wins). Assignments also save at once in localStorage
+     (blackram_act_assign_v1) so a reload keeps them even without the PIN or while offline.
    Only PIN holders can check off or add. Queue in localStorage (blackram_act_queue_v1) like Tax and DOT.
    Uses v51 tokens, dr-* card styles (dotready.js) and the shared tiles.js sheet. Plain ASCII. */
 (function () {
@@ -11,12 +13,14 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var QUEUE_KEY = 'blackram_act_queue_v1';
   var CACHE_KEY = 'blackram_act_cache_v1';
+  var ASSIGN_KEY = 'blackram_act_assign_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var PR = { high: ['High', 0, '#F87171'], med: ['Medium', 1, '#F2C94C'], low: ['Low', 2, '#8F86B8'] };
-  var OWN_COL = { Claudio: '#F2C94C', Ben: '#60A5FA', Meshach: '#34D399' };
+  var TEAM = ['Claudio', 'Ben', 'Meshach'];
+  var OWN_COL = { Claudio: '#F2C94C', Ben: '#60A5FA', Meshach: '#34D399', Unassigned: '#8F86B8' };
   var PII = /[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
-  var st = { pub: null, pubErr: '', pubLoading: false, srv: null, loading: false, flushing: false, syncMsg: '', toast: '', showDone: false, sheetId: '', owner: '', adding: false, filt: 'open', group: 'priority' };
+  var st = { pub: null, pubErr: '', pubLoading: false, srv: null, loading: false, flushing: false, syncMsg: '', toast: '', showDone: false, sheetId: '', owner: '', adding: false, filt: 'open', group: 'priority', pickId: '' };
   var toastTimer = 0, flushTimer = 0;
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -36,6 +40,52 @@
   function ta(arg, label) { var t = T(); return t ? t.attrs('ai', arg, label) : ''; }
   function rnd() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function pill(tone, txt) { return '<span class="dr-pill dr-pill-' + tone + '">' + esc(txt) + '</span>'; }
+  function whoLabel(a) { return a || 'Unassigned'; }
+  function whoKey(a) { return a || 'Unassigned'; }
+  function normWho(v) {
+    v = String(v == null ? '' : v).trim();
+    if (!v || /^(unassigned|everyone|any|none|-)$/i.test(v)) return '';
+    for (var i = 0; i < TEAM.length; i++) if (TEAM[i].toLowerCase() === v.toLowerCase()) return TEAM[i];
+    return '';
+  }
+  function feedWho(it) { return normWho((it && (it.assignee || it.owner)) || ''); }
+  function localAssign() { var m = jget(ASSIGN_KEY, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; }
+  function setLocalAssign(id, who, at) {
+    var m = localAssign();
+    m[id] = { a: who || '', at: at || new Date().toISOString() };
+    jset(ASSIGN_KEY, m);
+  }
+  function relayAssign(id) {
+    var mine = effEntries().filter(function (e) { return e.item_id === ('act-' + id).slice(0, 40) && /^\[assign\]/.test(e.note || ''); });
+    mine.sort(function (a, b) { return (a.at || a.date) < (b.at || b.date) ? -1 : 1; });
+    if (!mine.length) return null;
+    var e = mine[mine.length - 1];
+    return { a: normWho(String(e.note || '').replace(/^\[assign\] ?/, '')), at: e.at || e.date || '' };
+  }
+  function mergeRelayAssign() {
+    var map = localAssign(), changed = false;
+    rawItems().forEach(function (it) {
+      var rel = relayAssign(it.id); if (!rel) return;
+      var loc = map[it.id];
+      if (loc && loc.at && rel.at && loc.at > rel.at) return;
+      if (!loc || loc.a !== rel.a || loc.at !== rel.at) { map[it.id] = { a: rel.a, at: rel.at || new Date().toISOString() }; changed = true; }
+    });
+    if (changed) jset(ASSIGN_KEY, map);
+  }
+  function assigneeOf(it) {
+    var loc = localAssign()[it.id];
+    if (loc && typeof loc === 'object' && Object.prototype.hasOwnProperty.call(loc, 'a')) return normWho(loc.a);
+    if (typeof loc === 'string') return normWho(loc);
+    var rel = relayAssign(it.id);
+    if (rel) return rel.a;
+    return feedWho(it);
+  }
+  function rawItems() { return ((st.pub && st.pub.items) || []).concat(userItems()); }
+  function matchesWho(it, who) {
+    if (!who) return true;
+    if (who === 'Unassigned') return !it.owner;
+    return it.owner === who;
+  }
   function ping() { try { document.dispatchEvent(new CustomEvent('blackram:actions')); } catch (e) { /* ignore */ } paintNavBadge(); }
   function paintNavBadge() {
     var badge = document.getElementById('ai-nav-badge');
@@ -61,7 +111,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { st.pub = j; st.pubErr = ''; })
       .catch(function (e) { st.pubErr = 'Could not load the action items (' + (e && e.message ? e.message : 'offline') + ').'; })
-      .then(function () { st.pubLoading = false; render(); ping(); if (st.pub && pin()) fetchSrv(); });
+      .then(function () { st.pubLoading = false; mergeRelayAssign(); render(); ping(); if (st.pub && pin()) fetchSrv(); });
   }
 
   /* ---------- relay log (PIN) ---------- */
@@ -77,7 +127,7 @@
     fetch(RELAY + '/maintenance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p, op: 'list' }), cache: 'no-store' })
       .then(function (resp) {
         return resp.json().catch(function () { return null; }).then(function (j) {
-          if (resp.ok && j && j.ok && j.data) { st.srv = slim(j.data.entries); jset(CACHE_KEY, { at: Date.now(), entries: st.srv }); st.syncMsg = ''; }
+          if (resp.ok && j && j.ok && j.data) { st.srv = slim(j.data.entries); jset(CACHE_KEY, { at: Date.now(), entries: st.srv }); mergeRelayAssign(); st.syncMsg = ''; }
           else if (resp.status === 401) { st.syncMsg = 'Wrong PIN. Enter the right PIN to check items off.'; st.srv = null; jset(CACHE_KEY, null); }
           else st.syncMsg = 'Could not load the shared list (' + resp.status + '). Showing this phone.';
         });
@@ -109,7 +159,7 @@
       .then(function (resp) { return resp.json().catch(function () { return null; }).then(function (j) { return { resp: resp, j: j }; }); })
       .then(function (r) {
         var drop = false;
-        if (r.resp.ok && r.j && r.j.ok) { st.srv = slim(r.j.data && r.j.data.entries); jset(CACHE_KEY, { at: Date.now(), entries: st.srv }); st.syncMsg = ''; drop = true; }
+        if (r.resp.ok && r.j && r.j.ok) { st.srv = slim(r.j.data && r.j.data.entries); jset(CACHE_KEY, { at: Date.now(), entries: st.srv }); mergeRelayAssign(); st.syncMsg = ''; drop = true; }
         else if (r.resp.status === 401) st.syncMsg = 'Wrong PIN. Saved on this phone; it sends once the PIN is right.';
         else if (r.resp.status === 400 || r.resp.status === 404) { drop = true; st.syncMsg = 'The server rejected one change: ' + ((r.j && r.j.error) || r.resp.status) + '.'; }
         else { st.syncMsg = 'Could not reach the server. Saved on this phone, will retry.'; retry = true; }
@@ -135,11 +185,16 @@
       var m = /^\[new\] ?([\s\S]*)$/.exec(e.note || ''); if (!m) return;
       var j = null; try { j = JSON.parse(m[1]); } catch (x) { j = null; }
       if (!j || !j.t) return;
-      out.push({ id: String(e.item_id).slice(4), t: String(j.t), owner: OWN_COL[j.o] ? j.o : 'Claudio', due: /^\d{4}-\d{2}-\d{2}$/.test(j.d || '') ? j.d : null, p: PR[j.p] ? j.p : 'med', cat: 'Added', why: String(j.w || ''), steps: [], go: '', covers: [], user: true, entryId: e.id, pending: !!e.pending, added: e.date });
+      out.push({ id: String(e.item_id).slice(4), t: String(j.t), owner: j.o === 'Unassigned' ? '' : (normWho(j.o) || 'Claudio'), due: /^\d{4}-\d{2}-\d{2}$/.test(j.d || '') ? j.d : null, p: PR[j.p] ? j.p : 'med', cat: 'Added', why: String(j.w || ''), steps: [], go: '', covers: [], user: true, entryId: e.id, pending: !!e.pending, added: e.date });
     });
     return out;
   }
-  function items() { return ((st.pub && st.pub.items) || []).concat(userItems()); }
+  function items() {
+    return rawItems().map(function (it) {
+      var a = assigneeOf(it);
+      return Object.assign({}, it, { owner: a, assignee: a });
+    });
+  }
   function itemById(id) { return items().filter(function (x) { return x.id === id; })[0]; }
   function calc(it) {
     var mine = effEntries().filter(function (e) { return e.item_id === ('act-' + it.id).slice(0, 40); });
@@ -168,10 +223,11 @@
   }
   function counts() {
     var c = { open: 0, done: 0, high: 0, owners: {} };
-    ((st.pub && st.pub.owners) || ['Claudio', 'Ben', 'Meshach']).forEach(function (o) { c.owners[o] = { open: 0, done: 0 }; });
+    TEAM.concat(['Unassigned']).forEach(function (o) { c.owners[o] = { open: 0, done: 0 }; });
     rows().forEach(function (x) {
       if (x.r.done) c.done++; else { c.open++; if (x.it.p === 'high') c.high++; }
-      var o = c.owners[x.it.owner] || (c.owners[x.it.owner] = { open: 0, done: 0 });
+      var key = whoKey(x.it.owner);
+      var o = c.owners[key] || (c.owners[key] = { open: 0, done: 0 });
       o[x.r.done ? 'done' : 'open']++;
     });
     return c;
@@ -190,7 +246,7 @@
     var t = ascii(f.t).trim().slice(0, 90), w = ascii(f.w).trim().slice(0, 120);
     if (!t) { toast('Type what needs doing.'); return false; }
     if (PII.test(t) || PII.test(w)) { toast('No phone numbers or emails in action items.'); return false; }
-    var j = { t: t, o: OWN_COL[f.o] ? f.o : 'Claudio', d: /^\d{4}-\d{2}-\d{2}$/.test(f.d || '') ? f.d : '', p: PR[f.p] ? f.p : 'med', w: w };
+    var j = { t: t, o: f.o === 'Unassigned' ? 'Unassigned' : (normWho(f.o) || 'Claudio'), d: /^\d{4}-\d{2}-\d{2}$/.test(f.d || '') ? f.d : '', p: PR[f.p] ? f.p : 'med', w: w };
     var note = '[new] ' + JSON.stringify(j);
     while (note.length > 290 && j.w) { j.w = j.w.slice(0, -10); note = '[new] ' + JSON.stringify(j); }
     push(entry('u-' + rnd(), note));
@@ -207,6 +263,41 @@
     st.sheetId = ''; toast('Removed: ' + it.t + '.'); render(); ping(); flush();
   }
   function toast(t) { st.toast = t; if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(function () { st.toast = ''; render(); }, 7000); }
+  function setAssignee(id, who) {
+    var it = itemById(id); if (!it) return;
+    var a = normWho(who), at = new Date().toISOString();
+    setLocalAssign(id, a, at);
+    st.pickId = '';
+    if (pin()) {
+      push(entry(id, '[assign] ' + whoLabel(a)));
+      toast(ascii(title(it)) + ' assigned to ' + whoLabel(a) + '. Saving to every phone...');
+      render(); ping(); flush();
+    } else {
+      toast(ascii(title(it)) + ' assigned to ' + whoLabel(a) + '. Saved on this phone.');
+      render(); ping();
+    }
+    if (st.sheetId === id) openItem(id, true);
+  }
+  function assignPills(id, current) {
+    return '<div class="ai-pick" role="group" aria-label="Assign to">' +
+      TEAM.concat(['Unassigned']).map(function (n) {
+        var on = whoLabel(current) === n;
+        return '<button type="button" class="ai-pk' + (on ? ' on' : '') + '" data-ai-assign="' + esc(id) + '" data-ai-who="' + esc(n) + '" style="--asg:' + (OWN_COL[n] || '#8F86B8') + '">' + esc(n) + '</button>';
+      }).join('') + '</div>';
+  }
+  function assignBadge(it) {
+    var n = whoLabel(it.owner), col = OWN_COL[n] || '#8F86B8';
+    return '<button type="button" class="ai-asg" data-ai-pick="' + esc(it.id) + '" style="--asg:' + col + '" aria-expanded="' + (st.pickId === it.id ? 'true' : 'false') + '" aria-label="Assigned to ' + esc(n) + '. Reassign">' +
+      '<i aria-hidden="true"></i><span>' + esc(n) + '</span></button>';
+  }
+  function whoFilt(c) {
+    var chips = [['', 'All', c.open]].concat(TEAM.concat(['Unassigned']).map(function (n) { return [n, n, (c.owners[n] && c.owners[n].open) || 0]; }));
+    return '<div class="ai-who" role="group" aria-label="Filter by assignee">' + chips.map(function (pair) {
+      var on = (st.owner || '') === pair[0];
+      return '<button type="button" class="ai-wb' + (on ? ' on' : '') + '" data-ai-owner="' + esc(pair[0]) + '" aria-pressed="' + on + '">' +
+        esc(pair[1]) + ' <b>' + pair[2] + '</b></button>';
+    }).join('') + '</div>';
+  }
 
   /* ---------- charts ---------- */
   function donut(c, size) {
@@ -219,7 +310,7 @@
       '<text x="56" y="56" text-anchor="middle" class="ai-dn">' + c.open + '</text><text x="56" y="74" text-anchor="middle" class="ai-dl">open</text></svg>';
   }
   function ownerBars(c) {
-    var names = Object.keys(c.owners), mx = 1;
+    var names = TEAM.concat(['Unassigned']).filter(function (n) { return c.owners[n]; }), mx = 1;
     names.forEach(function (n) { mx = Math.max(mx, c.owners[n].open + c.owners[n].done); });
     return '<div class="ai-obars">' + names.map(function (n) {
       var o = c.owners[n];
@@ -234,9 +325,11 @@
     var it = o.it, r = o.r, pr = PR[it.p] || PR.med;
     var chk = '<button type="button" class="ai-chk' + (r.done ? ' on' : '') + '" data-ai-toggle="' + esc(it.id) + '" aria-pressed="' + r.done + '" aria-label="' + (r.done ? 'Mark open: ' : 'Mark done: ') + esc(title(it)) + '"' + (pin() ? '' : ' data-ai-locked="1"') + '>' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    return '<div class="ai-row' + (r.done ? ' ai-done' : '') + '">' + chk +
+    var pick = st.pickId === it.id ? assignPills(it.id, it.owner) : '';
+    return '<div class="ai-row' + (r.done ? ' ai-done' : '') + (st.pickId === it.id ? ' ai-picking' : '') + '">' + chk +
       '<div class="ai-rm tl-tap tl-chev"' + ta('it:' + it.id, title(it) + '. Open') + '><b>' + esc(title(it)) + '</b>' +
-      '<small><i class="ai-pd" style="background:' + pr[2] + '"></i>' + esc(it.owner) + ' | ' + esc(it.cat) + (it.due ? ' | ' + (r.done ? md(it.due) : whenTxt(r)) : '') + (it.sens && !pin() ? ' | PIN' : '') + '</small></div></div>';
+      '<small><i class="ai-pd" style="background:' + pr[2] + '"></i>' + esc(it.cat) + (it.due ? ' | ' + (r.done ? md(it.due) : whenTxt(r)) : '') + (it.sens && !pin() ? ' | PIN' : '') + '</small></div>' +
+      assignBadge(it) + pick + '</div>';
   }
   function render() {
     var el = root(); if (!el) return;
@@ -249,7 +342,7 @@
     if (!st.pub) { el.innerHTML = '<section class="dr-card"><p class="dr-p">Loading the action items...</p></section>'; return; }
     var rs = rows(), c = counts(), q = queue().length, P = !!pin();
     var list = rs.filter(function (x) {
-      if (st.owner && x.it.owner !== st.owner) return false;
+      if (!matchesWho(x.it, st.owner)) return false;
       if (st.filt === 'open') return !x.r.done;
       if (st.filt === 'done') return x.r.done;
       return true;
@@ -269,9 +362,6 @@
       [['priority', 'By priority'], ['category', 'By category']].map(function (pair) {
         return '<button type="button" class="ai-fb' + (st.group === pair[0] ? ' on' : '') + '" data-ai-group="' + pair[0] + '">' + pair[1] + '</button>';
       }).join('') + '</div>';
-    var ownerFilt = '<div class="ai-filt" role="group" aria-label="Filter by owner">' + ['', 'Claudio', 'Ben', 'Meshach'].map(function (o) {
-      return '<button type="button" class="ai-fb' + (st.owner === o ? ' on' : '') + '" data-ai-owner="' + esc(o) + '">' + esc(o || 'All owners') + '</button>';
-    }).join('') + '</div>';
     var groups = {};
     var order = [];
     list.forEach(function (x) {
@@ -283,22 +373,23 @@
     var grouped = order.map(function (key) {
       return '<div class="ai-group"><div class="ai-gh"><h3>' + esc(key) + '</h3><span>' + groups[key].length + '</span></div><div class="ai-list">' + groups[key].map(rowHtml).join('') + '</div></div>';
     }).join('');
-    var listHtml = '<section class="dr-card ai-board" aria-label="Action Items"><div class="dr-h"><h3>' + (st.owner ? esc(st.owner) + "'s items" : 'To do') + '</h3><span>tap for why and where</span></div>' +
-      statusFilt + groupFilt + ownerFilt +
+    var listHtml = '<section class="dr-card ai-board" aria-label="Action Items"><div class="dr-h"><h3>' + (st.owner ? (st.owner === 'Unassigned' ? 'Unassigned items' : esc(st.owner) + "'s items") : 'To do') + '</h3><span>tap for why and where</span></div>' +
+      statusFilt + groupFilt +
       (list.length ? '<div class="ai-groups">' + grouped + '</div>' : '<p class="dr-p">' + (st.filt === 'done' ? 'Nothing completed here.' : 'Nothing open here.') + '</p>') +
       (P ? '' : '<p class="dr-fine">Check-offs and private detail (amounts) need the app PIN.</p>') + '</section>';
     el.innerHTML = (st.toast ? '<div class="dr-toast"><span>' + esc(st.toast) + '</span></div>' : '') +
       '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Action Items</h2></div></div>' + sync +
+      whoFilt(c) +
       '<div class="ai-layout">' + top + form + listHtml + '</div>' +
       '<p class="dr-fine">From our records as of ' + esc(md(st.pub.as_of || todayIso())) + '. ' + esc(st.pub.note || '') + '</p>';
     paintNavBadge();
   }
   function addForm() {
-    var o = ['Claudio', 'Ben', 'Meshach'].map(function (n) { return '<option>' + n + '</option>'; }).join('');
+    var o = TEAM.concat(['Unassigned']).map(function (n) { return '<option>' + n + '</option>'; }).join('');
     return '<section class="dr-card" aria-label="Add an action item"><div class="dr-h"><h3>Add an action item</h3><span>syncs with the PIN</span></div>' +
       '<form class="ai-form" data-ai-form="1" autocomplete="off">' +
       '<label><small>What needs doing</small><input name="t" maxlength="90" required placeholder="e.g. Sign the trailer title" /></label>' +
-      '<div class="ai-f2"><label><small>Owner</small><select name="o">' + o + '</select></label><label><small>Priority</small><select name="p"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select></label></div>' +
+      '<div class="ai-f2"><label><small>Assignee</small><select name="o">' + o + '</select></label><label><small>Priority</small><select name="p"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select></label></div>' +
       '<label><small>Due (optional)</small><input name="d" type="date" /></label>' +
       '<label><small>Why (optional, no phone numbers or emails)</small><input name="w" maxlength="120" /></label>' +
       '<div class="ai-f2"><button type="button" class="btn" data-ai-cancel="1">Cancel</button><button type="submit" class="btn primary btn-glow">Add</button></div></form></section>';
@@ -321,20 +412,21 @@
     var go = it.go ? '<button type="button" class="btn primary btn-glow ai-go" data-ai-go="' + esc(it.go) + '">Open ' + esc(it.go_label || 'source') + '</button>' : '';
     var rm = it.user && P ? '<button type="button" class="btn ai-rmv" data-ai-rm="' + esc(id) + '">Remove this item</button>' : '';
     var body = '<div class="tl-hero tl-' + (r.done ? 'ok' : (r.tone === 'bad' ? 'bad' : 'warn')) + '"><b>' + esc(r.done ? 'Done' : (it.due ? whenTxt(r) : 'Open')) + '</b><span>' + esc(it.due ? 'Due ' + ymd(it.due) : 'No due date on file') + '</span></div>' +
-      '<div class="ai-pills">' + pill(it.p === 'high' ? 'bad' : (it.p === 'med' ? 'warn' : 'unk'), pr[0] + ' priority') + pill('unk', it.owner) + pill('unk', it.cat) + '</div>' +
+      '<div class="ai-pills">' + pill(it.p === 'high' ? 'bad' : (it.p === 'med' ? 'warn' : 'unk'), pr[0] + ' priority') + pill('unk', whoLabel(it.owner)) + pill('unk', it.cat) + '</div>' +
+      '<div class="tl-sec">Assigned to</div>' + assignPills(id, it.owner) +
       '<div class="tl-sec">Status</div>' + btns + last +
       (it.sens && P ? '' : '<div class="tl-sec">Why</div><p class="dr-p">' + esc(why || 'Added by a partner.') + '</p>') + steps + priv + go + rm;
-    t.open({ title: title(it), sub: esc(it.owner + (it.due ? ' | due ' + md(it.due) : '')), body: body });
+    t.open({ title: title(it), sub: esc(whoLabel(it.owner) + (it.due ? ' | due ' + md(it.due) : '')), body: body });
   }
   function openList(kind) {
     var t = T(); if (!t) return;
     var rs = rows(), list, ttl;
-    if (kind.indexOf('own:') === 0) { var n = kind.slice(4); list = rs.filter(function (x) { return x.it.owner === n; }); ttl = n + "'s items"; }
+    if (kind.indexOf('own:') === 0) { var n = kind.slice(4); list = rs.filter(function (x) { return matchesWho(x.it, n); }); ttl = n === 'Unassigned' ? 'Unassigned items' : n + "'s items"; }
     else if (kind === 'sum:high') { list = rs.filter(function (x) { return !x.r.done && x.it.p === 'high'; }); ttl = 'High priority'; }
     else if (kind === 'sum:done') { list = rs.filter(function (x) { return x.r.done; }); ttl = 'Done'; }
     else { list = rs.filter(function (x) { return !x.r.done; }); ttl = 'Open items'; }
     t.open({ title: ttl, sub: list.length + ' item' + (list.length === 1 ? '' : 's'), body: list.length ? '<div class="tl-rows">' + list.map(function (o) {
-      return '<div class="tl-r tl-tap tl-chev"' + ta('it:' + o.it.id, title(o.it) + '. Open') + '><span class="tl-d">' + esc(o.it.due ? md(o.it.due) : '-') + '</span><span class="tl-m"><b>' + esc(title(o.it)) + '</b><small>' + esc(o.it.owner + ' | ' + o.it.cat) + '</small></span><span class="tl-v">' + esc(o.r.done ? 'Done' : (PR[o.it.p] || PR.med)[0]) + '</span></div>';
+      return '<div class="tl-r tl-tap tl-chev"' + ta('it:' + o.it.id, title(o.it) + '. Open') + '><span class="tl-d">' + esc(o.it.due ? md(o.it.due) : '-') + '</span><span class="tl-m"><b>' + esc(title(o.it)) + '</b><small>' + esc(whoLabel(o.it.owner) + ' | ' + o.it.cat) + '</small></span><span class="tl-v">' + esc(o.r.done ? 'Done' : (PR[o.it.p] || PR.med)[0]) + '</span></div>';
     }).join('') + '</div>' : '<p class="tl-fine">Nothing here.</p>' });
   }
   function onTile(arg) {
@@ -362,12 +454,15 @@
       '#ai-root{display:flex;flex-direction:column;gap:var(--s-2)}' +
       '.ai-sum{display:flex;gap:14px;align-items:center}.ai-donut{flex:none}.ai-dn{fill:var(--num-yellow);font-size:28px;font-weight:900}.ai-dl{fill:var(--c-text-3);font-size:11px;font-weight:700}' +
       '.ai-sumr{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.ai-k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ai-k span{display:flex;flex-direction:column;align-items:center;background:var(--c-surface-2);border-radius:var(--radius-sm);padding:6px 2px;cursor:pointer}.ai-k b{font-size:var(--fs-lg);font-weight:900;line-height:1.05}.ai-k small{font-size:10px;font-weight:800;color:var(--c-text-3);text-transform:uppercase;letter-spacing:.04em}' +
-      '.ai-obars{display:flex;flex-direction:column;gap:6px}.ai-obar{display:grid;grid-template-columns:62px 1fr 22px;gap:6px;align-items:center;cursor:pointer;min-height:22px}.ai-on{font-size:12px;font-weight:700;color:var(--c-text-2)}.ai-ot{display:flex;height:10px;border-radius:5px;background:var(--c-surface-3);overflow:hidden}.ai-ot i{display:block;height:100%}.ai-od{background:rgba(52,211,153,.55)}.ai-obar b{text-align:right;font-size:var(--fs-sm);font-weight:900}' +
+      '.ai-obars{display:flex;flex-direction:column;gap:6px}.ai-obar{display:grid;grid-template-columns:78px 1fr 22px;gap:6px;align-items:center;cursor:pointer;min-height:22px}.ai-on{font-size:12px;font-weight:700;color:var(--c-text-2)}.ai-ot{display:flex;height:10px;border-radius:5px;background:var(--c-surface-3);overflow:hidden}.ai-ot i{display:block;height:100%}.ai-od{background:rgba(52,211,153,.55)}.ai-obar b{text-align:right;font-size:var(--fs-sm);font-weight:900}' +
       '.ai-add{width:100%;margin-top:12px;min-height:var(--tap)}' +
       '.ai-filt{display:flex;gap:6px;flex-wrap:wrap}.ai-fb{min-height:var(--tap,44px);padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ai-fb.on{border-color:var(--c-gold);color:var(--c-gold-ink,#17120a);background:var(--c-gold)}' +
-      '.ai-list{display:flex;flex-direction:column;gap:6px}.ai-row{display:flex;align-items:center;gap:10px;background:var(--c-surface-2);border-radius:var(--radius-md);padding:8px 10px}' +
+      '.ai-who{display:flex;gap:6px;flex-wrap:wrap}.ai-wb{min-height:var(--tap,44px);padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.ai-wb b{font-variant-numeric:tabular-nums;color:var(--num-yellow)}.ai-wb.on{border-color:var(--c-gold);color:var(--c-gold-ink,#17120a);background:var(--c-gold)}.ai-wb.on b{color:var(--c-gold-ink,#17120a)}' +
+      '.ai-list{display:flex;flex-direction:column;gap:6px}.ai-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--c-surface-2);border-radius:var(--radius-md);padding:8px 10px}' +
       '.ai-chk{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--c-line-strong);background:transparent;color:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.ai-chk svg{width:20px;height:20px}.ai-chk.on{background:#34D399;border-color:#34D399;color:#0f0d17}.ai-chk[data-ai-locked]{opacity:.55}' +
       '.ai-rm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;cursor:pointer;padding:2px 0}.ai-rm b{font-size:var(--fs-sm);color:var(--c-text-1);font-weight:800;line-height:1.25}.ai-rm small{font-size:12px;color:var(--c-text-3);font-weight:700;display:flex;align-items:center;gap:6px}.ai-pd{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}' +
+      '.ai-asg{flex:none;min-height:var(--tap,44px);min-width:44px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-3);color:var(--c-text-1);font:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.ai-asg i{width:8px;height:8px;border-radius:50%;background:var(--asg,#8F86B8);flex:none}' +
+      '.ai-pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}.ai-row .ai-pick{padding:2px 0 4px 44px}.ai-pk{min-height:var(--tap,44px);padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-3);color:var(--c-text-1);font:inherit;font-size:13px;font-weight:800;cursor:pointer}.ai-pk.on{border-color:var(--asg,var(--c-gold));box-shadow:inset 0 0 0 1px var(--asg,var(--c-gold));background:rgba(242,201,76,.12)}' +
       '.ai-done .ai-rm b{text-decoration:line-through;color:var(--c-text-3)}' +
       '.ai-pills{display:flex;flex-wrap:wrap;gap:6px}.ai-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}.ai-steps li{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.4}' +
       '.ai-priv{background:var(--c-surface-2);border-radius:var(--radius-md);padding:10px 12px}.ai-go,.ai-rmv{width:100%;margin-top:14px;min-height:var(--tap)}' +
@@ -387,7 +482,9 @@
       if (t.closest('[data-ai-done]')) { st.showDone = !st.showDone; st.filt = st.showDone ? 'all' : 'open'; render(); return; }
       if ((b = t.closest('[data-ai-filt]'))) { st.filt = b.getAttribute('data-ai-filt') || 'open'; st.showDone = st.filt !== 'open'; render(); return; }
       if ((b = t.closest('[data-ai-group]'))) { st.group = b.getAttribute('data-ai-group') || 'priority'; render(); return; }
-      if ((b = t.closest('[data-ai-owner]'))) { st.owner = b.getAttribute('data-ai-owner'); render(); return; }
+      if ((b = t.closest('[data-ai-owner]'))) { st.owner = b.getAttribute('data-ai-owner') || ''; st.pickId = ''; render(); return; }
+      if ((b = t.closest('[data-ai-pick]'))) { var pid = b.getAttribute('data-ai-pick'); st.pickId = st.pickId === pid ? '' : pid; render(); return; }
+      if ((b = t.closest('[data-ai-assign]'))) { e.preventDefault(); e.stopPropagation(); setAssignee(b.getAttribute('data-ai-assign'), b.getAttribute('data-ai-who')); return; }
       if (t.closest('[data-ai-add]')) { st.adding = true; render(); var i = el.querySelector('.ai-form input'); if (i) i.focus(); return; }
       if (t.closest('[data-ai-cancel]')) { st.adding = false; render(); return; }
       if (t.closest('[data-ai-sync]')) { if (!pin()) { st.syncMsg = 'Enter the PIN first.'; render(); return; } flush(); fetchSrv(); }
@@ -399,7 +496,9 @@
     });
     document.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
-      var b = t.closest('[data-ai-set]');
+      var b = t.closest('[data-ai-assign]');
+      if (b) { if (root() && root().contains(b)) return; e.preventDefault(); setAssignee(b.getAttribute('data-ai-assign'), b.getAttribute('data-ai-who')); return; }
+      b = t.closest('[data-ai-set]');
       if (b) { e.preventDefault(); var id = b.getAttribute('data-ai-id'), s = b.getAttribute('data-ai-set'), it = itemById(id); if (!it || calc(it).s === s) return; setStatus(id, s); openItem(id); return; }
       if ((b = t.closest('[data-ai-go]'))) { e.preventDefault(); go(b.getAttribute('data-ai-go')); return; }
       if ((b = t.closest('[data-ai-rm]'))) { e.preventDefault(); removeUser(b.getAttribute('data-ai-rm')); return; }
@@ -421,9 +520,9 @@
   window.BlackRamActions = {
     ready: function () { return !!st.pub; }, load: loadPublic, render: render, openItem: function (id) { openItem(id); }, donut: donut,
     counts: function () { return st.pub ? counts() : null; },
-    top: function (n) { return st.pub ? rows().filter(function (x) { return !x.r.done; }).slice(0, n || 3).map(function (x) { return { id: x.it.id, t: title(x.it), owner: x.it.owner, due: x.it.due, d: x.r.d, p: x.it.p, tone: x.r.tone, when: x.it.due ? whenTxt(x.r) : '', cat: x.it.cat }; }) : []; },
+    top: function (n) { return st.pub ? rows().filter(function (x) { return !x.r.done; }).slice(0, n || 3).map(function (x) { return { id: x.it.id, t: title(x.it), owner: whoLabel(x.it.owner), due: x.it.due, d: x.r.d, p: x.it.p, tone: x.r.tone, when: x.it.due ? whenTxt(x.r) : '', cat: x.it.cat }; }) : []; },
     covers: function () { var out = []; if (!st.pub) return out; rows().forEach(function (x) { if (!x.r.done) (x.it.covers || []).forEach(function (c) { out.push(c); }); }); return out; },
-    list: function () { return st.pub ? rows().map(function (x) { return { id: x.it.id, t: title(x.it), owner: x.it.owner, cat: x.it.cat, due: x.it.due, done: x.r.done, go: x.it.go || '' }; }) : []; }
+    list: function () { return st.pub ? rows().map(function (x) { return { id: x.it.id, t: title(x.it), owner: whoLabel(x.it.owner), cat: x.it.cat, due: x.it.due, done: x.r.done, go: x.it.go || '' }; }) : []; }
   };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { actions: window.BlackRamActions });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
