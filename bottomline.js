@@ -151,8 +151,9 @@
     if (Math.abs(rest) > 0.5) steps.push({ label: 'Other', amount: rest, kind: 'delta' });
     steps.push({ label: 'P&L net', amount: 0, kind: 'total' });
     return '<section class="ac-card bl-bridge" id="ac-bridge"><div class="ac-h"><h3>How the nets connect</h3><span>' + esc(label || '') + '</span></div>' +
+      '<div class="bl-bridge-body">' +
       waterfall(steps, 'Net kept to cash-basis P&L net') +
-      '<p class="ac-fine">Net kept is the nightly report (ledger costs). The P&amp;L is cash basis: it also takes ELD fees Totni withheld and the truck and trailer notes paid this month. Today and Scoreboard go one step further and subtract the full monthly bills (including the insurance due the 30th).</p></section>';
+      '<p class="ac-fine">Net kept is the nightly report (ledger costs). The P&amp;L is cash basis: it also takes ELD fees Totni withheld and the truck and trailer notes paid this month. Today and Scoreboard go one step further and subtract the full monthly bills (including the insurance due the 30th).</p></div></section>';
   }
 
   window.BlackRamBottom = { overlap: overlap, billsFor: billsFor, lastEntry: lastEntry, card: card, bridge: bridge, waterfall: waterfall, model: model, money: money };
