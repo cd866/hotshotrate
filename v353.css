@@ -1,0 +1,75 @@
+/* Black Ram Logistics v353: keep Accounting "How the nets connect"
+   compact on desktop and 49-inch ultrawide. The bridge SVG is drawn
+   in a 340-wide viewBox; width:100% on the full-span card scaled the
+   bars, labels, and figures with the shell. */
+
+#ac-bridge.bl-bridge,
+.bl-bridge {
+  min-width: 0;
+}
+
+#ac-bridge .ac-h h3,
+.bl-bridge .ac-h h3 {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+#ac-bridge .bl-bridge-body,
+.bl-bridge .bl-bridge-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+#ac-bridge .bl-svg,
+.bl-bridge .bl-svg {
+  display: block;
+  width: min(100%, 440px);
+  max-width: 440px;
+  height: auto;
+  max-height: 188px;
+  margin-top: 2px;
+}
+
+#ac-bridge .bl-lbl,
+#ac-bridge .bl-val,
+.bl-bridge .bl-lbl,
+.bl-bridge .bl-val {
+  font-family: "Archivo", system-ui, sans-serif;
+}
+
+#ac-bridge .ac-fine,
+.bl-bridge .ac-fine {
+  max-width: 68ch;
+  line-height: 1.45;
+}
+
+@media (max-width: 767px) {
+  #ac-bridge .bl-svg,
+  .bl-bridge .bl-svg {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+  }
+}
+
+@media (min-width: 768px) {
+  #ac-bridge.bl-bridge,
+  .bl-bridge {
+    gap: 10px;
+    padding: 14px 16px 12px;
+  }
+  #ac-bridge .bl-bridge-body,
+  .bl-bridge .bl-bridge-body {
+    display: grid;
+    grid-template-columns: minmax(280px, 440px) minmax(0, 1fr);
+    gap: 12px 28px;
+    align-items: center;
+  }
+  #ac-bridge .ac-fine,
+  .bl-bridge .ac-fine {
+    max-width: 54ch;
+  }
+}
