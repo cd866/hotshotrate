@@ -85,7 +85,12 @@
 
   /* ---------- data (PIN-gated) ---------- */
   function fromCache() {
-    try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return j && j.insurance ? j : null; } catch (e) { return null; }
+    try {
+      var c = sessionStorage.getItem(FIN_KEY); if (!c) return null;
+      var j = JSON.parse(c);
+      if (j && window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) j = window.BlackRamBillWaterfall.applyPublicDue(j);
+      return j && j.insurance ? j : null;
+    } catch (e) { return null; }
   }
   function fetchData(force) {
     var p = pin();
@@ -99,7 +104,7 @@
         return resp.json().catch(function () { return null; }).then(function (j) {
           if (resp.ok && j && j.ok && j.data) {
             st.error = ''; st.fetchedAt = Date.now();
-            st.data = j.data.insurance ? j.data : null;
+            st.data = j.data.insurance ? ((window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) ? window.BlackRamBillWaterfall.applyPublicDue(j.data) : j.data) : null;
             if (!st.data) st.error = 'Insurance details are not on the server yet.';
             try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
           } else if (resp.status === 401) {

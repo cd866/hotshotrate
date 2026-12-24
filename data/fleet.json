@@ -2,8 +2,8 @@
   "units": [
     {
       "id": "ram-3500",
-      "name": "Unit 1 · 2026 Ram 3500",
-      "short": "Unit 1",
+      "name": "RAM 3500",
+      "short": "RAM 3500",
       "subtitle": "Laramie Dually · 2027 Big Tex 40 ft",
       "status": "Active",
       "image": "assets/fleet-ram3500.webp",
@@ -18,8 +18,8 @@
     },
     {
       "id": "intl-lt-2019",
-      "name": "Unit 2 · 2019 International LT",
-      "short": "Unit 2 · International LT",
+      "name": "International LT",
+      "short": "International LT",
       "subtitle": "LT625 Day Cab Tractor · 6×4 Tandem",
       "status": "Acquiring",
       "image": "assets/fleet-intl-lt-2019.webp",

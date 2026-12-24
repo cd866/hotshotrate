@@ -11,7 +11,7 @@
    "id": "bulk-receipt",
    "t": "Confirm Bulk received the settlement papers, then watch for the check",
    "owner": "Claudio",
-   "due": "2026-12-05",
+   "due": "2027-01-20",
    "p": "high",
    "cat": "Insurance",
    "go": "tab:ins",
@@ -37,12 +37,12 @@
    "go_label": "Finance: bills",
    "covers": [],
    "sens": false,
-   "why": "Monthly truck insurance installment, due the 30th of each month. Checking looks short unless a Totni settlement lands first (amounts behind the PIN).",
+   "why": "The 11/30 Progressive installment is paid. Next Progressive payment is $659.95 due 12/30/2026.",
    "steps": [
     "Check the checking balance",
     "Make sure the payment clears by 11/30"
    ],
-   "status": "open",
+   "status": "done",
    "pin_detail": true
   },
   {
@@ -56,9 +56,9 @@
    "go_label": "Insurance",
    "covers": [],
    "sens": false,
-   "why": "Open task from the 11/26 daily report.",
+   "why": "Progressive is current. Next installment is $659.95 due 12/30/2026.",
    "steps": [],
-   "status": "open",
+   "status": "done",
    "pin_detail": false
   },
   {
@@ -72,9 +72,9 @@
    "go_label": "Insurance",
    "covers": [],
    "sens": false,
-   "why": "The policy requires it within 30 days of 10/30 (about 11/29). Owner not on file; set to Claudio.",
+   "why": "Go Fleet invoice for the camera and GPS shipping was paid 12/22. Progressive is current.",
    "steps": [],
-   "status": "open",
+   "status": "done",
    "pin_detail": false
   },
   {

@@ -31,7 +31,80 @@
   function addDays(s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
   function addMon(s, k) { var p = s.split('-').map(Number), y = p[0], m = p[1] - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; var last = new Date(y, m + 1, 0).getDate(); return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(Math.min(p[2], last)).padStart(2, '0'); }
   function days(a, b) { return Math.round((Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5); }
-  function fin() { try { var c = sessionStorage.getItem(FIN_KEY); return c ? JSON.parse(c) : null; } catch (e) { return null; } }
+  var PUB = { feed: null, loading: false };
+  function loadPubDue() {
+    if (PUB.feed || PUB.loading) return;
+    PUB.loading = true;
+    fetch('data/feed.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('feed'); return r.json(); })
+      .then(function (j) {
+        PUB.feed = j;
+        PUB.loading = false;
+        try { document.dispatchEvent(new CustomEvent('blackram:feed-due')); } catch (e2) { /* old browser */ }
+      })
+      .catch(function () { PUB.loading = false; });
+  }
+  function publicDueFacts() {
+    var f = PUB.feed, out = {};
+    if (!f) return out;
+    ((f.equipment_finance && f.equipment_finance.assets) || []).forEach(function (a) {
+      if (a && a.id) out[a.id] = { next: a.next_due || '', made: a.payments_made };
+    });
+    ((f.fixed_costs && f.fixed_costs.items) || []).forEach(function (it) {
+      var name = String(it.name || '');
+      var id = /truck note|chase/i.test(name) ? 'truck' : /trailer note|synchrony/i.test(name) ? 'trailer' : /insurance|progressive/i.test(name) ? 'ins' : null;
+      if (!id) return;
+      var next = it.next_due || (it.installments && it.installments.next_due) || '';
+      var made = it.payments_made;
+      out[id] = {
+        next: next || ((out[id] && out[id].next) || ''),
+        made: made != null ? made : (out[id] && out[id].made)
+      };
+    });
+    return out;
+  }
+  function applyPublicDue(d) {
+    if (!d) return d;
+    var facts = publicDueFacts();
+    if (!facts.truck && !facts.trailer && !facts.ins) return d;
+    var t = today();
+    (d.bills || []).forEach(function (b) {
+      var f = facts[b.id];
+      if (!f || !f.next) return;
+      if (!b.next || String(b.next).slice(0, 10) < f.next) b.next = f.next;
+      if (b.next && String(b.next).slice(0, 10) >= t && /overdue|late|past/i.test(String(b.status || ''))) b.status = 'due';
+    });
+    if (d.loans && d.loans.loans) {
+      d.loans.loans.forEach(function (L) {
+        var f = facts[L.id];
+        if (!f) return;
+        if (f.next && (!L.next_due || String(L.next_due).slice(0, 10) < f.next)) L.next_due = f.next;
+        if (f.made != null && (L.payments_made == null || Number(L.payments_made) < Number(f.made))) L.payments_made = Number(f.made);
+        if (L.next_due && String(L.next_due).slice(0, 10) >= t && /overdue|late|past due/i.test(String(L.due_status || ''))) L.due_status = '';
+        if (L.next_due && String(L.next_due).slice(0, 10) >= t && L.total_due != null && Number(L.total_due) < 0) L.total_due = 0;
+      });
+    }
+    if (d.loans && d.loans.others) {
+      d.loans.others.forEach(function (O) {
+        var f = facts[O.id];
+        if (!f || !f.next || !O.rows) return;
+        O.rows.forEach(function (q) {
+          if (q && q[0] && String(q[0]).slice(0, 10) < f.next) q[2] = 1;
+        });
+      });
+    }
+    if (d.insurance && d.insurance.billing && facts.ins && facts.ins.next) {
+      var nd = d.insurance.billing.next_due;
+      if (!nd || String(nd).slice(0, 10) < facts.ins.next) d.insurance.billing.next_due = facts.ins.next;
+    }
+    return d;
+  }
+  function fin() {
+    try {
+      var c = sessionStorage.getItem(FIN_KEY);
+      return c ? applyPublicDue(JSON.parse(c)) : null;
+    } catch (e) { return null; }
+  }
   function pin() { try { return (localStorage.getItem(PIN_KEY) || localStorage.getItem('blackram_fresh_pull_code') || '').trim(); } catch (e) { return ''; } }
   function acctChip(id) {
     if (id !== 'truck' && id !== 'trailer') return '';
@@ -1114,10 +1187,12 @@
   }
   function init() {
     st.view = vget();
+    loadPubDue();
     bindAcctCopy();
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.fuelPanel) closeFuelPanel(); });
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'bills') load(false); });
     document.addEventListener('blackram:financials', function () { var p = document.getElementById('panel-bills'); if (p && !p.hidden) render(); });
+    document.addEventListener('blackram:feed-due', function () { var p = document.getElementById('panel-bills'); if (p && !p.hidden) render(); });
     document.addEventListener('blackram:loans-ready', function () { var p = document.getElementById('panel-bills'); if (p && !p.hidden) load(false); });
     var p = document.getElementById('panel-bills'); if (p && !p.hidden) load(false);
   }
@@ -1397,6 +1472,6 @@
       '<p class="bwp-fine">This load alone: no cash on hand, no other loads, pay date not modeled. Weekly fuel reserve left out (fuel is in the net). Dated bills only.</p></details></div>';
   }
 
-  window.BlackRamBillWaterfall = { pourHtml: pourHtml, pour: pour, runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
+  window.BlackRamBillWaterfall = { pourHtml: pourHtml, pour: pour, runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, applyPublicDue: applyPublicDue, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

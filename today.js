@@ -1559,6 +1559,7 @@
     });
     document.addEventListener('blackram:data', function () { soon(); mountFinanceIncoming(); });
     document.addEventListener('blackram:financials', soon);
+    document.addEventListener('blackram:feed-due', soon);
     document.addEventListener('blackram:actions', soon);
     document.addEventListener('blackram:messages', soon);
     window.addEventListener('online', soon); window.addEventListener('offline', soon);
