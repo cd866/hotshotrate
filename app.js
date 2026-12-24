@@ -9847,7 +9847,7 @@
     }, BV_POLL_MS);
   }
   function finAsOfLine(d) {
-    return '<div class="fin-asof">' + finBankAccuracyHtml(d) + '</div>';
+    return '<div class="fin-bv-status">' + finBankAccuracyHtml(d) + '</div>';
   }
   function finRefreshBlock(d) {
     var inFlight = finRefreshInFlight(d);
