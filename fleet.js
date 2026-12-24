@@ -15,6 +15,7 @@
     status: 'Active',
     image: 'assets/fleet-ram3500.webp',
     trailer: '2027 Big Tex 40 ft',
+    hero: [['GVWR', '14,000 lb'], ['Payload', '5,380 lb'], ['GCW', '41,950 lb'], ['Horsepower', '430 hp'], ['Deck Length', '40 ft'], ['Odometer', '7,935 mi']],
     specs: [['Deck', '40 ft'], ['Width', '8.5 ft'], ['Max cargo', '15,300 lb'], ['Cab', 'Mega Cab 4x4 DRW'], ['Color', 'Diamond Black']]
   }];
   var units = FALLBACK.slice();
@@ -135,22 +136,28 @@
     var price = document.getElementById('rig-unit2-price');
     var img = root.querySelector('.rig-unit2-img');
     var badge = root.querySelector('.fl-badge');
-    if (title) title.textContent = '2019 International LT';
-    if (price) price.textContent = specValue(u, 'Purchase') || '$21,500';
+    if (title) title.textContent = 'International LT';
+    if (price) price.textContent = '$21,500';
     if (badge) badge.textContent = u.status || 'Acquiring';
     if (img && u.image) {
       img.src = u.image;
       img.alt = 'Studio render: white 2019 International LT625 day cab tractor, dark studio.';
     }
+    paintGallery(root, u);
+    paintMaint(root, u);
     var map = {
+      Purchase: specValue(u, 'Purchase'),
+      Condition: specValue(u, 'Condition'),
+      Location: specValue(u, 'Location'),
+      Odometer: specValue(u, 'Odometer'),
       Engine: specValue(u, 'Engine'),
       Transmission: specValue(u, 'Transmission'),
       'Drive / Axles': specValue(u, 'Drive / Axles'),
       'GCW / Class': specValue(u, 'GCW / Class'),
-      Chassis: specValue(u, 'Chassis'),
-      'Fuel / Tires': specValue(u, 'Fuel / Tires'),
-      'Color / Base': specValue(u, 'Color / Base'),
-      Hitch: u.trailer || '5th Wheel (Dry Van / Flatbed / Step Deck)'
+      Wheelbase: specValue(u, 'Wheelbase'),
+      '5th Wheel': specValue(u, '5th Wheel'),
+      Tires: specValue(u, 'Tires'),
+      Fuel: specValue(u, 'Fuel')
     };
     var rows = root.querySelectorAll('#rig-unit2-specs .rig-spec');
     var i;
@@ -163,21 +170,145 @@
     }
   }
 
-  function card(u) {
-    var on = current() === u.id;
-    var specs = (u.specs || []).map(function (s) {
-      return '<div><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
+  var FLAG = {
+    'Max cargo': 1, Deck: 1, Purchase: 1
+  };
+  var GROUPS = {
+    'ram-3500': [
+      { title: 'Capacity', keys: ['Max cargo'] },
+      { title: 'Dimensions', keys: ['Deck', 'Width'] },
+      { title: 'Status', keys: ['Cab', 'Color'] }
+    ],
+    'intl-lt-2019': [
+      { title: 'Financing', keys: ['Purchase', 'Condition', 'Location', 'Odometer'] },
+      { title: 'Powertrain', keys: ['Engine', 'Transmission', 'Drive / Axles'] },
+      { title: 'Capacity', keys: ['GCW / Class', 'Fuel', 'Tires'] },
+      { title: 'Dimensions', keys: ['Wheelbase', '5th Wheel'] }
+    ]
+  };
+
+  function specTile(s) {
+    var flag = FLAG[s[0]] ? ' is-flag' : '';
+    return '<div class="fl-spec' + flag + '"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
+  }
+  function groupedSpecs(u) {
+    var specs = u.specs || [];
+    var byKey = {};
+    var i;
+    for (i = 0; i < specs.length; i++) byKey[specs[i][0]] = specs[i];
+    var groups = GROUPS[u.id];
+    if (!groups) {
+      return '<div class="fl-specs">' + specs.map(specTile).join('') + '</div>';
+    }
+    var used = {};
+    var html = groups.map(function (g) {
+      var tiles = g.keys.map(function (k) {
+        used[k] = 1;
+        return byKey[k];
+      }).filter(Boolean).map(specTile).join('');
+      if (!tiles) return '';
+      return '<section class="fl-spec-sec"><h3 class="fl-spec-h">' + esc(g.title) + '</h3><div class="fl-specs">' + tiles + '</div></section>';
     }).join('');
+    var rest = specs.filter(function (s) { return !used[s[0]]; }).map(specTile).join('');
+    if (rest) html += '<div class="fl-specs">' + rest + '</div>';
+    return html;
+  }
+  function heroHtml(u) {
+    var hero = u.hero || [];
+    if (!hero.length) return '';
+    return '<div class="fl-hero">' + hero.map(function (s) {
+      return '<div class="fl-hero-tile"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
+    }).join('') + '</div>';
+  }
+
+  var galIndex = {};
+
+  function shotsOf(u) {
+    if (u && u.gallery && u.gallery.length) return u.gallery;
+    if (u && u.image) return [{ src: u.image, label: 'Tractor', alt: u.name }];
+    return [];
+  }
+  function galleryHtml(u) {
+    var shots = shotsOf(u);
     var status = u.status || 'Active';
     var wait = String(status).toLowerCase() !== 'active';
+    var badge = '<span class="fl-badge' + (wait ? ' is-wait' : '') + '">' + esc(status) + '</span>';
+    if (shots.length < 2) {
+      return '<div class="fl-photo">' + (shots[0] ? '<img src="' + esc(shots[0].src) + '" alt="' + esc(shots[0].alt || u.name) + '" />' : '') + badge + '</div>';
+    }
+    var idx = galIndex[u.id] || 0;
+    if (idx >= shots.length) idx = 0;
+    var imgs = shots.map(function (shot, i) {
+      return '<img class="fl-gal-img' + (i === idx ? ' is-on' : '') + '" src="' + esc(shot.src) + '" alt="' + esc(shot.alt || u.name) + '" />';
+    }).join('');
+    var pills = shots.map(function (shot, i) {
+      return '<button type="button" class="fl-gal-pill" data-gal-to="' + i + '" data-gal-unit="' + esc(u.id) + '" aria-pressed="' + (i === idx ? 'true' : 'false') + '">' + esc(shot.label) + '</button>';
+    }).join('');
+    return '<div class="fl-photo fl-gallery" data-gallery="' + esc(u.id) + '">' + imgs + badge +
+      '<button type="button" class="fl-gal-arrow is-prev" data-gal-step="-1" data-gal-unit="' + esc(u.id) + '" aria-label="Previous studio photo">‹</button>' +
+      '<button type="button" class="fl-gal-arrow is-next" data-gal-step="1" data-gal-unit="' + esc(u.id) + '" aria-label="Next studio photo">›</button>' +
+      '<div class="fl-gal-pills" role="group" aria-label="International LT studio view">' + pills + '</div></div>';
+  }
+  function maintHtml(u) {
+    var rows = u.maintenance || [];
+    if (!rows.length) return '';
+    var items = rows.map(function (r) {
+      return '<li><time>' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>';
+    }).join('');
+    return '<details class="fl-maint"><summary>60-month Penske maintenance</summary>' +
+      '<ol class="fl-maint-list">' + items + '</ol>' +
+      (u.maint_note ? '<p class="fl-maint-note">' + esc(u.maint_note) + '</p>' : '') +
+      '</details>';
+  }
+  function paintGallery(root, u) {
+    if (!root || !u) return;
+    var frame = root.querySelector('[data-gallery="' + u.id + '"]');
+    if (!frame) return;
+    showGallery(u.id, galIndex[u.id] || 0);
+  }
+  function paintMaint(root, u) {
+    var box = root && root.querySelector('[data-intl-maint]');
+    if (!box) return;
+    box.innerHTML = maintHtml(u);
+  }
+  function showGallery(unitId, idx) {
+    var u = unitById(unitId);
+    var shots = shotsOf(u);
+    if (!shots.length) return;
+    idx = ((idx % shots.length) + shots.length) % shots.length;
+    galIndex[unitId] = idx;
+    document.querySelectorAll('[data-gallery="' + unitId + '"]').forEach(function (frame) {
+      var imgs = frame.querySelectorAll('img');
+      var i;
+      for (i = 0; i < imgs.length; i++) {
+        imgs[i].classList.toggle('is-on', i === idx);
+        if (shots[i]) {
+          imgs[i].src = shots[i].src;
+          imgs[i].alt = shots[i].alt || '';
+        }
+      }
+      var wrap = frame.closest('.rig-studio') || frame.parentNode;
+      var cap = wrap && wrap.querySelector('[data-gal-cap]');
+      if (cap && shots[idx]) cap.textContent = shots[idx].alt;
+    });
+    document.querySelectorAll('[data-gal-unit="' + unitId + '"][data-gal-to]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', Number(btn.getAttribute('data-gal-to')) === idx ? 'true' : 'false');
+    });
+  }
+
+  function card(u) {
+    var on = current() === u.id;
+    var trailerTitle = u.id === 'ram-3500' ? '2027 Big Tex 25GN-40' : '';
     return '<article class="fl-card' + (on ? ' is-on' : '') + '" id="fleet-' + esc(u.id) + '">' +
-      '<div class="fl-photo">' + (u.image ? '<img src="' + esc(u.image) + '" alt="' + esc(u.name) + '" />' : '') +
-      '<span class="fl-badge' + (wait ? ' is-wait' : '') + '">' + esc(status) + '</span></div>' +
+      galleryHtml(u) +
       '<div class="fl-body">' +
       '<h2>' + esc(u.name) + '</h2>' +
+      (trailerTitle ? '<p class="fl-trailer-title">' + esc(trailerTitle) + '</p>' : '') +
       '<p class="fl-sub">' + esc(u.subtitle || '') + '</p>' +
       (u.trailer ? '<p class="fl-trailer">Paired trailer · ' + esc(u.trailer) + '</p>' : '') +
-      '<div class="fl-specs">' + specs + '</div>' +
+      heroHtml(u) +
+      groupedSpecs(u) +
+      maintHtml(u) +
       '<button type="button" class="fl-focus" data-fleet-set="' + esc(u.id) + '">' + (on ? 'This truck is on' : 'Show this truck') + '</button>' +
       '</div></article>';
   }
@@ -197,10 +328,38 @@
   }
 
   function onClick(e) {
+    var galTo = e.target.closest && e.target.closest('[data-gal-to]');
+    if (galTo) {
+      e.preventDefault();
+      showGallery(galTo.getAttribute('data-gal-unit'), Number(galTo.getAttribute('data-gal-to')));
+      return;
+    }
+    var galStep = e.target.closest && e.target.closest('[data-gal-step]');
+    if (galStep) {
+      e.preventDefault();
+      var unitId = galStep.getAttribute('data-gal-unit');
+      showGallery(unitId, (galIndex[unitId] || 0) + Number(galStep.getAttribute('data-gal-step')));
+      return;
+    }
     var btn = e.target.closest && e.target.closest('[data-fleet-set]');
     if (!btn) return;
     set(btn.getAttribute('data-fleet-set'));
   }
+
+  var swipeX = 0;
+  document.addEventListener('touchstart', function (e) {
+    var frame = e.target.closest && e.target.closest('[data-gallery]');
+    if (!frame || !e.changedTouches || !e.changedTouches[0]) return;
+    swipeX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    var frame = e.target.closest && e.target.closest('[data-gallery]');
+    if (!frame || !e.changedTouches || !e.changedTouches[0]) return;
+    var dx = e.changedTouches[0].clientX - swipeX;
+    if (Math.abs(dx) < 40) return;
+    var unitId = frame.getAttribute('data-gallery');
+    showGallery(unitId, (galIndex[unitId] || 0) + (dx < 0 ? 1 : -1));
+  }, { passive: true });
 
   function boot(list) {
     if (list && list.length) units = list;

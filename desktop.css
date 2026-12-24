@@ -130,6 +130,8 @@ nav.tabbar.bnav > button.tb-side { display: none; }
     border-bottom: 0;
   }
   .fl-grid { grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .fl-hero { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fl-specs { grid-template-columns: 1fr 1fr; }
   /* bottom tab bar becomes a left sidebar */
   nav.tabbar.bnav {
     left: 0; right: auto; top: calc(var(--appbar-h) + 88px); bottom: 0;
