@@ -288,7 +288,15 @@
       wrap.innerHTML = '<summary class="lc-sum"></summary><div class="lc-body"></div>';
       var anchor = home.querySelector('.search-actions');
       if (anchor) home.insertBefore(wrap, anchor); else home.appendChild(wrap);
-      wrap.addEventListener('click', function (e) { e.stopPropagation(); });
+      wrap.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var sum = e.target.closest && e.target.closest('summary.lc-sum');
+        if (!sum || !wrap.contains(sum)) return;
+        /* Own the toggle so a parent card handler or a re-render cannot
+           open the fold and immediately close it again. */
+        e.preventDefault();
+        wrap.open = !wrap.open;
+      });
       wrap.addEventListener('keydown', function (e) { e.stopPropagation(); });
       wrap.addEventListener('toggle', function () {
         if (wrap.open) { openIds[id] = 1; var p = getPin(); if (p && !readFinCache()) fetchFin(p); } else delete openIds[id];
@@ -301,6 +309,7 @@
       });
       if (openIds[id]) wrap.open = true;
     }
+    if (openIds[id]) wrap.open = true;
     wrap.setAttribute('data-lc-ver', '1');
     wrap.querySelector('.lc-sum').innerHTML = summary(c);
     var b = wrap.querySelector('.lc-body');
@@ -378,7 +387,10 @@
     var s = document.createElement('style'); s.id = 'lc-css';
     s.textContent =
       '.lc{margin:var(--s-1h) 0 var(--s-1);border:1px solid var(--c-line);border-radius:var(--radius-md);background:var(--c-surface-1);overflow:hidden}' +
-      '.lc>summary{list-style:none;display:flex;align-items:center;gap:var(--s-1h);min-height:var(--tap);padding:0 var(--s-1h);cursor:pointer;color:var(--c-text-1)}' +
+      '.lc[open]{overflow:visible}' +
+      '.lc:not([open])>.lc-body{display:none!important}' +
+      '.lc[open]>.lc-body{display:flex!important}' +
+      '.lc>summary{list-style:none;display:flex;align-items:center;gap:var(--s-1h);min-height:var(--tap);padding:0 var(--s-1h);cursor:pointer;color:var(--c-text-1);touch-action:manipulation}' +
       '.lc>summary::-webkit-details-marker{display:none}' +
       '.lc>summary::after{content:"";flex:0 0 16px;width:16px;height:16px;margin-left:2px;background-color:var(--c-accent-hi);-webkit-mask:var(--caret-svg) center/contain no-repeat;mask:var(--caret-svg) center/contain no-repeat;transition:transform .25s ease}' +
       '.lc[open]>summary::after{transform:rotate(180deg)}@media (prefers-reduced-motion: reduce){.lc>summary::after{transition:none}}' +

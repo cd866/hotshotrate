@@ -10,7 +10,7 @@
   'use strict';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var st = { showAll: true, timer: null, dieselBusy: false };
+  var st = { showAll: true, timer: null, dieselBusy: false, wfOpen: false };
   var diesel = null;
 
   function A() { return window.BlackRamApp || {}; }
@@ -295,13 +295,24 @@
     var rig = feedObj && feedObj.rig && feedObj.rig.trailer ? ascii(feedObj.rig.trailer) : '';
     var trailer = l.trailer_req ? ('Trailer req ' + ascii(l.trailer_req) + '.' + (rig ? ' Our trailer: ' + rig + '.' : '')) : '';
     var desc = l.desc ? '<p class="td-wf-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | Load ' + esc(l.load_no) : '') + '</p>' : '';
-    return '<section class="td-wf" aria-label="Money waterfall from gross to net">' +
+    var items = '<div class="td-wf-items" role="list">' +
+      '<div class="td-wf-item"><span>Gross rate</span><b>' + esc(m2(m.gross)) + '</b></div>' +
+      '<div class="td-wf-item"><span>Totni ' + m.pct + '% fee</span><b>-' + esc(m2(m.fee)) + '</b></div>' +
+      '<div class="td-wf-item"><span>Fuel EST</span><b>-' + esc(m2(m.fuel)) + '</b></div>' +
+      '<div class="td-wf-item"><span>DEF EST</span><b>-' + esc(m2(m.def)) + '</b></div>' +
+      '<div class="td-wf-item td-wf-item-net"><span>Net EST</span><b>' + esc(m2(m.net)) + '</b></div></div>';
+    return '<div class="td-wf-tap' + (st.wfOpen ? ' is-open' : '') + '">' +
+      '<div class="td-wf" role="button" tabindex="0" data-td-wf-toggle aria-expanded="' + (st.wfOpen ? 'true' : 'false') + '" aria-label="Money waterfall from gross to net. Tap for itemized costs">' +
       '<div class="td-wf-h"><b>Money waterfall</b><span class="td-wf-chip">' + (m.paid ? 'Paid' : 'Unpaid') + '</span></div>' +
       desc + rows +
+      '<span class="bwf-tap">Tap for itemized costs</span>' +
+      '</div>' +
+      '<div class="td-wf-more"' + (st.wfOpen ? '' : ' hidden') + '>' +
+      items +
       '<p class="td-wf-mi">' + esc(miles) + '</p>' +
       '<p class="td-wf-stat">' + esc(bits.join('   ')) + '</p>' +
       (trailer ? '<p class="td-wf-mi">' + esc(trailer) + '</p>' : '') +
-      '</section>';
+      '</div></div>';
   }
 
   function secNow(f) {
@@ -337,7 +348,7 @@
         clockHtml +
         loadNextHtml(l, st) +
         statusBtns +
-        '<details class="td-fold" id="td-wf-fold" open><summary>Load money: rate, costs, net</summary>' +
+        '<details class="td-fold td-wf-fold" id="td-wf-fold" open><summary>Load money: rate, costs, net</summary>' +
         waterfallHtml(l, cur.e.pct, f) +
         '</details>' +
         (function () {
@@ -355,7 +366,9 @@
       }
       body = '<div class="td-now-top">' + pill('muted', 'NO LOAD BOOKED') + (idle != null ? '<span class="td-now-when">' + (idle === 0 ? 'dropped today' : idle + ' d since last drop') + '</span>' : '') + '</div>' +
         (idle != null || tagHasDrop ? '' : '<p class="td-now-sub">' + esc(lastTxt) + '</p>') +
-        '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>';
+        '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>' +
+        (last ? ('<details class="td-fold td-wf-fold" id="td-wf-fold" open><summary>Last load money: rate, costs, net</summary>' +
+          waterfallHtml(last.l, last.e.pct, f) + '</details>') : '');
     }
     var T = window.BlackRamTruck, tl = T ? T.get() : null;
     var locLine = tl ? '<p class="td-now-loc" aria-label="Truck location">' + esc(ascii(tl.tag)) + '</p>' : '';
@@ -1153,9 +1166,9 @@
       el.innerHTML = hdr + secQuick() + (A().skeleton ? A().skeleton('Loading today') : '<p class="td-fine">Loading...</p>');
       return;
     }
-    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secHome(f) + secNow(f) + secMessages(f) +
+    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secQuick() + secHome(f) + secNow(f) + secMessages(f) +
       '<details class="td-rest" id="td-rest" open><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
-      secFresh(f) + secPeek(f) + secQuick() + secBook(f) + secActions() + secAlerts(f) + secReady() +
+      secFresh(f) + secPeek(f) + secBook(f) + secActions() + secAlerts(f) + secReady() +
       '</div></details>';
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
@@ -1392,9 +1405,17 @@
       '.td-rd>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:var(--s-1);flex:1;min-width:0}.td-rd span{font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1)}.td-rd b{font-size:var(--fs-lg);font-weight:900;text-align:right}.td-rd small{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--c-text-3)}' +
       '.td-ring{width:40px;height:40px;flex:none}.td-ring-bg{fill:none;stroke:var(--c-surface-3);stroke-width:6}.td-ring-fg{fill:none;stroke-width:6;stroke-linecap:round}' +
       '.td-ring-fg.td-good{stroke:var(--c-take)}.td-ring-fg.td-warn{stroke:var(--c-maybe)}.td-ring-fg.td-bad{stroke:#F87171}.td-ring-fg.td-muted{stroke:var(--c-text-3)}' +
-      '.td-qs{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s-1)}' +
-      '.td-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:72px;padding:var(--s-1) 2px;border-radius:var(--radius-md);border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}' +
-      '.td-q svg{width:24px;height:24px;color:var(--c-gold)}' +
+      '.td-qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}' +
+      '.td-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:8px 2px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}' +
+      '.td-q svg{width:22px;height:22px;color:var(--c-gold)}' +
+      '.td-wf-tap{margin-top:4px}' +
+      '.td-wf[data-td-wf-toggle]{cursor:pointer}' +
+      '.td-wf-more[hidden]{display:none!important}' +
+      '.td-wf-items{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:10px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-surface-1)}' +
+      '.td-wf-item{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--c-text-2)}' +
+      '.td-wf-item b{color:var(--c-text-1);font-variant-numeric:tabular-nums}' +
+      '.td-wf-item-net{border-top:1px solid var(--c-line);padding-top:6px}' +
+      '.td-wf-item-net b{color:var(--c-take)}' +
       '.td-bk-grid{stroke:var(--c-line);stroke-width:1}.td-bk-bar{fill:var(--c-gold,#F2C94C)}.td-bk-bar.cur{fill:var(--c-accent-hi,#A78BFA)}.td-bk-zero{fill:var(--c-line-strong)}' +
       '.td-bk-val{fill:var(--c-text-1);font-size:11px;font-weight:900;stroke:var(--c-surface-2);stroke-width:3px;paint-order:stroke}' +
       '.td-bk-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-1)}.td-bk-kpis span{font-size:11px;font-weight:700;color:var(--c-text-3);display:flex;flex-direction:column}.td-bk-kpis b{font-size:var(--fs-xl,22px);font-weight:900;color:var(--c-text-1);line-height:1.1}' +
@@ -1433,7 +1454,7 @@
       '.td-fold>summary::-webkit-details-marker{display:none}' +
       '.td-fold>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}' +
       '.td-fold[open]>summary::after{transform:rotate(-135deg)}' +
-      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(5,1fr)}.td-glance{grid-template-columns:repeat(4,1fr)}}';
+      '@media(min-width:720px){.td-rds{grid-template-columns:repeat(3,1fr)}.td-qs{grid-template-columns:repeat(6,1fr)}.td-glance{grid-template-columns:repeat(4,1fr)}}';
     document.head.appendChild(s);
   }
 
@@ -1447,6 +1468,7 @@
     if (/money$/i.test(title) && window.BlackRamTiles && window.BlackRamTiles.close) window.BlackRamTiles.close();
     var fold = document.getElementById('td-wf-fold');
     if (fold) fold.open = true;
+    st.wfOpen = true;
     var el = document.querySelector('#td-now .td-wf') || document.getElementById('td-now');
     if (!el) return false;
     var bar = 56;
@@ -1466,6 +1488,11 @@
     var el = root(); if (!el) return;
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
+      b = e.target.closest('[data-td-wf-toggle]'); if (b) {
+        st.wfOpen = !st.wfOpen;
+        render();
+        return;
+      }
       b = e.target.closest('[data-td-money]'); if (b) { revealLoadMoney(); return; }
       b = e.target.closest('[data-td-rest]'); if (b) {
         var det = document.getElementById('td-rest');

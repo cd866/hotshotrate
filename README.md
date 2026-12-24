@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v335: Load expense waterfalls open an itemized breakdown on tap and stay open. Quick Actions sit under the Today status strip. Boards cards show the cost waterfall without opening Miles, fit, and costs.
+
 v334: Tap the Bluevine logo on Finance, Today, Scoreboard, or Accounting cash flow to check the bank balance. The rest of the bank card still opens transactions. If Finance is locked, the PIN box opens first.
 
 v333: Each key report has a Save and Share bar: Share, Save PNG, Export CSV, and Print. Share uses the phone share sheet and copies a summary on desktop. PNG cards are drawn on the phone with no CDN. Locked Finance and Accounting exports keep public figures only.

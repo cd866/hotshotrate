@@ -13,6 +13,7 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
   var st = { busy: false, msg: '', failed: false };
+  var openWf = {};
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v) { var n = Number(v); return v != null && v !== '' && isFinite(n) ? n : null; }
@@ -136,7 +137,19 @@
     try { return BW.pourHtml(m.net); } catch (e) { return ''; }
   }
   function boardsWf(m) {
-    return '<div class="bwf"><div class="bwf-h"><b>Waterfall</b><span>rate to net</span></div>' + columnsHtml(m) + billsHtml(m) + '</div>';
+    return '<div class="bwf"><div class="bwf-h"><b>Waterfall</b><span>rate to net</span></div>' + columnsHtml(m) + billsHtml(m) +
+      '<span class="bwf-tap">Tap for itemized costs</span></div>';
+  }
+  function itemsHtml(m) {
+    var dm = domain(m);
+    return '<div class="lwf-chart" role="list" aria-label="Itemized load costs">' +
+      m.steps.map(function (s) { return rowHtml(s, m, dm); }).join('') + '</div>';
+  }
+  function foldWf(m, key) {
+    var opened = !!(key && openWf[key]);
+    return '<div class="lwf-fold' + (opened ? ' is-open' : '') + '" data-lwf-fold="' + esc(key || '') + '">' +
+      '<div class="lwf-sum" role="button" tabindex="0" data-lwf-toggle aria-expanded="' + (opened ? 'true' : 'false') + '">' + boardsWf(m) + '</div>' +
+      '<div class="lwf-chart-wrap"' + (opened ? '' : ' hidden') + '>' + itemsHtml(m) + '</div></div>';
   }
 
   /* ---------- full chart (detail) ---------- */
@@ -191,7 +204,9 @@
   }
   function fullHtml(m, title) {
     if (m.locked) return '<div class="lwf-h"><b>Waterfall</b></div>' + lockHtml(m);
-    var h = boardsWf(m);
+    var key = '';
+    try { key = String((m.l && (m.l.load_no || m.l.load_id)) || ''); } catch (eK) { key = ''; }
+    var h = foldWf(m, key);
     void title;
     if (!m.steps.some(function (s) { return s.k === 'other'; })) h += '<p class="lwf-none">No tolls, scales, lumper or repairs tied to this load on file.</p>';
     h += payHtml(m) + noteHtml(m);
@@ -219,7 +234,20 @@
   function makeWrap(no, title) {
     var el = document.createElement('section');
     el.className = 'lwf'; el.setAttribute('data-lwf-no', no); if (title) el.setAttribute('data-lwf-title', title);
-    el.addEventListener('click', function (e) { e.stopPropagation(); });
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var sum = e.target.closest && e.target.closest('[data-lwf-toggle]');
+      if (!sum || !el.contains(sum)) return;
+      var fold = sum.closest('.lwf-fold');
+      if (!fold) return;
+      var on = !fold.classList.contains('is-open');
+      fold.classList.toggle('is-open', on);
+      sum.setAttribute('aria-expanded', on ? 'true' : 'false');
+      var wrap = fold.querySelector('.lwf-chart-wrap');
+      if (wrap) wrap.hidden = !on;
+      var key = fold.getAttribute('data-lwf-fold') || '';
+      if (key) { if (on) openWf[key] = 1; else delete openWf[key]; }
+    });
     el.addEventListener('submit', function (e) {
       e.preventDefault();
       var inp = el.querySelector('.lwf-pin input'), v = inp && inp.value.trim();
@@ -338,7 +366,12 @@
     var s = document.createElement('style'); s.id = 'lwf-css';
     s.textContent =
       '.lwf{margin:12px 16px 4px;padding:14px 12px 12px;border:1px solid var(--c-line-strong,#4a3f72);border-radius:var(--radius-lg,16px);background:var(--c-surface-1,#18152a);box-sizing:border-box;color:var(--c-text-1,#f4f2fa)}' +
-      '.lwf:has(> .bwf){padding:0;border:0;background:transparent}' +
+      '.lwf:has(> .bwf),.lwf:has(> .lwf-fold){padding:0;border:0;background:transparent}' +
+      '.lwf-fold{margin:0;border:0;background:transparent}' +
+      '.lwf-sum{cursor:pointer;display:block}' +
+      '.lwf-chart-wrap{margin-top:10px}' +
+      '.lwf-chart-wrap[hidden]{display:none!important}' +
+      '.bwf-tap,.lwf-tap{display:block;margin-top:8px;font-size:11px;font-weight:800;color:var(--c-accent-hi,#c4b5fd)}' +
       '.gal-card .bwf{margin:10px 12px 12px}' +
       '.tl-body>.lwf{margin:10px 0 4px}' +
       '.lwf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.lwf-h b{font-size:15px;font-weight:900;letter-spacing:.01em}' +
