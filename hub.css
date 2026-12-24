@@ -1,4 +1,4 @@
-/* Black Ram Logistics v322: five-hub navigation and airy surfaces.
+/* Black Ram Logistics v331: five-hub navigation and tactile tab buttons.
    Today, Loads, Money, Rig, Team. Every old view stays reachable. */
 
 :root {
@@ -46,7 +46,7 @@ html, body { background: #0b0a0e; }
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -54,14 +54,14 @@ html, body { background: #0b0a0e; }
 }
 .fleet-switch .fleet-now { display: none; }
 .fleet-pill {
-  min-height: 34px;
-  padding: 2px 10px 2px 3px;
-  background: #13111a;
-  border-color: var(--c-line);
+  min-height: 40px;
+  padding: 2px 12px 2px 4px;
+  background: var(--c-surface-2);
+  border-color: var(--c-line-strong);
   font-size: 12px;
 }
-.fleet-pill img { width: 26px; height: 26px; }
-.fleet-pill[data-fleet-set="all"] { padding: 0 10px; }
+.fleet-pill img { width: 28px; height: 28px; }
+.fleet-pill[data-fleet-set="all"] { padding: 0 14px; }
 
 @media (max-width: 719px) {
   .appbar { gap: 6px; padding-left: 8px; padding-right: 8px; }
@@ -148,27 +148,103 @@ nav.tabbar.bnav > .tb-sec { display: none !important; }
 }
 .hub-chrome[hidden] { display: none !important; }
 .hub-subtabs,
-.hub-inner {
+.hub-inner,
+.eq-switch,
+.ac-chips,
+.month-switch,
+.ln-sync-tabs,
+.ln-jump,
+.mt-segs,
+.gal-sort,
+.rs-switch,
+.rig-fleet-picks {
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 2px 12px 4px 2px;
+  padding: 4px 16px 6px 2px;
   scroll-padding-inline: 12px;
+  max-width: 100%;
+  min-width: 0;
 }
 .hub-subtabs::-webkit-scrollbar,
-.hub-inner::-webkit-scrollbar { display: none; }
+.hub-inner::-webkit-scrollbar,
+.eq-switch::-webkit-scrollbar,
+.ac-chips::-webkit-scrollbar,
+.month-switch::-webkit-scrollbar,
+.ln-sync-tabs::-webkit-scrollbar,
+.ln-jump::-webkit-scrollbar,
+.mt-segs::-webkit-scrollbar,
+.gal-sort::-webkit-scrollbar,
+.rs-switch::-webkit-scrollbar,
+.rig-fleet-picks::-webkit-scrollbar { display: none; }
 .hub-inner[hidden] { display: none !important; }
-.hub-pill {
+.mt-segs.mt-segs-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.hub-subtabs.has-more,
+.hub-inner.has-more,
+.eq-switch.has-more,
+.ac-chips.has-more,
+.month-switch.has-more,
+.ln-sync-tabs.has-more,
+.ln-jump.has-more,
+.mt-segs.has-more,
+.gal-sort.has-more,
+.rs-switch.has-more,
+.rig-fleet-picks.has-more {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+.hub-subtabs.has-prev,
+.hub-inner.has-prev,
+.eq-switch.has-prev,
+.ac-chips.has-prev,
+.month-switch.has-prev,
+.ln-sync-tabs.has-prev,
+.ln-jump.has-prev,
+.mt-segs.has-prev,
+.gal-sort.has-prev,
+.rs-switch.has-prev,
+.rig-fleet-picks.has-prev {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 100%);
+}
+.hub-subtabs.has-more.has-prev,
+.hub-inner.has-more.has-prev,
+.eq-switch.has-more.has-prev,
+.ac-chips.has-more.has-prev,
+.month-switch.has-more.has-prev,
+.ln-sync-tabs.has-more.has-prev,
+.ln-jump.has-more.has-prev,
+.mt-segs.has-more.has-prev,
+.gal-sort.has-more.has-prev,
+.rs-switch.has-more.has-prev,
+.rig-fleet-picks.has-more.has-prev {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+}
+.hub-pill,
+.eq-pill,
+.ac-chip,
+.month-btn,
+.ln-sync-tab,
+.mt-seg,
+.gal-sort button,
+.rs-switch button,
+.fleet-pill {
   flex: 0 0 auto;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--c-line);
-  background: #13111a;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-surface-2);
   color: #d4cec4;
   font-family: var(--body, "Archivo", sans-serif);
   font-size: 13px;
@@ -176,15 +252,76 @@ nav.tabbar.bnav > .tb-sec { display: none !important; }
   letter-spacing: 0.01em;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 14px rgba(0, 0, 0, 0.22);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
 }
 .hub-pill[aria-selected="true"],
-.hub-pill.is-active {
+.hub-pill.is-active,
+.eq-pill.is-on,
+.ac-chip.on,
+.month-btn[aria-pressed="true"],
+.ln-sync-tab.is-on,
+.ln-sync-tab[aria-selected="true"],
+.mt-seg.on,
+.gal-sort button[aria-pressed="true"],
+.rs-switch button[aria-pressed="true"],
+.fleet-pill[aria-pressed="true"] {
   color: #f7f4ee;
-  background: rgba(141, 108, 240, 0.2);
-  border-color: rgba(228, 178, 60, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(228, 178, 60, 0.35);
+  background: linear-gradient(180deg, rgba(141, 108, 240, 0.42), rgba(141, 108, 240, 0.24));
+  border-color: #E4B23C;
+  box-shadow: 0 0 0 1px rgba(228, 178, 60, 0.42), 0 0 18px rgba(141, 108, 240, 0.3);
 }
-.hub-inner .hub-pill { min-height: 34px; font-size: 12px; padding: 0 12px; }
+.hub-pill:active,
+.eq-pill:active,
+.ac-chip:active,
+.month-btn:active,
+.ln-sync-tab:active,
+.mt-seg:active,
+.gal-sort button:active,
+.rs-switch button:active,
+.fleet-pill:active {
+  transform: scale(0.98);
+}
+.hub-pill:focus-visible,
+.eq-pill:focus-visible,
+.ac-chip:focus-visible,
+.month-btn:focus-visible,
+.ln-sync-tab:focus-visible,
+.mt-seg:focus-visible,
+.gal-sort button:focus-visible,
+.rs-switch button:focus-visible,
+.fleet-pill:focus-visible {
+  outline: 2px solid #E4B23C;
+  outline-offset: 2px;
+}
+.hub-inner .hub-pill { min-height: 44px; font-size: 13px; padding: 0 16px; }
+@media (hover: hover) and (pointer: fine) {
+  .hub-pill:hover:not([aria-selected="true"]):not(.is-active),
+  .eq-pill:hover:not(.is-on),
+  .ac-chip:hover:not(.on),
+  .month-btn:hover:not([aria-pressed="true"]),
+  .ln-sync-tab:hover:not(.is-on),
+  .mt-seg:hover:not(.on),
+  .gal-sort button:hover:not([aria-pressed="true"]),
+  .rs-switch button:hover:not([aria-pressed="true"]),
+  .fleet-pill:hover:not([aria-pressed="true"]) {
+    transform: translateY(-1px);
+    color: #f7f4ee;
+    border-color: rgba(255, 255, 255, 0.22);
+    background: #221e2c;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-pill,
+  .eq-pill,
+  .ac-chip,
+  .month-btn,
+  .ln-sync-tab,
+  .mt-seg,
+  .gal-sort button,
+  .rs-switch button,
+  .fleet-pill { transition: none; }
+}
 
 main { padding-top: 4px; }
 
@@ -298,6 +435,59 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
     width: calc(100% - var(--side-w));
     padding: 14px 40px 10px;
   }
+  .hub-subtabs,
+  .hub-inner,
+  .eq-switch,
+  .ac-chips,
+  .month-switch,
+  .ln-sync-tabs,
+  .mt-segs,
+  .gal-sort,
+  .rs-switch,
+  .rig-fleet-picks {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    overflow-y: visible;
+    padding: 8px;
+    background: #13111a;
+    border: 1px solid var(--c-line);
+    border-radius: 14px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .hub-subtabs.has-more,
+  .hub-inner.has-more,
+  .eq-switch.has-more,
+  .ac-chips.has-more,
+  .month-switch.has-more,
+  .ln-sync-tabs.has-more,
+  .mt-segs.has-more,
+  .gal-sort.has-more,
+  .rs-switch.has-more,
+  .rig-fleet-picks.has-more,
+  .hub-subtabs.has-prev,
+  .hub-inner.has-prev,
+  .eq-switch.has-prev,
+  .ac-chips.has-prev,
+  .month-switch.has-prev,
+  .ln-sync-tabs.has-prev,
+  .mt-segs.has-prev,
+  .gal-sort.has-prev,
+  .rs-switch.has-prev,
+  .rig-fleet-picks.has-prev,
+  .hub-subtabs.has-more.has-prev,
+  .hub-inner.has-more.has-prev,
+  .eq-switch.has-more.has-prev,
+  .ac-chips.has-more.has-prev,
+  .month-switch.has-more.has-prev,
+  .ln-sync-tabs.has-more.has-prev,
+  .mt-segs.has-more.has-prev,
+  .gal-sort.has-more.has-prev,
+  .rs-switch.has-more.has-prev,
+  .rig-fleet-picks.has-more.has-prev {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
   header.top { margin-left: var(--side-w); padding-left: 40px; padding-right: 40px; }
   html:not(.br-ourrig) header.top {
     left: var(--side-w);
@@ -328,7 +518,7 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
   .hub-chrome { padding-left: 48px; padding-right: 48px; }
 }
 
-/* v329: one surface, type, pill and number language across the five hubs. */
+/* v331: tactile tab buttons and one surface, type, and number language. */
 html, body { overflow-x: clip; }
 .td-card,
 .fin-card,
@@ -393,33 +583,23 @@ article.load,
   text-transform: uppercase;
   color: #9a948a;
 }
-.hub-pill,
-.ac-chip,
-.eq-pill,
 .ln-jump a,
-.chips button,
-.month-btn,
-.fleet-pill,
-.gal-sort button {
-  min-height: 40px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #13111a;
+.chips button {
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-surface-2);
   color: #d4cec4;
   font-family: var(--body, "Archivo", sans-serif);
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.hub-pill[aria-selected="true"],
-.hub-pill.is-active,
-.ac-chip.on,
-.eq-pill.is-on,
-.chips button[aria-pressed="true"],
-.month-btn[aria-pressed="true"],
-.fleet-pill[aria-pressed="true"] {
+.chips button[aria-pressed="true"] {
   color: #f7f4ee;
-  background: rgba(141, 108, 240, 0.2);
-  border-color: rgba(228, 178, 60, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(228, 178, 60, 0.35);
+  background: linear-gradient(180deg, rgba(141, 108, 240, 0.42), rgba(141, 108, 240, 0.24));
+  border-color: #E4B23C;
+  box-shadow: 0 0 0 1px rgba(228, 178, 60, 0.42), 0 0 18px rgba(141, 108, 240, 0.3);
 }
 .brm-pill,
 .ac-pill,

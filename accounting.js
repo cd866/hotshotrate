@@ -858,9 +858,13 @@
       '.ac-acts{display:flex;gap:var(--s-1)}' +
       '.ac-btn{min-height:36px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-weight:800;font-size:var(--fs-sm);cursor:pointer}' +
       '#ac-csv{background:var(--c-gold);color:var(--c-gold-ink);border-color:var(--c-gold)}' +
-      '.ac-chips{display:flex;gap:var(--s-1);overflow-x:auto;scrollbar-width:none}' +
-      '.ac-chip{flex:none;min-height:36px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--c-line);background:var(--c-surface-1);color:var(--c-text-2);font-weight:800;font-size:var(--fs-sm);cursor:pointer}' +
-      '.ac-chip.on{color:#f7f4ee;background:rgba(141,108,240,.2);border-color:rgba(228,178,60,.55);box-shadow:inset 0 0 0 1px rgba(228,178,60,.35)}' +
+      '.ac-chips{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 4px 0}' +
+      '.ac-chips::-webkit-scrollbar{display:none}' +
+      '.ac-chip{flex:0 0 auto;flex-shrink:0;min-height:44px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:#1a1722;color:#d4cec4;font-weight:800;font-size:var(--fs-sm);white-space:nowrap;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.04),0 6px 14px rgba(0,0,0,.22)}' +
+      '.ac-chip.on{color:#f7f4ee;background:linear-gradient(180deg,rgba(141,108,240,.42),rgba(141,108,240,.24));border-color:#E4B23C;box-shadow:0 0 0 1px rgba(228,178,60,.42),0 0 18px rgba(141,108,240,.3)}' +
+      '.ac-chip:active{transform:scale(.98)}' +
+      '.ac-chip:focus-visible{outline:2px solid #E4B23C;outline-offset:2px}' +
+      '@media(min-width:1024px){.ac-chips{flex-wrap:wrap;overflow:visible;padding:8px;background:#13111a;border:1px solid rgba(255,255,255,.07);border-radius:14px}}' +
       '.ac-jump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0}' +
       '.ac-jump a{flex:none;font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-decoration:none;padding:4px 10px;border-radius:var(--radius-pill);background:var(--c-surface-1)}' +
       '.ac-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg);padding:var(--s-2) var(--s-2) var(--s-1h);display:flex;flex-direction:column;gap:var(--s-1h);scroll-margin-top:calc(var(--appbar-h) + 8px)}' +

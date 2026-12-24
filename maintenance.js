@@ -833,9 +833,11 @@
       '.mt-big{font-size:var(--fs-3xl);font-weight:var(--fw-black);color:var(--num-yellow,var(--c-gold));line-height:1.1}.mt-big span{display:block;font-size:var(--fs-sm);font-weight:700;color:var(--c-text-3);margin-top:4px;line-height:1.35}' +
       '.mt-pill{flex:none;font-size:11px;font-weight:800;padding:2px 9px;border-radius:var(--radius-pill);white-space:nowrap}' +
       '.mt-pill-ok{background:var(--c-take-bg);color:var(--c-take)}.mt-pill-warn{background:var(--c-maybe-bg);color:var(--c-maybe)}.mt-pill-bad{background:rgba(248,113,113,.14);color:#FCA5A5}.mt-pill-need{background:var(--c-surface-3);color:var(--c-text-2);border:1px dashed var(--c-line-strong)}' +
-      '.mt-segs{display:flex;gap:6px}.mt-segs-wrap{flex-wrap:wrap}' +
-      '.mt-seg{min-height:36px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-2);font:inherit;font-size:var(--fs-xs);font-weight:800;cursor:pointer}' +
-      '.mt-seg.on{background:var(--c-accent);border-color:var(--c-accent);color:#14111f}' +
+      '.mt-segs{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}.mt-segs-wrap{flex-wrap:wrap;overflow:visible}' +
+      '.mt-seg{flex:0 0 auto;flex-shrink:0;min-height:44px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:#1a1722;color:#d4cec4;font:inherit;font-size:var(--fs-xs);font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.04),0 6px 14px rgba(0,0,0,.22)}' +
+      '.mt-seg.on{color:#f7f4ee;background:linear-gradient(180deg,rgba(141,108,240,.42),rgba(141,108,240,.24));border-color:#E4B23C;box-shadow:0 0 0 1px rgba(228,178,60,.42),0 0 18px rgba(141,108,240,.3)}' +
+      '.mt-seg:active{transform:scale(.98)}' +
+      '.mt-seg:focus-visible{outline:2px solid #E4B23C;outline-offset:2px}' +
       '.mt-dues{display:flex;flex-direction:column;gap:var(--s-1)}' +
       '.mt-due{background:var(--c-surface-2);border-radius:var(--radius-md);border-left:4px solid var(--c-take)}' +
       '.mt-due-warn{border-left-color:var(--c-maybe)}.mt-due-bad{border-left-color:#F87171}.mt-due-need{border-left-color:var(--c-line-strong);border-left-style:dashed}' +
