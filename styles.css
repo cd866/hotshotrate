@@ -4967,7 +4967,10 @@ header.top { padding-top: var(--s-2); }
   cursor: pointer;
 }
 .fl-next { border-style: dashed; }
-html[data-fleet]:not([data-fleet="all"]):not([data-fleet="ram-3500"]) header.top .rig-card { display: none; }
+html[data-fleet="ram-3500"] header.top .rig-unit2 { display: none; }
+html[data-fleet="intl-lt-2019"] header.top .rig-card[data-rig-unit="ram-3500"] { display: none; }
+html:not([data-fleet]) header.top .rig-unit2,
+html[data-fleet=""] header.top .rig-unit2 { display: none; }
 
 /* ---- bottom tab bar with icons ---- */
 nav.tabbar.bnav {
@@ -8621,7 +8624,7 @@ html.br-ourrig header.top .rig-card { scroll-margin-top: calc(var(--appbar-h, 56
 .brm-pill-eld { background: rgba(141, 108, 240, 0.2); border-color: transparent; color: var(--c-accent-hi); }
 .brm-pill-unpaid { background: var(--c-maybe-bg); border-color: transparent; color: #f6d48a; }
 .brm-pill-pend { background: var(--c-maybe-bg); border-color: transparent; color: #f6d48a; }
-.brm-pill-short { background: var(--c-pass-bg); border-color: transparent; color: #ffc9c2; }
+.brm-pill-short { background: var(--c-take-bg); border-color: transparent; color: #8eebc0; }
 .pay.brm-pill { margin-left: 6px; vertical-align: middle; font-family: "Nunito Sans", sans-serif; }
 .brm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; min-width: 0; }
 .brm-row.has-note { flex-wrap: wrap; }
@@ -9170,4 +9173,84 @@ html.studio-lightbox-open { overflow: hidden; }
   color: #F2C94C;
   font: 800 13px var(--body, Archivo, sans-serif);
   cursor: pointer;
+}
+
+/* v328: Unit 2 on Our Rig. All fleet shows both units; a unit pill shows that rig. */
+.rig-fleet-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 10px 12px;
+}
+.rig-unit-head {
+  padding: 14px 14px 4px;
+}
+.rig-unit-k {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-gold, #F2C94C);
+}
+.rig-unit-title {
+  margin: 4px 0 0;
+  font-family: var(--font-display, "Archivo Black", sans-serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: #f5f1e6;
+}
+.rig-unit-sub {
+  margin: 6px 0 0;
+  color: var(--c-text-2, #d8d3e6);
+  font-weight: 600;
+}
+.rig-unit2 {
+  margin-top: 18px;
+  background: #0b0a0e;
+}
+.rig-unit2-grid {
+  display: grid;
+  gap: 8px;
+}
+.rig-unit2 .rs-frame img,
+.rig-unit2-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background: #0b0a0e;
+}
+.rig-unit2-buy { padding: 4px 14px 8px; }
+.rig-unit2-badge { margin: 8px 0 0; }
+.rig-unit2-badge .fl-badge {
+  position: static;
+  display: inline-flex;
+}
+.rig-unit2-hitch {
+  margin: 10px 0 0;
+  color: #f5f1e6;
+  font-weight: 700;
+}
+.rig-unit2 .rig-spec-grid { padding: 4px 14px 16px; }
+.rig-unit2 .rig-spec dd { overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .rig-fleet-picks { display: none; }
+  .rig-unit-title { font-size: 34px; }
+}
+@media (min-width: 1200px) {
+  .rig-unit2-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+    align-items: center;
+    gap: 18px;
+    padding-right: 8px;
+  }
+  .rig-unit2-buy { padding-top: 18px; }
+}
+@media (max-width: 420px) {
+  .rig-unit-title { font-size: 24px; }
 }

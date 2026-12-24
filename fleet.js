@@ -5,6 +5,8 @@
   'use strict';
   var KEY = 'blackram_fleet_unit_v1';
   var HOME = 'ram-3500';
+  var ALL = 'all';
+  var UNIT2 = 'intl-lt-2019';
   var FALLBACK = [{
     id: HOME,
     name: 'Unit 1 · 2026 Ram 3500',
@@ -24,7 +26,7 @@
     });
   }
   function readId() {
-    try { return localStorage.getItem(KEY) || HOME; } catch (e) { return HOME; }
+    try { return localStorage.getItem(KEY) || ALL; } catch (e) { return ALL; }
   }
   function known(id) {
     if (id === 'all') return true;
@@ -33,7 +35,7 @@
     return false;
   }
   function current() {
-    return known(currentId) ? currentId : HOME;
+    return known(currentId) ? currentId : ALL;
   }
   function unitById(id) {
     var i;
@@ -67,6 +69,7 @@
     document.documentElement.setAttribute('data-fleet', id);
     paintSwitch();
     paintView();
+    paintOurRig();
     try { document.dispatchEvent(new CustomEvent('blackram:fleet', { detail: { id: id } })); } catch (e2) { /* ignore */ }
   }
   function label() {
@@ -82,7 +85,10 @@
   }
   function paintSwitch() {
     var box = document.getElementById('fleet-switch');
-    if (!box) return;
+    if (!box) {
+      paintPicks();
+      return;
+    }
     var id = current();
     var html = '<button type="button" class="fleet-pill" data-fleet-set="all" aria-pressed="' + (id === 'all' ? 'true' : 'false') + '">All fleet</button>';
     units.forEach(function (u) {
@@ -93,7 +99,68 @@
     });
     html += '<p class="fleet-now">' + (id === 'all' ? 'Showing every truck' : 'Showing ' + esc(label())) + '</p>';
     box.innerHTML = html;
+    paintPicks();
     syncAppbarH();
+  }
+
+  function paintPicks() {
+    var box = document.getElementById('rig-fleet-picks');
+    if (!box) return;
+    var id = current();
+    var html = '<button type="button" class="fleet-pill" data-fleet-set="all" aria-pressed="' + (id === 'all' ? 'true' : 'false') + '">All fleet</button>';
+    units.forEach(function (u) {
+      var on = id === u.id;
+      html += '<button type="button" class="fleet-pill" data-fleet-set="' + esc(u.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        (u.image ? '<img src="' + esc(u.image) + '" alt="" />' : '') +
+        '<span>' + esc(u.short || u.name) + '</span></button>';
+    });
+    box.innerHTML = html;
+  }
+
+  function specValue(u, key) {
+    var specs = (u && u.specs) || [];
+    var i;
+    for (i = 0; i < specs.length; i++) {
+      if (String(specs[i][0]).toLowerCase() === String(key).toLowerCase()) return specs[i][1];
+    }
+    return '';
+  }
+
+  function paintOurRig() {
+    var root = document.getElementById('rig-unit2');
+    if (!root) return;
+    var u = unitById(UNIT2);
+    if (!u) return;
+    var title = document.getElementById('rig-unit2-title');
+    var price = document.getElementById('rig-unit2-price');
+    var img = root.querySelector('.rig-unit2-img');
+    var badge = root.querySelector('.fl-badge');
+    if (title) title.textContent = '2019 International LT';
+    if (price) price.textContent = specValue(u, 'Purchase') || '$21,500';
+    if (badge) badge.textContent = u.status || 'Acquiring';
+    if (img && u.image) {
+      img.src = u.image;
+      img.alt = 'Studio render: white 2019 International LT625 day cab tractor, dark studio.';
+    }
+    var map = {
+      Engine: specValue(u, 'Engine'),
+      Transmission: specValue(u, 'Transmission'),
+      'Drive / Axles': specValue(u, 'Drive / Axles'),
+      'GCW / Class': specValue(u, 'GCW / Class'),
+      Chassis: specValue(u, 'Chassis'),
+      'Fuel / Tires': specValue(u, 'Fuel / Tires'),
+      'Color / Base': specValue(u, 'Color / Base'),
+      Hitch: u.trailer || '5th Wheel (Dry Van / Flatbed / Step Deck)'
+    };
+    var rows = root.querySelectorAll('#rig-unit2-specs .rig-spec');
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      var dt = rows[i].querySelector('dt');
+      var dd = rows[i].querySelector('dd');
+      if (!dt || !dd) continue;
+      var val = map[dt.textContent];
+      if (val) dd.textContent = val;
+    }
   }
 
   function card(u) {
@@ -137,10 +204,11 @@
 
   function boot(list) {
     if (list && list.length) units = list;
-    if (!known(currentId)) currentId = HOME;
+    if (!known(currentId)) currentId = ALL;
     document.documentElement.setAttribute('data-fleet', current());
     paintSwitch();
     paintView();
+    paintOurRig();
     syncAppbarH();
   }
 
@@ -148,6 +216,10 @@
   window.addEventListener('resize', syncAppbarH);
   document.addEventListener('blackram:tab', function (e) {
     if (e.detail && e.detail.tab === 'fleet') paintView();
+    if (e.detail && e.detail.tab === 'rig') {
+      paintPicks();
+      paintOurRig();
+    }
   });
   boot(null);
   fetch('data/fleet.json', { cache: 'no-store' }).then(function (r) {
