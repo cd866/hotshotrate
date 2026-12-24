@@ -783,7 +783,10 @@
     var blob = new Blob([rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n'], { type: 'text/csv' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'sandlilypad-accounting-' + (st.sel === 'all' ? 'all-time' : st.sel) + '.csv';
+    a.download = 'black-ram-accounting-' + (function () {
+      var d = new Date();
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }()) + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
@@ -818,7 +821,7 @@
     var gaps = '<details class="ac-more ac-gaps"><summary>Data gaps (' + A.gaps.length + ')</summary><ul>' + A.gaps.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></details>';
     el.innerHTML =
       '<div class="ac-top"><div><div class="ac-kicker">Sand Lily Pad LLC</div><h2>Accounting</h2></div>' +
-      '<div class="ac-acts"><button type="button" class="ac-btn" id="ac-csv" aria-label="Export CSV">CSV</button><button type="button" class="ac-btn" id="ac-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
+      '<div class="ac-acts"><button type="button" class="ac-btn" id="ac-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       '<div class="ac-chips" role="tablist" aria-label="Month">' + chips + '</div>' +
       '<nav class="ac-jump">' + [['ac-pl', 'P&amp;L'], ['ac-wf', 'Waterfall'], ['ac-coc', 'CoC'], ['ac-driver', 'Driver'], ['ac-rev', 'Revenue'], ['ac-exp', 'Expenses'], ['ac-ar', 'AR'], ['ac-bills', 'Bills'], ['ac-cash', 'Cash'], ['ac-partners', 'Partners'], ['ac-bs', 'Balance']].map(function (j) { return '<a href="#' + j[0] + '" data-ac-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
       secKpis(A) + secClaim(A, D) +

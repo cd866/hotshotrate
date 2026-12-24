@@ -774,6 +774,7 @@
 
   window.BlackRamGallery = {
     render: render,
+    list: function () { return loads().slice(); },
     count: function () { return loads().length || ((st.data && st.data.totals && st.data.totals.count) || 0); },
     ready: function () { return !!st.data; },
     load: loadData,
