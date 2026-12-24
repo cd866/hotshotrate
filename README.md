@@ -111,7 +111,7 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
-v344: Studio renders are re-encoded from the full-resolution masters so truck, trailer, and load shots stay sharp on desktop and Retina phones. International LT Full Trailer faces the same direction as the Tractor shot.
+v344: Studio renders are re-encoded from the full-resolution masters so truck, trailer, and load shots stay sharp on desktop and Retina phones. International LT Full Trailer faces the same direction as the Tractor shot. Desktop and 49-inch ultrawide layouts use a wider shell and multi-column cards. Phones stay on the same layout.
 
 v343: Our Rig and Fleet spec cards use Archivo Black titles and key numbers, tracked Archivo labels, recessed spec tiles, and dark-studio lighting on the truck photos. The International LT card flips between Tractor and Full Trailer studio shots and lists Penske specs plus the 60-month maintenance history.
 

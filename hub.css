@@ -729,6 +729,125 @@ article.load,
   }
 }
 
+/* v344: wider desktop and 49-inch ultrawide shell. Phones stay on the existing layout. */
+@media (min-width: 1100px) {
+  :root {
+    --app-shell: min(94vw, 1760px);
+    --shell-pad: clamp(20px, 2.4vw, 40px);
+    --shell-left: max(0px, calc((100vw - var(--app-shell)) / 2));
+  }
+  .app {
+    width: var(--app-shell);
+    max-width: var(--app-shell);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .appbar {
+    padding-left: var(--shell-pad);
+    padding-right: var(--shell-pad);
+  }
+  nav.tabbar.bnav,
+  nav.tabbar.bnav.hubnav,
+  #fleet-switch {
+    left: var(--shell-left);
+  }
+  #fleet-switch { width: var(--side-w); }
+  main {
+    padding-left: var(--shell-pad);
+    padding-right: var(--shell-pad);
+  }
+  .hub-chrome {
+    padding-left: var(--shell-pad);
+    padding-right: var(--shell-pad);
+  }
+  header.top {
+    padding-left: var(--shell-pad);
+    padding-right: var(--shell-pad);
+  }
+  html:not(.br-ourrig) header.top {
+    left: calc(var(--shell-left) + var(--side-w));
+    width: calc(var(--app-shell) - var(--side-w));
+  }
+  html .tm-view,
+  html .d3-view,
+  html .p360-view,
+  html .au-view {
+    left: calc(var(--shell-left) + var(--side-w));
+    right: var(--shell-left);
+  }
+  html #br-dock { left: calc(var(--shell-left) + var(--side-w)); right: var(--shell-left); }
+  html .compare-bar { left: calc(var(--shell-left) + 50% + var(--side-w) / 2); }
+  html #panel-check,
+  html #dailyreports-root { max-width: none; }
+  html .d3-view .d3-scroll,
+  html .tm-view .d3-scroll,
+  html .au-view .au-scroll { max-width: none; }
+  .rs-frame,
+  .gal-studio,
+  .fl-photo,
+  .fl-gallery {
+    aspect-ratio: 16 / 9;
+    width: min(100%, 1600px);
+    max-width: 1600px;
+  }
+  .studio-lightbox-img { width: min(1600px, 100%); }
+}
+
+@media (min-width: 1400px) {
+  html #today-root {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html section.search-group,
+  html details.search-group::details-content {
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  }
+  .fl-grid { grid-template-columns: 1fr 1fr; }
+  .rig-hero-specs,
+  .rig-spec-grid,
+  .fl-hero {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  html .sheet > .sheet-inner { width: min(760px, 100%); }
+  html .sheet.compare-sheet > .sheet-inner { width: min(1080px, 100%); }
+  html body .tl-p,
+  html body .dr-sh-p,
+  html body .mt-sh-p { width: min(760px, calc(100vw - 64px)); }
+  html .wxs-card { width: min(640px, 100%); }
+}
+
+@media (min-width: 1800px) {
+  :root { --app-shell: min(94vw, 2240px); }
+  html { font-size: 17px; }
+  body { font-size: 17px; }
+  .page-h1,
+  .td-h1,
+  .gal-h1,
+  .rig-unit-title { letter-spacing: 0.012em; }
+  main { padding-top: 18px; padding-bottom: 56px; }
+  .hub-chrome { padding-top: 16px; padding-bottom: 12px; }
+  html #today-root {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px 28px;
+  }
+  html :is(#fin-root, #acct-root, #reports-root, #scoreboard-root, #ins-root, #mt-root, #ln-root) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px 28px;
+  }
+  html section.search-group,
+  html details.search-group::details-content {
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 22px;
+  }
+  .fl-grid { grid-template-columns: 1fr 1fr; gap: 22px; }
+  html .sheet > .sheet-inner { width: min(880px, 100%); }
+  html body .tl-p,
+  html body .dr-sh-p,
+  html body .mt-sh-p { width: min(880px, calc(100vw - 80px)); }
+}
+
 /* v343: keep Fleet cards on the dark-studio spec lighting after hub surfaces. */
 .fl-card {
   padding: 0;

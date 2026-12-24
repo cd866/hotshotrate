@@ -38,6 +38,14 @@
         display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
       }
     }
+    @media (min-width: 1100px) {
+      .app { width: min(94vw, 1760px); max-width: min(94vw, 1760px); margin-left: auto; margin-right: auto; }
+      nav.tabbar.bnav { left: max(0px, calc((100vw - min(94vw, 1760px)) / 2)); }
+    }
+    @media (min-width: 1800px) {
+      .app { width: min(94vw, 2240px); max-width: min(94vw, 2240px); }
+      nav.tabbar.bnav { left: max(0px, calc((100vw - min(94vw, 2240px)) / 2)); }
+    }
   </style>
   <script>
     /* Installed desktop window only. Size and center are computed first.
@@ -328,16 +336,16 @@
           </div>
           <div class="rs-frame">
             <picture class="rs-pic is-on" data-rs="rig-hooked">
-              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
+              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
             </picture>
             <picture class="rs-pic" data-rs="truck-studio">
-              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
             </picture>
             <picture class="rs-pic" data-rs="trailer-studio">
-              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
             </picture>
           </div>
         </figure>
@@ -1072,7 +1080,7 @@
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
         <p class="app-version" id="app-version">v344</p>
-        <p class="fine app-version-note">v344: Studio renders stay sharp at full native resolution. International LT Tractor and Full Trailer both face the same direction.</p>
+        <p class="fine app-version-note">v344: Studio renders stay sharp at full native resolution. International LT Tractor and Full Trailer both face the same direction. Desktop and ultrawide layouts use a wider shell.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1281,16 +1289,16 @@
           </div>
           <div class="rs-frame">
             <picture class="rs-pic is-on" data-rs="rig-hooked">
-              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
+              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
             </picture>
             <picture class="rs-pic" data-rs="truck-studio">
-              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
             </picture>
             <picture class="rs-pic" data-rs="trailer-studio">
-              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
             </picture>
           </div>
       </figure>
