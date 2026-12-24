@@ -371,6 +371,7 @@ main { padding-top: 4px; }
 .search-card,
 .gal-card,
 .fl-card,
+.rn-card,
 .rc-card,
 .panel .card,
 article.load {
@@ -591,6 +592,7 @@ html, body { overflow-x: clip; }
 .search-card,
 .gal-card,
 .fl-card,
+.rn-card,
 .rc-card,
 .panel .card,
 article.load,
@@ -609,9 +611,11 @@ article.load,
 .in-card,
 .mt-card,
 .dr-card,
-.fl-card {
+.fl-card,
+.rn-card {
   padding: 16px;
 }
+.rn-hero.rn-card { padding: 0; }
 .page-h1,
 .td-h1,
 .gal-h1,
@@ -621,7 +625,9 @@ article.load,
 .sb-h h2,
 .in-top h2,
 .mt-top h2,
-.dr-top h2 {
+.dr-top h2,
+.rn-h1,
+.rn-h2 {
   font-family: var(--font-display, "Archivo Black", sans-serif);
   font-weight: 400;
   letter-spacing: 0.01em;
@@ -634,7 +640,8 @@ article.load,
 .in-kicker,
 .mt-kicker,
 .dr-kicker,
-.td-kicker {
+.td-kicker,
+.rn-kicker {
   font-family: var(--body, "Archivo", sans-serif);
   font-size: 11px;
   font-weight: 800;

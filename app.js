@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v339';
+  var APP_VERSION = 'v340';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -10366,7 +10366,8 @@
         { id: 'maint', label: 'Maintenance', tab: 'maint', btn: 'tab-maint' },
         { id: 'ins', label: 'Insurance', tab: 'ins', btn: 'tab-ins' },
         { id: 'dot', label: 'DOT Ready', tab: 'dot', btn: 'tab-dot' },
-        { id: 'fleet', label: 'Fleet', tab: 'fleet', btn: 'tab-fleet' }
+        { id: 'fleet', label: 'Fleet', tab: 'fleet', btn: 'tab-fleet' },
+        { id: 'rentals', label: 'Rentals', tab: 'rentals', btn: 'tab-rentals' }
       ]
     },
     team: {
@@ -10412,6 +10413,7 @@
     callsheet: '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>',
     rig: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     fleet: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+    rentals: '<path d="M3 16V8h10v8M13 11h5l3 3v2H3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M16 7h5v4"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     gallery: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.2-3.4 3 2.4 3.3-3.8 6.5 5.2"/><circle cx="9" cy="9.2" r="1.3"/>',
     def: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'
