@@ -1,10 +1,10 @@
 /* Black Ram Logistics - Today.
-   Morning brief: next pickup, cash estimate (the word Pending only under the amount),
+   Morning brief: next pickup, Bluevine cash (last-verified date and accuracy, Pending only if needed),
    Nov driver pay vs target from the PIN session cache, bills due this week, delivered-loads shortcut, truck now, what needs attention, net kept
    vs bills chart, readiness and driver quick actions. Reads only data the app already loads
    in public (ledger feed, board scan, maintenance.json, dot_ready.json). Money figures here
    are the same public ledger numbers Reports and Scoreboard show; bank, partner and owed
-   figures stay behind the PIN. The cash tile is an estimate; its only subtitle is "Pending".
+   figures stay behind the PIN. The cash tile shows the last Bluevine check date and accuracy.
    Unknown values say "not on file". Cities only, no street addresses. Plain ASCII. */
 (function () {
   'use strict';
@@ -507,9 +507,26 @@
     return items;
   }
 
-  function glanceTile(label, big, sub, go, tone, pend, meter) {
+  function finSession() {
+    try { return JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); } catch (e) { return null; }
+  }
+  function bankAccuracy() {
+    var d = finSession();
+    if (A().bankAccuracy) return A().bankAccuracy(d);
+    return null;
+  }
+  function bankAccuracyHtml() {
+    var d = finSession();
+    if (A().bankAccuracyHtml) return A().bankAccuracyHtml(d);
+    var acc = bankAccuracy();
+    if (!acc) return '';
+    return '<small class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</small>' +
+      (acc.pending ? '<small class="td-gl-pend">Pending</small>' : '');
+  }
+
+  function glanceTile(label, big, sub, go, tone, pend, meter, subHtmlExtra) {
     var cls = 'td-gl' + (tone ? ' td-gl-' + tone : '');
-    var subHtml = pend ? '<small class="td-gl-pend">Pending</small>' : (sub ? '<small>' + esc(sub) + '</small>' : '');
+    var subHtml = subHtmlExtra || (pend ? '<small class="td-gl-pend">Pending</small>' : (sub ? '<small>' + esc(sub) + '</small>' : ''));
     var pct = (meter != null && isFinite(meter)) ? Math.max(0, Math.min(100, Math.round(meter))) : null;
     var meterHtml = pct != null ? '<span class="td-gl-meter" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '';
     return '<button type="button" class="' + cls + '" data-td-q="' + go + '"><span>' + esc(label) + '</span><b>' + big + '</b>' + subHtml + meterHtml + '</button>';
@@ -548,7 +565,7 @@
     return { paid: paid, tgt: tgt, mon: MON[(+ym.slice(5, 7) || 1) - 1] || '' };
   }
 
-  /* Top of Today: next load, cash estimate (Pending only under the amount), bills due this week. */
+  /* Top of Today: next load, Bluevine cash with last-verified date, bills due this week. */
   function secGlance(f) {
     var L = liveLoad(f), cur = L.cur, last = L.last;
     var loadGo = cur ? 'money' : 'searches', loadTone = cur ? ((cur.l.status === 'in_transit' || cur.l.status === 'picked_up') ? 'warn' : 'info') : 'muted';
@@ -595,7 +612,7 @@
     var cashTile;
     if (R && R.start != null && isFinite(R.start)) {
       var cashCls = R.start < 0 ? 'bad' : '';
-      cashTile = glanceTile('Cash', money(R.start), 'Pending', 'bills', cashCls, true);
+      cashTile = glanceTile('Cash', money(R.start), '', 'bills', cashCls, false, null, bankAccuracyHtml());
     } else {
       cashTile = glanceTile('Cash', 'PIN', 'to see', 'fin', 'muted', false);
     }
@@ -918,6 +935,7 @@
     ['maint', 'Log Service', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
     ['stops', 'Truck Stops', '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'],
     ['dot', 'DOT Check', '<path d="M12 3l7 2.6v5.6c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V5.6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'],
+    ['rentals', 'Rentals', '<path d="M3 16V8h10v8M13 11h5l3 3v2H3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M16 7h5v4"/>'],
     ['callsheet', 'Call Sheet', '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>'],
     ['crm', 'JAX CRM', '<circle cx="8" cy="8.5" r="3"/><path d="M3.5 18a4.5 4.5 0 0 1 9 0"/><rect x="13.2" y="5.5" width="7.3" height="13" rx="1.5"/><path d="M15 9h3.6M15 12h3.6M15 15h2.4"/>'],
     ['search', 'Search', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>']
@@ -937,7 +955,7 @@
     var S = A().getScored ? A().getScored() : null, stamp = S && (S.scanned_at || S.as_of), sd = stamp ? parseStamp(String(stamp)) : null;
     if (sd) { var hs = (Date.now() - sd.getTime()) / 3600000; chips.push({ k: 'Boards', v: ageTxt(Math.max(0, hs)) + ' old', tone: hs <= 8 ? 'ok' : (hs <= 36 ? 'warn' : 'bad'), go: 'searches' }); }
     var bank = null;
-    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && (fs.bank_as_of || fs.as_of); } catch (e) { bank = null; }
+    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && (fs.bank_as_of || (fs.account && fs.account.as_of) || fs.as_of); } catch (e) { bank = null; }
     var bt = bank ? new Date(bank).getTime() : NaN;
     if (!isNaN(bt)) { var hb = (Date.now() - bt) / 3600000; chips.push({ k: 'Bank', v: ageTxt(Math.max(0, hb)) + ' old', tone: hb <= 24 ? 'ok' : (hb <= 48 ? 'warn' : 'bad'), go: 'fin' }); }
     else chips.push({ k: 'Bank', v: 'PIN to check', tone: 'idle', go: 'fin' });
@@ -1149,7 +1167,9 @@
     var R = null;
     if (BW && BW.runway) { try { R = BW.runway(); } catch (e) { R = null; } }
     var bankBig = (R && R.start != null && isFinite(R.start)) ? money2(R.start) : 'PIN';
-    var bankSub = (R && R.start != null) ? 'Estimate' : 'Open Finance';
+    var bankUnlocked = !!(R && R.start != null);
+    var acc = bankUnlocked ? bankAccuracy() : null;
+    var bankSub = bankUnlocked ? ((acc && acc.caption) || 'Bluevine') : 'Open Finance';
     var rows = unpaidRows(f), owed = 0;
     rows.forEach(function (r) { if (r.expected != null) owed += r.expected; });
     var bill = nextBill();
@@ -1161,8 +1181,9 @@
       return '<button type="button" data-td-q="' + go + '" aria-label="' + esc(label + ' ' + big + '. Open') + '"><span>' + esc(label) + '</span><b class="brm-amt">' + big + '</b><small>' + esc(sub) + '</small></button>';
     }
     var bvLogo = (A().bluevineLogoHtml) ? A().bluevineLogoHtml('fin-bv-logo-sm') : '';
+    var bankSubHtml = bankUnlocked ? bankAccuracyHtml() : '<small>' + esc(bankSub) + '</small>';
     var bankCell = '<div class="td-strip-bank">' + bvLogo +
-      '<button type="button" data-td-q="fin" aria-label="' + esc('Bank est ' + bankBig + '. Open') + '">' + (bvLogo ? '' : '<span>Bank est</span>') + '<b class="brm-amt">' + bankBig + '</b><small>' + esc(bankSub) + '</small></button></div>';
+      '<button type="button" data-td-q="bluevine" aria-label="' + esc('Bluevine ' + bankBig + (bankSub ? '. ' + bankSub : '') + '. Open balance and transactions') + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + bankSubHtml + '</button></div>';
     return '<section class="td-strip" aria-label="Now">' +
       bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
@@ -1332,6 +1353,7 @@
       if (F && F.openFuelPaydown) F.openFuelPaydown();
       return;
     }
+    if (q === 'bluevine') { if (A().openBluevinePanel) A().openBluevinePanel(); return; }
     if (q === 'money') { revealLoadMoney(); return; }
     if (q === 'incoming') {
       goTab('fin');
@@ -1535,6 +1557,8 @@
       '.td-gl b{font-size:var(--fs-md);font-weight:900;line-height:1.15;overflow-wrap:anywhere;color:var(--c-text-1)}' +
       '.td-gl small{font-size:10px;font-weight:700;color:var(--c-text-3);line-height:1.25}' +
       '.td-gl-pend{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
+      '.td-gl .fin-bv-acc,.td-strip .fin-bv-acc{display:block;font-size:10px;font-weight:800;line-height:1.25}' +
+      '.td-gl .fin-bv-pend,.td-strip .fin-bv-pend{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
       '.td-gl-meter{display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:var(--c-surface-3);overflow:hidden}' +
       '.td-gl-meter i{display:block;height:100%;background:var(--c-gold,#F2C94C);border-radius:99px;min-width:2px}' +
       '.td-gl-warn b{color:var(--c-maybe)}.td-gl-info b{color:var(--c-accent-hi)}.td-gl-bad b{color:#FCA5A5}.td-gl-good b{color:var(--c-take)}.td-gl-muted b{color:var(--c-text-2)}' +

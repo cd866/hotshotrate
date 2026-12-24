@@ -4,7 +4,7 @@ Installable phone app for Sand Lily Pad LLC’s hotshot business, doing business
 
 **Live:** https://cd866.github.io/hotshotrate/
 
-**Trailer rentals:** https://cd866.github.io/hotshotrate/rentals/
+**Trailer rentals:** https://cd866.github.io/hotshotrate/rentals/ (also Rig → Rentals in the app)
 
 Static HTML, CSS, and JavaScript. No build step. GitHub Pages serves the repository root.
 
@@ -111,7 +111,11 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
-v340: Today Money Waterfall shows All-Time delivered-load totals by default, with All-Time / Monthly toggles and month buttons. Tap a pulling or refresh button again to cancel the in-flight request.
+v341: Today Money Waterfall shows All-Time delivered-load totals by default, with All-Time / Monthly toggles and month buttons. Tap a pulling or refresh button again to cancel the in-flight request. Tapping Bluevine opens the available and posted balance, last-verified status, and latest transactions.
+
+v340: Rig Rentals tab with real Big Tex photos, live listing channels, share actions, and a quick operator quote calculator. Today Quick Actions jumps straight to Rig Rentals.
+
+v339: Bluevine cash shows the last verified date and whether the figure is accurate, due for a check, or outdated. Today, Finance, Scoreboard, Accounting cash flow, and the bill runway use that cue. Tap the Bluevine mark to refresh.
 
 v338: Public hotshot trailer rental page at `/rentals/`. Real 2027 Big Tex 40 ft gooseneck photos, published daily/weekly/monthly rates, loaded-mile calculator, and Towlos booking. City, ZIP, and area only.
 

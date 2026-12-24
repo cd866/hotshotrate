@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v340';
+  var APP_VERSION = 'v341';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9824,7 +9824,73 @@
   }
 
   // v113: when the Bluevine numbers were pulled, how old they are, and the "Refresh requested" flag.
-  function finBankAsOf(d) { return (d && (d.bank_as_of || d.as_of)) || ''; }
+  // v338: last-verified date and accuracy cue. Never label the Bluevine figure EST.
+  var FIN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function finChicagoDay() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  }
+  function finDayLabel(iso) {
+    var p = String(iso || '').slice(0, 10).split('-');
+    if (p.length < 3 || !p[1] || !p[2]) return '';
+    return FIN_MON[Number(p[1]) - 1] + ' ' + Number(p[2]);
+  }
+  function finBankAsOf(d) {
+    if (!d) return '';
+    return d.bank_as_of || (d.account && d.account.as_of) || d.as_of || '';
+  }
+  function finBankAgeDays(iso) {
+    var day = String(iso || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    var today = finChicagoDay();
+    var a = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
+    var b = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+  function finHasPending(d) {
+    if (!d) return false;
+    var acct = d.account || {};
+    if (Number(acct.pending_outgoing) > 0.004 || Number(acct.pending_incoming) > 0.004) return true;
+    var asOf = String(finBankAsOf(d)).slice(0, 10);
+    var stillDebit = (d.pending_debits || []).some(function (x) {
+      if (!x || x.applied === false) return false;
+      var amt = Number(x.amount);
+      if (!isFinite(amt) || !x.date) return false;
+      var hit = (d.transactions || []).some(function (t) { return Math.abs(Number(t.amount) - amt) < 0.005; });
+      if (hit) return false;
+      if (acct.pending_outgoing && Math.abs(Number(acct.pending_outgoing) - amt) < 0.005) return false;
+      if (asOf && asOf > String(x.date).slice(0, 10)) return false;
+      return true;
+    });
+    if (stillDebit) return true;
+    if ((d.transactions || []).some(function (t) { return t && (t.pending || t.posting || t.status === 'posting'); })) return true;
+    return false;
+  }
+  function finBankAccuracy(d) {
+    var iso = finBankAsOf(d);
+    var day = String(iso || '').slice(0, 10);
+    var label = finDayLabel(day);
+    var age = finBankAgeDays(iso);
+    var pending = finHasPending(d);
+    var tone, caption;
+    if (age == null || age > 3) {
+      tone = 'bad';
+      caption = label ? ('Outdated · Last checked ' + label) : 'Outdated · Last checked';
+    } else if (age >= 2) {
+      tone = 'warn';
+      caption = 'As of ' + label + ' · Check to refresh';
+    } else {
+      tone = 'ok';
+      caption = 'Accurate · As of ' + label;
+    }
+    return { iso: iso, day: day, label: label, ageDays: age, tone: tone, caption: caption, pending: pending };
+  }
+  function finBankAccuracyHtml(d, opts) {
+    opts = opts || {};
+    var a = finBankAccuracy(d);
+    var html = '<span class="fin-bv-acc fin-bv-acc-' + a.tone + '">' + esc(a.caption) + '</span>';
+    if (a.pending && opts.pending !== false) html += '<small class="fin-bv-pend">Pending</small>';
+    return html;
+  }
   function finAgeText(iso) {
     var t = new Date(iso).getTime();
     if (isNaN(t)) return '';
@@ -9927,10 +9993,7 @@
     }, BV_POLL_MS);
   }
   function finAsOfLine(d) {
-    var iso = finBankAsOf(d);
-    var tx = (d.transactions || []).filter(function (t) { return !t.pending && !t.posting; })[0] || (d.transactions || [])[0];
-    return '<div class="fin-asof' + (finIsStale(iso) ? ' stale' : '') + '">Bluevine as of ' + esc(finAsOfText(iso)) + ' (' + esc(finAgeText(iso)) + ')' +
-      (tx ? ' | newest posted ' + esc(finDay(tx.date)) : '') + '</div>';
+    return '<div class="fin-bv-status">' + finBankAccuracyHtml(d) + '</div>';
   }
   function finRefreshBlock(d) {
     var inFlight = finRefreshInFlight(d);
@@ -9951,10 +10014,8 @@
     return !!(finState.refreshBusy || finRefreshInFlight(finState.data));
   }
   function finBvLogoHtml(extraClass) {
-    var busy = finBvBusy();
-    return '<button type="button" class="fin-bv-logo' + (extraClass ? ' ' + extraClass : '') + (busy ? ' is-checking' : '') +
-      '" data-bv-check="1" aria-label="' + (busy ? 'Tap again to cancel' : 'Check Bluevine bank balance') + '" title="' + (busy ? 'Tap again to cancel' : 'Check Bluevine bank balance') + '"' +
-      (busy ? ' aria-busy="true"' : '') + '>' +
+    return '<button type="button" class="fin-bv-logo' + (extraClass ? ' ' + extraClass : '') +
+      '" data-bv-check="1" aria-label="Open Bluevine balance and transactions" title="Open Bluevine balance and transactions">' +
       '<svg class="fin-bv-mark" viewBox="0 0 78 16" aria-hidden="true" focusable="false">' +
       '<text x="0" y="13" fill="currentColor" font-family="Archivo, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="-0.4">bluevine</text></svg>' +
       '<span class="fin-bv-spin" aria-hidden="true"></span></button>';
@@ -9970,19 +10031,14 @@
   }
   function markBluevineChecking(on) {
     document.querySelectorAll('[data-bv-check]').forEach(function (btn) {
-      btn.classList.toggle('is-checking', !!on);
-      if (on) {
-        btn.setAttribute('aria-busy', 'true');
-        btn.setAttribute('aria-label', 'Tap again to cancel');
-        btn.setAttribute('title', 'Tap again to cancel');
-      } else {
-        btn.removeAttribute('aria-busy');
-        btn.setAttribute('aria-label', 'Check Bluevine bank balance');
-        btn.setAttribute('title', 'Check Bluevine bank balance');
-      }
+      btn.classList.remove('is-checking');
+      btn.removeAttribute('aria-busy');
+      btn.setAttribute('aria-label', 'Open Bluevine balance and transactions');
+      btn.setAttribute('title', 'Open Bluevine balance and transactions');
     });
-    var bvBtn = $('fin-bv-refresh');
-    if (bvBtn) {
+    ['fin-bv-refresh', 'bv-panel-refresh'].forEach(function (id) {
+      var bvBtn = $(id);
+      if (!bvBtn) return;
       bvBtn.disabled = false;
       bvBtn.classList.toggle('is-checking', !!on);
       if (on) {
@@ -9996,7 +10052,7 @@
         bvBtn.removeAttribute('title');
         bvBtn.textContent = 'Refresh Bluevine';
       }
-    }
+    });
   }
   function cancelBluevineRefresh() {
     abortOp('bv');
@@ -10009,20 +10065,101 @@
     markBluevineChecking(false);
     finBvToast('Cancelled', '', null, 2400);
     if (state.tab === 'fin') renderFinance();
+    if (finState.bvPanelOpen) openBluevinePanel();
+  }
+  function finPanelData() {
+    if (finState.data) return finState.data;
+    try {
+      var c = sessionStorage.getItem(FIN_SESSION_KEY);
+      if (!c) return null;
+      var d = JSON.parse(c);
+      if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d);
+      return d;
+    } catch (e) { return null; }
+  }
+  function bluevineTxRows(d) {
+    var rows = ((d && d.transactions) || []).slice().sort(function (a, b) {
+      var da = String((a && a.date) || ''), db = String((b && b.date) || '');
+      if (da === db) return 0;
+      return da < db ? 1 : -1;
+    });
+    if (!rows.length) return '<p class="bv-panel-empty">No transactions on this pull.</p>';
+    return '<ul class="bv-panel-tx">' + rows.map(function (t) {
+      var pending = !!(t.pending || t.posting || t.status === 'posting');
+      var pos = Number(t.amount) >= 0;
+      return '<li class="bv-panel-tx-row' + (pending ? ' is-pending' : '') + '">' +
+        '<span class="bv-panel-tx-date">' + esc(finDay(t.date)) + '</span>' +
+        '<span class="bv-panel-tx-desc">' + esc(t.desc || 'Transaction') + (pending ? ' <span class="fin-chip fin-chip-posting">Pending</span>' : '') + '</span>' +
+        '<b class="bv-panel-tx-amt ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '') + finMoney(t.amount, true) + '</b></li>';
+    }).join('') + '</ul>';
+  }
+  function openBluevinePanel() {
+    var T = tl();
+    if (!T) return;
+    finState.bvPanelOpen = true;
+    var pin = getRelayPin();
+    var d = finPanelData();
+    if (!pin || finState.error === 'nopin' || finState.error === 'wrongpin' || !d || !d.account) {
+      T.open({
+        title: 'Bluevine',
+        sub: 'Balance and latest transactions',
+        body: '<form id="bv-panel-pin" class="bv-panel-pin" autocomplete="off">' +
+          '<p class="bv-panel-note">' + (finState.error === 'wrongpin' ? 'Wrong PIN. Try again.' : 'Enter the app PIN to see the live Bluevine balance and latest transactions.') + '</p>' +
+          '<input id="bv-panel-pin-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="App PIN" aria-label="App PIN" />' +
+          '<button type="submit" class="btn primary">Unlock</button></form>',
+        bind: function (body) {
+          var form = body.querySelector('#bv-panel-pin');
+          if (!form) return;
+          form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var v = ((body.querySelector('#bv-panel-pin-input') || {}).value || '').trim();
+            if (!v) return;
+            setRelayPin(v);
+            finState.error = '';
+            fetchFinance(true).then(function () { if (finState.bvPanelOpen) openBluevinePanel(); });
+          });
+          var inp = body.querySelector('#bv-panel-pin-input');
+          if (inp) { try { inp.focus(); } catch (e) { /* ignore */ } }
+        }
+      });
+      if (pin && !d) fetchFinance(true).then(function () { if (finState.bvPanelOpen) openBluevinePanel(); });
+      return;
+    }
+    var acct = d.account || {};
+    var avail = finAvail(acct), posted = finPosted(acct);
+    var acc = finBankAccuracy(d);
+    var busy = finBvBusy();
+    var body = '<div class="bv-panel" id="bv-panel">' +
+      '<div class="bv-panel-bals">' +
+      '<div><span>Available</span><b>' + finMoney(avail, true) + '</b></div>' +
+      '<div><span>Posted</span><b>' + (posted != null ? finMoney(posted, true) : finMoney(avail, true)) + '</b></div>' +
+      '</div>' +
+      '<div class="bv-panel-status">' + finBankAccuracyHtml(d) + '</div>' +
+      '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn' + (busy ? ' is-checking' : '') + '" id="bv-panel-refresh"' +
+      (busy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : ' aria-label="Refresh Bluevine"') + '>' +
+      (busy ? 'Tap again to cancel' : 'Refresh Bluevine') + '</button>' +
+      (finState.refreshMsg ? '<span class="fin-refresh-msg" role="status">' + esc(finState.refreshMsg) + '</span>' : '') + '</div>' +
+      '<h3 class="bv-panel-h">Latest transactions</h3>' + bluevineTxRows(d) + '</div>';
+    T.open({
+      title: 'Bluevine',
+      sub: 'Available ' + finMoney(avail, true) + (acc && acc.pending ? ' | Pending' : ''),
+      body: body,
+      bind: function (pane) {
+        var btn = pane.querySelector('#bv-panel-refresh');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          if (finBvBusy()) { cancelBluevineRefresh(); return; }
+          requestBluevineRefresh();
+        });
+      }
+    });
   }
   function checkBluevineBalance(ev) {
     if (ev) {
       ev.preventDefault();
       ev.stopPropagation();
     }
-    if (!getRelayPin() || finState.error === 'nopin' || finState.error === 'wrongpin') {
-      promptFinancePin();
-      return;
-    }
-    if (finBvBusy()) { cancelBluevineRefresh(); return; }
-    markBluevineChecking(true);
-    finBvToast('Checking Bluevine balance...', 'busy');
-    requestBluevineRefresh({ checking: true });
+    openBluevinePanel();
   }
   function bindBluevineLogo() {
     if (document.documentElement.getAttribute('data-bv-logo-bound') === '1') return;
@@ -10032,6 +10169,12 @@
       if (!btn) return;
       checkBluevineBalance(e);
     }, true);
+    document.addEventListener('blackram:financials', function () {
+      if (finState.bvPanelOpen && window.BlackRamTiles && BlackRamTiles.isOpen && BlackRamTiles.isOpen()) openBluevinePanel();
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('[data-tl-close]')) finState.bvPanelOpen = false;
+    });
   }
   function requestBluevineRefresh(opts) {
     var pin = getRelayPin();
@@ -10045,6 +10188,7 @@
     finBvToast((opts && opts.checking) ? 'Checking Bluevine balance...' : 'Request sent', 'busy');
     markBluevineChecking(true);
     if (state.tab === 'fin') renderFinance();
+    if (finState.bvPanelOpen) openBluevinePanel();
     var bvCtrl = newAbort('bv');
     fetch(RELAY_URL + '/bluevine-refresh', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -10119,6 +10263,7 @@
       if (state.tab === 'fin') renderFinance();
       renderCallSheetDispatch();
       try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (err) { /* old browser */ }
+      if (finState.bvPanelOpen) openBluevinePanel();
     });
   }
   function cancelFinanceRefresh() {
@@ -10519,7 +10664,8 @@
         { id: 'maint', label: 'Maintenance', tab: 'maint', btn: 'tab-maint' },
         { id: 'ins', label: 'Insurance', tab: 'ins', btn: 'tab-ins' },
         { id: 'dot', label: 'DOT Ready', tab: 'dot', btn: 'tab-dot' },
-        { id: 'fleet', label: 'Fleet', tab: 'fleet', btn: 'tab-fleet' }
+        { id: 'fleet', label: 'Fleet', tab: 'fleet', btn: 'tab-fleet' },
+        { id: 'rentals', label: 'Rentals', tab: 'rentals', btn: 'tab-rentals' }
       ]
     },
     team: {
@@ -10565,6 +10711,7 @@
     callsheet: '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>',
     rig: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     fleet: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+    rentals: '<path d="M3 16V8h10v8M13 11h5l3 3v2H3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M16 7h5v4"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     gallery: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.2-3.4 3 2.4 3.3-3.8 6.5 5.2"/><circle cx="9" cy="9.2" r="1.3"/>',
     def: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'
@@ -11728,13 +11875,7 @@
     var p = String(arg || '').split(':'), k = p[0], id = p.slice(1).join(':');
     var today = String(d.as_of).slice(0, 10);
     if (k === 'bal') {
-      var acct = d.account || {};
-      var tx = (d.transactions || []).map(function (t) {
-        var posting = !!(t.posting || t.status === 'posting' || t.pending);
-        return { d: dayShort(t.date), t: esc(t.desc) + (posting ? ' <span class="fin-chip fin-chip-posting">Posting</span>' : ''), s: posting ? 'Posting' : ('balance ' + finMoney(t.balance, true)), v: (t.amount >= 0 ? '+' : '') + finMoney(t.amount, true), vc: t.amount >= 0 ? 'pos' : 'neg' };
-      });
-      T.open({ title: 'Bluevine ...' + esc(acct.last4), sub: 'Available ' + finMoney(finAvail(acct), true) + (finPosted(acct) != null && Math.abs(finPosted(acct) - finAvail(acct)) > 0.004 ? ' | Posted ' + finMoney(finPosted(acct), true) : '') + ' | Bluevine as of ' + esc(finAsOfText(finBankAsOf(d))) + ' (' + esc(finAgeText(finBankAsOf(d))) + ')',
-        body: T.sec('Latest transactions') + T.rows(tx, 'No transactions.') + T.sec('Next scheduled bills') + finEventsRows(d, null) });
+      openBluevinePanel();
     } else if (k === 'owed') {
       var unpaid = (d.income || []).filter(function (x) { return x.status === 'unpaid'; });
       var rows = unpaid.map(function (i) {
@@ -11840,7 +11981,11 @@
     closeAboutUs: closeAboutUs,
     skeleton: function (t) { return loadingSkeletonHtml(t); },
     bluevineLogoHtml: finBvLogoHtml,
-    checkBluevineBalance: checkBluevineBalance
+    checkBluevineBalance: checkBluevineBalance,
+    openBluevinePanel: openBluevinePanel,
+    bankAsOf: finBankAsOf,
+    bankAccuracy: finBankAccuracy,
+    bankAccuracyHtml: finBankAccuracyHtml
   });
 
   function init() {

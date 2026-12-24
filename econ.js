@@ -187,7 +187,7 @@
       blk('Variable: fuel', '', d.g.fuel) + blk('Variable: DEF and trip costs', '', d.g.def.concat(d.g.trip)) +
       T.sec('Fixed: monthly bills | ' + m2(d.S.bills)) + T.rows(billRows) +
       blk('Overhead (recurring)', '', d.g.rec) + blk('One-time', '', d.g.one) + check + '</details>' +
-      '<details class="bl-how ec-fold"><summary>Reserve (estimate, not spent) | ' + esc(m2(d.reserve)) + '</summary><p class="ec-fine">' + esc(pr(d.reserveRate)) + '/mi x ' + num(d.total) + ' miles for tires and maintenance. An assumption from the Targets tab; it is not in any actual cash figure, the bottom line, or the bank estimate.</p></details>';
+      '<details class="bl-how ec-fold"><summary>Reserve (estimate, not spent) | ' + esc(m2(d.reserve)) + '</summary><p class="ec-fine">' + esc(pr(d.reserveRate)) + '/mi x ' + num(d.total) + ' miles for tires and maintenance. An assumption from the Targets tab; it is not in any actual cash figure, the bottom line, or the bank balance.</p></details>';
   }
 
   function card() {

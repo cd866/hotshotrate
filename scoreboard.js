@@ -205,7 +205,7 @@
       ontime: { title: 'On-time drops', mode: 'ontime', entries: ent(c.withDel, c.pct) }
     };
     if (arg === 'drv') { T.jump('ac-driver', 'acct'); return; }
-    if (arg === 'cash') { T.jump('fin-root', 'fin'); return; }
+    if (arg === 'cash') { if (window.BlackRamApp && window.BlackRamApp.openBluevinePanel) window.BlackRamApp.openBluevinePanel(); else T.jump('fin-root', 'fin'); return; }
     if (arg === 'coc') { T.jump('ac-coc', 'acct'); return; }
     if (arg === 'be') {
       var B = window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamTargets.bills() : [];
@@ -425,15 +425,19 @@
     if (fin.data && fin.data.account) {
       var fn = fin.data.projection && fin.data.projection.first_negative;
       var low = fin.data.projection && fin.data.projection.low30;
-      /* v184: EST cash = last pull minus payments not yet in it (same math as the runway card); the $42
+      /* v184: cash = last pull minus payments not yet in it (same math as the runway card); the $42
          Truckstop sits on the AmEx, so it is noted next to the bills, not added to the bottom line. */
       var BWr = window.BlackRamBillWaterfall, rw = null; try { rw = BWr && BWr.runway ? BWr.runway() : null; } catch (e) { rw = null; }
       var estCash = rw && rw.start != null ? rw.start : fin.data.account.available;
       var cashNeed = (fixed || 0) + (ovl || 0);
       var bvLogo = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
-      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
+      var acc = (window.BlackRamApp && window.BlackRamApp.bankAccuracy) ? window.BlackRamApp.bankAccuracy(fin.data) : null;
+      var accHtml = acc
+        ? '<span class="sb-tr fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>' + (acc.pending ? '<span class="sb-tr fin-bv-pend">Pending</span>' : '')
+        : '<span class="sb-tr">PIN-gated</span>';
+      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Open balance and transactions'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
         value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
-        trend: '<span class="sb-tr">PIN-gated, as of ' + esc(String(fin.data.as_of || '').slice(5, 10).replace('-', '/')) + '</span>' });
+        trend: accHtml });
     } else {
       var bvLogoLock = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
       finTile = '<article class="sb-t sb-lock" id="sb-fin-lock"><div class="sb-l"><span>' + bvLogoLock + (bvLogoLock ? 'Cash' : 'Bluevine cash') + '</span><span class="sb-dot">LOCKED</span></div>' +

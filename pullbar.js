@@ -254,7 +254,7 @@
   // v336: coming back to the app does not poll pull status.
 
   /* ---------- Refresh buttons: instant feedback ---------- */
-  var REFRESH_SEL = '#refresh-btn,#fin-refresh,#fin-bv-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh,#search-refresh-btn,#fresh-pull-go,#truck-at-geo';
+  var REFRESH_SEL = '#refresh-btn,#fin-refresh,#fin-bv-refresh,#bv-panel-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh,#search-refresh-btn,#fresh-pull-go,#truck-at-geo';
   var DONE_TEXT = {
     'search-refresh-btn': function () { var t = $('search-updated-text'); return 'Loads reloaded' + (t && t.textContent && !/Updating/.test(t.textContent) ? ' - ' + t.textContent : ''); },
     'refresh-btn': function () { return 'Reports reloaded'; },
