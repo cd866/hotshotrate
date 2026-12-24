@@ -4,6 +4,8 @@ Installable phone app for Sand Lily Pad LLC’s hotshot business, doing business
 
 **Live:** https://cd866.github.io/hotshotrate/
 
+**Trailer rentals:** https://cd866.github.io/hotshotrate/rentals/
+
 Static HTML, CSS, and JavaScript. No build step. GitHub Pages serves the repository root.
 
 ## Tabs
@@ -109,7 +111,9 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
-v338: Bluevine cash shows the last verified date and whether the figure is accurate, due for a check, or outdated. Today, Finance, Scoreboard, Accounting cash flow, and the bill runway use that cue. Tap the Bluevine mark to refresh.
+v339: Bluevine cash shows the last verified date and whether the figure is accurate, due for a check, or outdated. Today, Finance, Scoreboard, Accounting cash flow, and the bill runway use that cue. Tap the Bluevine mark to refresh.
+
+v338: Public hotshot trailer rental page at `/rentals/`. Real 2027 Big Tex 40 ft gooseneck photos, published daily/weekly/monthly rates, loaded-mile calculator, and Towlos booking. City, ZIP, and area only.
 
 v337: Fleet labels say RAM 3500 and International LT. December truck, trailer, insurance, and camera items that are paid no longer show overdue. Next truck payment is Jan 24, 2027. Next trailer payment is Jan 19, 2027. Next Progressive payment is $659.95 on Dec 30, 2026. Bill lists, Next Bill, Bills Soon, Finance, and the Bill Waterfall sort by soonest upcoming due date, so Progressive is first.
 
