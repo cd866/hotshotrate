@@ -15,6 +15,10 @@
     status: 'Active',
     image: 'assets/fleet-ram3500.webp',
     trailer: '2027 Big Tex 40 ft',
+    gallery: [
+      { src: 'assets/fleet-ram3500.webp', label: 'Truck', alt: 'Studio render: Diamond Black 2026 Ram 3500 dually, dark studio.' },
+      { src: 'assets/fleet-ram3500-trailer.webp', label: 'Full Trailer', alt: 'Studio render: Diamond Black 2026 Ram 3500 dually hooked to the 2027 Big Tex 25GN 40 ft gooseneck, dark studio.' }
+    ],
     hero: [['GVWR', '14,000 lb'], ['Payload', '5,380 lb'], ['GCW', '41,950 lb'], ['Horsepower', '430 hp'], ['Deck Length', '40 ft'], ['Odometer', '7,935 mi']],
     specs: [['Deck', '40 ft'], ['Width', '8.5 ft'], ['Max cargo', '15,300 lb'], ['Cab', 'Mega Cab 4x4 DRW'], ['Color', 'Diamond Black']]
   }];
@@ -247,7 +251,7 @@
     return '<div class="fl-photo fl-gallery" data-gallery="' + esc(u.id) + '">' + imgs + badge +
       '<button type="button" class="fl-gal-arrow is-prev" data-gal-step="-1" data-gal-unit="' + esc(u.id) + '" aria-label="Previous studio photo">‹</button>' +
       '<button type="button" class="fl-gal-arrow is-next" data-gal-step="1" data-gal-unit="' + esc(u.id) + '" aria-label="Next studio photo">›</button>' +
-      '<div class="fl-gal-pills" role="group" aria-label="International LT studio view">' + pills + '</div></div>';
+      '<div class="fl-gal-pills" role="group" aria-label="' + esc(u.name) + ' studio view">' + pills + '</div></div>';
   }
   function maintHtml(u) {
     var rows = u.maintenance || [];
