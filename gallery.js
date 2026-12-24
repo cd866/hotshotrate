@@ -15,7 +15,7 @@
     '229262': { type: 'backhoe', feetFromFront: 10, length: 23, width: 7.5, color: '#F0C400', label: '310L backhoe, loader forward, backhoe folded, chains', cam: { angle: 0, az: -0.95, elev: 14, zoom: 1.2, panX: 0, panY: 0.6 } },
     '31432-01386': { type: 'pipes', feetFromFront: 0, length: 42, count: 5, diameterIn: 14, color: '#A8B0B6', label: '5 steel pipes, 14 in x 42 ft, overhanging the rear', cam: { angle: 0, az: -0.35, elev: 14, zoom: 1.15, panX: -2, panY: 1.2 } }
   };
-  var st = { data: null, feed: null, merged: null, err: '', loading: false, openId: 0, photoI: 0, viewer: null, lighting: false, order: 'new' };
+  var st = { data: null, feed: null, merged: null, err: '', loading: false, openId: 0, photoI: 0, viewer: null, lighting: false, order: 'new', listY: 0 };
   try { if (localStorage.getItem(SORT_KEY) === 'old') st.order = 'old'; } catch (e) { /* private mode */ }
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -521,17 +521,24 @@
     var body = $('load-render-body');
     if (body) body.innerHTML = '';
     document.documentElement.classList.remove('lr-open');
+    var restoreY = st.listY || 0;
+    function restoreList() {
+      try { window.scrollTo(0, restoreY); } catch (eY) { /* ignore */ }
+    }
     if (opts.fromHash) {
       st.pushed = false;
+      restoreList();
       return;
     }
     if (st.pushed) {
       st.pushed = false;
-      try { history.back(); return; } catch (e) { /* ignore */ }
+      try { history.back(); restoreList(); try { requestAnimationFrame(restoreList); } catch (eR) { /* ignore */ } return; } catch (e) { /* ignore */ }
     }
     try { history.replaceState(null, '', '#gallery'); } catch (e) { /* file:// */ }
     var A = window.BlackRamApp || window.BlackRam;
     if (A && A.showTab) A.showTab('gallery');
+    restoreList();
+    try { requestAnimationFrame(restoreList); } catch (eR2) { /* ignore */ }
   }
   /* Keep the old name so any leftover Close hook is safe. */
   function closeSheet() { closePage(); }
@@ -540,6 +547,7 @@
     opts = opts || {};
     var l = byId(id);
     if (!l) return;
+    if (!st.openId) st.listY = window.scrollY || window.pageYOffset || 0;
     if (opts.photoI != null && isFinite(+opts.photoI)) {
       st.photoI = Math.max(0, +opts.photoI);
     } else if (st.openId !== l.id) {

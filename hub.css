@@ -9,6 +9,8 @@
   --c-line-strong: rgba(255, 255, 255, 0.12);
   --side-w: 0px;
   --hub-sub-h: 0px;
+  --hub-chrome-h: 0px;
+  --bnav-h: 76px;
 }
 
 html, body { background: #0b0a0e; }
@@ -64,15 +66,18 @@ html, body { background: #0b0a0e; }
 @media (max-width: 719px) {
   .appbar { gap: 6px; padding-left: 8px; padding-right: 8px; }
   .appbar-brand span { display: none; }
-  .hdr-wxnow { display: none; }
+  .appbar button.hdr-wxnow { display: none; }
   .hdr-wx-label { display: none; }
   .hdr-wx { padding: 0 2px; min-width: 40px; }
   #fleet-switch, .appbar .fleet-switch { display: none !important; }
-  .appbar-status { max-width: 108px; }
+  .appbar-status { flex: 0 0 auto; min-width: 68px; max-width: 84px; }
 }
 
 @media (min-width: 720px) and (max-width: 1023px) {
   .fleet-pill[data-fleet-set="all"] { display: none; }
+  .appbar-brand span { display: none; }
+  .appbar-status { flex: 1 1 140px; max-width: 200px; }
+  .hdr-wxnow { max-width: 148px; }
 }
 
 /* Two named trucks no longer fit beside the status chips. Drop the switcher
@@ -85,6 +90,12 @@ html, body { background: #0b0a0e; }
     margin-left: 0;
     justify-content: flex-start;
   }
+}
+
+/* Keep the first app-bar row intact on tablet: fleet sits under it. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .appbar { flex-wrap: wrap; }
+  .hdr-pulls { margin-left: auto; }
 }
 
 /* ---- five hub buttons ---- */
@@ -124,12 +135,16 @@ nav.tabbar.bnav > .tb-sec { display: none !important; }
 .hub-chrome {
   position: sticky;
   top: var(--appbar-h, 56px);
-  z-index: 1800;
+  z-index: 2050;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 0 8px;
-  background: linear-gradient(#0b0a0e 70%, rgba(11, 10, 14, 0));
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px 8px;
+  background: #0b0a0e;
 }
 .hub-chrome[hidden] { display: none !important; }
 .hub-subtabs,
@@ -141,7 +156,8 @@ nav.tabbar.bnav > .tb-sec { display: none !important; }
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 2px 2px 4px;
+  padding: 2px 12px 4px 2px;
+  scroll-padding-inline: 12px;
 }
 .hub-subtabs::-webkit-scrollbar,
 .hub-inner::-webkit-scrollbar { display: none; }
@@ -222,7 +238,7 @@ html .tm-view,
 html .d3-view,
 html .p360-view,
 html .au-view {
-  top: var(--appbar-h, 56px);
+  top: calc(var(--appbar-h, 56px) + var(--hub-sub-h, 0px));
   bottom: calc(var(--bnav-h, 64px) + env(safe-area-inset-bottom));
   left: 0;
   right: 0;
@@ -279,6 +295,7 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
   }
   .hub-chrome {
     margin-left: var(--side-w);
+    width: calc(100% - var(--side-w));
     padding: 14px 40px 10px;
   }
   header.top { margin-left: var(--side-w); padding-left: 40px; padding-right: 40px; }
@@ -292,7 +309,7 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
   html .p360-view,
   html .au-view {
     left: var(--side-w);
-    top: var(--appbar-h, 56px);
+    top: calc(var(--appbar-h, 56px) + var(--hub-sub-h, 0px));
     bottom: 0;
   }
   html #br-dock { left: var(--side-w); }
@@ -312,7 +329,7 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
 }
 
 /* v329: one surface, type, pill and number language across the five hubs. */
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; }
 .td-card,
 .fin-card,
 .ac-card,
