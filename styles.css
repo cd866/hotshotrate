@@ -6758,7 +6758,11 @@ body .search-actions .trip-plan-btn::after {
 .fin-bv-acc-warn { color: var(--c-maybe, #E8A317); }
 .fin-bv-acc-bad { color: #FCA5A5; }
 .fin-bv-pend { display: block; margin-top: 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--c-gold, #F2C94C); }
-.td-strip-bank .fin-bv-acc, .td-strip-bank small.fin-bv-acc { display: block; white-space: normal; }
+.td-strip-bank .fin-bv-acc, .td-strip-bank small.fin-bv-acc {
+  display: block; white-space: normal; text-transform: none; letter-spacing: 0;
+  font-size: 10px; line-height: 1.25;
+}
+.td-strip-bank .fin-bv-pend { text-transform: uppercase; }
 .sb-f .fin-bv-acc { display: block; }
 .ac-h .fin-bv-acc { font-size: 12px; }
 .bw-tiles .fin-bv-acc, .bw-tiles .fin-bv-pend { display: block; }
