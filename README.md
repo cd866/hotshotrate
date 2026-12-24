@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v331: Rig, Maintenance is per truck. All fleet shows a card for each unit with status and next due items. Unit 1 keeps the Ram 3500 and Big Tex plan. Unit 2 has its own Class 8 PM schedule from the 431,734 mi purchase baseline.
+
 v330: Hub sub-tabs stay under the top bar on Our Rig and Team. Drawers restore the page scroll on close. Leaving Team clears the Team link. The 3D viewer lets a vertical swipe or wheel scroll the page. Fleet cards share equal height and a 16:9 studio frame.
 
 v329: Accounting opens as a financial cockpit: KPI cards for gross, operating expenses, net profit, and cash invested vs returned. DEF stays its own line inside Fuel. Other costs stay listed with date, description, and amount. The Bulk Environmental mirror claim settlement stays separate from operating income and expense. Surfaces, pills, and figures match across Today, Loads, Money, Rig, and Team.

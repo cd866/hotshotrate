@@ -1,7 +1,8 @@
-/* Black Ram Logistics - Maintenance tab (v80+, check-offs and SOPs v84).
-   Public part: data/maintenance.json (no dollars): units, current odometer + as-of date, due-next schedule, service log
-   (date, unit, job, odometer, vendor), checklists, warranty basics, open items. The schedule intervals come from the 2026 Ram
-   owner's manual (diesel plan), the company rules, Dexter axle guidance and 49 CFR 396.17 (see the sources note on the tab).
+/* Black Ram Logistics - Maintenance tab (v80+, check-offs and SOPs v84, per-unit fleet v331).
+   Public part: data/maintenance.json (no dollars), keyed by fleet unit_id (ram-3500, intl-lt-2019, and later trucks).
+   Each unit has its own odometer baseline, PM schedule, due reminders, service log, checklists, and SOPs.
+   The schedule intervals come from the 2026 Ram owner's manual (diesel plan), the company rules, Dexter axle guidance,
+   Class 8 practice for the International LT, and 49 CFR 396.17 (see the sources note on the tab).
    PIN-gated part: costs, who paid, spend totals. They come from the relay /financials payload key "maintenance"
    (built on the box by maintenance_build.py, pushed with push_financials.py). Nothing financial is in this repo.
    Update the odometer: edit maintenance.json on the box, or tap Update odometer (saved on that phone only).
@@ -19,7 +20,8 @@
   var CHK_KEY = 'blackram_maint_chk_v2';
   var QUEUE_KEY = 'blackram_maint_queue_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { pub: null, pubErr: '', priv: null, applog: null, error: '', loading: false, fetchedAt: 0, unit: 'all', basis: '', status: '', logf: 'all', odoOpen: false, sheet: null, toast: '', toastUndo: '', flushing: false, syncMsg: '' };
+  var HOME = 'ram-3500';
+  var st = { raw: null, pub: null, pubErr: '', priv: null, applog: null, error: '', loading: false, fetchedAt: 0, unit: 'all', basis: '', status: '', logf: 'all', odoOpen: false, sheet: null, toast: '', toastUndo: '', flushing: false, syncMsg: '', view: 'all' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n0(n) { return Math.round(n).toLocaleString('en-US'); }
@@ -44,12 +46,77 @@
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
 
   /* ---------- data ---------- */
+  function normalizePub(j) {
+    if (j && j.fleet && typeof j.fleet === 'object') return j;
+    var pack = j || {};
+    pack.unit_id = pack.unit_id || HOME;
+    return { schema: 2, built_at: pack.built_at, fleet: { 'ram-3500': pack } };
+  }
+  function fleetSel() {
+    try { if (window.BlackRamFleet && BlackRamFleet.current) return BlackRamFleet.current(); } catch (e) { /* ignore */ }
+    return document.documentElement.getAttribute('data-fleet') || 'all';
+  }
+  function fleetUnits() {
+    try { if (window.BlackRamFleet && BlackRamFleet.units) return BlackRamFleet.units(); } catch (e) { /* ignore */ }
+    return [];
+  }
+  function stubPack(u) {
+    var today = todayIso();
+    return {
+      unit_id: u.id,
+      units: [{ id: 'tractor', name: u.short || u.name || u.id, full: u.name || u.id, in_service: today, start_odo: 0, start_note: 'No maintenance records on file yet.' }],
+      odometer: { unit: 'tractor', value: 0, as_of: today, kind: 'purchase', source: 'No odometer on file yet.', update_how: 'Tap Update odometer in the app.' },
+      ledger_miles: { since: today, loaded: 0, deadhead: 0, loads: 0, est_since: 0, note: 'No loads logged for this unit yet.' },
+      log: [],
+      schedule: [{ id: u.id + '-dot', unit: 'tractor', group: 'Inspections', item: 'FMCSA Annual DOT Inspection', int_mi: null, int_mo: 12, need_record: true, src: [], note: 'No annual inspection report on file.', soon_d: 30 }],
+      checklists: {},
+      sources: { g: 'Placeholder until this unit has its own maintenance records.' },
+      warranty: null,
+      need: ['Odometer baseline, PM schedule, and service log for this unit.'],
+      sop: {},
+      manuals: { docs: [], ratings: [], insights: [] }
+    };
+  }
+  function ensurePacks() {
+    if (!st.raw) return;
+    if (!st.raw.fleet) st.raw.fleet = {};
+    fleetUnits().forEach(function (u) { if (u && u.id && !st.raw.fleet[u.id]) st.raw.fleet[u.id] = stubPack(u); });
+  }
+  function packIds() {
+    ensurePacks();
+    var raw = (st.raw && st.raw.fleet) || {}, ids = [], seen = {};
+    fleetUnits().forEach(function (u) { if (u && u.id && raw[u.id] && !seen[u.id]) { ids.push(u.id); seen[u.id] = 1; } });
+    Object.keys(raw).forEach(function (id) { if (!seen[id]) ids.push(id); });
+    return ids;
+  }
+  function packOf(id) { return st.raw && st.raw.fleet ? st.raw.fleet[id] || null : null; }
+  function fleetMeta(id) {
+    var list = fleetUnits(), i;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    var p = packOf(id) || {};
+    return { id: id, name: (p.units && p.units[0] && p.units[0].name) || id, short: id, status: '', subtitle: '' };
+  }
+  function syncPub() {
+    var id = fleetSel();
+    st.view = id === 'all' ? 'all' : id;
+    if (id && id !== 'all' && packOf(id)) st.pub = packOf(id);
+    else st.pub = packOf(HOME) || packOf(packIds()[0]) || null;
+  }
+  function packForItem(itemId) {
+    var ids = packIds(), i, p;
+    for (i = 0; i < ids.length; i++) {
+      p = packOf(ids[i]);
+      if (p && (p.schedule || []).some(function (x) { return x.id === itemId; })) return p;
+    }
+    return st.pub;
+  }
+  function fleetIdOfPack(P) { return (P && P.unit_id) || HOME; }
   function loadPublic() {
-    if (st.pub || st.pubLoading) return;
+    if (st.raw || st.pubLoading) return;
     st.pubLoading = true;
     fetch('data/maintenance.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { st.pub = j; st.pubErr = ''; })
+      .then(function (j) { st.raw = normalizePub(j); syncPub(); st.pubErr = ''; })
       .catch(function (e) { st.pubErr = 'Could not load the maintenance data (' + (e && e.message ? e.message : 'offline') + ').'; })
       .then(function () { st.pubLoading = false; render(); });
   }
@@ -110,7 +177,7 @@
     return l.length ? l[l.length - 1] : null;
   }
   function itemName(id) {
-    var s = st.pub && st.pub.schedule ? st.pub.schedule.filter(function (x) { return x.id === id; })[0] : null;
+    var p = packForItem(id), s = p && p.schedule ? p.schedule.filter(function (x) { return x.id === id; })[0] : null;
     return s ? s.item : id;
   }
   function baseItem(it) {
@@ -190,27 +257,38 @@
   }
 
   /* ---------- math ---------- */
-  function odo() {
-    var P = st.pub; if (!P) return null;
-    var O = P.odometer, L = P.ledger_miles || {};
-    var loc = jget(ODO_KEY, null);
-    var o = { reading: O.value, as_of: O.as_of, source: O.source, est: true, since: L.est_since || 0, local: false };
+  function odoKey(fleetId) { return ODO_KEY + ':' + (fleetId || HOME); }
+  function readLocalOdo(fleetId) {
+    var loc = jget(odoKey(fleetId), null);
+    if (!loc && fleetId === HOME) loc = jget(ODO_KEY, null);
+    return loc;
+  }
+  function isPowerUnit(unit) { return unit === 'truck' || unit === 'tractor'; }
+  function odo(P) {
+    P = P || st.pub; if (!P || !P.odometer) return null;
+    var O = P.odometer, L = P.ledger_miles || {}, fid = fleetIdOfPack(P);
+    var loc = readLocalOdo(fid);
+    var purchase = O.kind === 'purchase';
+    var o = { reading: O.value, as_of: O.as_of, source: O.source, est: !purchase, since: L.est_since || 0, local: false, fleet_id: fid, kind: O.kind || '' };
     if (loc && loc.value > 0 && loc.as_of && loc.as_of >= O.as_of && (loc.as_of > O.as_of || loc.value >= O.value)) {
       o.reading = loc.value; o.as_of = loc.as_of; o.source = 'Entered on this phone'; o.since = 0; o.est = false; o.local = true;
     }
     var best = null;
     activeEntries().forEach(function (e) {
-      if (e.unit === 'truck' && e.odo != null && e.odo > 0 && !e.odo_est && e.date >= o.as_of && (e.date > o.as_of || e.odo >= o.reading)) {
+      var sameFleet = !e.fleet_id || e.fleet_id === fid;
+      if (sameFleet && isPowerUnit(e.unit) && e.odo != null && e.odo > 0 && !e.odo_est && e.date >= o.as_of && (e.date > o.as_of || e.odo >= o.reading)) {
         if (!best || e.date > best.date || (e.date === best.date && e.odo > best.odo)) best = e;
       }
     });
     if (best) { o.reading = best.odo; o.as_of = best.date; o.source = 'Check-off: ' + itemName(best.item_id); o.since = 0; o.est = false; o.local = false; o.fromEntry = true; }
     o.cur = o.reading + o.since;
     var t = (P.units || []).filter(function (u) { return u.id === 'trailer'; })[0] || {};
-    o.trailer = ((L.trailer_before && L.trailer_before.est) || 0) + (o.cur - O.value);
+    o.hasTrailer = !!(P.units || []).filter(function (u) { return u.id === 'trailer'; }).length;
+    o.trailer = o.hasTrailer ? (((L.trailer_before && L.trailer_before.est) || 0) + (o.cur - O.value)) : 0;
     o.trailerStart = t.in_service;
     var days = Math.max(daysBetween(O.as_of, todayIso()), 1);
     o.pace = (L.est_since || 0) / days;   /* mi per day, ledger-based, floor */
+    o.label = ((P.units || [])[0] || {}).name || 'Truck';
     return o;
   }
   function unitOf(P, id) { return (P.units || []).filter(function (u) { return u.id === id; })[0] || {}; }
@@ -237,17 +315,41 @@
     var over = (r.remMi != null && r.remMi <= 0) || (r.remD != null && r.remD <= 0);
     var soon = (r.remMi != null && r.remMi <= soonMi) || (r.remD != null && r.remD <= soonD);
     r.status = over ? 'over' : (soon ? 'soon' : 'ok');
+    if (!it.int_mi && !it.int_mo && r.status !== 'need') r.status = 'ok';
     r.first = (fm != null && (fd == null || fm >= fd)) ? 'mi' : 'date';
     return r;
   }
-  function allRows() {
-    var P = st.pub, O = odo(); if (!P) return [];
-    var rows = P.schedule.map(function (it) { return calc(withEntry(it), P, O); });
+  function rowsFor(P) {
+    if (!P) return [];
+    var O = odo(P); if (!O) return [];
+    var fid = fleetIdOfPack(P), meta = fleetMeta(fid);
+    var rows = (P.schedule || []).map(function (it) {
+      var row = calc(withEntry(it), P, O);
+      row.fleet_id = fid;
+      row.fleet_short = meta.short || meta.name || fid;
+      return row;
+    });
     rows.sort(function (a, b) {
       var A = a.status === 'need' ? 9 : -a.frac, B = b.status === 'need' ? 9 : -b.frac;
       return A - B;
     });
     return rows;
+  }
+  function allRows() {
+    var sel = fleetSel();
+    if (sel && sel !== 'all') return rowsFor(packOf(sel) || st.pub);
+    var rows = [];
+    packIds().forEach(function (id) { rows = rows.concat(rowsFor(packOf(id))); });
+    rows.sort(function (a, b) {
+      var A = a.status === 'need' ? 9 : -a.frac, B = b.status === 'need' ? 9 : -b.frac;
+      return A - B;
+    });
+    return rows;
+  }
+  function unitRows() {
+    var sel = fleetSel();
+    if (sel && sel !== 'all') return rowsFor(packOf(sel) || st.pub);
+    return rowsFor(st.pub);
   }
   var ST_LABEL = { ok: 'OK', soon: 'Due soon', over: 'Overdue', need: 'Need record' };
 
@@ -279,15 +381,17 @@
     return h;
   }
   function rowFor(id) {
-    var P = st.pub; if (!P) return null;
-    var it = P.schedule.filter(function (x) { return x.id === id; })[0]; if (!it) return null;
-    return calc(withEntry(it), P, odo());
+    var P = packForItem(id); if (!P) return null;
+    var it = (P.schedule || []).filter(function (x) { return x.id === id; })[0]; if (!it) return null;
+    var row = calc(withEntry(it), P, odo(P));
+    row.fleet_id = fleetIdOfPack(P);
+    return row;
   }
   function openSheet(id, tab) {
-    var P = st.pub, O = odo(); if (!P || !O) return;
-    var it = P.schedule.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    var P = packForItem(id), O = odo(P); if (!P || !O) return;
+    var it = (P.schedule || []).filter(function (x) { return x.id === id; })[0]; if (!it) return;
     var isT = it.unit === 'trailer';
-    st.sheet = { id: id, tab: tab || 'done', err: '', f: { date: todayIso(), odo: String(Math.round(isT ? O.trailer : O.cur)), cost: '', vendor: '', note: '', odoTouched: false, est: Math.round(isT ? O.trailer : O.cur) } };
+    st.sheet = { id: id, tab: tab || 'done', err: '', fleet_id: fleetIdOfPack(P), f: { date: todayIso(), odo: String(Math.round(isT ? O.trailer : O.cur)), cost: '', vendor: '', note: '', odoTouched: false, est: Math.round(isT ? O.trailer : O.cur) } };
     renderSheet();
     var h = sheetHost(), c = h.querySelector('.mt-sh-x'); if (c) c.focus();
   }
@@ -300,12 +404,12 @@
   }
   function infoHtml(r) {
     var it = r.it, P = st.pub;
-    var eta = (r.etaDays != null && r.status !== 'over' && it.unit === 'truck') ? ' At the recent pace (EST) that is about ' + etaDate(r.etaDays) + '.' : '';
+    var eta = (r.etaDays != null && r.status !== 'over' && isPowerUnit(it.unit)) ? ' At the recent pace (EST) that is about ' + etaDate(r.etaDays) + '.' : '';
     var basis = r.status === 'need' ? '' : (it.baseline ? 'No service on record: counted from delivery (' + md(r.lastDate) + ').' : 'Last done ' + ymd(r.lastDate) + (it.last_odo != null ? ' at ' + n0(it.last_odo) + (it.unit === 'trailer' ? ' trailer mi' : ' mi') : '') + '.');
     return (basis ? '<p>' + esc(basis + eta) + '</p>' : '');
   }
   function infoFoot(r) {
-    var it = r.it, srcs = (it.src || []).map(function (k) { return (st.pub.sources || {})[k]; }).filter(Boolean);
+    var it = r.it, P = packForItem(it.id) || st.pub, srcs = (it.src || []).map(function (k) { return ((P && P.sources) || {})[k]; }).filter(Boolean);
     if (!it.note && !srcs.length) return '';
     return '<div class="mt-sh-foot"><div class="mt-sub">About this interval</div>' + (it.note ? '<p>' + esc(it.note) + '</p>' : '') +
       (srcs.length ? '<p class="mt-src">Source: ' + srcs.map(esc).join(' | ') + '</p>' : '') + '</div>';
@@ -337,7 +441,7 @@
       (mine.length ? '<div class="mt-hist">' + mine.map(function (e) { return histRow(e, false); }).join('') + '</div>' : '<p class="mt-fine">No check-offs yet.</p>');
   }
   function sopTab(r) {
-    var it = r.it, S = (st.pub.sop || {})[it.id];
+    var it = r.it, P = packForItem(it.id) || st.pub, S = ((P && P.sop) || {})[it.id];
     if (!S) return '<p class="mt-fine">No SOP written for this item yet.</p>';
     function list(a, cls) { return '<ul class="mt-list ' + (cls || '') + '">' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
     var specs = (S.specs || []).map(function (s) {
@@ -367,7 +471,7 @@
     h.hidden = false; document.documentElement.classList.add('mt-noscroll');
     h.innerHTML = '<div class="mt-sh-bd" data-mt-close="1"></div><div class="mt-sh-p" role="dialog" aria-modal="true" aria-label="' + esc(it.item) + '">' +
       '<div class="mt-sh-grab" aria-hidden="true"></div>' +
-      '<div class="mt-sh-h"><div><b>' + esc(it.item) + '</b><span>' + (it.unit === 'trailer' ? 'Trailer' : 'Truck') + ' | every ' + esc(intv) + '</span></div>' +
+      '<div class="mt-sh-h"><div><b>' + esc(it.item) + '</b><span>' + esc(equipName(it.unit)) + ' | every ' + esc(intv) + '</span></div>' +
       '<button type="button" class="mt-sh-x" data-mt-close="1" aria-label="Close">Close</button></div>' +
       '<div class="mt-sh-body"><div class="mt-sh-info">' + pill(tone, ST_LABEL[r.status]) + dueLine(r) + infoHtml(r) + '</div>' +
       '<div class="mt-segs mt-tabs" role="tablist"><button type="button" role="tab" class="mt-seg' + (tab === 'done' ? ' on' : '') + '" data-mt-tab="done" aria-selected="' + (tab === 'done') + '">Mark done</button>' +
@@ -388,7 +492,8 @@
   }
   function updatePreview() {
     var el = document.getElementById('mt-preview'); if (!el || !st.sheet) return;
-    var it = (st.pub.schedule || []).filter(function (x) { return x.id === st.sheet.id; })[0], f = st.sheet.f, bits = [];
+    var P = packForItem(st.sheet.id), it = ((P && P.schedule) || []).filter(function (x) { return x.id === st.sheet.id; })[0], f = st.sheet.f, bits = [];
+    if (!it) { el.textContent = ''; return; }
     var o = Number(f.odo);
     if (it.int_mi && f.odo !== '' && o >= 0) bits.push('at ' + n0(o + it.int_mi) + (it.unit === 'trailer' ? ' trailer mi' : ' mi'));
     if (it.int_mo && /^\d{4}-\d{2}-\d{2}$/.test(f.date)) bits.push('by ' + ymd(addMonths(f.date, it.int_mo)));
@@ -396,7 +501,8 @@
   }
   function saveDone() {
     var s = st.sheet; if (!s) return;
-    var P = st.pub, it = P.schedule.filter(function (x) { return x.id === s.id; })[0], f = s.f;
+    var P = packForItem(s.id), it = P && (P.schedule || []).filter(function (x) { return x.id === s.id; })[0], f = s.f;
+    if (!it) return;
     function fail(m) { s.err = m; renderSheet(); }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date || '') || isNaN(utc(f.date))) return fail('Pick the date it was done.');
     if (f.date > todayIso()) return fail('That date is in the future.');
@@ -407,7 +513,7 @@
     if (String(f.cost).trim() !== '') { costV = Number(f.cost); if (!isFinite(costV) || costV < 0 || costV > 100000) return fail('Check the cost.'); costV = Math.round(costV * 100) / 100; }
     var vendor = String(f.vendor || '').trim().slice(0, 80), note = String(f.note || '').trim().slice(0, 300);
     if (PII_RE.test(vendor) || PII_RE.test(note)) return fail('Leave phone numbers and emails out of the log.');
-    var entry = { id: newId(), item_id: it.id, unit: it.unit === 'trailer' ? 'trailer' : 'truck', date: f.date, odo: odoV, odo_est: odoV != null && odoV === f.est, cost: costV, vendor: vendor, note: note, at: new Date().toISOString() };
+    var entry = { id: newId(), item_id: it.id, unit: it.unit === 'trailer' ? 'trailer' : (it.unit === 'tractor' ? 'tractor' : 'truck'), fleet_id: fleetIdOfPack(P), date: f.date, odo: odoV, odo_est: odoV != null && odoV === f.est, cost: costV, vendor: vendor, note: note, at: new Date().toISOString() };
     addEntry(entry);
     setToast('Checked off: ' + it.item + '. ' + (pin() ? 'Saving to every device...' : 'Saved on this phone. Unlock with the PIN to sync.'), entry.id);
     closeSheet(); render(); flush();
@@ -433,19 +539,23 @@
   }
 
   function secOdo(P, O) {
-    var T = O.est ? 'EST' : 'read';
+    var T = O.kind === 'purchase' && !O.local && !O.fromEntry ? 'baseline' : (O.est ? 'EST' : 'read');
     var up = st.odoOpen
       ? '<form id="mt-odo-form" class="mt-odo-form" autocomplete="off"><label>Dash odometer (mi)<input id="mt-odo-v" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 6400" /></label>' +
         '<label>Date read<input id="mt-odo-d" type="date" value="' + todayIso() + '" /></label>' +
         '<div class="mt-odo-btns"><button type="submit" class="btn primary">Save on this phone</button><button type="button" class="btn" id="mt-odo-x">Cancel</button></div></form>'
       : '<div class="mt-odo-btns"><button type="button" class="btn primary" id="mt-odo-up">Update odometer</button>' + (O.local ? '<button type="button" class="btn" id="mt-odo-reset">Use records</button>' : '') + '</div>';
     var L = P.ledger_miles || {};
-    var body = '<div class="mt-big">' + n0(O.cur) + ' mi<span>Ram 3500 odometer ' + T + '. ' + (O.est
-      ? 'Last reading ' + n0(O.reading) + ' mi on ' + ymd(O.as_of) + ', plus ' + n0(O.since) + ' mi from ' + (L.loads || 0) + ' loads since (a floor).'
-      : (O.fromEntry ? 'Read on ' + ymd(O.as_of) + ' at a check-off.' : 'Read on ' + ymd(O.as_of) + ', entered on this phone.')) + '</span></div>' +
+    var name = O.label || 'Truck';
+    var sub = O.kind === 'purchase' && !O.local && !O.fromEntry
+      ? name + ' purchase baseline. ' + n0(O.reading) + ' mi on ' + ymd(O.as_of) + '.'
+      : name + ' odometer ' + T + '. ' + (O.est
+        ? 'Last reading ' + n0(O.reading) + ' mi on ' + ymd(O.as_of) + ', plus ' + n0(O.since) + ' mi from ' + (L.loads || 0) + ' loads since (a floor).'
+        : (O.fromEntry ? 'Read on ' + ymd(O.as_of) + ' at a check-off.' : 'Read on ' + ymd(O.as_of) + ', entered on this phone.'));
+    var body = '<div class="mt-big">' + n0(O.cur) + ' mi<span>' + esc(sub) + '</span></div>' +
       '<div class="mt-rows"><div class="mt-row"><span>Last real reading</span><b>' + n0(O.reading) + ' mi<small>' + esc(O.source) + '</small></b></div>' +
       '<div class="mt-row"><span>As of</span><b>' + ymd(O.as_of) + '<small>' + (O.local ? 'newer than the records file' : daysBetween(O.as_of, todayIso()) + ' days ago') + '</small></b></div>' +
-      '<div class="mt-row"><span>Trailer miles (EST)</span><b>' + n0(O.trailer) + ' mi<small>Loads run since ' + ymd(O.trailerStart) + ' plus truck miles since the reading. The trailer has no odometer.</small></b></div>' +
+      (O.hasTrailer ? '<div class="mt-row"><span>Trailer miles (EST)</span><b>' + n0(O.trailer) + ' mi<small>Loads run since ' + ymd(O.trailerStart) + ' plus truck miles since the reading. The trailer has no odometer.</small></b></div>' : '') +
       (O.est && O.pace > 0 ? '<div class="mt-row"><span>Recent pace</span><b>' + n0(O.pace * 30) + ' mi a month<small>From logged loads since the reading (EST, floor)</small></b></div>' : '') + '</div>' +
       (O.est ? '<p class="mt-call mt-call-warn">The real odometer is higher than the estimate: empty miles between loads are not logged. Send a photo of the dash, or tap Update odometer, so every bar below is exact.</p>' : '') + up +
       '<p class="mt-fine">To update for everyone, tell Grok Bot the dash reading and it goes in the records file (maintenance.json on the box).</p>';
@@ -468,10 +578,12 @@
   function secOdoGlance(P, O, rows) {
     if (!O) return '';
     var L = P.ledger_miles || {};
-    var t = O.est ? 'EST' : 'read';
-    var sub = O.est
-      ? ('Last ' + n0(O.reading) + ' mi on ' + md(O.as_of) + ', plus ' + n0(O.since) + ' mi from ' + (L.loads || 0) + ' loads (a floor). Tap to update.')
-      : ('Read on ' + md(O.as_of) + '. Tap for details or to update.');
+    var t = O.kind === 'purchase' && !O.local && !O.fromEntry ? 'baseline' : (O.est ? 'EST' : 'read');
+    var sub = O.kind === 'purchase' && !O.local && !O.fromEntry
+      ? ('Purchase baseline ' + n0(O.reading) + ' mi. Tap to update.')
+      : (O.est
+        ? ('Last ' + n0(O.reading) + ' mi on ' + md(O.as_of) + ', plus ' + n0(O.since) + ' mi from ' + (L.loads || 0) + ' loads (a floor). Tap to update.')
+        : ('Read on ' + md(O.as_of) + '. Tap for details or to update.'));
     var glance = '<button type="button" class="mt-odo-gl tl-tap tl-chev" data-mt-jump="mt-odo" aria-label="Odometer ' + n0(O.cur) + ' miles ' + t + '. Open the odometer section">' +
       '<span class="mt-odo-gl-k">Odometer ' + t + '</span>' +
       '<b>' + n0(O.cur) + ' mi</b>' +
@@ -486,7 +598,7 @@
       var r = c.r, it = r.it, tone = r.status === 'over' ? 'bad' : (r.status === 'soon' ? 'warn' : 'ok');
       var rem = r.remMi > 0 ? n0(r.remMi) + ' mi left' : n0(-r.remMi) + ' mi over';
       var more = c.n > 1 ? ' + ' + (c.n - 1) + ' more' : '';
-      var unit = it.unit === 'trailer' ? 'trailer' : 'truck';
+      var unit = it.unit === 'trailer' ? 'trailer' : (it.unit === 'tractor' ? 'tractor' : 'truck');
       return '<button type="button" class="mt-mi-item mt-mi-' + tone + '" data-mt-item="' + esc(it.id) + '" aria-label="' + esc(it.item + more + ': ' + rem) + '">' +
         '<span class="mt-mi-name">' + esc(it.item) + esc(more) + '</span>' +
         '<b>' + esc(rem) + '</b>' +
@@ -503,8 +615,8 @@
     return '<div class="mt-tiles">' +
       tile('Overdue', String(c.over), c.over ? 'Past the interval. Tap to list' : 'Nothing past due', c.over ? 'bad' : 'ok', 'over') +
       tile('Due soon', String(c.soon), 'Within the warning window. Tap', c.soon ? 'warn' : 'ok', 'soon') +
-      tile('Need record', String(c.need), 'Annual DOT inspections. Tap', c.need ? 'warn' : 'ok', 'need') +
-      '</div>' + (nxt ? '<p class="mt-next tl-tap tl-chev"' + (window.BlackRamTiles ? window.BlackRamTiles.attrs('mt', 'item:' + nxt.it.id, 'Most urgent: ' + nxt.it.item + '. Open it') : '') + '>Most urgent: <b>' + esc(nxt.it.item) + '</b>' + (/\((truck|trailer)\)/.test(nxt.it.item) ? '' : ' (' + (nxt.it.unit === 'trailer' ? 'trailer' : 'truck') + ')') + ', ' + esc(nSub) + '</p>' : '');
+      tile('Need record', String(c.need), 'Inspections with no report. Tap', c.need ? 'warn' : 'ok', 'need') +
+      '</div>' + (nxt ? '<p class="mt-next tl-tap tl-chev"' + (window.BlackRamTiles ? window.BlackRamTiles.attrs('mt', 'item:' + nxt.it.id, 'Most urgent: ' + nxt.it.item + '. Open it') : '') + '>Most urgent: <b>' + esc(nxt.it.item) + '</b>' + (/\((truck|trailer|tractor)\)/.test(nxt.it.item) ? '' : ' (' + equipName(nxt.it.unit).toLowerCase() + ')') + ', ' + esc(nSub) + '</p>' : '');
   }
   function rowHtml(r) {
     var it = r.it, tone = r.status === 'over' ? 'bad' : (r.status === 'soon' ? 'warn' : (r.status === 'need' ? 'need' : 'ok'));
@@ -520,7 +632,7 @@
     var done = ck ? '<span class="mt-done-tag">Done ' + md(ck.date) + (ck.pending ? ' (syncing)' : '') + '</span>' : '';
     return '<button type="button" class="mt-due mt-due-' + tone + '" data-mt-item="' + esc(it.id) + '" aria-label="' + esc(it.item + ': open mark done and SOP') + '">' +
       '<div class="mt-due-top"><b>' + esc(it.item) + '</b>' + pill(tone, ST_LABEL[r.status]) + '</div>' +
-      '<div class="mt-due-tag">' + (it.unit === 'trailer' ? 'Trailer' : 'Truck') + ' | every ' + esc(intv) + (r.status !== 'need' && it.baseline ? ' | no record' : '') + '</div>' +
+      '<div class="mt-due-tag">' + esc(equipName(it.unit)) + (r.fleet_short && fleetSel() === 'all' ? ' | ' + esc(r.fleet_short) : '') + ' | every ' + esc(intv || 'as needed') + (r.status !== 'need' && it.baseline ? ' | no record' : '') + '</div>' +
       '<div class="mt-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       '<div class="mt-due-l"><span>' + esc(l1) + '</span><span>' + esc(l2) + '</span></div>' +
       '<div class="mt-due-act">' + done + '<span>Tap: mark done or SOP</span></div></button>';
@@ -528,10 +640,15 @@
   function etaDate(days) { var d = new Date(); d.setDate(d.getDate() + days); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
 
   var DUE_CAP = 6;
+  function dueKinds(rows) {
+    var kinds = ['all'], seen = { all: 1 };
+    rows.forEach(function (r) { var k = r.it.unit; if (k && !seen[k]) { kinds.push(k); seen[k] = 1; } });
+    return kinds;
+  }
   function secDue(rows) {
-    var seg = ['all', 'truck', 'trailer'].map(function (k) {
+    var seg = dueKinds(rows).map(function (k) {
       var n = rows.filter(function (r) { return k === 'all' || r.it.unit === k; }).length;
-      return '<button type="button" class="mt-seg' + (st.unit === k ? ' on' : '') + '" data-mt-unit="' + k + '" aria-pressed="' + (st.unit === k ? 'true' : 'false') + '">' + (k === 'all' ? 'All' : (k === 'truck' ? 'Truck' : 'Trailer')) + ' ' + n + '</button>';
+      return '<button type="button" class="mt-seg' + (st.unit === k ? ' on' : '') + '" data-mt-unit="' + k + '" aria-pressed="' + (st.unit === k ? 'true' : 'false') + '">' + (k === 'all' ? 'All' : equipName(k)) + ' ' + n + '</button>';
     }).join('');
     var miN = rows.filter(function (r) { return r.it.int_mi; }).length;
     var dateN = rows.filter(function (r) { return r.it.int_mo && !r.it.int_mi; }).length;
@@ -562,17 +679,25 @@
     });
   }
   var KIND = { done: 'Check-off', service: 'Service', repair: 'Repair', def: 'DEF', setup: 'Setup', cosmetic: 'Detail', baseline: 'Baseline' };
-  function unitName(u) { return u === 'truck' ? 'Truck' : (u === 'trailer' ? 'Trailer' : 'Unit unclear'); }
+  function equipName(u) { return u === 'trailer' ? 'Trailer' : (u === 'tractor' ? 'Tractor' : (u === 'truck' ? 'Truck' : 'Unit')); }
+  function unitName(u) { return u === 'truck' ? 'Truck' : (u === 'trailer' ? 'Trailer' : (u === 'tractor' ? 'Tractor' : 'Unit unclear')); }
   function costOf(e) { var p = st.priv; return p && p.costs ? p.costs[e.id] : null; }
   function secLog(P) {
     var f = st.logf;
-    var chips = [['all', 'All'], ['truck', 'Truck'], ['trailer', 'Trailer'], ['service', 'Service and repair'], ['def', 'DEF']].map(function (c) {
+    var kinds = [['all', 'All']];
+    var seenU = {};
+    (P.log || []).concat(activeEntries()).forEach(function (e) { if (e.unit && !seenU[e.unit]) { seenU[e.unit] = 1; kinds.push([e.unit, unitName(e.unit)]); } });
+    kinds.push(['service', 'Service and repair']);
+    if ((P.log || []).some(function (e) { return e.kind === 'def'; })) kinds.push(['def', 'DEF']);
+    var chips = kinds.map(function (c) {
       return '<button type="button" class="mt-seg' + (f === c[0] ? ' on' : '') + '" data-mt-log="' + c[0] + '" aria-pressed="' + (f === c[0] ? 'true' : 'false') + '">' + c[1] + '</button>';
     }).join('');
-    var ents = activeEntries().map(function (e) { return { id: e.id, date: e.date, unit: e.unit, kind: 'done', job: 'Done: ' + itemName(e.item_id), odo: e.odo, odoEst: e.odo_est, vendor: e.vendor, note: e.note, ent: e }; });
+    var fid = fleetIdOfPack(P), itemIds = {};
+    (P.schedule || []).forEach(function (it) { itemIds[it.id] = 1; });
+    var ents = activeEntries().filter(function (e) { return e.fleet_id ? e.fleet_id === fid : !!itemIds[e.item_id]; }).map(function (e) { return { id: e.id, date: e.date, unit: e.unit, kind: 'done', job: 'Done: ' + itemName(e.item_id), odo: e.odo, odoEst: e.odo_est, vendor: e.vendor, note: e.note, ent: e }; });
     var list = ents.concat(P.log.slice().reverse()).sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); }).filter(function (e) {
       if (f === 'all') return true;
-      if (f === 'truck' || f === 'trailer') return e.unit === f;
+      if (f !== 'all' && f !== 'service' && f !== 'def') return e.unit === f;
       if (f === 'service') return e.kind === 'service' || e.kind === 'repair' || e.kind === 'done';
       return e.kind === f;
     });
@@ -607,8 +732,11 @@
         else { t.svc += c.cost; t.svcN++; if (e.date.slice(0, 7) === ym) t.svcM += c.cost; }
       } else if ((k === 'setup' || k === 'cosmetic') && c && c.cost) t.excl += c.cost;
     });
+    var fid = fleetIdOfPack(P), itemIds = {};
+    (P.schedule || []).forEach(function (it) { itemIds[it.id] = 1; });
     activeEntries().forEach(function (e) {
       if (e.cost == null) return;
+      if (e.fleet_id ? e.fleet_id !== fid : !itemIds[e.item_id]) return;
       t.svc += e.cost; t.svcN++; if (String(e.date).slice(0, 7) === ym) t.svcM += e.cost;
     });
     var u = P.units[0], miles = Math.max(O.cur - (u.start_odo || 0), 1);
@@ -671,6 +799,7 @@
 
   function secWarranty(P, O) {
     var W = P.warranty;
+    if (!W || !W.ram) return '';
     var bars = [['Basic 36,000 mi', 36000, 3], ['Engine and powertrain 100,000 mi', 100000, 10]].map(function (b) {
       var pc = Math.min(O.cur / b[1] * 100, 100);
       return '<div class="mt-wbar"><span>' + b[0] + '</span><div class="mt-bar"><i style="width:' + Math.max(pc, 1.5).toFixed(1) + '%"></i></div><b>' + n0(O.cur) + ' of ' + n0(b[1]) + ' mi</b></div>';
@@ -705,7 +834,7 @@
     var keys = Object.keys(C || {}).filter(function (k) { return C[k] && Array.isArray(C[k].items) && C[k].items.length; });
     return card('mt-chk', 'Checklists', 'Pre-trip, every stop, post-trip',
       keys.map(one).join('') + '<button type="button" class="btn" id="mt-chk-reset">Clear checks</button>' +
-      '<p class="mt-fine">Built from the Ram owner\'s manual, the Big Tex owner\'s manual and the Dexter axle manual (pages in each line). Saved on this phone only. Pre-trip, every-stop and post-trip checks reset each day; monthly checks stay until Clear checks.</p>');
+      '<p class="mt-fine">Saved on this phone only. Pre-trip, every-stop and post-trip checks reset each day; monthly checks stay until Clear checks.</p>');
   }
   function secManuals(P) {
     var M = P.manuals || {};
@@ -715,26 +844,73 @@
     var fit = (F.rows || []).map(function (r) { return '<div class="mt-row"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     var ins = (M.insights || []).map(function (x) { return '<li><b>' + esc(x[0]) + '.</b> ' + esc(x[1]) + ' <i class="mt-pg">' + citeLinks(esc(x[2])) + '</i></li>'; }).join('');
     var docs = (M.docs || []).map(function (x) { return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('');
+    var fitBlock = (F.rows && F.rows.length) ? ('<div class="mt-in"><div class="mt-in-h"><b>' + esc(F.title || 'Fit rule check') + '</b>' + pill('warn', 'Agrees if CAT was hitched') + '</div><div class="mt-rows">' + fit + '</div>' +
+      (F.note ? '<p class="mt-fine">' + esc(F.note) + '</p>' : '') + '</div>') : '';
     return card('mt-man', 'From the manuals', (M.insights || []).length + ' insights',
-      '<div class="mt-in"><div class="mt-in-h"><b>Ratings for our rig</b></div><div class="mt-rows">' + rat + '</div></div>' +
-      '<div class="mt-in"><div class="mt-in-h"><b>' + esc(F.title || 'Fit rule check') + '</b>' + pill('warn', 'Agrees if CAT was hitched') + '</div><div class="mt-rows">' + fit + '</div>' +
-      (F.note ? '<p class="mt-fine">' + esc(F.note) + '</p>' : '') + '</div>' +
+      '<div class="mt-in"><div class="mt-in-h"><b>Ratings for this unit</b></div><div class="mt-rows">' + rat + '</div></div>' +
+      fitBlock +
       '<div class="mt-sub">What the manuals say</div><ul class="mt-list mt-ins">' + ins + '</ul>' +
-      '<div class="mt-sub">Manuals</div><ul class="mt-list mt-list-s">' + docs + '</ul><p class="mt-fine">Tap a page cite to open that manual at the page.</p>');
+      (docs ? '<div class="mt-sub">Manuals</div><ul class="mt-list mt-list-s">' + docs + '</ul><p class="mt-fine">Tap a page cite to open that manual at the page.</p>' : ''));
   }
   function secNeed(P) {
-    return card('mt-need', 'Need from Claudio (' + P.need.length + ')', 'Fills the gaps',
-      '<ul class="mt-list">' + P.need.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
+    var need = P.need || [];
+    return card('mt-need', 'Need from Claudio (' + need.length + ')', 'Fills the gaps',
+      '<ul class="mt-list">' + need.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
   }
   function secSources(P) {
-    var S = P.sources;
+    var S = P.sources || {};
+    var ramNote = fleetIdOfPack(P) === HOME
+      ? 'Our oil change is every 5,000 mi, tighter than the Ram manual (15,000 mi or 12 months maximum, OM p. 286) and the severe-duty towing schedule (7,500 mi or 6 months). Each how-to lists the manual and page it came from. Heavy towing can justify shorter fluid intervals than the manual lists. Check the manual and your dealer before relying on any date here.'
+      : 'Intervals follow Class 8 practice for this tractor and 49 CFR 396.17. Check the tractor tags and your shop before relying on any date here.';
     return '<section class="mt-card mt-srcs"><div class="mt-h"><h3>Where the intervals come from</h3></div><ul class="mt-list mt-list-s">' +
       Object.keys(S).map(function (k) { return '<li>' + esc(S[k]) + '</li>'; }).join('') + '</ul>' +
-      '<p class="mt-fine">Our oil change is every 5,000 mi, tighter than the Ram manual (15,000 mi or 12 months maximum, OM p. 286) and the severe-duty towing schedule (7,500 mi or 6 months). Each how-to lists the manual and page it came from. Heavy towing can justify shorter fluid intervals than the manual lists. Check the manual and your dealer before relying on any date here.</p></section>';
+      '<p class="mt-fine">' + ramNote + '</p></section>';
+  }
+
+  function unitStatus(rows) {
+    var over = 0, soon = 0, need = 0;
+    rows.forEach(function (r) { if (r.status === 'over') over++; else if (r.status === 'soon') soon++; else if (r.status === 'need') need++; });
+    if (over) return { key: 'over', label: over + ' overdue', tone: 'bad' };
+    if (need) return { key: 'need', label: need + ' need record', tone: 'need' };
+    if (soon) return { key: 'soon', label: soon + ' due soon', tone: 'warn' };
+    return { key: 'ok', label: 'On schedule', tone: 'ok' };
+  }
+  function unitPills() {
+    var sel = fleetSel();
+    var html = '<div class="mt-unit-pills" role="group" aria-label="Maintenance unit">';
+    html += '<button type="button" class="mt-unit-btn' + (sel === 'all' ? ' on' : '') + '" data-fleet-set="all" aria-pressed="' + (sel === 'all' ? 'true' : 'false') + '">All fleet</button>';
+    packIds().forEach(function (id) {
+      var m = fleetMeta(id);
+      html += '<button type="button" class="mt-unit-btn' + (sel === id ? ' on' : '') + '" data-fleet-set="' + esc(id) + '" aria-pressed="' + (sel === id ? 'true' : 'false') + '">' + esc(m.short || m.name) + '</button>';
+    });
+    return html + '</div>';
+  }
+  function secFleetOverview() {
+    return packIds().map(function (id) {
+      var P = packOf(id), meta = fleetMeta(id), O = odo(P), rows = rowsFor(P), stt = unitStatus(rows);
+      var next = rows.filter(function (r) { return r.status !== 'ok'; }).slice(0, 3);
+      if (!next.length) next = rows.slice(0, 3);
+      var items = next.map(function (r) {
+        var left = r.status === 'need' ? 'No record on file' : (r.remMi != null ? (r.remMi > 0 ? n0(r.remMi) + ' mi left' : n0(-r.remMi) + ' mi over') : (r.remD != null ? (r.remD > 0 ? r.remD + ' d left' : -r.remD + ' d over') : ''));
+        return '<button type="button" class="mt-fleet-next" data-mt-item="' + esc(r.it.id) + '"><span>' + esc(r.it.item) + '</span><b>' + esc(left) + '</b></button>';
+      }).join('');
+      return '<article class="mt-fleet-card" id="mt-fleet-' + esc(id) + '">' +
+        '<div class="mt-fleet-h"><div><p class="mt-kicker">' + esc(meta.status || 'Unit') + '</p><h3>' + esc(meta.name || id) + '</h3>' +
+        '<p class="mt-fine">' + esc(meta.subtitle || '') + '</p></div>' + pill(stt.tone, stt.label) + '</div>' +
+        '<div class="mt-fleet-odo"><span>Odometer</span><b>' + (O ? n0(O.cur) + ' mi' : '-') + '</b><small>' + (O && O.kind === 'purchase' ? 'Purchase baseline' : (O && O.est ? 'EST' : 'On file')) + '</small></div>' +
+        '<div class="mt-fleet-dues">' + (items || '<p class="mt-fine">No items on this unit yet.</p>') + '</div>' +
+        '<button type="button" class="mt-unit-btn mt-fleet-open" data-fleet-set="' + esc(id) + '">Open this unit</button>' +
+        '</article>';
+    }).join('');
   }
 
   function secHist() {
-    var all = effEntries().sort(cmpEntry).reverse(), q = queue().length;
+    var fid = fleetSel(), all = effEntries().filter(function (e) {
+      if (!fid || fid === 'all') return true;
+      if (e.fleet_id) return e.fleet_id === fid;
+      var p = packForItem(e.item_id);
+      return p && fleetIdOfPack(p) === fid;
+    }).sort(cmpEntry).reverse(), q = queue().length;
     var sync = q ? '<div class="mt-sync"><span>' + q + ' waiting to sync' + (st.syncMsg ? '. ' + esc(st.syncMsg) : '') + '</span><button type="button" class="mt-mini" id="mt-sync">' + (st.flushing ? 'Sending...' : 'Sync now') + '</button></div>' : '';
     var body = all.length ? '<div class="mt-hist">' + all.slice(0, 40).map(function (e) { return histRow(e, true); }).join('') + '</div>' : '<p class="mt-fine">Nothing checked off yet. Tap any item under Due next, then Mark done.</p>';
     return card('mt-hist', 'Check-off history', all.length ? all.length + ' saved' : 'Newest first', sync + body +
@@ -749,19 +925,39 @@
   function render() {
     var el = root(); if (!el) return;
     if (!st.priv && st.error !== 'wrongpin') st.priv = fromCache();
+    if (st.raw) syncPub();
     var P = st.pub;
-    if (!P) {
+    if (!st.raw || !P) {
       el.innerHTML = '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div></div>' +
         '<section class="mt-card' + (st.pubErr ? ' err-card' : '') + '"' + (st.pubErr ? ' role="alert"' : '') + '>' + (st.pubErr ? '<b>Could not load</b>' : '') + '<p class="mt-fine">' + esc(st.pubErr ? 'Maintenance records did not load. Check the connection.' : 'Loading maintenance records...') + '</p>' +
         (st.pubErr ? '<button type="button" class="btn err-retry" id="mt-retry">Try again</button>' : '') + '</section>';
-      var rt = document.getElementById('mt-retry'); if (rt) rt.addEventListener('click', function () { st.pub = null; st.pubErr = ''; loadPublic(); render(); });
+      var rt = document.getElementById('mt-retry'); if (rt) rt.addEventListener('click', function () { st.raw = null; st.pub = null; st.pubErr = ''; loadPublic(); render(); });
       return;
     }
-    var O = odo(), rows = allRows();
-    var nav = [['mt-odo', 'Odometer'], ['mt-due', 'Due next'], ['mt-hist', 'Done'], ['mt-log', 'Log'], ['mt-spend', 'Spend'], ['mt-warr', 'Warranty'], ['mt-chk', 'Checks'], ['mt-man', 'Manuals'], ['mt-need', 'Need']];
-    el.innerHTML =
-      '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div>' +
+    var sel = fleetSel();
+    var head = '<div class="mt-top"><div><div class="mt-kicker">Sand Lily Pad LLC</div><h2>Maintenance</h2></div>' +
       '<div class="mt-acts"><button type="button" class="mt-btn" id="mt-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
+      unitPills();
+    if (sel === 'all') {
+      var all = allRows();
+      el.innerHTML = head + toastHtml() +
+        '<p class="mt-fine mt-fleet-lead">Each truck keeps its own odometer, PM schedule, reminders, and service log. Open a unit for the full plan.</p>' +
+        secTiles(all) + '<div class="mt-fleet-grid">' + secFleetOverview() + '</div>' +
+        (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? '<p class="mt-foot">' + esc(st.error) + '</p>' : '');
+      bind();
+      return;
+    }
+    P = packOf(sel) || P;
+    st.pub = P;
+    var O = odo(P), rows = rowsFor(P);
+    var nav = [['mt-odo', 'Odometer'], ['mt-due', 'Due next'], ['mt-hist', 'Done'], ['mt-log', 'Log'], ['mt-spend', 'Spend']];
+    if (P.warranty) nav.push(['mt-warr', 'Warranty']);
+    nav.push(['mt-chk', 'Checks']);
+    if (P.manuals && P.manuals.insights) nav.push(['mt-man', 'Manuals']);
+    nav.push(['mt-need', 'Need']);
+    var meta = fleetMeta(sel);
+    el.innerHTML = head +
+      '<p class="mt-unit-now">' + esc(meta.name || sel) + (meta.status ? ' · ' + esc(meta.status) : '') + '</p>' +
       toastHtml() + secTiles(rows) + secOdoGlance(P, O, rows) + secDue(rows) +
       '<nav class="mt-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-mt-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
       secOdo(P, O) + secHist() + secLog(P) + secSpend(P, O) + secWarranty(P, O) + secChecks(P) + secManuals(P) + secNeed(P) + secSources(P) +
@@ -782,7 +978,7 @@
     el.querySelectorAll('[data-mt-redo]').forEach(function (b) { b.addEventListener('click', function () { redoEntry(b.getAttribute('data-mt-redo')); }); });
     el.querySelectorAll('[data-mt-undo-t]').forEach(function (b) { b.addEventListener('click', function () { st.toast = ''; undoEntry(b.getAttribute('data-mt-undo-t')); }); });
     var sy = document.getElementById('mt-sync'); if (sy) sy.addEventListener('click', function () { if (!pin()) { st.syncMsg = 'Enter the PIN under Maintenance spend first.'; render(); return; } flush(); fetchPriv(true); });
-    var r = document.getElementById('mt-refresh'); if (r) r.addEventListener('click', function () { st.pub = null; loadPublic(); fetchPriv(true); });
+    var r = document.getElementById('mt-refresh'); if (r) r.addEventListener('click', function () { st.raw = null; st.pub = null; loadPublic(); fetchPriv(true); });
     el.querySelectorAll('[data-mt-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = document.getElementById(a.getAttribute('data-mt-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     });
@@ -797,13 +993,16 @@
     var gi = document.getElementById('mt-go-ins'); if (gi) gi.addEventListener('click', function () { if (window.BlackRamApp && window.BlackRamApp.showTab) window.BlackRamApp.showTab('ins'); });
     var up = document.getElementById('mt-odo-up'); if (up) up.addEventListener('click', function () { st.odoOpen = true; render(); var i = document.getElementById('mt-odo-v'); if (i) i.focus(); });
     var ux = document.getElementById('mt-odo-x'); if (ux) ux.addEventListener('click', function () { st.odoOpen = false; render(); });
-    var ur = document.getElementById('mt-odo-reset'); if (ur) ur.addEventListener('click', function () { try { localStorage.removeItem(ODO_KEY); } catch (e) { /* ignore */ } render(); });
+    var ur = document.getElementById('mt-odo-reset'); if (ur) ur.addEventListener('click', function () { try { localStorage.removeItem(odoKey(fleetSel() === 'all' ? HOME : fleetSel())); if (fleetSel() === HOME || fleetSel() === 'all') localStorage.removeItem(ODO_KEY); } catch (e) { /* ignore */ } render(); });
     var of = document.getElementById('mt-odo-form');
     if (of) of.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = Number(document.getElementById('mt-odo-v').value), d = document.getElementById('mt-odo-d').value || todayIso();
       if (!(v > 0)) return;
-      jset(ODO_KEY, { value: Math.round(v), as_of: d }); st.odoOpen = false; render();
+      var fid = fleetSel() === 'all' ? HOME : fleetSel();
+      jset(odoKey(fid), { value: Math.round(v), as_of: d });
+      if (fid === HOME) jset(ODO_KEY, { value: Math.round(v), as_of: d });
+      st.odoOpen = false; render();
     });
   }
 
@@ -834,8 +1033,23 @@
       '.mt-pill{flex:none;font-size:11px;font-weight:800;padding:2px 9px;border-radius:var(--radius-pill);white-space:nowrap}' +
       '.mt-pill-ok{background:var(--c-take-bg);color:var(--c-take)}.mt-pill-warn{background:var(--c-maybe-bg);color:var(--c-maybe)}.mt-pill-bad{background:rgba(248,113,113,.14);color:#FCA5A5}.mt-pill-need{background:var(--c-surface-3);color:var(--c-text-2);border:1px dashed var(--c-line-strong)}' +
       '.mt-segs{display:flex;gap:6px}.mt-segs-wrap{flex-wrap:wrap}' +
-      '.mt-seg{min-height:36px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-2);font:inherit;font-size:var(--fs-xs);font-weight:800;cursor:pointer}' +
-      '.mt-seg.on{background:var(--c-accent);border-color:var(--c-accent);color:#14111f}' +
+      '.mt-seg{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}' +
+      '.mt-seg.on{background:rgba(141,108,240,.22);border-color:rgba(228,178,60,.7);color:var(--c-text-1);box-shadow:inset 0 0 0 1px rgba(228,178,60,.45)}' +
+      '.mt-unit-pills{display:flex;flex-wrap:wrap;gap:8px}' +
+      '.mt-unit-btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:var(--fs-sm);font-weight:800;cursor:pointer}' +
+      '.mt-unit-btn.on,.mt-unit-btn[aria-pressed="true"]{background:rgba(141,108,240,.22);border-color:rgba(228,178,60,.7);box-shadow:inset 0 0 0 1px rgba(228,178,60,.45)}' +
+      '.mt-unit-now{margin:0;font-size:var(--fs-sm);font-weight:800;color:var(--c-text-2)}' +
+      '.mt-fleet-lead{width:100%}' +
+      '.mt-fleet-grid{display:grid;gap:var(--s-2)}' +
+      '@media(min-width:900px){.mt-fleet-grid{grid-template-columns:1fr 1fr}}' +
+      '.mt-fleet-card{background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-lg);padding:var(--s-2);display:flex;flex-direction:column;gap:var(--s-1h)}' +
+      '.mt-fleet-h{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s-1)}.mt-fleet-h h3{margin:0;font-size:var(--fs-lg);font-weight:900;color:var(--c-text-1)}' +
+      '.mt-fleet-odo{display:flex;flex-direction:column;gap:2px}.mt-fleet-odo span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-text-3)}.mt-fleet-odo b{font-size:var(--fs-xl);font-weight:900;color:var(--c-gold)}.mt-fleet-odo small{font-size:12px;color:var(--c-text-3)}' +
+      '.mt-fleet-dues{display:flex;flex-direction:column;gap:6px}' +
+      '.mt-fleet-next{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-2);color:inherit;font:inherit;text-align:left;cursor:pointer}' +
+      '.mt-fleet-next span{font-size:var(--fs-sm);font-weight:800;color:var(--c-text-1)}.mt-fleet-next b{font-size:12px;font-weight:800;color:var(--c-gold);white-space:nowrap}' +
+      '.mt-fleet-open{width:100%}' +
+      '.mt-u-tractor{background:rgba(96,165,250,.16);color:#93C5FD}' +
       '.mt-dues{display:flex;flex-direction:column;gap:var(--s-1)}' +
       '.mt-due{background:var(--c-surface-2);border-radius:var(--radius-md);border-left:4px solid var(--c-take)}' +
       '.mt-due-warn{border-left-color:var(--c-maybe)}.mt-due-bad{border-left-color:#F87171}.mt-due-need{border-left-color:var(--c-line-strong);border-left-style:dashed}' +
@@ -936,28 +1150,38 @@
   function init() {
     css();
     document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'maint') onShow(); else if (st.sheet) closeSheet(); });
+    document.addEventListener('blackram:fleet', function () { st.unit = 'all'; st.logf = 'all'; st.status = ''; if (document.documentElement.getAttribute('data-tab') === 'maint') render(); });
     window.addEventListener('online', flush);
     if (document.documentElement.getAttribute('data-tab') === 'maint') onShow();
   }
   if (window.BlackRamTiles) window.BlackRamTiles.on('mt', drill);
-  function pubRows() { return allRows().map(function (r) { return { id: r.it.id, item: r.it.item, unit: r.it.unit, status: r.status, remMi: r.remMi, remD: r.remD, dueDate: r.dueDate || null }; }); }
+  function pubRows() { if (st.raw) syncPub(); return allRows().map(function (r) { return { id: r.it.id, item: r.it.item, unit: r.it.unit, fleet_id: r.fleet_id, fleet_short: r.fleet_short, status: r.status, remMi: r.remMi, remD: r.remD, dueDate: r.dueDate || null }; }); }
   function checkStats() {
-    var P = st.pub; if (!P || !P.checklists) return [];
-    var s = chkState(), C = P.checklists;
-    return Object.keys(C).filter(function (k) { return C[k] && Array.isArray(C[k].items) && C[k].items.length; }).map(function (k) {
-      var done = 0; C[k].items.forEach(function (t, i) { if (chkOn(s, k + ':' + i)) done++; });
-      return { key: k, title: C[k].title, done: done, total: C[k].items.length };
+    if (st.raw) syncPub();
+    var packs = fleetSel() === 'all' ? packIds().map(packOf) : [st.pub];
+    var s = chkState(), out = [];
+    packs.forEach(function (P) {
+      if (!P || !P.checklists) return;
+      var C = P.checklists;
+      Object.keys(C).filter(function (k) { return C[k] && Array.isArray(C[k].items) && C[k].items.length; }).forEach(function (k) {
+        var done = 0; C[k].items.forEach(function (t, i) { if (chkOn(s, k + ':' + i)) done++; });
+        out.push({ key: k, title: C[k].title, done: done, total: C[k].items.length });
+      });
     });
+    return out;
   }
   function searchIndex() {
-    var P = st.pub; if (!P) return null;
-    return {
-      schedule: (P.schedule || []).map(function (it) { return { id: it.id, item: it.item, unit: it.unit }; }),
-      checks: Object.keys(P.checklists || {}).reduce(function (a, k) { var c = P.checklists[k]; (c && c.items || []).forEach(function (t) { a.push({ list: c.title, t: t }); }); return a; }, []),
-      insights: ((P.manuals && P.manuals.insights) || []).map(function (x) { return { t: x[0], s: x[1] }; })
-    };
+    if (!st.raw) return null;
+    var schedule = [], checks = [], insights = [];
+    packIds().forEach(function (id) {
+      var P = packOf(id), meta = fleetMeta(id); if (!P) return;
+      (P.schedule || []).forEach(function (it) { schedule.push({ id: it.id, item: it.item, unit: it.unit, fleet_id: id, fleet_short: meta.short || meta.name }); });
+      Object.keys(P.checklists || {}).forEach(function (k) { var c = P.checklists[k]; (c && c.items || []).forEach(function (t) { checks.push({ list: c.title, t: t }); }); });
+      ((P.manuals && P.manuals.insights) || []).forEach(function (x) { insights.push({ t: x[0], s: x[1] }); });
+    });
+    return { schedule: schedule, checks: checks, insights: insights };
   }
-  window.BlackRamMaintenance = { ready: function () { return !!st.pub; }, load: loadPublic, rows: pubRows, checks: checkStats, index: searchIndex, render: render, openItem: openSheet, closeSheet: closeSheet, flush: flush, refresh: function () { st.pub = null; loadPublic(); fetchPriv(true); } };
+  window.BlackRamMaintenance = { ready: function () { return !!st.raw; }, load: loadPublic, rows: pubRows, checks: checkStats, index: searchIndex, render: render, openItem: openSheet, closeSheet: closeSheet, flush: flush, refresh: function () { st.raw = null; st.pub = null; loadPublic(); fetchPriv(true); } };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { maintenance: window.BlackRamMaintenance });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

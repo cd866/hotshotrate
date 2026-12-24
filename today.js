@@ -529,7 +529,7 @@
       var need = 0;
       M.rows().forEach(function (r) {
         var left = r.remMi != null ? (r.remMi > 0 ? n0(r.remMi) + ' mi left' : n0(-r.remMi) + ' mi over') : (r.remD != null ? (r.remD > 0 ? r.remD + ' d left' : -r.remD + ' d over') : '');
-        var unit = r.unit === 'trailer' ? 'Trailer' : 'Truck';
+        var unit = r.fleet_short ? (r.fleet_short + ' · ' + (r.unit === 'trailer' ? 'Trailer' : (r.unit === 'tractor' ? 'Tractor' : 'Truck'))) : (r.unit === 'trailer' ? 'Trailer' : (r.unit === 'tractor' ? 'Tractor' : 'Truck'));
         var item = String(r.item || '').replace(/\s*\((truck|trailer)\)\s*$/i, '');
         if (r.status === 'over') out.push({ tone: 'bad', r: 1, t: unit + ': ' + item, s: 'Overdue | ' + left, go: 'mt:' + r.id });
         else if (r.status === 'soon') out.push({ tone: 'warn', r: 3, t: unit + ': ' + item, s: 'Due soon | ' + left, go: 'mt:' + r.id });
