@@ -30,7 +30,7 @@ var VIEWS = [
   { hub: '#hub-loads', group: '#hub-group-loads-docs', sub: '#tab-pdfs', tab: 'pdfs', panel: 'panel-pdfs' },
   { hub: '#hub-loads', group: '#hub-group-loads-tools', sub: '#tab-stops', tab: 'stops', panel: 'panel-stops' },
   { hub: '#hub-loads', group: '#hub-group-loads-tools', sub: '#tab-crm', tab: 'crm', panel: 'panel-crm' },
-  { hub: '#hub-loads', group: '#hub-group-loads-tools', sub: '#tab-actions', tab: 'actions', panel: 'panel-actions' },
+  { hub: '#tab-actions', tab: 'actions', panel: 'panel-actions' },
   { hub: '#hub-money', sub: '#tab-fin', tab: 'fin', panel: 'panel-fin' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-bills', tab: 'bills', panel: 'panel-bills' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-loans', tab: 'loans', panel: 'panel-loans' },
@@ -105,7 +105,7 @@ async function runSize(browser, base, opts) {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
         todayOpen: rest ? rest.open : true,
-        paidShort: /Paid short/i.test(document.body.innerText || '')
+        paidShort: /Paid short|ELD shorts?|short payments?|short pays?/i.test(document.body.innerText || '')
       };
     }, v);
     if (v.tab === 'rig') {
@@ -118,7 +118,7 @@ async function runSize(browser, base, opts) {
       throw new Error(opts.label + ' ' + v.tab + ' horizontal overflow ' + state.scrollWidth + '>' + state.innerWidth);
     }
     if (v.tab === 'today' && !state.todayOpen) throw new Error(opts.label + ' Today rest view is collapsed');
-    if (state.paidShort) throw new Error(opts.label + ' still shows Paid short');
+    if (state.paidShort) throw new Error(opts.label + ' still shows a short-payment label');
     console.log('  ', v.tab, 'ok');
   }
 

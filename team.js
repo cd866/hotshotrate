@@ -480,7 +480,7 @@
       '<div class="d3-grid d3-g3">' + tile('Share', esc((me && me.share) || '1/3'), 'after bills and driver pay') +
       tile('This month', m0(me && me.third_month), 'this month\'s third') +
       tile('All time', m0(me && me.dist_all), 'distributions') + '</div>' +
-      call('ok', 'Order: bills first, then up to <b>' + m0(D.monthly || D.target || 3000) + '/mo</b> to Meshach from actual profit, then thirds among Claudio, Ben and Meshach. A shortfall is not a debt.') +
+      call('ok', 'Order: bills first, then up to <b>' + m0(D.monthly || D.target || 3000) + '/mo</b> to Meshach from actual profit, then thirds among Claudio, Ben and Meshach. An unpaid remainder is not a debt.') +
       '<p class="d3-fine">' + esc(rule) + '</p>');
   }
   function secCompany(p) {

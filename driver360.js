@@ -10,7 +10,7 @@
   var FIN_KEY = 'blackram_fin_session_v1';
   var DRIVERS = {
     meshach: { id: 'meshach', name: 'Meshach', full: 'Meshach Riley', role: 'Driver and 1/3 partner | Black Ram Logistics', art: 'brand/meshach-360.png?v=133', face: 'brand/face-meshach-120.webp?v=179', alt: 'Illustration of Meshach, arms crossed, in front of the black Ram 3500 dually with the Big Tex gooseneck hitch at sunset.', empty: false },
-    claudio: { id: 'claudio', name: 'Claudio', full: 'Claudio Dias', role: 'Active driver (RAM 3500) | 1/3 partner', art: 'brand/claudio-360.png?v=346', face: 'brand/face-claudio.png?v=346', alt: 'Illustration of Claudio, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.', empty: true }
+    claudio: { id: 'claudio', name: 'Claudio', full: 'Claudio Dias', role: 'Active driver (RAM 3500) | 1/3 partner', art: 'brand/claudio-360.png?v=347', face: 'brand/face-claudio.png?v=347', alt: 'Illustration of Claudio, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.', empty: true }
   };
   var NAME = 'Meshach';
   var FULL = 'Meshach Riley';
@@ -333,7 +333,7 @@
       tile('d3', 'pay:cov', 'This month', m0(cov), 'of ' + m0(tgt) + ' covered', cov >= tgt ? 'good' : 'bad') +
       tile('d3', 'pay:owed', 'Owed', '$0', 'no accrual') + '</div>' +
       payChart(D) +
-      call(cov >= tgt ? 'ok' : 'warn', 'Order: bills first, then up to <b>' + m0(tgt) + '/mo</b> to ' + NAME + ' from actual profit, then thirds. A shortfall is not a debt.') +
+      call(cov >= tgt ? 'ok' : 'warn', 'Order: bills first, then up to <b>' + m0(tgt) + '/mo</b> to ' + NAME + ' from actual profit, then thirds. An unpaid remainder is not a debt.') +
       '<p class="d3-fine">' + esc(D.note || '') + '</p>');
   }
   function dotRow(id) {

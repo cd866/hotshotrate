@@ -214,11 +214,11 @@
       '<div class="ac-calls">' +
       (w.net < 0 ? call('bad', 'Net after ALL expenses is <b>' + m0(w.net) + '</b> in ' + esc(lab) + '. Nothing is left to pay Morgan or the partners.') :
         call('good', 'Net after all expenses <b>' + m0(w.net) + '</b>')) +
-      (tgt ? call('ok', 'Driver pay this month: <b>' + m0(w.driver_pay) + '</b> of ' + m0(tgt) + ' covered from profit. A shortfall is not a debt.') : '') +
+      (tgt ? call('ok', 'Driver pay this month: <b>' + m0(w.driver_pay) + '</b> of ' + m0(tgt) + ' covered from profit. An unpaid remainder is not a debt.') : '') +
       (needD ? call('ok', 'Needs about <b>' + m0(needD) + '</b> more gross (after Summit 13%) to cover expenses AND Morgan\'s ' + m0(tgt) + ' target') : '') +
       call(w.left > 0 ? 'good' : 'ok', 'Left to split three ways: <b>' + m0(w.left) + '</b> (' + m0(w.third || 0) + ' each)') + '</div>' +
       '<div class="ac-tot' + (w.left > 0 ? '' : ' ac-dim') + '">' + thirds + '</div>' +
-      '<p class="ac-fine">Order: all bills and expenses first (Summit, ELD, fuel, DEF, tolls, repairs, insurance, software, meals, overhead and the truck and trailer notes) = net after expenses. Morgan\'s $' + D.monthly.toLocaleString('en-US') + '/mo comes ONLY from actual profit left after that. A shortfall is not accrued and is not a debt. The remainder is split in thirds among Alex, Casey and Morgan. Morgan\'s third is on top of his pay.</p>';
+      '<p class="ac-fine">Order: all bills and expenses first (Summit, ELD, fuel, DEF, tolls, repairs, insurance, software, meals, overhead and the truck and trailer notes) = net after expenses. Morgan\'s $' + D.monthly.toLocaleString('en-US') + '/mo comes ONLY from actual profit left after that. An unpaid remainder is not accrued and is not a debt. The remainder is split in thirds among Alex, Casey and Morgan. Morgan\'s third is on top of his pay.</p>';
     return card('Profit waterfall', esc(monLbl(st.sel)), body, 'ac-wf');
   }
   function pctCoc(n) {
@@ -359,7 +359,7 @@
     var needLine = (plan && plan.loadsWk != null)
       ? 'To hit 20% after Morgan is paid from profit: <b>' + (plan.loadsWk.toFixed(1)) + ' loads/wk</b> at your Targets $/mi, or the $/mi on the Targets tab at your loads/wk. Leftover needed: ' + m0(need.mo_after) + '/mo (' + m0(need.ann_after) + '/yr).'
       : '20% of cash in is ' + m0(need.ann_after) + '/yr, or ' + m0(need.mo_after) + '/mo leftover after Morgan is paid from profit.';
-    var math = '<p class="ac-fine">CoC = annualized pre-tax cash flow / cash invested. Annualize as cash / days x 365. Cash flow is net after all expenses including the truck and trailer notes. After Morgan subtracts only pay actually paid from profit; unpaid shortfalls are not accrued and are not a cash outflow.</p>' +
+    var math = '<p class="ac-fine">CoC = annualized pre-tax cash flow / cash invested. Annualize as cash / days x 365. Cash flow is net after all expenses including the truck and trailer notes. After Morgan subtracts only pay actually paid from profit; unpaid remainders are not accrued and are not a cash outflow.</p>' +
       '<p class="ac-fine">' + needLine + ' White mark is the 20% target.</p>';
     var lead = (c.invest && c.back) ? secCocMoney(A) : ('<div class="ac-coc-hero"><div class="ac-kicker">Since start, after Morgan</div><div class="ac-coc-big ' + (s.coc_after < 0 ? 'neg' : 'pos') + '">' + pctCoc(s.coc_after) + '</div>' +
       '<p>vs 20% target | cash in ' + m0(c.invested) + ' | ' + (s.days || '') + ' days annualized</p></div>');
@@ -375,7 +375,7 @@
     var paid = (d.paid || []).map(function (p) { return '<div class="ac-xr rep"><span class="ac-xd">' + day(p.date) + '</span><span class="ac-xv">Paid to Morgan<small>' + esc(p.source) + '</small></span><b>' + m2(p.amount) + '</b></div>'; }).join('');
     return card('Driver pay - Morgan', '$' + d.monthly.toLocaleString('en-US') + '/mo from profit after bills',
       '<div class="ac-tot"><div><span>Paid this month</span><b>' + m0(paidTot) + ' of ' + m0(tgt) + '</b></div><div><span>Covered from profit</span><b>' + m0(cov) + ' of ' + m0(tgt) + '</b></div></div>' +
-      call('ok', 'Paid this month: <b>' + m2(paidTot) + '</b> of ' + m0(tgt) + '. Covered from profit: ' + m2(cov) + ' of ' + m0(tgt) + '. Paid only from actual profit after all bills and expenses is the rule. A shortfall is not a debt.') +
+      call('ok', 'Paid this month: <b>' + m2(paidTot) + '</b> of ' + m0(tgt) + '. Covered from profit: ' + m2(cov) + ' of ' + m0(tgt) + '. Paid only from actual profit after all bills and expenses is the rule. An unpaid remainder is not a debt.') +
       months + paid + '<p class="ac-fine">' + esc(d.rule) + ' ' + esc(d.assumption || '') + ' ' + esc(d.note || '') + '</p>', 'ac-driver');
   }
 
@@ -486,7 +486,7 @@
     var tot = A.partners.reduce(function (s, p) { return s + p.capital_total; }, 0);
     var cards = A.partners.map(function (p) {
       var items = p.capital.map(function (i) { return '<div class="ac-xr"><span class="ac-xd">' + day(i.date) + '</span><span class="ac-xv">' + esc(i.label) + '</span><b>' + m2(i.amount) + '</b></div>'; }).join('');
-      var wg = p.wage ? '<div class="ac-sub">Driver pay</div><div class="ac-xr rep"><span class="ac-xd">This month</span><span class="ac-xv">Paid ' + m2(p.wage.paid || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '<small>Covered from profit ' + m2(p.wage.covered_from_profit || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '. $' + p.wage.monthly.toLocaleString('en-US') + '/mo only from profit after all bills. A shortfall is not a debt.</small></span><b>' + m2(p.wage.paid || 0) + '</b></div>' : '';
+      var wg = p.wage ? '<div class="ac-sub">Driver pay</div><div class="ac-xr rep"><span class="ac-xd">This month</span><span class="ac-xv">Paid ' + m2(p.wage.paid || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '<small>Covered from profit ' + m2(p.wage.covered_from_profit || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '. $' + p.wage.monthly.toLocaleString('en-US') + '/mo only from profit after all bills. An unpaid remainder is not a debt.</small></span><b>' + m2(p.wage.paid || 0) + '</b></div>' : '';
       var rep = p.repaid.map(function (i) { return '<div class="ac-xr rep"><span class="ac-xd">' + day(i.date) + '</span><span class="ac-xv">' + esc(i.note) + '</span><b>' + m2(i.amount) + '</b></div>'; }).join('');
       return '<div class="ac-pt"><div class="ac-pt-h"><b>' + esc(p.name) + '</b><span>' + esc(p.share) + ' owner</span><strong>' + m0(p.capital_total) + '</strong></div>' +
         '<div class="ac-pt-bar"><i style="width:' + (tot ? (p.capital_total / tot * 100).toFixed(1) : 0) + '%"></i></div>' + items +

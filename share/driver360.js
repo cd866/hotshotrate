@@ -273,7 +273,7 @@
       tile('d3', 'pay:cov', 'This month', m0(cov), 'of ' + m0(tgt) + ' covered', cov >= tgt ? 'good' : 'bad') +
       tile('d3', 'pay:owed', 'Owed', '$0', 'no accrual') + '</div>' +
       payChart(D) +
-      call(cov >= tgt ? 'ok' : 'warn', 'Order: bills first, then up to <b>' + m0(tgt) + '/mo</b> to ' + NAME + ' from actual profit, then thirds. A shortfall is not a debt.') +
+      call(cov >= tgt ? 'ok' : 'warn', 'Order: bills first, then up to <b>' + m0(tgt) + '/mo</b> to ' + NAME + ' from actual profit, then thirds. An unpaid remainder is not a debt.') +
       '<p class="d3-fine">' + esc(D.note || '') + '</p>');
   }
   function dotRow(id) {

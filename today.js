@@ -727,18 +727,16 @@
     return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
   }
 
-  /* v105: Action items card - open vs done donut, the top 3 open items, CTA to the full list */
+  /* v347: Action Items lives on its own tab. Today keeps a one-line jump. */
   function secActions() {
     var AC = window.BlackRamActions;
-    if (!AC || !AC.ready || !AC.ready()) return '<section class="td-card" aria-label="Action Items"><div class="td-h-row"><h2 class="td-h">Action Items</h2></div><p class="td-fine">Loading...</p></section>';
-    var c = AC.counts(), top = AC.top(3);
-    var rows = top.map(function (x) {
-      return '<div class="td-al td-al-' + (x.tone === 'bad' ? 'bad' : (x.tone === 'warn' ? 'warn' : 'info')) + ' tl-tap tl-chev"' + tap('go', 'ac:' + x.id, x.t + '. Open') + '><span class="td-dot" aria-hidden="true"></span><span class="td-al-m"><b>' + esc(ascii(x.t)) + '</b><small>' + esc(x.owner + ' | ' + x.cat + (x.when ? ' | ' + x.when : '')) + '</small></span></div>';
-    }).join('');
-    return '<section class="td-card" aria-label="Action Items"><div class="td-h-row"><h2 class="td-h">Action Items</h2>' + (c.open ? pill(c.high ? 'bad' : 'warn', String(c.open)) : '') + '</div>' +
-      '<div class="td-ac"><div class="td-ac-d">' + AC.donut(c, 84) + '</div><div class="td-ac-k"><span><b class="num-yellow">' + c.open + '</b> open</span><span><b style="color:#F87171">' + c.high + '</b> high</span><span><b style="color:#34D399">' + c.done + '</b> done</span></div></div>' +
-      (rows ? '<div class="td-als">' + rows + '</div>' : '<p class="td-ok">Nothing waiting on anyone.</p>') +
-      '<div class="td-btns"><button type="button" class="td-btn gold btn-glow" data-td-go="actions">All action items</button></div></section>';
+    var c = AC && AC.ready && AC.ready() ? AC.counts() : null;
+    var open = c ? c.open : 0;
+    var high = c ? c.high : 0;
+    var label = !c ? 'Action Items' : (open ? (open + ' open' + (high ? ' | ' + high + ' high' : '')) : 'Nothing open');
+    return '<section class="td-card td-ai-jump" aria-label="Action Items">' +
+      '<button type="button" class="td-ai-jump-btn" data-td-go="actions" aria-label="Action Items, ' + esc(label) + '. Open the Action Items tab">' +
+      '<span class="td-ai-jump-k">Action Items</span><span class="td-ai-jump-v">' + esc(label) + '</span></button></section>';
   }
 
   function secAlerts(f) {

@@ -163,7 +163,7 @@
         if (recPay.date) bits.push(dayTxt(recPay.date) + ' | ' + m2(recPay.deposited));
         else if (recPay.period) bits.push(recPay.period.replace(/(\d{4})-(\d{2})-(\d{2})/g, function (_, y, m, d) { return Number(m) + '/' + Number(d); }) + ' | ' + m2(recPay.deposited));
         else if (recPay.deposited != null) bits.push(m2(recPay.deposited));
-        if (recPay.via) bits.push(recPay.via);
+        if (recPay.via) bits.push((window.BlackRamApp && window.BlackRamApp.cleanPayCopy) ? window.BlackRamApp.cleanPayCopy(recPay.via) : recPay.via);
         if (recPay.combined) bits.push('share of ' + m2(recPay.combined.total) + (recPay.combined.est ? ' EST' : ''));
         if (recPay.ledger_est) bits.push('amount EST');
         if (recPay.eld > 0.004) bits.push('ELD ' + m2(recPay.eld) + (recPay.eld_est ? ' EST' : ''));
