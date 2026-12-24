@@ -1,7 +1,7 @@
 /* Black Ram Logistics - Bill Waterfall (v145, cards v155, priority, fuel paydown, v283 incoming).
-   Swipeable bill cards under the chart. Default Priority: Truck > Trailer >
-   Insurance > Fuel reserve (weekly, from last 28 days of ledger fuel) > everything
-   else by due date. Due date is a view toggle. Reset restores this priority.
+   Swipeable bill cards under the chart. Default order is soonest upcoming due date
+   first. Paid bills drop out. Undated bills sit after dated ones. Priority
+   (Truck > Trailer > Insurance > Fuel) stays available as a view toggle.
    v283: an incoming waterfall lists every unpaid load pay (no date stays "no date"),
    and that pay is poured onto bills in priority order. A partial bill shows covered and short.
    Timeline plan reserves cash for higher-tier bills so earlier lower bills cannot
@@ -18,7 +18,7 @@
   var FIN_KEY = 'blackram_fin_session_v1', PIN_KEY = 'blackram_relay_pin_v1', RANGE_KEY = 'blackram_billwf_range_v1', PRI_KEY = 'blackram_bill_priority_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var SHORT = { truck: 'Truck', trailer: 'Trailer', ins: 'Insur.', fuel: 'Fuel', truckstop: 'TStop', amex_8008: 'Co. card' };
-  var st = { range: rget(), lastForce: 0, reorder: false, view: 'priority' };
+  var st = { range: rget(), lastForce: 0, reorder: false, view: 'duedate' };
 
   function rget() { try { var v = localStorage.getItem(RANGE_KEY); return v === '60' || v === 'mo' ? v : '30'; } catch (e) { return '30'; } }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -136,8 +136,8 @@
     var insRows = null;
     ((d.loans && d.loans.others) || []).forEach(function (o) { if (o.id === 'ins') insRows = o.rows; });
     (d.bills || []).forEach(function (b) {
-      if (b.status === 'withheld' || b.amount == null && !b.amount_text) return;
-      if (b.status === 'withheld') return;
+      if (b.status === 'withheld' || b.status === 'paid' || b.amount == null && !b.amount_text) return;
+      if (b.status === 'withheld' || b.status === 'paid') return;
       var name = b.payee, card = !b.hits_bank;
       if (b.amount == null) return;                       // e.g. ELD fees: no amount on file
       if (!b.next) { tbd.push({ id: b.id || null, name: name, amount: b.amount, est: !!b.est, card: card, why: 'date TBD' }); return; }
@@ -192,15 +192,15 @@
   function loadPriState() {
     try {
       var j = JSON.parse(localStorage.getItem(PRI_KEY) || 'null');
-      if (!j) return { order: [], view: 'priority' };
-      return { order: Array.isArray(j.order) ? j.order : [], view: j.view === 'duedate' ? 'duedate' : 'priority' };
-    } catch (e) { return { order: [], view: 'priority' }; }
+      if (!j) return { order: [], view: 'duedate' };
+      return { order: Array.isArray(j.order) ? j.order : [], view: j.view === 'priority' ? 'priority' : 'duedate' };
+    } catch (e) { return { order: [], view: 'duedate' }; }
   }
   function loadPri() { return loadPriState().order; }
   function savePri(order, view) {
     try {
       var cur = loadPriState();
-      var v = view || cur.view || 'priority';
+      var v = view || cur.view || 'duedate';
       localStorage.setItem(PRI_KEY, JSON.stringify({ order: order && order.length ? order : [], view: v }));
     } catch (e) { /* private mode */ }
   }
@@ -214,9 +214,9 @@
   }
   function sameOrder(a, b) { return (a || []).join('\0') === (b || []).join('\0'); }
   function vget() {
-    try { var j = JSON.parse(localStorage.getItem(PRI_KEY) || 'null'); if (j && j.view === 'duedate') return 'duedate'; }
+    try { var j = JSON.parse(localStorage.getItem(PRI_KEY) || 'null'); if (j && j.view === 'priority') return 'priority'; }
     catch (e) { /* ignore */ }
-    return 'priority';
+    return 'duedate';
   }
   function rnd(n) { return Math.round(Number(n) * 100) / 100; }
   function tierOf(e) {
@@ -488,6 +488,7 @@
       }
       if (e.date <= end) visible.push(e);
     });
+    visible.sort(dueSort);
     var inflows = datedInflows(d);
     var incomes = incomeRows(d);
     applyPlan(visible, start != null ? start : 0, inflows);
@@ -500,7 +501,7 @@
     var defKeys = ideal.map(eventKey);
     var saved = loadPri();
     var custom = saved.length > 0 && !sameOrder(applyOrder(ideal, saved).map(eventKey), defKeys);
-    var view = st.view === 'duedate' ? 'duedate' : 'priority';
+    var view = st.view === 'priority' ? 'priority' : 'duedate';
     var items = view === 'duedate' ? visible.concat(tbd) : (custom ? applyOrder(ideal, saved) : ideal);
     if (view === 'duedate') items = items.slice().sort(function (a, b) { return dueSort(a, b); });
     var ev = items.filter(function (e) { return e.date; });
@@ -732,7 +733,7 @@
   function billCard(e, i, n, t, isFirst) {
     var u = urg(e.date, t), short = e.tag === 'short' || e.bal < 0, chip = planChip(e);
     var daysN = u.n < 0 ? -u.n : u.n, daysL = u.n < 0 ? 'days late' : (u.n === 1 ? 'day' : 'days');
-    var pri = st.view !== 'duedate';
+    var pri = st.view === 'priority';
     var kick = isFirst ? (pri ? 'Pay first' : 'Due next') : (pri && e.tier && e.tier <= 4 ? ('Tier ' + e.tier) : (e.priority ? 'Priority ' + e.priority : 'Upcoming'));
     var fuelBtn = e.id === 'fuel' ? '<button type="button" class="bw-btn gold bw-fuel-btn" data-bw-fuel="1">Fuel Card Paydown</button>' : '';
     var call = e.callout ? '<div class="bw-call' + (e.tag === 'short' ? ' bw-call-short' : ' bw-call-hold') + '">' + esc(e.callout) + '</div>' : '';
@@ -777,13 +778,13 @@
   }
 
   function orderBar(M) {
-    var custom = !!M.custom, view = st.view === 'duedate' ? 'duedate' : 'priority';
+    var custom = !!M.custom, view = st.view === 'priority' ? 'priority' : 'duedate';
     return '<div class="bw-orderbar">' +
       '<div class="bw-seg bw-viewseg" role="group" aria-label="Bill order">' +
       '<button type="button" data-bw-view="priority" aria-pressed="' + (view === 'priority') + '">Priority</button>' +
       '<button type="button" data-bw-view="duedate" aria-pressed="' + (view === 'duedate') + '">Due date</button></div>' +
       '<div class="bw-order-acts">' +
-      (custom ? '<button type="button" class="bw-btn" id="bw-reset" aria-label="Reset to priority">Reset to priority</button>' : '') +
+      (custom ? '<button type="button" class="bw-btn" id="bw-reset" aria-label="Reset to due date">Reset to due date</button>' : '') +
       '<button type="button" class="bw-btn' + (st.reorder ? ' gold' : '') + '" id="bw-reorder">' + (st.reorder ? 'Done' : 'Reorder') + '</button>' +
       '<button type="button" class="bw-btn" id="bw-fuel-open">Fuel Paydown</button>' +
       '</div></div>' +
@@ -810,13 +811,13 @@
         '</div></li>';
     }).join('');
     return '<section class="bw-card bw-order-card" id="bw-order-card"><div class="bw-k">Reorder bills</div>' +
-      '<p class="bw-fine">Long press the handle, then drag. Or use the up and down buttons. Reset restores Truck, Trailer, Insurance, Fuel, then the rest. The summary card stays last.</p>' +
+      '<p class="bw-fine">Long press the handle, then drag. Or use the up and down buttons. Reset restores soonest due date first. The summary card stays last.</p>' +
       '<ol class="bw-order" id="bw-order">' + rows + '</ol></section>';
   }
   function commitOrder(keys, stay) {
     var def = st._defKeys || [];
     st.view = 'priority';
-    if (sameOrder(keys, def)) savePri([], 'priority');
+    if (sameOrder(keys, def)) savePri([], 'duedate');
     else savePri(keys, 'priority');
     st.carIdx = stay != null ? stay : 0;
     render();
@@ -1024,7 +1025,7 @@
       render();
     });
     var rs = document.getElementById('bw-reset');
-    if (rs) rs.addEventListener('click', function () { savePri([], 'priority'); st.view = 'priority'; st.carIdx = 0; render(); });
+    if (rs) rs.addEventListener('click', function () { savePri([], 'duedate'); st.view = 'duedate'; st.carIdx = 0; render(); });
     el.querySelectorAll('[data-bw-fuel]').forEach(function (b) {
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openFuelPaydown(); });
     });
@@ -1472,6 +1473,6 @@
       '<p class="bwp-fine">This load alone: no cash on hand, no other loads, pay date not modeled. Weekly fuel reserve left out (fuel is in the net). Dated bills only.</p></details></div>';
   }
 
-  window.BlackRamBillWaterfall = { pourHtml: pourHtml, pour: pour, runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, applyPublicDue: applyPublicDue, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'priority'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'duedate' ? 'duedate' : 'priority'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
+  window.BlackRamBillWaterfall = { pourHtml: pourHtml, pour: pour, runwayCard: runwayCard, runway: function () { var d = fin(); return d ? runway(d) : null; }, render: render, show: function () { load(false); }, model: function (r) { var d = fin(); return d ? model(d, r || st.range) : null; }, applyPublicDue: applyPublicDue, openFirst: function () { st.carIdx = 0; st.reorder = false; }, go: function (i) { st.carIdx = i || 0; if (st.goCard) st.goCard(st.carIdx, false); }, setReorder: function (on) { st.reorder = !!on; render(); }, setOrder: function (keys) { st.view = 'priority'; if (!keys || !keys.length) savePri([], 'duedate'); else savePri(keys, 'priority'); st.carIdx = 0; render(); }, setView: function (v) { st.view = v === 'priority' ? 'priority' : 'duedate'; savePri(loadPri(), st.view); st.carIdx = 0; st.reorder = false; render(); }, keys: function () { var d = fin(); return d ? (model(d, st.range).keys || []) : []; }, openFuelPaydown: openFuelPaydown };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

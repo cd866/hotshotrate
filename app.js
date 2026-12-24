@@ -10044,7 +10044,13 @@
       (proj.start_note ? '<div class="fin-sub fin-adj">Start ' + finMoney(proj.start, true) + ' ' + esc(proj.start_note) + '</div>' : '') +
       '</section>';
 
-    var bills = (d.bills || []).map(function (b) {
+    var bills = (d.bills || []).slice().sort(function (a, b) {
+      var ap = a.status === 'paid' ? 1 : 0, bp = b.status === 'paid' ? 1 : 0;
+      if (ap !== bp) return ap - bp;
+      if (!a.next !== !b.next) return a.next ? -1 : 1;
+      if (a.next && b.next && a.next !== b.next) return a.next < b.next ? -1 : 1;
+      return 0;
+    }).map(function (b) {
       var dd = b.next ? finDaysFrom(b.next, today) : null;
       var when = b.next ? (finDay(b.next) + (dd != null ? ' | ' + (dd === 0 ? 'today' : dd > 0 ? dd + 'd' : -dd + 'd late') : '')) : 'date?';
       return '<li class="fin-row tl-tap tl-chev"' + tlAttrs('fin', 'bill:' + b.id, b.payee + '. Show bill details') + '><div class="fin-row-main"><b>' + esc(b.payee) + '</b>' +

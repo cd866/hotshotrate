@@ -412,6 +412,35 @@
     return items;
   }
 
+  /* Upcoming unpaid bills, soonest due date first. Paid and undated bills stay off this list. */
+  function upcomingBills() {
+    var t = todayIso(), items = [], seen = {};
+    var BW = window.BlackRamBillWaterfall, BL = window.BlackRamBills;
+    var M = null;
+    if (BW && BW.model) { try { M = BW.model('60'); } catch (e) { M = null; } }
+    var evs = M && (M.allDated || M.ev);
+    if (evs && evs.length) {
+      evs.forEach(function (e) {
+        if (!e.date || e.reserve) return;
+        var amt = Number(e.amount);
+        if (!isFinite(amt) || amt <= 0) return;
+        var k = (e.id || e.name || '') + '|' + e.date + '|' + amt;
+        if (seen[k]) return; seen[k] = 1;
+        items.push({ name: e.name || 'Bill', date: e.date, amount: amt, overdue: e.date < t });
+      });
+    } else if (BL && BL.decorate && window.BlackRamTargets && window.BlackRamTargets.bills) {
+      BL.decorate(window.BlackRamTargets.bills()).forEach(function (b) {
+        if (!b.due || !b.due.date) return;
+        items.push({ name: b.label || b.payee || 'Bill', date: b.due.date, amount: Number(b.amount) || 0, overdue: b.due.n < 0 });
+      });
+    }
+    items.sort(function (a, b) {
+      if ((!a.date) !== (!b.date)) return a.date ? -1 : 1;
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+    });
+    return items;
+  }
+
   function glanceTile(label, big, sub, go, tone, pend, meter) {
     var cls = 'td-gl' + (tone ? ' td-gl-' + tone : '');
     var subHtml = pend ? '<small class="td-gl-pend">Pending</small>' : (sub ? '<small>' + esc(sub) + '</small>' : '');
@@ -1022,7 +1051,7 @@
   function secHome(f) {
     var due = unpaidRows(f);
     var paid = paidRows(f).slice(0, 3);
-    var bills = billsThisWeek().slice(0, 4);
+    var bills = upcomingBills().slice(0, 5);
     var owed = 0;
     due.forEach(function (r) { if (r.expected != null) owed += r.expected; });
     var pinOn = false;
@@ -1044,7 +1073,7 @@
       '</section>';
   }
   function nextBill() {
-    var items = billsThisWeek();
+    var items = upcomingBills();
     if (!items.length) return null;
     return items[0];
   }
