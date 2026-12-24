@@ -1,0 +1,123 @@
+/* Black Ram Logistics v349: keep Rentals quote tiles and the quantity
+   label inside the iPhone layout. Three summary tiles stay in one row. */
+
+.rn-qty-lab {
+  display: block;
+  margin: 12px 0 0;
+  margin-left: 0;
+  padding: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c8c2b6;
+}
+
+.rn-qty {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.rn-out {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.rn-out-main,
+.rn-out-side {
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 8px;
+}
+
+.rn-out span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.rn-out b,
+.rn-out-main b {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  white-space: nowrap;
+  font-size: clamp(14px, 4.2vw, 22px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.rn-out-main b {
+  color: #f2c94c;
+  font-size: clamp(15px, 4.6vw, 28px);
+}
+
+.rn-rate,
+.rn-ch,
+.rn-ch-top,
+.rn-ch-top b,
+.rn-badge,
+.rn-plan,
+.rn-specs,
+.rn-lead {
+  min-width: 0;
+}
+
+.rn-rate {
+  min-width: 0;
+  overflow: hidden;
+}
+.rn-rate b {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: clamp(14px, 4.1vw, 18px);
+  letter-spacing: -0.02em;
+}
+.rn-ch-top b,
+.rn-badge,
+.rn-plan,
+.rn-specs {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 767px) {
+  .rn-out {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rn-out-main,
+  .rn-out-side {
+    padding: 10px 7px;
+  }
+  .rn-out b,
+  .rn-out-main b {
+    font-size: clamp(13px, 3.5vw, 18px);
+    letter-spacing: -0.03em;
+  }
+  .rn-out-main b {
+    font-size: clamp(14px, 4.2vw, 22px);
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (min-width: 768px) {
+  .rn-out {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .rn-out-main,
+  .rn-out-side {
+    padding: 12px;
+  }
+  .rn-out span { font-size: 12px; }
+  .rn-out b { font-size: 22px; letter-spacing: 0; }
+  .rn-out-main b { font-size: 28px; }
+}
