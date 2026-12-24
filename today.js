@@ -11,6 +11,34 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var st = { showAll: true, timer: null, wfOpen: false, wfScope: 'all', wfMonth: '', costsBusy: false, costsReady: false };
+  var tdChartW = 0;
+  var tdChartLock = false;
+  function tdBox(fallbackW, fallbackH) {
+    var measured = tdChartW;
+    if (!measured && window.innerWidth >= 768) {
+      var wrap = document.querySelector('#today-root .td-chart-wrap');
+      if (wrap && wrap.clientWidth > 40) measured = Math.round(wrap.clientWidth);
+      else {
+        var host = document.getElementById('today-root');
+        if (host && host.clientWidth > 40) measured = Math.round(host.clientWidth / (window.innerWidth >= 1800 ? 4 : window.innerWidth >= 1400 ? 3 : 2));
+      }
+    }
+    if (window.BlackRamChartBox) return window.BlackRamChartBox(fallbackW, fallbackH, measured, 240);
+    return { w: fallbackW, h: fallbackH };
+  }
+  function syncTdCharts() {
+    if (tdChartLock) return;
+    if (window.innerWidth < 768) { tdChartW = 0; return; }
+    var wrap = document.querySelector('#today-root .td-chart-wrap');
+    if (!wrap) return;
+    var svg = wrap.querySelector('.td-chart');
+    var w = Math.round((svg && svg.clientWidth) || wrap.clientWidth);
+    if (w > 40 && Math.abs(w - (tdChartW || 0)) > 6) {
+      tdChartW = w;
+      tdChartLock = true;
+      try { render(); } finally { tdChartLock = false; }
+    }
+  }
 
   function A() { return window.BlackRamApp || {}; }
   function T() { return window.BlackRamTiles; }
@@ -730,7 +758,8 @@
   }
 
   function chart(cur, prev, bills, dayNow) {
-    var W = 340, H = 150, L = 6, R = 6, TP = 14, B = 20;
+    var box = tdBox(340, 150);
+    var W = box.w, H = box.h, L = 6, R = 6, TP = 14, B = 20;
     var vals = cur.pts.slice(0, dayNow).concat(prev ? prev.pts : []).concat([0, bills || 0]);
     var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
     if (mx === mn) mx = mn + 1;
@@ -859,7 +888,8 @@
     return c;
   }
   function bookChart(s) {
-    var W = 340, H = 150, L = 22, R = 8, TP = 14, B = 22, n = s.weeks.length;
+    var box = tdBox(340, 150);
+    var W = box.w, H = box.h, L = 22, R = 8, TP = 14, B = 22, n = s.weeks.length;
     var mx = Math.max(3, BE_WK + 0.7); s.weeks.forEach(function (x) { if (x.n > mx) mx = x.n; });
     mx = Math.ceil(mx + 0.4);
     function y(v) { return TP + (H - TP - B) * (1 - v / mx); }
@@ -1285,6 +1315,7 @@
       '<details class="td-rest" id="td-rest" open><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
       secFresh(f) + secPeek(f) + secBook(f) + secActions() + secAlerts(f) + secReady() +
       '</div></details>';
+    syncTdCharts();
   }
   function soon() { if (st.timer) return; st.timer = setTimeout(function () { st.timer = null; if (onToday()) render(); }, 60); }
 
@@ -1708,6 +1739,7 @@
     document.addEventListener('blackram:actions', soon);
     document.addEventListener('blackram:messages', soon);
     window.addEventListener('online', soon); window.addEventListener('offline', soon);
+    window.addEventListener('resize', function () { tdChartW = 0; soon(); });
     el0keys();
     document.addEventListener('blackram:dot', soon);
     document.addEventListener('blackram:tax', soon);

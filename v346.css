@@ -1,0 +1,48 @@
+/* Black Ram Logistics v346: keep Cash Projection and other dashboard
+   charts compact on desktop and 49-inch ultrawide. ViewBox width tracks
+   the card so axis labels stay sharp and unstretched. */
+
+.fin-svg,
+.ac-svg,
+.td-chart,
+.chart svg,
+.bl-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .fin-svg {
+    height: 220px;
+    max-height: 240px;
+  }
+  .td-chart,
+  .chart svg,
+  #ac-pl .ac-svg,
+  #ac-cash .ac-svg,
+  #ac-wf .ac-svg {
+    height: 200px;
+    max-height: 220px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .fin-svg {
+    height: 260px;
+    max-height: 280px;
+  }
+  .td-chart,
+  .chart svg,
+  #ac-pl .ac-svg,
+  #ac-cash .ac-svg,
+  #ac-wf .ac-svg {
+    height: 240px;
+    max-height: 280px;
+  }
+  .fin-axis { font-size: 12px; }
+  .fin-low-label { font-size: 13px; }
+  .td-lbl { font-size: 12px; }
+  .chart svg text { font-size: 12px; }
+}
