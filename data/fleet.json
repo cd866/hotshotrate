@@ -8,6 +8,18 @@
       "status": "Active",
       "image": "assets/fleet-ram3500.webp",
       "trailer": "2027 Big Tex 40 ft",
+      "gallery": [
+        {
+          "src": "assets/fleet-ram3500.webp",
+          "label": "Truck",
+          "alt": "Studio render: Diamond Black 2026 Ram 3500 dually, dark studio."
+        },
+        {
+          "src": "assets/fleet-ram3500-trailer.webp",
+          "label": "Full Trailer",
+          "alt": "Studio render: Diamond Black 2026 Ram 3500 dually hooked to the 2027 Big Tex 25GN 40 ft gooseneck, dark studio."
+        }
+      ],
       "hero": [
         ["GVWR", "14,000 lb"],
         ["Payload", "5,380 lb"],
