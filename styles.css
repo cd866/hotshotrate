@@ -6707,6 +6707,49 @@ body .search-actions .trip-plan-btn::after {
 .appbar-status.is-full .as-age { display: inline !important; }
 
 /* v113: Bluevine as-of stamp and Refresh request */
+.fin-bank-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 18px; }
+.fin-bv-logo {
+  appearance: none; -webkit-appearance: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; min-width: 44px; margin: 0; padding: 4px 9px 4px 8px;
+  border: 1px solid rgba(126, 182, 255, 0.38); border-radius: 999px;
+  background: rgba(25, 67, 220, 0.2); color: #c5dcff;
+  font: inherit; cursor: pointer; vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+  text-transform: none; letter-spacing: 0;
+  transition: background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.fin-bv-logo, .fin-bv-logo * { text-transform: none; }
+.sb-l span:has(.fin-bv-logo),
+.ac-h span:has(.fin-bv-logo) { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fin-bv-logo:hover { background: rgba(25, 67, 220, 0.36); border-color: rgba(158, 197, 255, 0.7); }
+.fin-bv-logo:active { transform: scale(.97); }
+.fin-bv-logo:focus-visible { outline: 2px solid var(--c-accent-hi, #A78BFA); outline-offset: 2px; }
+.fin-bv-mark { display: block; width: 70px; height: 14px; }
+.fin-bv-spin {
+  display: none; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid rgba(197, 220, 255, 0.28); border-top-color: #c5dcff;
+}
+.fin-bv-logo.is-checking .fin-bv-spin { display: inline-block; animation: fin-bv-spin .7s linear infinite; }
+.fin-bv-logo-sm { min-height: 28px; padding: 3px 7px; }
+.fin-bv-logo-sm .fin-bv-mark { width: 62px; height: 13px; }
+.td-strip .fin-bv-logo,
+.td-strip-bank .fin-bv-logo {
+  position: static; z-index: 1;
+  min-height: 28px !important; width: auto !important; height: auto !important;
+  padding: 3px 7px !important; border-radius: 999px !important;
+  background: rgba(25, 67, 220, 0.28) !important; color: #c5dcff !important;
+  text-align: center; flex-direction: row !important; align-items: center !important;
+}
+.sb-l .fin-bv-logo { margin-right: 4px; min-height: 24px; padding: 2px 6px; }
+.sb-l .fin-bv-logo-sm .fin-bv-mark { width: 52px; height: 12px; }
+.sb-t .sb-l { min-width: 0; }
+.sb-t .sb-dot { flex: none; }
+.ac-h .fin-bv-logo { margin-right: 6px; }
+@keyframes fin-bv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .fin-bv-logo, .fin-bv-spin { transition: none; animation: none; }
+}
 .fin-asof { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .fin-asof.stale { color: var(--warn, #e0a030); }
 .fin-refresh-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 12px; }

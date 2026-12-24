@@ -135,7 +135,7 @@
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-tl]') : null;
     if (!el) return;
-    var inner = e.target.closest('a[href], input, select, textarea');
+    var inner = e.target.closest('a[href], button, input, select, textarea, [data-bv-check]');
     if (inner && el.contains(inner) && inner !== el) return;
     activate(el, e);
   }, true);
