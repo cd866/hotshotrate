@@ -221,11 +221,17 @@
   }
 
   /* ---------- relay mirror ---------- */
+  var locAbort = null;
+  function cancelPull() {
+    if (locAbort) { try { locAbort.abort(); } catch (e) { /* ignore */ } locAbort = null; }
+  }
   function relayCall(body) {
     var p = pin();
     if (!p) return Promise.resolve(null);
     body.pin = p;
-    return fetch(RELAY + '/truck-loc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' })
+    cancelPull();
+    locAbort = typeof AbortController === 'function' ? new AbortController() : null;
+    return fetch(RELAY + '/truck-loc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', signal: locAbort ? locAbort.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function pushRec(m) {
@@ -278,6 +284,6 @@
     document.addEventListener('blackram:data', function () { emit(false); });
     pull(true);
   }
-  window.BlackRamTruck = { get: get, set: set, clear: clear, ensure: ensure, pull: pull, cityOf: cityOf, geocode: geocode, BASE: BASE };
+  window.BlackRamTruck = { get: get, set: set, clear: clear, ensure: ensure, pull: pull, cancelPull: cancelPull, cityOf: cityOf, geocode: geocode, BASE: BASE };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

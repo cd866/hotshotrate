@@ -12,7 +12,7 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { loading: false, error: '', fetchedAt: 0, waiters: [], cardTab: {} };
+  var st = { loading: false, error: '', fetchedAt: 0, waiters: [], cardTab: {}, abort: null, cancelled: false };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function m2(n) { if (n == null || !isFinite(n)) return '-'; return (n < -0.004 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -124,9 +124,15 @@
     if (d && d.loans && !force) { if (cb) cb(d); return; }
     if (!pin()) { st.error = 'nopin'; if (cb) cb(null); return; }
     if (cb) st.waiters.push(cb);
-    if (st.loading) return;
+    if (st.loading) {
+      if (force) { cancelRefresh(); return; }
+      return;
+    }
     st.loading = true;
-    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin() }), cache: 'no-store' })
+    st.cancelled = false;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } }
+    st.abort = typeof AbortController === 'function' ? new AbortController() : null;
+    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin() }), cache: 'no-store', signal: st.abort ? st.abort.signal : undefined })
       .then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
           if (r.ok && j && j.ok && j.data) { st.error = ''; st.fetchedAt = Date.now(); try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ } }
@@ -134,14 +140,25 @@
           else st.error = (j && j.error) || ('Could not load (' + r.status + ')');
         });
       })
-      .catch(function () { st.error = 'Offline - showing the last copy if any.'; })
+      .catch(function (err) {
+        if (st.cancelled || (err && err.name === 'AbortError')) return;
+        st.error = 'Offline - showing the last copy if any.';
+      })
       .then(function () {
+        if (st.cancelled) return;
         st.loading = false;
         var w = st.waiters; st.waiters = []; var d2 = fin();
         w.forEach(function (f) { try { f(d2); } catch (e) { /* ignore */ } });
         if (d2) { try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (e) { /* ignore */ } }
         render();
       });
+  }
+  function cancelRefresh() {
+    st.cancelled = true;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } st.abort = null; }
+    st.loading = false;
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+    render();
   }
 
   /* ---------- due dates ---------- */
@@ -437,7 +454,7 @@
     var f = document.getElementById('ln-pin-form');
     if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var v = (document.getElementById('ln-pin').value || '').trim(); if (!v) return; setPin(v); st.error = ''; ensure(null, true); render(); });
     var rf = document.getElementById('ln-refresh');
-    if (rf) rf.addEventListener('click', function () { ensure(null, true); render(); });
+    if (rf) rf.addEventListener('click', function () { if (st.loading) { cancelRefresh(); return; } ensure(null, true); render(); });
     var eln = root();
     if (eln) eln.querySelectorAll('[data-ln-equity]').forEach(function (b) {
       b.addEventListener('click', function () {

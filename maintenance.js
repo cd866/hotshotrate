@@ -21,7 +21,7 @@
   var QUEUE_KEY = 'blackram_maint_queue_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var HOME = 'ram-3500';
-  var st = { raw: null, pub: null, pubErr: '', priv: null, applog: null, error: '', loading: false, fetchedAt: 0, unit: 'all', basis: '', status: '', logf: 'all', odoOpen: false, sheet: null, toast: '', toastUndo: '', flushing: false, syncMsg: '', view: 'all' };
+  var st = { raw: null, pub: null, pubErr: '', priv: null, applog: null, error: '', loading: false, fetchedAt: 0, unit: 'all', basis: '', status: '', logf: 'all', odoOpen: false, sheet: null, toast: '', toastUndo: '', flushing: false, syncMsg: '', view: 'all', abort: null, cancelled: false };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n0(n) { return Math.round(n).toLocaleString('en-US'); }
@@ -126,10 +126,16 @@
   function fetchPriv(force) {
     var p = pin();
     if (!p) { st.error = 'nopin'; render(); return; }
-    if (st.loading) return;
+    if (st.loading) {
+      if (force) { cancelRefresh(); return; }
+      return;
+    }
     if (!force && st.priv && Date.now() - st.fetchedAt < 60000) return;
     st.loading = true;
-    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
+    st.cancelled = false;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } }
+    st.abort = typeof AbortController === 'function' ? new AbortController() : null;
+    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store', signal: st.abort ? st.abort.signal : undefined })
       .then(function (resp) {
         return resp.json().catch(function () { return null; }).then(function (j) {
           if (resp.ok && j && j.ok && j.data) {
@@ -146,8 +152,18 @@
           }
         });
       })
-      .catch(function () { st.error = 'Offline - showing the last copy if any.'; })
-      .then(function () { st.loading = false; render(); flush(); });
+      .catch(function (err) {
+        if (st.cancelled || (err && err.name === 'AbortError')) return;
+        st.error = 'Offline - showing the last copy if any.';
+      })
+      .then(function () { if (st.cancelled) return; st.loading = false; render(); flush(); });
+  }
+  function cancelRefresh() {
+    st.cancelled = true;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } st.abort = null; }
+    st.loading = false;
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+    render();
   }
 
   /* ---------- check-offs: local queue + relay sync ---------- */
@@ -978,7 +994,7 @@
     el.querySelectorAll('[data-mt-redo]').forEach(function (b) { b.addEventListener('click', function () { redoEntry(b.getAttribute('data-mt-redo')); }); });
     el.querySelectorAll('[data-mt-undo-t]').forEach(function (b) { b.addEventListener('click', function () { st.toast = ''; undoEntry(b.getAttribute('data-mt-undo-t')); }); });
     var sy = document.getElementById('mt-sync'); if (sy) sy.addEventListener('click', function () { if (!pin()) { st.syncMsg = 'Enter the PIN under Maintenance spend first.'; render(); return; } flush(); fetchPriv(true); });
-    var r = document.getElementById('mt-refresh'); if (r) r.addEventListener('click', function () { st.raw = null; st.pub = null; loadPublic(); fetchPriv(true); });
+    var r = document.getElementById('mt-refresh'); if (r) r.addEventListener('click', function () { if (st.loading) { cancelRefresh(); return; } st.raw = null; st.pub = null; loadPublic(); fetchPriv(true); });
     el.querySelectorAll('[data-mt-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = document.getElementById(a.getAttribute('data-mt-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     });

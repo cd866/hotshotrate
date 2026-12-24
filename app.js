@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v338';
+  var APP_VERSION = 'v340';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -65,6 +65,7 @@
     relayConnectMsg: '',
     relayConnectErr: false,
     freshPullBusy: false,
+    pullCancelled: false,
     pullConfirmOk: false,
     pullConfirmPending: null,
     freshPullStatus: '',
@@ -144,10 +145,29 @@
 
   // fetch with a timeout so a weak signal falls back to the saved copy
   // instead of spinning forever.
+  var abortBag = {};
+  function abortOp(key) {
+    var ctrl = abortBag[key];
+    abortBag[key] = null;
+    if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } }
+  }
+  function newAbort(key) {
+    abortOp(key);
+    if (typeof AbortController !== 'function') return null;
+    abortBag[key] = new AbortController();
+    return abortBag[key];
+  }
+  function isAbortErr(err) {
+    return !!(err && (err.name === 'AbortError' || /abort/i.test(String(err.message || err))));
+  }
   function fetchTimed(url, opts, ms) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var o = {};
     for (var k in (opts || {})) o[k] = opts[k];
+    if (o.abortKey) {
+      abortBag[o.abortKey] = ctrl;
+      delete o.abortKey;
+    }
     if (ctrl) o.signal = ctrl.signal;
     return new Promise(function (resolve, reject) {
       var done = false;
@@ -1258,10 +1278,12 @@
     if (!pin) {
       return Promise.resolve({ ok: false, status: 401, noPin: true, error: 'Enter your app PIN in Connect first.' });
     }
+    var pullCtrl = type === 'fresh_pull' ? newAbort('pullReq') : null;
     return fetch(RELAY_URL + '/request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: pin, type: type, payload: payload })
+      body: JSON.stringify({ pin: pin, type: type, payload: payload }),
+      signal: pullCtrl ? pullCtrl.signal : undefined
     }).then(function (resp) {
       return resp.text().then(function (txt) {
         var data = null;
@@ -1272,7 +1294,8 @@
         var msg = (data && data.error) ? data.error : ('Request failed (' + resp.status + ')');
         return { ok: false, status: resp.status, wrongPin: resp.status === 401, error: msg };
       });
-    }).catch(function () {
+    }).catch(function (err) {
+      if (isAbortErr(err) || state.pullCancelled) return { ok: false, status: 0, cancelled: true, error: 'Pull paused / cancelled' };
       return { ok: false, status: 0, offline: true, error: 'Network error - check connection and try again.' };
     });
   }
@@ -1290,17 +1313,20 @@
       return Promise.resolve({ status: 0, data: { ok: false, paused: true, error: pausedPullMessage() } });
     }
     body.pin = getRelayPin();
+    var dfCtrl = path === '/df/search' ? newAbort('df') : null;
     return fetch(DF_URL + path, {
       method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: dfCtrl ? dfCtrl.signal : undefined
     }).then(function (resp) {
       return resp.text().then(function (txt) {
         var d = null;
         try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
         return { status: resp.status, data: d || { ok: false, error: 'Direct Freight request failed (' + resp.status + ')' } };
       });
-    }).catch(function () {
+    }).catch(function (err) {
+      if (isAbortErr(err) || state.pullCancelled) return { status: 0, data: { ok: false, cancelled: true, error: 'Pull paused / cancelled' } };
       return { status: 0, data: { ok: false, error: 'Network error - Direct Freight not reached.' } };
     });
   }
@@ -1340,6 +1366,7 @@
     if (reconnect) body.reconnect = true;
     dfPost('/df/search', body).then(function (res) {
       var d = res.data || {};
+      if (state.pullCancelled || d.cancelled) return;
       if (d.ok) {
         state.dfLive = { at: Date.now(), loads: d.loads || [], from: d.pickup_from, to: d.pickup_to, origin: d.origin, radius: d.radius_mi, total: d.total_items };
         var n = (d.loads || []).length;
@@ -2140,11 +2167,33 @@
     if (window.BlackRamStops && BlackRamStops.onFeed) BlackRamStops.onFeed(feed);
   }
 
+  function cancelFeedRefresh() {
+    abortOp('feed');
+    state.feedCancel = true;
+    state.inflight = null;
+    var status = $('feed-status-text');
+    if (status) status.textContent = 'Cancelled';
+    var btn = $('refresh-btn');
+    if (btn) {
+      btn.classList.remove('br-busy');
+      btn.removeAttribute('aria-busy');
+      btn.setAttribute('aria-label', 'Refresh');
+      btn.removeAttribute('title');
+    }
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+  }
   function refreshFeed() {
     if (state.inflight) return state.inflight;
+    state.feedCancel = false;
     var status = $('feed-status-text');
     if (status) status.textContent = 'Updating...';
-    state.inflight = fetchTimed('data/feed.json', { cache: 'no-cache' }, 15000).then(function (res) {
+    var btn = $('refresh-btn');
+    if (btn) {
+      btn.setAttribute('aria-busy', 'true');
+      btn.setAttribute('aria-label', 'Tap again to cancel');
+      btn.setAttribute('title', 'Tap again to cancel');
+    }
+    state.inflight = fetchTimed('data/feed.json', { cache: 'no-cache', abortKey: 'feed' }, 15000).then(function (res) {
       if (!res.ok) throw new Error('Feed responded ' + res.status);
       var fromCache = res.headers.get('X-Feed-Cache') === '1';
       return res.json().then(function (feed) {
@@ -2158,7 +2207,8 @@
       } else {
         applyFeed(pack.feed, { offline: false, savedAt: rememberFeed(pack.feed) });
       }
-    }).catch(function () {
+    }).catch(function (err) {
+      if (state.feedCancel || isAbortErr(err)) return;
       var cached = recallFeed();
       if (cached && cached.feed) {
         applyFeed(cached.feed, { offline: true, savedAt: cached.savedAt });
@@ -2170,7 +2220,14 @@
       if (state.tab === 'kpis') renderKpis();
     if (state.tab === 'targets' && window.BlackRamTargets) window.BlackRamTargets.render();
     }).then(function () {
+      if (state.feedCancel) return;
       state.inflight = null;
+      var b = $('refresh-btn');
+      if (b) {
+        b.removeAttribute('aria-busy');
+        b.setAttribute('aria-label', 'Refresh');
+        b.removeAttribute('title');
+      }
       try { document.dispatchEvent(new CustomEvent('blackram:data', { detail: { kind: 'feed' } })); } catch (err) { /* old browser */ }
     });
     return state.inflight;
@@ -3096,7 +3153,10 @@
 
   function bindRefresh() {
     var btn = $('refresh-btn');
-    if (btn) btn.addEventListener('click', function () { refreshFeed(); });
+    if (btn) btn.addEventListener('click', function () {
+      if (state.inflight) { cancelFeedRefresh(); return; }
+      refreshFeed();
+    });
   }
 
   function need(title, text) {
@@ -3783,18 +3843,35 @@
     var btn = $('search-refresh-btn');
     if (spin) spin.hidden = !on;
     if (stamp) stamp.textContent = searchUpdatedText();
-    if (btn) btn.disabled = !!on;
+    if (btn) {
+      btn.disabled = false;
+      if (on) {
+        btn.setAttribute('aria-busy', 'true');
+        btn.setAttribute('aria-label', 'Tap again to cancel');
+        btn.setAttribute('title', 'Tap again to cancel');
+      } else {
+        btn.removeAttribute('aria-busy');
+      }
+    }
     if (typeof updateAppbar === 'function') updateAppbar();
   }
 
+  function cancelSearchRefresh() {
+    abortOp('searches');
+    state.searchCancel = true;
+    state.searchInflight = null;
+    setSearchRefreshing(false);
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+  }
   function refreshSearches() {
     if (state.searchInflight) return state.searchInflight;
+    state.searchCancel = false;
     setSearchRefreshing(true);
     // Cache-bust so the phone gets the newest saved scan, not a stale copy.
     // This only reloads data/load_searches.json. It does not start a new board search.
     // no-store plus the cache-bust query so a new scan shows without a version bump.
     var url = 'data/load_searches.json?t=' + Date.now();
-    state.searchInflight = fetchTimed(url, { cache: 'no-store' }, 15000).then(function (res) {
+    state.searchInflight = fetchTimed(url, { cache: 'no-store', abortKey: 'searches' }, 15000).then(function (res) {
       if (!res.ok) throw new Error('Load Boards responded ' + res.status);
       var fromCache = res.headers.get('X-Feed-Cache') === '1';
       return res.json().then(function (data) {
@@ -3812,7 +3889,8 @@
       } else {
         applySearches(pack.data, { offline: false, savedAt: rememberSearches(pack.data) });
       }
-    }).catch(function () {
+    }).catch(function (err) {
+      if (state.searchCancel || isAbortErr(err)) return;
       var cached = recallSearches();
       if (cached && cached.data) {
         applySearches(cached.data, { offline: true, savedAt: cached.savedAt });
@@ -3821,6 +3899,7 @@
         if (state.tab === 'searches') renderSearches();
       }
     }).then(function () {
+      if (state.searchCancel) return;
       state.searchInflight = null;
       setSearchRefreshing(false);
       try { document.dispatchEvent(new CustomEvent('blackram:data', { detail: { kind: 'searches' } })); } catch (err) { /* old browser */ }
@@ -5182,10 +5261,11 @@
 
   function fetchPullStatus() {
     var url = 'data/pull_status.json?t=' + Date.now();
-    return fetchTimed(url, { cache: 'no-store' }, 10000).then(function (res) {
+    return fetchTimed(url, { cache: 'no-store', abortKey: 'pullStatus' }, 10000).then(function (res) {
       if (!res.ok) throw new Error('status ' + res.status);
       return res.json();
     }).then(function (data) {
+      if (state.pullCancelled) return state.pullStatus;
       if (!data || typeof data !== 'object') throw new Error('bad status');
       var prev = state.pullStatus;
       // v233: the relay stream (KV pull_live) is newer than the Pages file during and right after a pull.
@@ -5200,7 +5280,8 @@
       // v336: load boards stay as they were loaded. Status reads never refetch the scan.
       if (!shouldKeepPullStatusPolling()) stopPullStatusPolling();
       return data;
-    }).catch(function () {
+    }).catch(function (err) {
+      if (state.pullCancelled || isAbortErr(err)) return;
       if (!state.pullStatus) state.pullStatusError = 'Could not load search status.';
       updatePullProgressDom();
     });
@@ -5401,10 +5482,11 @@
     if (state.pullLiveInflight) return state.pullLiveInflight;
     var L0 = state.pullLive;
     var url = RELAY_URL + '/pull-live' + (L0 && L0.seq && state.searches ? '?since=' + encodeURIComponent(L0.seq) : '');
-    state.pullLiveInflight = fetchTimed(url, { cache: 'no-store' }, 8000).then(function (r) {
+    state.pullLiveInflight = fetchTimed(url, { cache: 'no-store', abortKey: 'pullLive' }, 8000).then(function (r) {
       if (!r.ok) throw new Error('pull-live ' + r.status);
       return r.json();
     }).then(function (j) {
+      if (state.pullCancelled) return null;
       if (!j || !j.ok || !j.data) return null;
       onPullLive(j.data, !j.same);
       return j.data;
@@ -5423,6 +5505,33 @@
   }
   function stopPullLivePolling() {
     if (state.pullLiveTimer) { clearInterval(state.pullLiveTimer); state.pullLiveTimer = null; }
+  }
+  function pullWatchActive() {
+    return !!(state.freshPullBusy || liveActive(state.pullLive) || state.searchRefreshing || state.searchInflight || state.freshPullPollTimer || state.pullLiveTimer || state.pullStatusTimer);
+  }
+  function cancelLoadPull() {
+    state.pullCancelled = true;
+    abortOp('pullReq');
+    abortOp('df');
+    abortOp('pullLive');
+    abortOp('pullStatus');
+    abortOp('searches');
+    state.freshPullBusy = false;
+    state.pullConfirmOk = false;
+    state.searchInflight = null;
+    state.pullLiveInflight = null;
+    stopFreshPullPolling();
+    stopPullLivePolling();
+    stopPullStatusPolling();
+    setSearchRefreshing(false);
+    setFreshPullStatus('Pull paused / cancelled', 'ok');
+    pullEvt('cancel');
+    var goBtn = $('fresh-pull-go');
+    if (goBtn) { goBtn.disabled = false; goBtn.textContent = pullsPaused() ? 'Pulls paused' : 'Pull fresh loads'; goBtn.removeAttribute('aria-busy'); }
+    updatePullLiveStrip();
+    updateAppbar();
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Pull paused / cancelled', '', null, 2800);
+    if (window.BlackRamPullBar && BlackRamPullBar.cancelPull) BlackRamPullBar.cancelPull();
   }
   // v336: returning to the app does not refetch pull-live or redraw Load Boards.
 
@@ -5558,7 +5667,7 @@
       '<div class="plc-row1"><span class="plc-from">' + esc(from || 'Load Boards') + '</span>' +
       '<button type="button" class="plc-refresh' + (pullsPaused() ? ' is-paused' : '') + '" id="search-refresh-btn" aria-label="' +
         (pullsPaused() ? 'Load pulls paused. Tap for how to resume.' : 'Pull fresh loads now') + '"' +
-        (state.searchRefreshing || active ? ' disabled' : '') + '>' + (pullsPaused() ? 'Paused' : 'Refresh') + '</button></div>';
+        '>' + (active || state.searchRefreshing ? 'Cancel' : (pullsPaused() ? 'Paused' : 'Refresh')) + '</button></div>';
     var line = [];
     if (active) {
       var t0 = L && Date.parse(L.started_at || L.requested_at || '');
@@ -5731,8 +5840,8 @@
             '<option value="150"' + (rad === 150 ? ' selected' : '') + '>150 mi</option>' +
             '<option value="250"' + (rad === 250 ? ' selected' : '') + '>250 mi</option>' +
           '</select></label>' +
-        '<button type="submit" class="fresh-pull-go-btn' + (pullsPaused() ? ' is-paused' : '') + '" id="fresh-pull-go"' + (state.freshPullBusy ? ' disabled' : '') + '>' +
-          (state.freshPullBusy ? 'Starting search...' : (pullsPaused() ? 'Pulls paused' : 'Pull fresh loads')) +
+        '<button type="submit" class="fresh-pull-go-btn' + (pullsPaused() ? ' is-paused' : '') + '" id="fresh-pull-go"' + (state.freshPullBusy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : '') + '>' +
+          (state.freshPullBusy ? 'Tap again to cancel' : (pullsPaused() ? 'Pulls paused' : 'Pull fresh loads')) +
         '</button>' +
       '</form>' +
       '<p class="fresh-pull-status' + stCls + '" id="fresh-pull-status">' + esc(stText) + '</p>' +
@@ -5894,7 +6003,7 @@
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (state.freshPullBusy) return;
+      if (state.freshPullBusy || liveActive(state.pullLive)) { cancelLoadPull(); return; }
       if (pullsPaused()) { refusePausedPull(); return; }
       if (!getRelayPin()) {
         state.relayConnectOpen = true;
@@ -5931,9 +6040,10 @@
         return;
       }
       if (pullsPaused()) { refusePausedPull(); return; }
+      state.pullCancelled = false;
       state.freshPullBusy = true;
       var goBtn = $('fresh-pull-go');
-      if (goBtn) { goBtn.disabled = true; goBtn.textContent = 'Starting search...'; }
+      if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Tap again to cancel'; goBtn.setAttribute('aria-label', 'Tap again to cancel'); goBtn.setAttribute('title', 'Tap again to cancel'); goBtn.setAttribute('aria-busy', 'true'); }
       setFreshPullStatus(mode === 'auto' ? 'Pulling fresh loads...' : 'Sending request to Grok Bot...', '');
       updatePullLiveStrip();
       pullEvt('start');
@@ -5949,10 +6059,11 @@
       ]).then(function (resolved) {
         var o = resolved[0];
         var d = resolved[1];
+        if (state.pullCancelled) return;
         if (!o || o.lat == null || o.lon == null) {
           state.freshPullBusy = false;
           state.pullConfirmOk = false;
-          if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
+          if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; goBtn.removeAttribute('aria-busy'); }
           setFreshPullStatus('Pick an origin city, ZIP, or tap Use my GPS.', 'err');
           pullEvt('error', 'Pick an origin city, ZIP, or tap Use my GPS.');
           return;
@@ -5961,7 +6072,7 @@
         if (!isAny && (!d || d === 'anywhere' || d.lat == null || d.lon == null)) {
           state.freshPullBusy = false;
           state.pullConfirmOk = false;
-          if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
+          if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; goBtn.removeAttribute('aria-busy'); }
           setFreshPullStatus('Pick a destination city or check Anywhere.', 'err');
           pullEvt('error', 'Pick a destination city or check Anywhere.');
           return;
@@ -5994,8 +6105,9 @@
         var pullReq = postRelayRequest('fresh_pull', payload);
         state.pullConfirmOk = false;
         return pullReq.then(function (res) {
+          if (state.pullCancelled || (res && res.cancelled)) return;
           state.freshPullBusy = false;
-          if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
+          if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; goBtn.removeAttribute('aria-busy'); }
           if (res.ok) {
             var already = res.data && res.data.already;
             if (already === 'recent') {
@@ -6024,10 +6136,11 @@
           setFreshPullStatus(res.error || 'Could not start search.', 'err');
           pullEvt('error', res.error || 'Could not start search.');
         });
-      }).catch(function () {
+      }).catch(function (err) {
+        if (state.pullCancelled || isAbortErr(err)) return;
         state.freshPullBusy = false;
         state.pullConfirmOk = false;
-        if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; }
+        if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Pull fresh loads'; goBtn.removeAttribute('aria-busy'); }
         setFreshPullStatus('Could not start search. Try again.', 'err');
         pullEvt('error', 'Could not start search. Try again.');
       });
@@ -6038,6 +6151,8 @@
   document.addEventListener('blackram:pull-live', function () {
     if (Date.now() - state.lastLiveRefreshAt > 8000) { state.lastLiveRefreshAt = Date.now(); refreshSearches(); }
   });
+  document.addEventListener('blackram:pull-cancel', function () { cancelLoadPull(); });
+  document.addEventListener('blackram:bv-cancel', function () { cancelBluevineRefresh(); });
   document.addEventListener('blackram:pull-retry', function () {
     if (pullsPaused()) { refusePausedPull(); return; }
     state.freshPullLastOkAt = 0;
@@ -6699,7 +6814,18 @@
     });
   }
 
+  function cancelTruckLoc() {
+    state.geoToken = (state.geoToken || 0) + 1;
+    state.truckAtBusy = false;
+    state.truckAtNote = 'Cancelled';
+    var geo = $('truck-at-geo');
+    if (geo) { geo.removeAttribute('aria-busy'); geo.textContent = 'Use my location'; geo.setAttribute('aria-label', 'Use my location'); }
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+    if (window.BlackRamTruck && BlackRamTruck.cancelPull) BlackRamTruck.cancelPull();
+    if (state.tab === 'searches') renderSearches();
+  }
   function setTruckFromGeo() {
+    if (state.truckAtBusy) { cancelTruckLoc(); return; }
     state.truckAtError = '';
     state.truckAtNote = '';
     if (!navigator.geolocation) {
@@ -6707,19 +6833,27 @@
       if (state.tab === 'searches') renderSearches();
       return;
     }
+    state.geoToken = (state.geoToken || 0) + 1;
+    var geoTok = state.geoToken;
     state.truckAtBusy = true;
+    var geoBtn = $('truck-at-geo');
+    if (geoBtn) { geoBtn.setAttribute('aria-busy', 'true'); geoBtn.setAttribute('aria-label', 'Tap again to cancel'); geoBtn.setAttribute('title', 'Tap again to cancel'); geoBtn.textContent = 'Tap again to cancel'; }
     if (state.tab === 'searches') {
       var st = $('truck-at-status');
       if (st) st.innerHTML = truckAtStatusText();
     }
     navigator.geolocation.getCurrentPosition(function (pos) {
+      if (geoTok !== state.geoToken) return;
       reverseGeocode(pos.coords.latitude, pos.coords.longitude).then(function (rec) {
+        if (geoTok !== state.geoToken) return;
         return rememberTruckAt({ lat: rec.lat, lon: rec.lon, label: rec.label, source: 'geo' }).then(function () {
+          if (geoTok !== state.geoToken) return;
           state.truckAtBusy = false;
           return refreshDeadheads();
         });
       });
     }, function () {
+      if (geoTok !== state.geoToken) return;
       state.truckAtBusy = false;
       state.truckAtError = 'Location was not available. You can type a city instead.';
       if (state.tab === 'searches') renderSearches();
@@ -7908,13 +8042,19 @@
     var refresh = $('search-refresh-btn');
     if (refresh && !refresh.disabled) {
       refresh.classList.toggle('is-paused', paused);
-      refresh.textContent = paused ? 'Paused' : 'Refresh';
-      refresh.setAttribute('aria-label', paused ? 'Load pulls paused. Tap for how to resume.' : 'Pull fresh loads now');
+      var pullingNow = !!(state.freshPullBusy || liveActive(state.pullLive) || state.searchRefreshing);
+      refresh.textContent = pullingNow ? 'Cancel' : (paused ? 'Paused' : 'Refresh');
+      refresh.setAttribute('aria-label', pullingNow ? 'Tap again to cancel' : (paused ? 'Load pulls paused. Tap for how to resume.' : 'Pull fresh loads now'));
+      if (pullingNow) { refresh.setAttribute('title', 'Tap again to cancel'); refresh.setAttribute('aria-busy', 'true'); }
+      else { refresh.removeAttribute('title'); refresh.removeAttribute('aria-busy'); }
     }
     var go = $('fresh-pull-go');
-    if (go && !state.freshPullBusy) {
-      go.classList.toggle('is-paused', paused);
-      go.textContent = paused ? 'Pulls paused' : 'Pull fresh loads';
+    if (go) {
+      go.disabled = false;
+      go.classList.toggle('is-paused', paused && !state.freshPullBusy);
+      go.textContent = state.freshPullBusy ? 'Tap again to cancel' : (paused ? 'Pulls paused' : 'Pull fresh loads');
+      if (state.freshPullBusy) { go.setAttribute('aria-label', 'Tap again to cancel'); go.setAttribute('title', 'Tap again to cancel'); go.setAttribute('aria-busy', 'true'); }
+      else { go.removeAttribute('aria-busy'); }
     }
   }
 
@@ -9229,7 +9369,8 @@
 
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#search-refresh-btn') : null;
-    if (!b || b.disabled) return;
+    if (!b) return;
+    if (state.freshPullBusy || liveActive(state.pullLive) || state.searchRefreshing || state.searchInflight) { cancelLoadPull(); return; }
     if (pullsPaused()) { refusePausedPull(); return; }
     if (!getRelayPin()) {
       refreshSearches();
@@ -9756,11 +9897,16 @@
     return false;
   }
   function startBluevinePoll() {
-    if (finState.pollTimer) return;
+    if (finState.pollTimer || finState.bvCancelled) return;
     finState.pollLeft = BV_POLL_TRIES;
     finState.pollTimer = setInterval(function () {
+      if (finState.bvCancelled) {
+        clearInterval(finState.pollTimer); finState.pollTimer = null;
+        return;
+      }
       finState.pollLeft -= 1;
       fetchFinance(true).then(function () {
+        if (finState.bvCancelled) return;
         var inFlight = finRefreshInFlight(finState.data);
         var done = !inFlight || finNeedsLogin() || finState.pollLeft <= 0;
         if (!done) return;
@@ -9795,8 +9941,10 @@
     if (!msg && inFlight) msg = 'Pulling...';
     else if (!msg && finRefreshPending(d)) msg = 'Not refreshed yet. Tap Refresh to try again.';
     var errish = msg && /could not|failed|offline|webhook|not refreshed|sign in|timed out|error|HTTP /i.test(msg);
-    return '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn" id="fin-bv-refresh"' + ((finState.refreshBusy || inFlight) ? ' disabled' : '') + '>' +
-      (finState.refreshBusy ? 'Request sent' : (inFlight ? 'Pulling...' : 'Refresh Bluevine')) + '</button>' +
+    var bvBusy = !!(finState.refreshBusy || inFlight);
+    return '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn' + (bvBusy ? ' is-checking' : '') + '" id="fin-bv-refresh"' +
+      (bvBusy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : '') + '>' +
+      (bvBusy ? 'Tap again to cancel' : 'Refresh Bluevine') + '</button>' +
       (msg ? '<span class="fin-refresh-msg' + (errish ? ' fin-refresh-login' : '') + '" role="status">' + esc(msg) + '</span>' : '') + '</div>';
   }
   function finBvBusy() {
@@ -9805,7 +9953,7 @@
   function finBvLogoHtml(extraClass) {
     var busy = finBvBusy();
     return '<button type="button" class="fin-bv-logo' + (extraClass ? ' ' + extraClass : '') + (busy ? ' is-checking' : '') +
-      '" data-bv-check="1" aria-label="Check Bluevine bank balance" title="Check Bluevine bank balance"' +
+      '" data-bv-check="1" aria-label="' + (busy ? 'Tap again to cancel' : 'Check Bluevine bank balance') + '" title="' + (busy ? 'Tap again to cancel' : 'Check Bluevine bank balance') + '"' +
       (busy ? ' aria-busy="true"' : '') + '>' +
       '<svg class="fin-bv-mark" viewBox="0 0 78 16" aria-hidden="true" focusable="false">' +
       '<text x="0" y="13" fill="currentColor" font-family="Archivo, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="-0.4">bluevine</text></svg>' +
@@ -9823,9 +9971,44 @@
   function markBluevineChecking(on) {
     document.querySelectorAll('[data-bv-check]').forEach(function (btn) {
       btn.classList.toggle('is-checking', !!on);
-      if (on) btn.setAttribute('aria-busy', 'true');
-      else btn.removeAttribute('aria-busy');
+      if (on) {
+        btn.setAttribute('aria-busy', 'true');
+        btn.setAttribute('aria-label', 'Tap again to cancel');
+        btn.setAttribute('title', 'Tap again to cancel');
+      } else {
+        btn.removeAttribute('aria-busy');
+        btn.setAttribute('aria-label', 'Check Bluevine bank balance');
+        btn.setAttribute('title', 'Check Bluevine bank balance');
+      }
     });
+    var bvBtn = $('fin-bv-refresh');
+    if (bvBtn) {
+      bvBtn.disabled = false;
+      bvBtn.classList.toggle('is-checking', !!on);
+      if (on) {
+        bvBtn.setAttribute('aria-busy', 'true');
+        bvBtn.setAttribute('aria-label', 'Tap again to cancel');
+        bvBtn.setAttribute('title', 'Tap again to cancel');
+        bvBtn.textContent = 'Tap again to cancel';
+      } else if (!finBvBusy()) {
+        bvBtn.removeAttribute('aria-busy');
+        bvBtn.setAttribute('aria-label', 'Refresh Bluevine');
+        bvBtn.removeAttribute('title');
+        bvBtn.textContent = 'Refresh Bluevine';
+      }
+    }
+  }
+  function cancelBluevineRefresh() {
+    abortOp('bv');
+    abortOp('fin');
+    if (finState.pollTimer) { clearInterval(finState.pollTimer); finState.pollTimer = null; }
+    finState.refreshBusy = false;
+    finState.loading = false;
+    finState.bvCancelled = true;
+    finState.refreshMsg = 'Cancelled';
+    markBluevineChecking(false);
+    finBvToast('Cancelled', '', null, 2400);
+    if (state.tab === 'fin') renderFinance();
   }
   function checkBluevineBalance(ev) {
     if (ev) {
@@ -9836,7 +10019,7 @@
       promptFinancePin();
       return;
     }
-    if (finState.refreshBusy) return;
+    if (finBvBusy()) { cancelBluevineRefresh(); return; }
     markBluevineChecking(true);
     finBvToast('Checking Bluevine balance...', 'busy');
     requestBluevineRefresh({ checking: true });
@@ -9852,17 +10035,24 @@
   }
   function requestBluevineRefresh(opts) {
     var pin = getRelayPin();
-    if (finState.refreshBusy) return;
+    if (finState.refreshBusy || (finRefreshInFlight(finState.data) && !(opts && opts.checking))) {
+      cancelBluevineRefresh();
+      return;
+    }
     if (!pin) { promptFinancePin(); return; }
+    finState.bvCancelled = false;
     finState.refreshBusy = true; finState.refreshMsg = 'Request sent';
     finBvToast((opts && opts.checking) ? 'Checking Bluevine balance...' : 'Request sent', 'busy');
     markBluevineChecking(true);
     if (state.tab === 'fin') renderFinance();
+    var bvCtrl = newAbort('bv');
     fetch(RELAY_URL + '/bluevine-refresh', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: pin }), cache: 'no-store'
+      body: JSON.stringify({ pin: pin }), cache: 'no-store',
+      signal: bvCtrl ? bvCtrl.signal : undefined
     }).then(function (resp) {
       return resp.json().catch(function () { return null; }).then(function (j) {
+        if (finState.bvCancelled) return;
         if (j && j.refresh) finState.refresh = j.refresh;
         if (resp.ok && j && j.ok && j.refresh) {
           finState.refreshMsg = 'Pulling...';
@@ -9874,10 +10064,12 @@
           finBvToast(err, 'err', 'fin-bv-refresh', 9000);
         }
       });
-    }).catch(function () {
+    }).catch(function (err) {
+      if (finState.bvCancelled || isAbortErr(err)) return;
       finState.refreshMsg = 'Offline. Could not request a refresh.';
       finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
     }).then(function () {
+      if (finState.bvCancelled) return;
       finState.refreshBusy = false;
       markBluevineChecking(finBvBusy());
       if (state.tab === 'fin') renderFinance();
@@ -9894,17 +10086,21 @@
       if (!(r && r.status === 'requested') && !(doneAt && doneAt > finState.fetchedAt)) return Promise.resolve();
     }
     finState.loading = true;
+    finState.finCancelled = false;
     if (!finState.data) renderFinance();
+    var finCtrl = newAbort('fin');
     return fetch(RELAY_URL + '/financials', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pin: pin }),
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: finCtrl ? finCtrl.signal : undefined
     }).then(function (resp) {
       return resp.json().catch(function () { return null; }).then(function (j) {
+        if (finState.finCancelled) return;
         if (resp.ok && j && j.ok && j.data) {
           finState.data = (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) ? window.BlackRamBillWaterfall.applyPublicDue(j.data) : j.data; finState.error = ''; finState.fetchedAt = Date.now(); finState.refresh = j.refresh || null;
-          if (finRefreshInFlight(j.data)) startBluevinePoll();
+          if (finRefreshInFlight(j.data) && !finState.bvCancelled) startBluevinePoll();
           else if (finMarkUpdatedIfDone(j.data, j.refresh)) { /* message set */ }
           try { sessionStorage.setItem(FIN_SESSION_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
         } else if (resp.status === 401) {
@@ -9914,14 +10110,25 @@
           finState.error = (j && j.error) || ('Could not load (' + resp.status + ')');
         }
       });
-    }).catch(function () {
+    }).catch(function (err) {
+      if (finState.finCancelled || isAbortErr(err)) return;
       finState.error = 'Offline - showing last copy if any.';
     }).then(function () {
+      if (finState.finCancelled) return;
       finState.loading = false;
       if (state.tab === 'fin') renderFinance();
       renderCallSheetDispatch();
       try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (err) { /* old browser */ }
     });
+  }
+  function cancelFinanceRefresh() {
+    abortOp('fin');
+    finState.finCancelled = true;
+    finState.loading = false;
+    var rf = $('fin-refresh');
+    if (rf) { rf.classList.remove('br-busy'); rf.removeAttribute('aria-busy'); rf.textContent = 'Refresh'; }
+    finBvToast('Cancelled', '', null, 2400);
+    if (state.tab === 'fin') renderFinance();
   }
 
   var PIN_LOCK_ICON = '<div class="pin-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></div>';
@@ -10104,7 +10311,13 @@
       btn.addEventListener('click', function () { finState.range = Number(btn.getAttribute('data-fin-range')); renderFinance(); });
     });
     var rf = $('fin-refresh');
-    if (rf) rf.addEventListener('click', function () { fetchFinance(true); });
+    if (rf) rf.addEventListener('click', function () {
+      if (finState.loading) { cancelFinanceRefresh(); return; }
+      rf.setAttribute('aria-busy', 'true');
+      rf.setAttribute('aria-label', 'Tap again to cancel');
+      rf.setAttribute('title', 'Tap again to cancel');
+      fetchFinance(true);
+    });
     var incEl = document.getElementById('fin-incoming');
     if (incEl && !incEl.getAttribute('data-bound')) {
       incEl.setAttribute('data-bound', '1');
@@ -10116,7 +10329,10 @@
       });
     }
     var bv = $('fin-bv-refresh');
-    if (bv) bv.addEventListener('click', function () { requestBluevineRefresh(); });
+    if (bv) bv.addEventListener('click', function () {
+      if (finBvBusy()) { cancelBluevineRefresh(); return; }
+      requestBluevineRefresh();
+    });
     bindBluevineLogo();
   }
 
@@ -11607,6 +11823,11 @@
     canMarkDelivered: function (l) { return canMarkDelivered(l); },
     setLoadStatus: setLoadStatus,
     undoLoadStatus: undoLoadStatus,
+    cancelFeedRefresh: cancelFeedRefresh,
+    cancelFinanceRefresh: cancelFinanceRefresh,
+    cancelTruckLoc: cancelTruckLoc,
+    cancelLoadPull: cancelLoadPull,
+    cancelBluevineRefresh: cancelBluevineRefresh,
     localLoadStatus: localLoadStatus,
     isLiveRunStatus: isLiveRunStatus,
     loadStatusButtonsHtml: loadStatusButtonsHtml,
