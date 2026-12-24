@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v349';
+  var APP_VERSION = 'v350';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -9940,6 +9940,15 @@
     var b = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
     return Math.max(0, Math.round((b - a) / 86400000));
   }
+  function finTxPendingFlag(v) {
+    var s = String(v || '').toLowerCase();
+    return s === 'pending' || s === 'posting';
+  }
+  function finTxPending(t) {
+    if (!t) return false;
+    if (t.pending === true || t.posting === true) return true;
+    return finTxPendingFlag(t.posting) || finTxPendingFlag(t.status);
+  }
   function finHasPending(d) {
     if (!d) return false;
     var acct = d.account || {};
@@ -9956,7 +9965,7 @@
       return true;
     });
     if (stillDebit) return true;
-    if ((d.transactions || []).some(function (t) { return t && (t.pending || t.posting || t.status === 'posting'); })) return true;
+    if ((d.transactions || []).some(finTxPending)) return true;
     return false;
   }
   function finBankAccuracy(d) {
@@ -10176,7 +10185,7 @@
     });
     if (!rows.length) return '<p class="bv-panel-empty">No transactions on this pull.</p>';
     return '<ul class="bv-panel-tx">' + rows.map(function (t) {
-      var pending = !!(t.pending || t.posting || t.status === 'posting');
+      var pending = finTxPending(t);
       var pos = Number(t.amount) >= 0;
       return '<li class="bv-panel-tx-row' + (pending ? ' is-pending' : '') + '">' +
         '<span class="bv-panel-tx-date">' + esc(finDay(t.date)) + '</span>' +
@@ -10526,7 +10535,7 @@
 
     var tx = (d.transactions || []).map(function (t) {
       var pos = t.amount >= 0;
-      var posting = !!(t.posting || t.status === 'posting' || t.pending);
+      var posting = finTxPending(t);
       return '<li class="fin-tx fin-tx-' + (pos ? 'in' : 'out') + (posting ? ' fin-tx-posting' : '') + '"><span class="fin-tx-date">' + finDay(t.date) + '</span>' +
         '<span class="fin-tx-desc">' + esc(t.desc) + (posting ? ' <span class="fin-chip fin-chip-posting">Posting</span>' : '') + '</span>' +
         '<span class="fin-tx-amt ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '') + finMoney(t.amount, true) + '</span>' +
