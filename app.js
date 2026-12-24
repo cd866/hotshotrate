@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v345';
+  var APP_VERSION = 'v346';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -2906,6 +2906,7 @@
     bindReportsFilter(root);
     bindLoadProfit(root);
     refreshDeliverUndoToast();
+    syncMeasuredChart('report', '#reports-root .chart svg', 0, renderReports);
   }
 
   // v138: ledger lanes written with an arrow show as plain ASCII 'to'.
@@ -3163,9 +3164,58 @@
     return '<section class="need"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></section>';
   }
 
+  var chartMeasure = { fin: 0, report: 0, kpi: 0 };
+  var chartSyncLock = false;
+
+  function chartBox(fallbackW, fallbackH, measuredW, deskH) {
+    var w = fallbackW;
+    var h = fallbackH;
+    if (window.innerWidth >= 768 && measuredW > fallbackW + 8) w = Math.round(measuredW);
+    if (window.innerWidth >= 1100) h = deskH || 240;
+    else if (window.innerWidth >= 768) h = Math.max(fallbackH, Math.min(deskH || 220, fallbackH + 28));
+    return { w: w, h: h };
+  }
+
+  function measureChartHost(sel, pad) {
+    var el = document.querySelector(sel);
+    if (!el) return 0;
+    var w = Math.round(el.clientWidth - (pad || 0));
+    return w > 40 ? w : 0;
+  }
+
+  function syncMeasuredChart(key, sel, pad, rerender) {
+    if (chartSyncLock || window.innerWidth < 768) {
+      if (window.innerWidth < 768) chartMeasure[key] = 0;
+      return;
+    }
+    var host = document.querySelector(sel);
+    var w = host ? Math.round(host.clientWidth - (pad || 0)) : 0;
+    if (!w || Math.abs(w - (chartMeasure[key] || 0)) <= 6) return;
+    chartMeasure[key] = w;
+    chartSyncLock = true;
+    try { rerender(); } finally { chartSyncLock = false; }
+  }
+
+  function liveChartW(key, sel, pad) {
+    if (window.innerWidth < 768) return 0;
+    if (chartMeasure[key]) return chartMeasure[key];
+    var w = measureChartHost(sel, pad);
+    if (w) chartMeasure[key] = w;
+    return chartMeasure[key] || 0;
+  }
+
+  function activeBarMeasure() {
+    if (state && state.tab === 'kpis') return liveChartW('kpi', '#kpis-root', 16);
+    return liveChartW('report', '#reports-root', 16);
+  }
+
+  window.BlackRamChartBox = chartBox;
+  window.BlackRamChartMeasure = chartMeasure;
+
   function barChart(rows, label) {
-    var w = 360;
-    var h = 176;
+    var box = chartBox(360, 176, activeBarMeasure(), 240);
+    var w = box.w;
+    var h = box.h;
     var padT = 22;
     var padB = 36;
     var gap = 12;
@@ -3211,8 +3261,9 @@
 
   function signedBarChart(rows, label) {
     if (!rows || !rows.length) return '';
-    var w = 360;
-    var h = 186;
+    var box = chartBox(360, 186, activeBarMeasure(), 240);
+    var w = box.w;
+    var h = box.h;
     var padT = 22;
     var padB = 34;
     var gap = 10;
@@ -3253,8 +3304,9 @@
 
   function dualBarChart(rows, label, colorA, colorB) {
     if (!rows || !rows.length) return '';
-    var w = 360;
-    var h = 180;
+    var box = chartBox(360, 180, activeBarMeasure(), 240);
+    var w = box.w;
+    var h = box.h;
     var padT = 22;
     var padB = 34;
     var groupGap = 12;
@@ -3794,6 +3846,7 @@
       monthSwitcher(feed) +
       be + '<details class="rp-fold"><summary>How break-even is counted</summary>' + fixedCostNote(feed) + '</details><div class="stats">' + cards + '</div>' + wow + mom;
     bindMonthSwitch(root);
+    syncMeasuredChart('kpi', '#kpis-root .chart svg', 0, renderKpis);
   }
 
 
@@ -10289,7 +10342,8 @@
   function finChart(proj, range) {
     var base = proj.base.slice(0, range + 1);
     var alt = (proj.if_paid || []).slice(0, range + 1);
-    var W = 340, H = 190, L = 44, R = 10, T = 14, B = 26;
+    var box = chartBox(340, 190, liveChartW('fin', '#fin-root', 36), 260);
+    var W = box.w, H = box.h, L = W > 700 ? 72 : 44, R = 12, T = 16, B = 28;
     var vals = base.map(function (p) { return p[1]; }).concat(alt.map(function (p) { return p[1]; })).concat([0, proj.start]);
     var max = Math.max.apply(null, vals), min = Math.min.apply(null, vals);
     var pad = (max - min) * 0.08 || 100; max += pad; min -= pad;
@@ -10328,10 +10382,14 @@
     base.forEach(function (p, i) { if (p[1] < base[lowIdx][1]) lowIdx = i; });
     var lp = base[lowIdx];
     var lx = x(lowIdx), ly = y(lp[1]);
-    var anchor = lx > W - 90 ? 'end' : 'start';
+    var anchor = lx > W - 160 ? 'end' : 'start';
+    var lowX = anchor === 'end' ? lx - 12 : lx + 14;
+    var lowY = ly - 18;
+    if (lowY < T + 14) lowY = Math.min(H - B - 6, ly + 20);
+    if (lowY > H - B - 4) lowY = H - B - 4;
     var low = '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="5" class="fin-low"/>' +
-      '<text x="' + (anchor === 'end' ? lx - 8 : lx + 8).toFixed(1) + '" y="' + Math.min(H - B - 4, ly + 4).toFixed(1) + '" class="fin-low-label" text-anchor="' + anchor + '">Low ' + finMoney(lp[1]) + ' ' + finDay(lp[0]) + '</text>';
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="fin-svg" role="img" aria-label="Projected bank balance next ' + range + ' days">' +
+      '<text x="' + lowX.toFixed(1) + '" y="' + lowY.toFixed(1) + '" class="fin-low-label" text-anchor="' + anchor + '">Low ' + finMoney(lp[1]) + ' ' + finDay(lp[0]) + '</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="fin-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Projected bank balance next ' + range + ' days">' +
       below + grid + zero + ticks +
       (alt.length ? '<path d="' + path(alt) + '" class="fin-line-alt"/>' : '') +
       '<path d="' + path(base) + '" class="fin-line"/>' + dots + low + '</svg>';
@@ -10438,6 +10496,7 @@
     root.innerHTML = financeIncoming() + bal + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
+    syncMeasuredChart('fin', '#fin-root .fin-svg', 0, renderFinance);
   }
 
   function bindFinance() {
@@ -10906,6 +10965,20 @@
     }, true);
     window.addEventListener('resize', function () {
       try { syncAllTabRows(); } catch (eRs) { /* ignore */ }
+    });
+    var chartResizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(chartResizeTimer);
+      chartResizeTimer = setTimeout(function () {
+        chartMeasure.fin = 0;
+        chartMeasure.report = 0;
+        chartMeasure.kpi = 0;
+        if (state.tab === 'fin') renderFinance();
+        else if (state.tab === 'reports') renderReports();
+        else if (state.tab === 'kpis') renderKpis();
+        else if (state.tab === 'acct' && window.BlackRamAccounting && window.BlackRamAccounting.render) window.BlackRamAccounting.render();
+        else if (state.tab === 'today' && window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
+      }, 120);
     });
     document.addEventListener('blackram:tab', function () {
       setTimeout(function () {

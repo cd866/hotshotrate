@@ -13,6 +13,45 @@
     insurance: '#F472B6', driver: '#FDBA74', notes: '#F87171', software: '#34D399', meals: '#E8B86D', overhead: '#8a84a3' };
   var SHORT = { fee: 'Totni 13%', eld: 'ELD fees', fuel: 'Fuel', def: 'DEF', tolls: 'Tolls/scales', repairs: 'Repairs', insurance: 'Insurance', driver: 'Driver pay', notes: 'Loan notes', software: 'Software', meals: 'Meals (50%)', overhead: 'Overhead' };
   var st = { data: null, loading: false, error: '', sel: null, fetchedAt: 0, openExp: false, abort: null, cancelled: false };
+  var acChartW = { pl: 0, cash: 0, wf: 0, back: 0, invest: 0 };
+  var acChartLock = false;
+
+  function acBox(fallbackW, fallbackH, measuredW, deskH) {
+    if (window.BlackRamChartBox) return window.BlackRamChartBox(fallbackW, fallbackH, measuredW, deskH);
+    return { w: fallbackW, h: fallbackH };
+  }
+  function acColGuess() {
+    var el = root();
+    if (!el || !el.clientWidth) return 0;
+    var cols = window.innerWidth >= 1800 ? 4 : window.innerWidth >= 1024 ? 2 : 1;
+    return Math.round((el.clientWidth - 24 * (cols - 1)) / cols);
+  }
+  function acSeedW(key, sel, fallback) {
+    if (acChartW[key]) return acChartW[key];
+    if (window.innerWidth < 768) return 0;
+    var el = document.querySelector(sel);
+    var w = el ? Math.round(el.clientWidth) : 0;
+    if (!w) w = key === 'pl' ? Math.round((root() && root().clientWidth) || 0) : acColGuess();
+    if (w > fallback + 8) acChartW[key] = w;
+    return acChartW[key] || 0;
+  }
+  function syncAcCharts() {
+    if (acChartLock || window.innerWidth < 768) {
+      if (window.innerWidth < 768) acChartW = { pl: 0, cash: 0, wf: 0, back: 0, invest: 0 };
+      return;
+    }
+    var map = { pl: '#ac-pl .ac-svg', cash: '#ac-cash .ac-svg', wf: '#ac-wf .ac-svg', back: '#ac-coc .ac-svg', invest: '#ac-coc .ac-svg' };
+    var changed = false;
+    Object.keys(map).forEach(function (k) {
+      var el = document.querySelector(map[k]);
+      if (!el || !el.parentElement) return;
+      var w = Math.round(el.clientWidth);
+      if (w > 40 && Math.abs(w - (acChartW[k] || 0)) > 6) { acChartW[k] = w; changed = true; }
+    });
+    if (!changed) return;
+    acChartLock = true;
+    try { render(); } finally { acChartLock = false; }
+  }
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tc(t) { return (window.BlackRamApp && window.BlackRamApp.titleCase) ? window.BlackRamApp.titleCase(t) : String(t == null ? '' : t); }
@@ -83,9 +122,10 @@
 
   /* ---------- charts (inline SVG) ---------- */
   function plChart(A) {
-    var ms = A.months, W = 340, H = 168, pad = 26, base = 120, top = 18;
+    var ms = A.months, box = acBox(340, 168, acSeedW('pl', '#acct-root', 340), 240);
+    var W = box.w, H = box.h, pad = 26, base = H - 48, top = 18;
     var mx = 1; ms.forEach(function (k) { var p = A.pl[k]; mx = Math.max(mx, p.gross, p.costs); });
-    var bw = Math.min(26, (W - pad * 2) / ms.length / 3), gap = (W - pad * 2) / ms.length;
+    var bw = Math.min(W > 700 ? 36 : 26, (W - pad * 2) / ms.length / 3), gap = (W - pad * 2) / ms.length;
     var o = ['<svg class="ac-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Monthly revenue, costs and net">'];
     o.push('<line x1="' + pad + '" y1="' + base + '" x2="' + (W - pad) + '" y2="' + base + '" stroke="var(--c-line-strong)"/>');
     ms.forEach(function (k, i) {
@@ -122,7 +162,8 @@
     function t(s) { return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
     var t0 = t(all[0][0]), t1 = t0; all.forEach(function (p) { t0 = Math.min(t0, t(p[0])); t1 = Math.max(t1, t(p[0])); });
     var lo = 0, hi = 0; all.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
-    var W = 340, H = 170, L = 8, R = 8, T = 14, B = 26;
+    var box = acBox(340, 170, acSeedW('cash', '#ac-cash', 340), 240);
+    var W = box.w, H = box.h, L = 8, R = 8, T = 14, B = 26;
     function X(s) { return L + (t(s) - t0) / Math.max(t1 - t0, 1) * (W - L - R); }
     function Y(v) { return T + (hi - v) / Math.max(hi - lo, 1) * (H - T - B); }
     function path(a) { return a.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(''); }
@@ -327,7 +368,8 @@
   }
 
   function wfChart(w) {
-    var W = 340, H = 196, L = 6, R = 6, T = 22, B = 44;
+    var box = acBox(340, 196, acSeedW('wf', '#ac-wf', 340), 240);
+    var W = box.w, H = box.h, L = 6, R = 6, T = 22, B = 44;
     var lvl = 0, bars = [], lo = 0, hi = 1;
     w.steps.forEach(function (x, i) {
       if (i === 0) { bars.push({ a: 0, b: x.amount, k: 'total', v: x.amount, t: 'Gross', d: 'rev' }); lvl = x.amount; }
@@ -393,7 +435,9 @@
   /* ---------- cash invested vs cash back (v100) ---------- */
   var SRC_COL = { truck_down: '#8a84a3', trailer_down: '#a78bfa', equip: '#c4b5fd', ins_down: '#F472B6', llc: '#60A5FA', card: '#FB923C', trip: '#34D399' };
   function cocInvestChart(c) {
-    var iv = c.invest, W = 340, rowH = 30, top = 6, lab = 62, right = 64, bw = W - lab - right;
+    var iv = c.invest, measured = acSeedW('invest', '#ac-coc', 340);
+    var W = (window.innerWidth >= 768 && measured > 340) ? measured : 340;
+    var rowH = 30, top = 6, lab = 62, right = 64, bw = W - lab - right;
     var parts = iv.partners.slice();
     var mx = 1; parts.forEach(function (p) { mx = Math.max(mx, p.total); });
     var H = top + parts.length * rowH + 4;
@@ -416,7 +460,8 @@
     return o.join('') + '<div class="ac-legend">' + leg + '</div>';
   }
   function cocBackChart(c) {
-    var b = c.back, inv = c.invest.total, W = 340, H = 176, padL = 26, padR = 62, top = 16, bot = 28;
+    var b = c.back, inv = c.invest.total, box = acBox(340, 176, acSeedW('back', '#ac-coc', 340), 240);
+    var W = box.w, H = box.h, padL = 26, padR = 62, top = 16, bot = 28;
     var pts = [{ l: 'Start', v: 0 }].concat(b.months.map(function (m) { return { l: monShort(m.month), v: m.cum }; }));
     var lo = Math.min(0, Math.min.apply(null, pts.map(function (q) { return q.v; }))), hi = Math.max(inv, 0);
     var span = (hi - lo) || 1, ph = H - top - bot, pw = W - padL - padR;
@@ -848,6 +893,7 @@
       (st.sel !== 'all' && window.BlackRamBottom ? window.BlackRamBottom.bridge(A.pl[st.sel], monLbl(st.sel)) : '') + secPL(A) + secWaterfall(A) + secCoc(A) + secDriver(A) + secRevenue(A) + secExpenses(A) + secAR(A) + secBills(A) + secCash(A) + secPartners(A) + secBalance(A) + gaps +
       '<p class="ac-foot">Built ' + esc(stamp) + ' from the ledger and Bluevine ...' + esc(A.cash.last4) + '. Basis: ' + esc(A.basis) + '. Not tax advice.' + (st.error && st.error !== 'nopin' ? ' ' + esc(st.error) : '') + '</p>';
     bind();
+    syncAcCharts();
   }
   function bind() {
     var el = root(); if (!el) return;
