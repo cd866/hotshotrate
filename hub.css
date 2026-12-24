@@ -1,4 +1,4 @@
-/* Black Ram Logistics v333: five-hub navigation and tactile tab buttons.
+/* Black Ram Logistics v335: five-hub navigation and tactile tab buttons.
    Today, Loads, Money, Rig, Team. Every old view stays reachable. */
 
 :root {
@@ -577,7 +577,7 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
   .hub-chrome { padding-left: 48px; padding-right: 48px; }
 }
 
-/* v333: tactile tab buttons and one surface, type, and number language. */
+/* v335: tactile tab buttons and one surface, type, and number language. */
 html, body { overflow-x: clip; }
 .td-card,
 .fin-card,

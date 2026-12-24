@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v334';
+  var APP_VERSION = 'v335';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -2545,7 +2545,7 @@
         });
       }
       card.addEventListener('click', function (e) {
-        if (e.target.closest('a, button, .load-route, .rp-detail')) return;
+        if (e.target.closest('a, button, summary, details, .load-route, .rp-detail, .lc, .bwf, .bwf-fold')) return;
         toggleDetail();
       });
       card.setAttribute('tabindex', '0');
@@ -8704,7 +8704,6 @@
       (reason ? '<p class="ld-reason">' + esc(reason) + '</p>' : '') +
       milesStrip(rowLoadedMiles(row) || null, row.origin_dh_mi != null ? row.origin_dh_mi : null,
         { emptyFrom: searchOriginLabel() }) +
-      boardWfHtml(row) +
       truckHintSlot(row, verd) +
       fitBadgesHtml(row) +
       vetSlotNamed(row) +
@@ -8728,6 +8727,7 @@
       '</div>' +
       timesRowHtml(row.pickup_window, row.drop_window) +
       keyMetricsGrid(row, { face: true }) +
+      boardWfHtml(row) +
       moreHtml +
       searchActions(row, true) +
       detailsHtml +
@@ -8761,7 +8761,18 @@
     }).join('') + '</div>';
     var BW = window.BlackRamBillWaterfall;
     if (BW && BW.pourHtml) { try { bills = BW.pourHtml(model.net); } catch (errBw) { bills = ''; } }
-    return '<div class="bwf"><div class="bwf-h"><b>Waterfall</b><span>rate to net' + (model.fallback ? ' (fallback fuel)' : '') + '</span></div>' + cost + bills + '</div>';
+    var items = steps.map(function (st) {
+      var amt = st.kind === 'drop' ? ('-' + money2(-st.amt)) : money2(st.amt);
+      return '<div class="bwf-item"><span>' + esc(st.label) + (st.sub ? '<small>' + esc(st.sub) + '</small>' : '') + '</span><b>' + esc(amt) + '</b></div>';
+    }).join('');
+    var key = row.loads && row.loads.length
+      ? ('combo|' + row.loads.map(function (leg) { return loadKey(leg); }).join('+'))
+      : loadKey(row);
+    var opened = !!(key && state.bwfOpen && state.bwfOpen[key]);
+    return '<div class="bwf-fold' + (opened ? ' is-open' : '') + '"' + (key ? ' data-bwf-key="' + esc(key) + '"' : '') + '>' +
+      '<div class="bwf" role="button" tabindex="0" data-bwf-toggle aria-expanded="' + (opened ? 'true' : 'false') + '"><div class="bwf-h"><b>Waterfall</b><span>rate to net' + (model.fallback ? ' (fallback fuel)' : '') + '</span></div>' + cost + bills +
+      '<span class="bwf-tap">Tap for itemized costs</span></div>' +
+      '<div class="bwf-items" role="list"' + (opened ? '' : ' hidden') + '>' + items + '</div></div>';
   }
 
   // ---- v49 combo cards: one connected trip (timeline, leg colors, header line) ----
@@ -9031,7 +9042,7 @@
     var cCollapse = verd === 'pass';
     var cTitle = label + ': ' + comboLoads.map(function (r) { return whyShortLane(r); }).join(' + ');
     var head = comboHeaderLine(combo, nLegs);
-    var trip = head.rest + fitRow + boardWfHtml(combo) + comboTimelineHtml(combo) + comboLegRowsHtml(combo) + whyBoxHtml(combo, { combo: true }) + routeWxHtml(combo);
+    var trip = head.rest + fitRow + comboTimelineHtml(combo) + comboLegRowsHtml(combo) + whyBoxHtml(combo, { combo: true }) + routeWxHtml(combo);
     var tripHtml = trip.replace(/<[^>]+>/g, '').trim()
       ? '<details class="ld-more"><summary>Miles, fit, and costs</summary>' + trip + '</details>'
       : '';
@@ -9045,6 +9056,7 @@
         '<span class="cc-kind">' + esc(kind) + ' / ' + nLegs + ' loads</span>' +
       '</div>' +
       head.face +
+      boardWfHtml(combo) +
       tripHtml +
       '<div class="search-actions"><button type="button" class="call-sheet-btn">Call Sheet</button><button type="button" class="details-toggle-btn" aria-expanded="false">Map &amp; math</button></div>' +
       detailsHtml +
@@ -10883,6 +10895,25 @@
       if (state.tab === 'searches') renderSearches();
     });
     document.addEventListener('click', function (ev) {
+      var wfTap = ev.target.closest && ev.target.closest('[data-bwf-toggle]');
+      if (wfTap) {
+        var fold = wfTap.closest('.bwf-fold');
+        if (fold) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var on = !fold.classList.contains('is-open');
+          fold.classList.toggle('is-open', on);
+          wfTap.setAttribute('aria-expanded', on ? 'true' : 'false');
+          var items = fold.querySelector('.bwf-items');
+          if (items) items.hidden = !on;
+          var key = fold.getAttribute('data-bwf-key') || '';
+          if (key) {
+            state.bwfOpen = state.bwfOpen || {};
+            if (on) state.bwfOpen[key] = 1; else delete state.bwfOpen[key];
+          }
+        }
+        return;
+      }
       var sum = ev.target.closest && ev.target.closest('.card-summary');
       if (sum) {
         var card = sum.parentNode;

@@ -21,3 +21,7 @@ jobs:
         run: npm run tap-check
       - name: Check report and Today figures against the feed
         run: npm run number-check
+      - name: Click the load expense waterfall on phone and desktop
+        run: npm run waterfall-check
+      - name: Walk every hub on phone and desktop
+        run: npm run app-qa
