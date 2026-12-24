@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v335';
+  var APP_VERSION = 'v336';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -5197,16 +5197,7 @@
       state.pullStatusError = '';
       updatePullProgressDom();
       updateAppbar();
-      if (data.state === 'live') {
-        // First status read of a page load is not a change: the scan fetch that opened the app is
-        // already fresh (no-store). Refetch only when a status was seen before, or the scan failed to load.
-        var becameLive = prev ? (prev.state !== 'live' ||
-          String(prev.updated_at || '') !== String(data.updated_at || '')) : !state.searches;
-        if (becameLive && !state.searchInflight && Date.now() - state.lastLiveRefreshAt > 8000) {
-          state.lastLiveRefreshAt = Date.now();
-          refreshSearches();
-        }
-      }
+      // v336: load boards stay as they were loaded. Status reads never refetch the scan.
       if (!shouldKeepPullStatusPolling()) stopPullStatusPolling();
       return data;
     }).catch(function () {
@@ -5433,9 +5424,7 @@
   function stopPullLivePolling() {
     if (state.pullLiveTimer) { clearInterval(state.pullLiveTimer); state.pullLiveTimer = null; }
   }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && (state.tab === 'searches' || liveActive(state.pullLive))) fetchPullLive();
-  });
+  // v336: returning to the app does not refetch pull-live or redraw Load Boards.
 
   function pullChipHtml(b, x) {
     var name = BOARD_LABEL[b] || b;
@@ -11003,26 +10992,16 @@
     updateNavActive();
     if (name === 'reports') {
       renderReports();
-      refreshFeed();
     } else if (name === 'kpis') {
       renderKpis();
-      refreshFeed();
     } else if (name === 'searches') {
       renderSearches();
       if (window.BlackRamLoadLeaflet) window.BlackRamLoadLeaflet(function () {
         observeRouteMaps($('searches-root') || $('panel-searches'));
       });
-      refreshSearches();
-      fetchPullLive().then(function (L) {
-        if (L && liveActive(L)) startPullLivePolling();
-        updatePullLiveStrip();
-      });
-      fetchPullStatus().then(function () {
-        if (shouldKeepPullStatusPolling()) startPullStatusPolling();
-      });
+      updatePullLiveStrip();
     } else if (name === 'targets') {
       if (window.BlackRamTargets) window.BlackRamTargets.render();
-      refreshFeed();
     } else if (name === 'fin') {
       renderFinance();
       fetchFinance(true);
@@ -11677,12 +11656,9 @@
     bindDeliverSheet();
     bindCompareSheet();
     recallTruckAt();
-    // The truck location changed (set on the weather chip or Truck is at, synced from the relay, or a
-    // delivery moved it): redo deadhead, origin labels and combos from the new spot.
+    // Truck location still updates the saved spot. Load Boards stay put until a manual refresh.
     document.addEventListener('blackram:truckloc', function () {
       syncTruckAt();
-      if (state.searches) refreshDeadheads();
-      else if (state.tab === 'searches') renderSearches();
     });
     watchTabbar();
     bindRigDiagram();
@@ -11752,17 +11728,9 @@
     refreshFeed();
     refreshSearches();
     flushDeliveredOutbox();
-    fetchPullStatus().then(function () {
-      if (shouldKeepPullStatusPolling()) startPullStatusPolling();
-    });
+    fetchPullStatus();
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') {
-        refreshSearches();
-        flushDeliveredOutbox();
-        fetchPullStatus().then(function () {
-          if (shouldKeepPullStatusPolling()) startPullStatusPolling();
-        });
-      }
+      if (document.visibilityState === 'visible') flushDeliveredOutbox();
     });
   }
 

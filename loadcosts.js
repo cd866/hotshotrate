@@ -332,6 +332,7 @@
     due.innerHTML = dueHtml(d);
     card.setAttribute('data-lc', '1');
   }
+  var pendingSig = '';
   function renderPending() {
     var root = document.getElementById('reports-root');
     if (!root) return;
@@ -353,9 +354,12 @@
     });
     var total = pending.reduce(function (s, r) { return s + r.expected; }, 0);
     var el = document.getElementById('lc-pend');
+    var names = pending.map(function (r) { return (r.who ? r.who + ' ' : '') + '#' + r.id; }).join(' | ');
+    var sig = pending.length + '|' + total + '|' + names;
+    if (sig === pendingSig && ((pending.length && el && el.parentNode) || (!pending.length && !el))) return;
+    pendingSig = sig;
     if (!pending.length) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('section'); el.id = 'lc-pend'; el.className = 'lc-pend'; }
-    var names = pending.map(function (r) { return (r.who ? r.who + ' ' : '') + '#' + r.id; }).join(' | ');
     var count = pending.length + (pending.length === 1 ? ' load' : ' loads');
     el.innerHTML = '<details class="rp-fold lc-pend-fold"><summary class="rp-line">' +
       '<span class="rp-pend-label"><span class="rp-line-name">Still to be deposited</span>' +
@@ -438,7 +442,8 @@
 
   function init() {
     css();
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    var watchRoot = document.getElementById('reports-root') || document.body;
+    new MutationObserver(schedule).observe(watchRoot, { childList: true, subtree: true });
     schedule();
     window.addEventListener('blackram:tab', schedule);
     var pin = getPin();

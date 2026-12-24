@@ -246,7 +246,7 @@
       local.accepted = Date.now(); delete local.err; save(); render();
     }
   });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); });
+  // v336: coming back to the app does not poll pull status.
 
   /* ---------- Refresh buttons: instant feedback ---------- */
   var REFRESH_SEL = '#refresh-btn,#fin-refresh,#fin-bv-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh';
@@ -366,8 +366,7 @@
     mount();
     local = load();
     if (local && (local.done || (local.adopted && Date.now() - local.startedAt > 2 * STALL_MS))) { local = null; save(); }
-    if (local) { start(); render(); }
-    poll();
+    if (local) render();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.BlackRamPullBar = { poll: poll, toast: showToast, state: function () { return { local: local, server: server }; } };

@@ -257,6 +257,7 @@
   var started = false;
   var failed = false;
   var view = null; // set once the 3D scene is ready
+  var liveViews = []; // v336: at most one WebGL context on iPhone
 
   function $(sel, root) { return (root || document).querySelector(sel); }
 
@@ -335,7 +336,13 @@
       maybeStart();
       if (view) { view.resize(); view.update(); }
     }
-    document.addEventListener('blackram:tab', function () {
+    document.addEventListener('blackram:tab', function (e) {
+      var tab = (e && e.detail && e.detail.tab) || '';
+      // v336: leave at most one WebGL context. Our Rig remounts when opened again.
+      if (tab && tab !== 'rig') {
+        dropRig360();
+        return;
+      }
       // header.top is display:none off Rate Check; WebKit clears the canvas
       // when it is hidden. Redraw as soon as the tab is shown, then once
       // more after layout, so the 3D view is back without a photo flash.
@@ -363,6 +370,12 @@
     started = true;
     var go = function () {
       import(THREE_URL).then(function (THREE) {
+        dropRig360();
+        if (!canvas || !canvas.isConnected) {
+          canvas = document.createElement('canvas');
+          canvas.className = 'r360-canvas';
+          if (canvasWrap) canvasWrap.appendChild(canvas);
+        }
         view = createView(THREE);
         view.setSubject(subject);
         view.update();
@@ -2715,8 +2728,9 @@
     }
 
 
+    var ro = null;
     if (window.ResizeObserver && stg) {
-      var ro = new ResizeObserver(function () {
+      ro = new ResizeObserver(function () {
         var rw = Math.round(stg.clientWidth), rh = Math.round(stg.clientHeight);
         if (rh < 40 || (rw === w && rh === h)) return;
         w = 0;
@@ -2935,10 +2949,12 @@
       dispose: function () {
         try { ac.abort(); } catch (e) { /* ignore */ }
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        try { if (ro) { ro.disconnect(); ro = null; } } catch (eRo) { /* ignore */ }
         try {
           if (renderer) {
             renderer.setAnimationLoop(null);
             renderer.dispose();
+            try { renderer.forceContextLoss(); } catch (eF) { /* ignore */ }
             var gl = renderer.getContext && renderer.getContext();
             if (gl && gl.getExtension) {
               var lose = gl.getExtension('WEBGL_lose_context');
@@ -2947,13 +2963,32 @@
           }
         } catch (e) { /* ignore */ }
         try { if (cvs && cvs.parentNode) cvs.parentNode.removeChild(cvs); } catch (e2) { /* ignore */ }
+        if (!standalone) canvas = null;
+        liveViews = liveViews.filter(function (v) { return v !== api; });
+        if (view === api) { view = null; started = false; }
       }
     };
     if (opts.cargo) api.setCargo(opts.cargo);
+    liveViews.push(api);
     if (!standalone) {
       window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { rig360: api });
     }
     return api;
+  }
+
+  function dropRig360(keep) {
+    liveViews.slice().forEach(function (api) {
+      if (api && api !== keep && typeof api.dispose === 'function') {
+        try { api.dispose(); } catch (e) { /* ignore */ }
+      }
+    });
+    if (view && view !== keep && typeof view.dispose === 'function') {
+      try { view.dispose(); } catch (e2) { /* ignore */ }
+    }
+    if (!keep) {
+      view = null;
+      started = false;
+    }
   }
 
   /* ---------------------------- textures ---------------------------- */
@@ -5980,6 +6015,7 @@
       el.appendChild(h);
     }
     function start(THREE) {
+      dropRig360();
       var api = createView(THREE, {
         stage: el,
         canvas: cvs,
@@ -6001,13 +6037,25 @@
     return go();
   }
 
-  window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { mountRig360: mountViewer });
+  window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { mountRig360: mountViewer, dropRig360: dropRig360 });
 
   function init() {
-    if (!buildUi()) return;
-    var kick = function () { maybeStart(); };
-    if (document.readyState === 'complete') kick();
-    else window.addEventListener('load', kick, { once: true });
+    function onRig() {
+      var tab = document.documentElement.getAttribute('data-tab') || '';
+      var ourRig = document.documentElement.classList.contains('br-ourrig');
+      return tab === 'check' || ourRig;
+    }
+    function bootRig() {
+      if (!onRig()) return;
+      if (!buildUi()) return;
+      maybeStart();
+    }
+    document.addEventListener('blackram:tab', function (e) {
+      if (e && e.detail && e.detail.tab === 'rig') bootRig();
+    });
+    if (document.readyState === 'complete') bootRig();
+    else window.addEventListener('load', bootRig, { once: true });
+    bootRig();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
