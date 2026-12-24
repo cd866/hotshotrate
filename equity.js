@@ -81,8 +81,8 @@
     cash_units: [
       {
         id: 'intl',
-        name: 'Unit 2 · 2019 International LT',
-        short: 'Unit 2 · International LT',
+        name: 'International LT',
+        short: 'International LT',
         stated_value: 21500,
         financed: 0,
         status: 'Acquiring'
@@ -430,7 +430,7 @@
       baseSel = { months: combine(baseParts, months, addUnit2), rows: baseParts.reduce(function (a, p) { return a.concat(p.rows); }, []) };
       rows = selected.months;
       baseRows = baseSel.months;
-      label = addUnit2 ? 'Combined Fleet + Unit 2' : 'Combined Fleet';
+      label = addUnit2 ? 'Combined Fleet + International LT' : 'Combined Fleet';
     }
     var now = todayRow(rows);
     var cross = crossover(rows);
@@ -611,8 +611,8 @@
       '<div class="eq-card-h"><h3>Fleet Equity</h3><span>EST</span></div>' +
       '<div class="eq-fleet-row"><span>Ram 3500 + Big Tex 25GN</span><b>' + m0(finVal) + ' EST</b><small>Owed ' + m0(finOwed) + ' | Equity ' + signed0(finEq) + '</small></div>' +
       '<div class="eq-fleet-row"><span>' + esc(u.name) + '</span><b>' + m0(u.stated_value) + ' cash</b><small>$0 financed | Acquiring | Equity ' + signed0(u.stated_value) + '</small></div>' +
-      '<label class="eq-check"><input type="checkbox" data-eq-unit2' + (st.unit2 ? ' checked' : '') + '> Include Unit 2 cash value on the Combined chart</label>' +
-      '<p class="eq-fine">Unit 2 stays off the financed overlay unless you toggle it on. The $21,500 figure is the cash purchase EST.</p>' +
+      '<label class="eq-check"><input type="checkbox" data-eq-unit2' + (st.unit2 ? ' checked' : '') + '> Include International LT cash value on the Combined chart</label>' +
+      '<p class="eq-fine">International LT stays off the financed overlay unless you toggle it on. The $21,500 figure is the cash purchase EST.</p>' +
       '</section>';
   }
 
