@@ -4163,6 +4163,13 @@
           "vendor": "Same-day ACH fee (company checking)",
           "amount": 10.0,
           "category": "bank fees"
+        },
+        {
+          "date": "2026-12-22",
+          "vendor": "Go Fleet Corporation INV-081743 (shipping for Geotab GO9 GPS + GO Focus Plus dash camera; hardware $0.00)",
+          "amount": 50.0,
+          "category": "equipment",
+          "notes": "Paid 12/22; paid invoice shows balance due $0.00. Payment method not shown."
         }
       ],
       "cancelled": [],
@@ -4214,16 +4221,17 @@
         "account_status": "Current ($0.00 past due, $0.00 fees)",
         "december_payment": {
           "amount": 1573.04,
-          "paid": false,
-          "due": "2026-12-24"
+          "paid": true,
+          "due": "2026-12-24",
+          "sent": "2026-12-21"
         },
-        "next_due": "2026-12-24",
-        "note": "Chase statement 12/5/2026: unpaid principal $93,150.78 after the November payment. December payment $1,573.04 not paid yet, due Thu 12/24/2026. Cancelled $5,875 LDS warranty refund had not posted to principal as of 12/5. Not a payoff.",
+        "next_due": "2027-01-24",
+        "note": "Chase statement 12/5/2026: unpaid principal $93,150.78 after the November payment. December payment $1,573.04 paid 12/21 from Bluevine checking (JPM Auto debit card; confirmed by Claudio 12/23). Next due Sun 1/24/2027. Not a payoff.",
         "amount_financed": 94932.06,
         "stated_value": 81145.0,
         "payment": 1573.04,
         "term_months": 84,
-        "payments_made": 2
+        "payments_made": 3
       },
       {
         "name": "Trailer note (Synchrony, 84 mo)",
