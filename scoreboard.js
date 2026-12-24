@@ -180,7 +180,7 @@
     var mark = o.paceTarget != null ? o.paceTarget : o.target;
     var markPct = mark == null ? null : Math.max(0, Math.min(100, mark / barMax * 100));
     return '<article class="sb-t ' + cls + (o.wide ? ' wide' : '') + (o.extraCls ? ' ' + o.extraCls : '') + '"' + (o.attrs || '') + '>' +
-      '<div class="sb-l"><span>' + esc(o.label) + '</span><span class="sb-dot">' + esc(o.badge || SLABEL[cls]) + '</span></div>' +
+      '<div class="sb-l"><span>' + (o.leadHtml || '') + esc(o.label) + '</span><span class="sb-dot">' + esc(o.badge || SLABEL[cls]) + '</span></div>' +
       '<div class="sb-v">' + o.value + '</div>' +
       '<p class="sb-tg">' + o.targetText + '</p>' +
       (o.noBar ? '' : '<div class="sb-bar" aria-hidden="true"><i style="width:' + fill.toFixed(1) + '%"></i>' +
@@ -430,11 +430,13 @@
       var BWr = window.BlackRamBillWaterfall, rw = null; try { rw = BWr && BWr.runway ? BWr.runway() : null; } catch (e) { rw = null; }
       var estCash = rw && rw.start != null ? rw.start : fin.data.account.available;
       var cashNeed = (fixed || 0) + (ovl || 0);
-      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: 'Bluevine cash', actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
+      var bvLogo = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
+      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
         value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
         trend: '<span class="sb-tr">PIN-gated, as of ' + esc(String(fin.data.as_of || '').slice(5, 10).replace('-', '/')) + '</span>' });
     } else {
-      finTile = '<article class="sb-t sb-lock" id="sb-fin-lock"><div class="sb-l"><span>Bluevine cash</span><span class="sb-dot">LOCKED</span></div>' +
+      var bvLogoLock = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
+      finTile = '<article class="sb-t sb-lock" id="sb-fin-lock"><div class="sb-l"><span>' + bvLogoLock + (bvLogoLock ? 'Cash' : 'Bluevine cash') + '</span><span class="sb-dot">LOCKED</span></div>' +
         '<div class="sb-v"><small>Enter PIN in Finance</small></div><p class="sb-tg">Bank figures stay behind the app PIN.</p></article>';
     }
     // Cash and driver pay sit in the top glance, not this grid.

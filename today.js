@@ -1052,8 +1052,11 @@
     function cell(label, big, sub, go) {
       return '<button type="button" data-td-q="' + go + '" aria-label="' + esc(label + ' ' + big + '. Open') + '"><span>' + esc(label) + '</span><b class="brm-amt">' + big + '</b><small>' + esc(sub) + '</small></button>';
     }
+    var bvLogo = (A().bluevineLogoHtml) ? A().bluevineLogoHtml('fin-bv-logo-sm') : '';
+    var bankCell = '<div class="td-strip-bank">' + bvLogo +
+      '<button type="button" data-td-q="fin" aria-label="' + esc('Bank est ' + bankBig + '. Open') + '">' + (bvLogo ? '' : '<span>Bank est</span>') + '<b class="brm-amt">' + bankBig + '</b><small>' + esc(bankSub) + '</small></button></div>';
     return '<section class="td-strip" aria-label="Now">' +
-      cell('Bank est', bankBig, bankSub, 'fin') +
+      bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
       cell('Next bill', billBig, billSub, billGo) +
       '</section>';
@@ -1244,6 +1247,9 @@
     s.textContent =
       '.td-root{display:flex;flex-direction:column;gap:20px;padding:18px 0 32px}' +
       '.td-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
+      '.td-strip-bank{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:76px;padding:10px;border-radius:14px;border:1px solid rgba(167,139,250,.45);background:#1a1726}' +
+      '.td-strip-bank>button[data-td-q]{width:100%;flex:1;min-height:0;padding:0;border:0;background:transparent;border-radius:0}' +
+      '.td-strip-bank .fin-bv-logo{align-self:flex-start}' +
       '.td-strip button{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:2px;min-height:76px;margin:0;padding:10px;border-radius:14px;border:1px solid rgba(167,139,250,.45);background:#1a1726;color:#f4f0ff;font:inherit;cursor:pointer;text-align:right}' +
       '.td-strip button span{font-family:"Archivo",system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#c4b5fd;text-align:left;line-height:1.15}' +
       '.td-strip button b{font-family:"Archivo",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}' +
@@ -1471,6 +1477,7 @@
       b = e.target.closest('[data-mc-go]'); if (b) { jumpMessage(b.getAttribute('data-mc-go')); return; }
       b = e.target.closest('[data-td-inpay]'); if (b) { openDelivered(b.getAttribute('data-td-inpay')); return; }
       b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
+      if (e.target.closest('[data-bv-check]')) return;
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
       b = e.target.closest('[data-td-all]'); if (b) { st.showAll = !st.showAll; render(); return; }
