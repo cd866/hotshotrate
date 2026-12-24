@@ -10451,6 +10451,20 @@
       var on = row.querySelector('[aria-selected="true"], [aria-pressed="true"], .is-active, .is-on, .on');
       if (on) revealTabButton(on);
     });
+    syncChromeFade();
+  }
+
+  function syncChromeFade() {
+    var chrome = document.getElementById('hub-chrome');
+    if (!chrome || chrome.hidden) return;
+    var more = false, prev = false;
+    chrome.querySelectorAll('.hub-subtabs, .hub-inner').forEach(function (row) {
+      if (row.hidden) return;
+      if (row.classList.contains('has-more')) more = true;
+      if (row.classList.contains('has-prev')) prev = true;
+    });
+    chrome.classList.toggle('has-more-right', more);
+    chrome.classList.toggle('has-more-left', prev);
   }
 
   function bindTabRows() {

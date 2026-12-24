@@ -8987,7 +8987,7 @@ nav.tabbar summary { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; 
   color: var(--c-gold, #F2C94C);
 }
 .rs-switch {
-  display: flex; width: max-content; max-width: 100%;
+  display: flex; width: 100%; max-width: 100%;
   margin: 0 auto 8px; padding: 4px; gap: 8px;
   border-radius: 14px; border: 1px solid var(--c-line, rgba(255,255,255,0.12));
   background: rgba(10, 9, 16, 0.72);

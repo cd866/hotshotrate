@@ -147,6 +147,27 @@ nav.tabbar.bnav > .tb-sec { display: none !important; }
   background: #0b0a0e;
 }
 .hub-chrome[hidden] { display: none !important; }
+.hub-chrome::before,
+.hub-chrome::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22px;
+  opacity: 0;
+  z-index: 2;
+}
+.hub-chrome::after {
+  right: 0;
+  background: linear-gradient(90deg, rgba(11, 10, 14, 0), rgba(11, 10, 14, 0.88) 82%);
+}
+.hub-chrome::before {
+  left: 0;
+  background: linear-gradient(270deg, rgba(11, 10, 14, 0), rgba(11, 10, 14, 0.88) 82%);
+}
+.hub-chrome.has-more-right::after,
+.hub-chrome.has-more-left::before { opacity: 1; }
 .hub-subtabs,
 .hub-inner,
 .eq-switch,
@@ -198,8 +219,8 @@ nav.tabbar.bnav > .tb-sec { display: none !important; }
 .gal-sort.has-more,
 .rs-switch.has-more,
 .rig-fleet-picks.has-more {
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), rgba(0, 0, 0, 0.2) 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), rgba(0, 0, 0, 0.2) 100%);
 }
 .hub-subtabs.has-prev,
 .hub-inner.has-prev,
@@ -488,6 +509,9 @@ html[data-hub="team"] .tm-view > .d3-bar .d3-back { visibility: hidden; pointer-
     -webkit-mask-image: none;
     mask-image: none;
   }
+  .hub-chrome::before,
+  .hub-chrome::after { display: none; }
+  .rig-fleet-picks { display: none !important; }
   header.top { margin-left: var(--side-w); padding-left: 40px; padding-right: 40px; }
   html:not(.br-ourrig) header.top {
     left: var(--side-w);
