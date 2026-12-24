@@ -10,8 +10,7 @@
   'use strict';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var st = { showAll: true, timer: null, dieselBusy: false, wfOpen: false };
-  var diesel = null;
+  var st = { showAll: true, timer: null, wfOpen: false, wfScope: 'all', wfMonth: '', costsBusy: false, costsReady: false };
 
   function A() { return window.BlackRamApp || {}; }
   function T() { return window.BlackRamTiles; }
@@ -155,91 +154,151 @@
     else return '';
     return '<p class="td-next">' + esc(txt) + '</p>';
   }
-  /* Public cost waterfall for the current load. Same split as Boards and the
-     delivered-load chart: gross, Totni fee, fuel EST, DEF EST, net EST.
-     Fuel uses the pickup state's EIA diesel plus the pump premium, 8 mpg,
-     and $0.034/mi DEF, on loaded and deadhead miles. Deadhead is the miles
-     stored on the load (deadhead_mi, else empty_mi_est). */
+  /* Delivered-load money waterfall for All-Time or one month.
+     Public feed numbers when Finance is locked. Unlocked PIN uses load-cost actuals. */
   function r2(n) { return Math.round(n * 100) / 100; }
   function m2(n) {
     if (n == null || !isFinite(n)) return '-';
     var a = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return (n < -0.004 ? '-$' : '$') + a;
   }
-  function mi1(n) {
-    if (n == null || !isFinite(Number(n))) return '-';
-    return (Math.round(Number(n) * 10) / 10).toFixed(1);
-  }
   function numOr(v) { var n = Number(v); return v != null && v !== '' && isFinite(n) ? n : null; }
-  function ensureDiesel() {
-    if (diesel || st.dieselBusy) return;
-    st.dieselBusy = true;
-    fetch('data/diesel_prices.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { st.dieselBusy = false; if (j) { diesel = j; if (onToday()) render(); } })
-      .catch(function () { st.dieselBusy = false; });
+  function monYear(ym) {
+    if (!ym || ym.length < 7) return '';
+    return (MON[+ym.slice(5, 7) - 1] || ym) + ' ' + ym.slice(0, 4);
   }
-  function pickupFuel(l) {
-    if (!diesel || !diesel.eia || !diesel.eia.regions) return null;
-    var hits = String(l.pickup_place || l.lane || '').match(/\b[A-Z]{2}\b/g) || [];
-    var map = diesel.state_to_region || {}, code = 'US', i;
-    for (i = 0; i < hits.length; i++) if (map[hits[i]]) { code = map[hits[i]]; break; }
-    var info = diesel.eia.regions[code] || diesel.eia.regions.US;
-    if (!info || info.usd_gal == null) return null;
-    var prem = diesel.pump_premium_usd_gal != null ? Number(diesel.pump_premium_usd_gal) : 0;
-    return {
-      gal: Math.round((Number(info.usd_gal) + prem) * 1000) / 1000,
-      mpg: Number(diesel.mpg) > 0 ? Number(diesel.mpg) : 8,
-      def: diesel.def_per_mi != null ? Number(diesel.def_per_mi) : 0.034
-    };
+  function rangeLabel(keys) {
+    if (!keys || !keys.length) return '';
+    var a = keys[keys.length - 1], b = keys[0];
+    if (a === b) return monYear(a);
+    if (a.slice(0, 4) === b.slice(0, 4)) return (MON[+a.slice(5, 7) - 1] || a) + '-' + monYear(b);
+    return monYear(a) + '-' + monYear(b);
   }
-  function costModel(l, pct) {
-    var gross = numOr(l.gross);
-    if (gross == null) return null;
-    var loaded = numOr(l.loaded_mi) || 0;
-    var dead = numOr(l.deadhead_mi);
-    if (dead == null) dead = numOr(l.empty_mi_est);
-    if (dead == null) dead = 0;
-    var mi = loaded + dead;
-    var feePct = isFinite(pct) ? pct : 13;
-    var fee = r2(gross * feePct / 100);
-    var fuel = null, def = null, gal = null, mpg = 8, defRate = 0.034;
-    var reg = pickupFuel(l);
-    if (reg && mi > 0) {
-      gal = reg.gal; mpg = reg.mpg; defRate = reg.def;
-      fuel = r2(mi / mpg * gal);
-      def = r2(mi * defRate);
-    } else if (numOr(l.fuel_est) != null && numOr(l.def_est) != null) {
-      fuel = Number(l.fuel_est);
-      def = Number(l.def_est);
-      gal = numOr(l.diesel_usd_gal);
-      if (numOr(l.mpg) != null) mpg = Number(l.mpg);
-      if (numOr(l.def_per_mi) != null) defRate = Number(l.def_per_mi);
-    } else return null;
-    var net = r2(gross - fee - fuel - def);
-    var days = numOr(l.days);
-    if (days == null || days < 1) days = numOr(l.days_span);
-    if (days == null || days < 1) {
-      var a = String(l.pickup_date || l.date || '').slice(0, 10);
-      var b = String(l.delivery_date || a).slice(0, 10);
-      days = (a.length === 10 && b.length === 10) ? Math.max(1, daysBetween(a, b) + 1) : 1;
+  function isDefExpense(e) {
+    var cat = String((e && (e.category || e.cat)) || '').toLowerCase();
+    if (cat === 'def') return true;
+    var blob = String((e && e.vendor) || '') + ' ' + String((e && e.notes) || '') + ' ' + cat;
+    return /\bdef\b|blue\s*def|diesel exhaust/i.test(blob);
+  }
+  function deliveredMonthKeys(f) {
+    var seen = {}, keys = [];
+    deliveredEntries(f).forEach(function (e) {
+      var k = e.month || String((e.load && e.load.date) || '').slice(0, 7);
+      if (k && !seen[k]) { seen[k] = 1; keys.push(k); }
+    });
+    keys.sort();
+    keys.reverse();
+    return keys;
+  }
+  function pinOn() {
+    try { return !!(localStorage.getItem('blackram_relay_pin_v1') || '').trim(); } catch (e) { return false; }
+  }
+  function ensureLoadCosts() {
+    if (st.costsReady || st.costsBusy) return;
+    var LC = window.BlackRamLoadCosts;
+    if (LC) {
+      st.costsBusy = true;
+      if (LC.ready) LC.ready().then(function () { st.costsBusy = false; st.costsReady = true; if (onToday()) soon(); }, function () { st.costsBusy = false; st.costsReady = true; });
+      else { st.costsBusy = false; st.costsReady = true; }
+      return;
     }
-    var hours = (numOr(l.hours) != null && Number(l.hours) > 0) ? Number(l.hours) : (mi > 0 ? mi / 50 + 2 : null);
-    var w = numOr(l.weight_lb), wTxt = 'Weight not listed';
-    if (w != null && w > 15300) wTxt = n0(w) + ' lb PASS (over 15,300 lb)';
-    else if (w != null && w > 12500) wTxt = n0(w) + ' lb MAYBE (scale check)';
-    else if (w != null) wTxt = n0(w) + ' lb OK';
+    var hasFin = false;
+    try { hasFin = !!sessionStorage.getItem('blackram_fin_session_v1'); } catch (e) { hasFin = false; }
+    if (!pinOn() && !hasFin) return;
+    if (!window.BlackRamLoadScript) return;
+    st.costsBusy = true;
+    var ver = String((document.getElementById('app-version') || {}).textContent || '').replace(/^v/, '') || '340';
+    window.BlackRamLoadScript('loadcosts.js?v=' + ver, function () {
+      var L2 = window.BlackRamLoadCosts;
+      if (L2 && L2.ready) L2.ready().then(function () { st.costsBusy = false; st.costsReady = true; if (onToday()) soon(); }, function () { st.costsBusy = false; st.costsReady = true; if (onToday()) soon(); });
+      else { st.costsBusy = false; st.costsReady = true; if (onToday()) soon(); }
+    });
+  }
+  function scopedDelivered(f, monthKey) {
+    return deliveredEntries(f).filter(function (e) {
+      if (!monthKey || monthKey === 'all') return true;
+      return (e.month || String((e.load && e.load.date) || '').slice(0, 7)) === monthKey;
+    });
+  }
+  function publicPeriodModel(f, monthKey) {
+    var rows = scopedDelivered(f, monthKey);
+    var monthsWanted = {};
+    rows.forEach(function (e) { if (e.month) monthsWanted[e.month] = 1; });
+    var gross = 0, fee = 0, fuel = 0, def = 0, eld = 0, pct = 13, n = 0;
+    rows.forEach(function (e) {
+      var l = resolved(e.load);
+      var g = numOr(l.gross) || 0;
+      var p = isFinite(e.pct) ? e.pct : 13;
+      pct = p;
+      gross += g;
+      fee += r2(g * p / 100);
+      eld += numOr(l.eld_fee_withheld) || 0;
+      n += 1;
+    });
+    months(f).forEach(function (m) {
+      if (!monthsWanted[m.month]) return;
+      (m.expenses || []).forEach(function (ex) {
+        var amt = numOr(ex.amount) || 0;
+        if (isDefExpense(ex)) def += amt;
+        else if (String(ex.category || '').toLowerCase() === 'fuel') fuel += amt;
+      });
+    });
+    gross = r2(gross); fee = r2(fee); fuel = r2(fuel); def = r2(def); eld = r2(eld);
+    var net = r2(gross - fee - fuel - def - eld);
+    var keys = deliveredMonthKeys(f);
+    if (monthKey && monthKey !== 'all') keys = [monthKey];
     return {
-      gross: gross, fee: fee, fuel: fuel, def: def, net: net, pct: feePct,
-      loaded: loaded, dead: dead, mi: mi, gal: gal, mpg: mpg, defRate: defRate,
-      days: days, hours: hours,
-      perLoaded: loaded > 0 ? gross / loaded : null,
-      perDay: net / days,
-      perHr: hours > 0 ? net / hours : null,
-      wTxt: wTxt,
-      paid: numOr(l.net_received) != null && Number(l.net_received) > 0
+      n: n, gross: gross, fee: fee, fuel: fuel, def: def, eld: eld, other: 0, net: net, pct: pct,
+      unlocked: false, fuelEst: false, defEst: false,
+      scope: (!monthKey || monthKey === 'all') ? 'all' : monthKey,
+      label: (!monthKey || monthKey === 'all') ? (n + ' load' + (n === 1 ? '' : 's') + (keys.length ? ' | ' + rangeLabel(keys) : '')) : (n + ' load' + (n === 1 ? '' : 's') + ' | ' + monYear(monthKey)),
+      chip: (!monthKey || monthKey === 'all') ? 'All-Time' : monYear(monthKey)
     };
   }
-  /* Bar width only. Amounts stay the rounded dollars costModel already produced. */
+  function unlockedPeriodModel(f, monthKey) {
+    var LC = window.BlackRamLoadCosts;
+    var fin = LC && LC.readFin ? LC.readFin() : null;
+    if (!LC || !LC.compute || !fin || !fin.load_costs) return null;
+    var rows = scopedDelivered(f, monthKey);
+    var gross = 0, fee = 0, fuel = 0, def = 0, eld = 0, other = 0, pct = 13, n = 0;
+    var fuelEst = false, defEst = false;
+    rows.forEach(function (e) {
+      var l = resolved(e.load);
+      var c = LC.compute(l, fin.load_costs);
+      if (!c) return;
+      pct = c.pct || pct;
+      gross += Number(c.gross) || 0;
+      fee += Number(c.fee) || 0;
+      fuel += Number(c.fuel && c.fuel.a) || 0;
+      def += Number(c.def && c.def.a) || 0;
+      eld += Number(c.eld && c.eld.a) || 0;
+      other += Number(c.other && c.other.a) || 0;
+      if (c.fuel && c.fuel.est) fuelEst = true;
+      if (c.def && c.def.est) defEst = true;
+      n += 1;
+    });
+    gross = r2(gross); fee = r2(fee); fuel = r2(fuel); def = r2(def); eld = r2(eld); other = r2(other);
+    var net = r2(gross - fee - fuel - def - eld - other);
+    var keys = deliveredMonthKeys(f);
+    if (monthKey && monthKey !== 'all') keys = [monthKey];
+    return {
+      n: n, gross: gross, fee: fee, fuel: fuel, def: def, eld: eld, other: other, net: net, pct: pct,
+      unlocked: true, fuelEst: fuelEst, defEst: defEst,
+      scope: (!monthKey || monthKey === 'all') ? 'all' : monthKey,
+      label: (!monthKey || monthKey === 'all') ? (n + ' load' + (n === 1 ? '' : 's') + (keys.length ? ' | ' + rangeLabel(keys) : '')) : (n + ' load' + (n === 1 ? '' : 's') + ' | ' + monYear(monthKey)),
+      chip: (!monthKey || monthKey === 'all') ? 'All-Time' : monYear(monthKey)
+    };
+  }
+  function periodModel(f) {
+    ensureLoadCosts();
+    var keys = deliveredMonthKeys(f);
+    if (st.wfScope === 'month') {
+      if (!st.wfMonth || keys.indexOf(st.wfMonth) < 0) st.wfMonth = keys[0] || '';
+    }
+    var monthKey = st.wfScope === 'month' ? st.wfMonth : 'all';
+    return unlockedPeriodModel(f, monthKey) || publicPeriodModel(f, monthKey);
+  }
+  /* Bar width only. Amounts stay the rounded dollars the period model already produced. */
   function wfPct(n, hi) {
     if (!(hi > 0) || !isFinite(n) || n <= 0) return 0;
     var p = (n / hi) * 100;
@@ -268,51 +327,58 @@
       amtHtml + '</div>' + (sub ? '<small>' + esc(sub) + '</small>' : '') +
       '</div><div class="td-wf-t" aria-hidden="true">' + bars + '</div>' + join + '</div>';
   }
-  function waterfallHtml(l, pct, feedObj) {
-    ensureDiesel();
-    var m = costModel(l, pct);
-    if (!m) return '';
+  function waterfallHtml(f) {
+    var m = periodModel(f);
+    if (!m || !m.n) return '';
     var hi = Math.max(m.gross, m.net, 1);
-    var mpgTxt = (Math.round(m.mpg * 10) % 10 === 0) ? String(Math.round(m.mpg)) : m.mpg.toFixed(1);
-    var galTxt = m.gal != null ? ('$' + m.gal.toFixed(2) + '/gal EIA') : 'EIA diesel';
-    var fuelSub = mi1(m.mi) + ' mi at ' + mpgTxt + ' mpg x ' + galTxt;
-    var afterFee = m.gross - m.fee;
-    var afterFuel = m.net + m.def;
-    var rows = wfBar('g', 'Gross rate', 'rate con total', m.gross, 0, m.gross, hi, afterFee) +
+    var afterFee = r2(m.gross - m.fee);
+    var afterFuel = r2(afterFee - m.fuel);
+    var afterDef = r2(afterFuel - m.def);
+    var afterEld = r2(afterDef - m.eld);
+    var afterOther = r2(afterEld - (m.other || 0));
+    var fuelLab = m.fuelEst ? 'Fuel EST' : 'Fuel';
+    var defLab = m.defEst ? 'DEF EST' : 'DEF';
+    var fuelSub = m.unlocked ? (m.fuelEst ? 'estimate until receipts land' : 'receipts on delivered loads') : 'public fuel receipts';
+    var defSub = m.unlocked ? (m.defEst ? 'estimate until receipts land' : 'DEF receipts, own line inside Fuel') : 'DEF receipts, own line inside Fuel';
+    var rows = wfBar('g', 'Gross', m.label, m.gross, 0, m.gross, hi, afterFee) +
       wfBar('d', 'Totni ' + m.pct + '% fee', 'lease-on fee', m.fee, afterFee, m.gross, hi, afterFuel) +
-      wfBar('f', 'Fuel EST', fuelSub, m.fuel, afterFuel, afterFuel + m.fuel, hi, m.net) +
-      wfBar('f', 'DEF EST', '$' + m.defRate.toFixed(3) + '/mi on loaded + deadhead', m.def, m.net, m.net + m.def, hi, m.net) +
-      wfBar('n', 'Net EST', 'after Totni fee, fuel and DEF', m.net, 0, m.net, hi);
-    var pu = city(l.pickup_place || l.lane), dr = city(l.drop_place || l.lane);
-    var origin = ascii(l.empty_from || '');
-    var miles = 'Miles EST: ' + mi1(m.dead) + ' deadhead' + (origin ? ' ' + origin + ' to ' + pu : '') +
-      ' + ' + mi1(m.loaded) + ' loaded to ' + dr;
-    var bits = [];
-    if (m.perLoaded != null) bits.push(m2(m.perLoaded) + ' gross / loaded mi');
-    if (m.perDay != null) bits.push(m2(m.perDay) + ' net / day over ' + m.days + (m.days === 1 ? ' day' : ' days'));
-    if (m.perHr != null) bits.push(m2(m.perHr) + ' / hr');
-    bits.push(m.wTxt);
-    var rig = feedObj && feedObj.rig && feedObj.rig.trailer ? ascii(feedObj.rig.trailer) : '';
-    var trailer = l.trailer_req ? ('Trailer req ' + ascii(l.trailer_req) + '.' + (rig ? ' Our trailer: ' + rig + '.' : '')) : '';
-    var desc = l.desc ? '<p class="td-wf-desc">' + esc(ascii(l.desc)) + (l.load_no ? ' | Load ' + esc(l.load_no) : '') + '</p>' : '';
+      wfBar('f', fuelLab, fuelSub, m.fuel, afterFuel, afterFee, hi, afterDef) +
+      wfBar('f', defLab, defSub, m.def, afterDef, afterFuel, hi, m.eld > 0.004 ? afterEld : (m.other > 0.004 ? afterOther : m.net));
+    if (m.eld > 0.004) rows += wfBar('d', 'ELD / settlement fees', 'withheld from delivered pay', m.eld, afterEld, afterDef, hi, m.other > 0.004 ? afterOther : m.net);
+    if (m.other > 0.004) rows += wfBar('d', 'Other load costs', 'tied to delivered loads', m.other, afterOther, afterEld, hi, m.net);
+    rows += wfBar('n', 'Net', 'after Totni fee, fuel, DEF' + (m.eld > 0.004 ? ', ELD' : '') + (m.other > 0.004 ? ', other' : ''), m.net, 0, m.net, hi);
+    var keys = deliveredMonthKeys(f);
+    var scopeBtns = '<div class="td-wf-scope" role="group" aria-label="Money waterfall range">' +
+      '<button type="button" class="td-wf-tog' + (st.wfScope !== 'month' ? ' on' : '') + '" data-td-wf-scope="all" aria-pressed="' + (st.wfScope !== 'month' ? 'true' : 'false') + '">All-Time</button>' +
+      '<button type="button" class="td-wf-tog' + (st.wfScope === 'month' ? ' on' : '') + '" data-td-wf-scope="month" aria-pressed="' + (st.wfScope === 'month' ? 'true' : 'false') + '">Monthly</button>' +
+      '</div>';
+    var monthBtns = '';
+    if (st.wfScope === 'month' && keys.length) {
+      monthBtns = '<div class="td-wf-months" role="group" aria-label="Month">' + keys.map(function (k) {
+        var on = st.wfMonth === k;
+        return '<button type="button" class="td-wf-mon' + (on ? ' on' : '') + '" data-td-wf-month="' + esc(k) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(monYear(k)) + '</button>';
+      }).join('') + '</div>';
+    }
     var items = '<div class="td-wf-items" role="list">' +
-      '<div class="td-wf-item"><span>Gross rate</span><b>' + esc(m2(m.gross)) + '</b></div>' +
+      '<div class="td-wf-item"><span>Gross</span><b>' + esc(m2(m.gross)) + '</b></div>' +
       '<div class="td-wf-item"><span>Totni ' + m.pct + '% fee</span><b>-' + esc(m2(m.fee)) + '</b></div>' +
-      '<div class="td-wf-item"><span>Fuel EST</span><b>-' + esc(m2(m.fuel)) + '</b></div>' +
-      '<div class="td-wf-item"><span>DEF EST</span><b>-' + esc(m2(m.def)) + '</b></div>' +
-      '<div class="td-wf-item td-wf-item-net"><span>Net EST</span><b>' + esc(m2(m.net)) + '</b></div></div>';
-    return '<div class="td-wf-tap' + (st.wfOpen ? ' is-open' : '') + '">' +
+      '<div class="td-wf-item td-wf-item-fuel"><span>Fuel</span><b>-' + esc(m2(m.fuel)) + '</b></div>' +
+      '<div class="td-wf-item td-wf-item-def"><span>DEF</span><b>-' + esc(m2(m.def)) + '</b></div>' +
+      (m.eld > 0.004 ? '<div class="td-wf-item"><span>ELD / settlement fees</span><b>-' + esc(m2(m.eld)) + '</b></div>' : '') +
+      (m.other > 0.004 ? '<div class="td-wf-item"><span>Other load costs</span><b>-' + esc(m2(m.other)) + '</b></div>' : '') +
+      '<div class="td-wf-item td-wf-item-net"><span>Net</span><b>' + esc(m2(m.net)) + '</b></div></div>';
+    return '<div class="td-wf-card">' + scopeBtns + monthBtns +
+      '<div class="td-wf-tap' + (st.wfOpen ? ' is-open' : '') + '">' +
       '<div class="td-wf" role="button" tabindex="0" data-td-wf-toggle aria-expanded="' + (st.wfOpen ? 'true' : 'false') + '" aria-label="Money waterfall from gross to net. Tap for itemized costs">' +
-      '<div class="td-wf-h"><b>Money waterfall</b><span class="td-wf-chip">' + (m.paid ? 'Paid' : 'Unpaid') + '</span></div>' +
-      desc + rows +
+      '<div class="td-wf-h"><b>Money waterfall</b><span class="td-wf-chip">' + esc(m.chip) + '</span></div>' +
+      '<p class="td-wf-desc">' + esc(m.label) + '</p>' +
+      rows +
       '<span class="bwf-tap">Tap for itemized costs</span>' +
       '</div>' +
       '<div class="td-wf-more"' + (st.wfOpen ? '' : ' hidden') + '>' +
       items +
-      '<p class="td-wf-mi">' + esc(miles) + '</p>' +
-      '<p class="td-wf-stat">' + esc(bits.join('   ')) + '</p>' +
-      (trailer ? '<p class="td-wf-mi">' + esc(trailer) + '</p>' : '') +
-      '</div></div>';
+      '<p class="td-wf-mi">' + esc(m.unlocked ? 'Unlocked actuals for this range.' : 'Public feed totals for delivered loads.') + '</p>' +
+      '</div></div></div>';
   }
 
   function secNow(f) {
@@ -348,8 +414,8 @@
         clockHtml +
         loadNextHtml(l, st) +
         statusBtns +
-        '<details class="td-fold td-wf-fold" id="td-wf-fold" open><summary>Load money: rate, costs, net</summary>' +
-        waterfallHtml(l, cur.e.pct, f) +
+        '<details class="td-fold td-wf-fold" id="td-wf-fold" open><summary>Money waterfall</summary>' +
+        waterfallHtml(f) +
         '</details>' +
         (function () {
           var tl = loadTimelineHtml(l, st);
@@ -367,8 +433,8 @@
       body = '<div class="td-now-top">' + pill('muted', 'NO LOAD BOOKED') + (idle != null ? '<span class="td-now-when">' + (idle === 0 ? 'dropped today' : idle + ' d since last drop') + '</span>' : '') + '</div>' +
         (idle != null || tagHasDrop ? '' : '<p class="td-now-sub">' + esc(lastTxt) + '</p>') +
         '<div class="td-btns"><button type="button" class="td-btn gold" data-td-go="searches">Find a load</button><button type="button" class="td-btn" data-td-go="check">Rate Check</button></div>' +
-        (last ? ('<details class="td-fold td-wf-fold" id="td-wf-fold" open><summary>Last load money: rate, costs, net</summary>' +
-          waterfallHtml(last.l, last.e.pct, f) + '</details>') : '');
+        (deliveredMonthKeys(f).length ? ('<details class="td-fold td-wf-fold" id="td-wf-fold" open><summary>Money waterfall</summary>' +
+          waterfallHtml(f) + '</details>') : '');
     }
     var T = window.BlackRamTruck, tl = T ? T.get() : null;
     var locLine = tl ? '<p class="td-now-loc" aria-label="Truck location">' + esc(ascii(tl.tag)) + '</p>' : '';
@@ -1117,7 +1183,7 @@
     var bvLogo = (A().bluevineLogoHtml) ? A().bluevineLogoHtml('fin-bv-logo-sm') : '';
     var bankSubHtml = bankUnlocked ? bankAccuracyHtml() : '<small>' + esc(bankSub) + '</small>';
     var bankCell = '<div class="td-strip-bank">' + bvLogo +
-      '<button type="button" data-td-q="fin" aria-label="' + esc('Bluevine ' + bankBig + (bankSub ? '. ' + bankSub : '') + '. Open') + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + bankSubHtml + '</button></div>';
+      '<button type="button" data-td-q="bluevine" aria-label="' + esc('Bluevine ' + bankBig + (bankSub ? '. ' + bankSub : '') + '. Open balance and transactions') + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + bankSubHtml + '</button></div>';
     return '<section class="td-strip" aria-label="Now">' +
       bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
@@ -1287,6 +1353,7 @@
       if (F && F.openFuelPaydown) F.openFuelPaydown();
       return;
     }
+    if (q === 'bluevine') { if (A().openBluevinePanel) A().openBluevinePanel(); return; }
     if (q === 'money') { revealLoadMoney(); return; }
     if (q === 'incoming') {
       goTab('fin');
@@ -1458,7 +1525,14 @@
       '.td-qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}' +
       '.td-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:8px 2px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}' +
       '.td-q svg{width:22px;height:22px;color:var(--c-gold)}' +
-      '.td-wf-tap{margin-top:4px}' +
+      '.td-wf-card{display:flex;flex-direction:column;gap:8px;margin-top:4px}' +
+      '.td-wf-scope,.td-wf-months{display:flex;flex-wrap:wrap;align-items:center;gap:8px}' +
+      '.td-wf-tog,.td-wf-mon{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:#1a1722;color:#d4cec4;font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.04),0 6px 14px rgba(0,0,0,.22)}' +
+      '.td-wf-tog.on,.td-wf-mon.on{color:#f7f4ee;background:linear-gradient(180deg,rgba(141,108,240,.42),rgba(141,108,240,.24));border-color:#E4B23C;box-shadow:0 0 0 1px rgba(228,178,60,.42),0 0 18px rgba(141,108,240,.3)}' +
+      '.td-wf-tog:active,.td-wf-mon:active{transform:scale(.98)}' +
+      '.td-wf-tog:focus-visible,.td-wf-mon:focus-visible{outline:2px solid #E4B23C;outline-offset:2px}' +
+      '.td-wf-item-def{padding-left:12px}' +
+      '.td-wf-tap{margin-top:0}' +
       '.td-wf[data-td-wf-toggle]{cursor:pointer}' +
       '.td-wf-more[hidden]{display:none!important}' +
       '.td-wf-items{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:10px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-surface-1)}' +
@@ -1540,6 +1614,21 @@
     var el = root(); if (!el) return;
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
+      b = e.target.closest('[data-td-wf-scope]'); if (b) {
+        st.wfScope = b.getAttribute('data-td-wf-scope') === 'month' ? 'month' : 'all';
+        if (st.wfScope === 'month' && !st.wfMonth) {
+          var mk = deliveredMonthKeys(feed());
+          st.wfMonth = mk[0] || '';
+        }
+        render();
+        return;
+      }
+      b = e.target.closest('[data-td-wf-month]'); if (b) {
+        st.wfScope = 'month';
+        st.wfMonth = b.getAttribute('data-td-wf-month') || '';
+        render();
+        return;
+      }
       b = e.target.closest('[data-td-wf-toggle]'); if (b) {
         st.wfOpen = !st.wfOpen;
         render();
@@ -1577,6 +1666,12 @@
       if (b && e.target === b && !/^(BUTTON|A|INPUT)$/.test(e.target.tagName)) {
         e.preventDefault();
         revealLoadMoney();
+      }
+      b = e.target.closest && e.target.closest('[data-td-wf-toggle]');
+      if (b && e.target === b) {
+        e.preventDefault();
+        st.wfOpen = !st.wfOpen;
+        render();
       }
     });
   }

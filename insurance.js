@@ -17,7 +17,7 @@
   var FIN_KEY = 'blackram_fin_session_v1';
   var DOC_KEY = 'blackram_ins_docs_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { data: null, loading: false, error: '', fetchedAt: 0 };
+  var st = { data: null, loading: false, error: '', fetchedAt: 0, abort: null, cancelled: false };
 
   /* public facts (no dollar figures) */
   var OWN = { name: 'Sand Lily Pad policy', insurer: 'Progressive County Mutual', agency: 'TAP Insurance Agency', last4: '4265',
@@ -95,11 +95,17 @@
   function fetchData(force) {
     var p = pin();
     if (!p) { st.error = 'nopin'; render(); return; }
-    if (st.loading) return;
+    if (st.loading) {
+      if (force) { cancelRefresh(); return; }
+      return;
+    }
     if (!force && st.data && Date.now() - st.fetchedAt < 60000) return;
     st.loading = true;
+    st.cancelled = false;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } }
+    st.abort = typeof AbortController === 'function' ? new AbortController() : null;
     if (!st.data) render();
-    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
+    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store', signal: st.abort ? st.abort.signal : undefined })
       .then(function (resp) {
         return resp.json().catch(function () { return null; }).then(function (j) {
           if (resp.ok && j && j.ok && j.data) {
@@ -115,8 +121,23 @@
           }
         });
       })
-      .catch(function () { st.error = 'Offline - showing the last copy if any.'; })
-      .then(function () { st.loading = false; render(); });
+      .catch(function (err) {
+        if (st.cancelled || (err && err.name === 'AbortError')) return;
+        st.error = 'Offline - showing the last copy if any.';
+      })
+      .then(function () { if (st.cancelled) return; st.loading = false; render(); });
+  }
+  function cancelRefresh() {
+    st.cancelled = true;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } st.abort = null; }
+    st.loading = false;
+    if (lv.abort) { try { lv.abort.abort(); } catch (e2) { /* ignore */ } lv.abort = null; }
+    lv.busy = false;
+    clearTimeout(lv.timer); lv.timer = null;
+    reqSet(null);
+    lv.msg = 'Cancelled';
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+    render();
   }
 
 
@@ -124,7 +145,7 @@
   var LREQ_KEY = 'blackram_ins_req_v1';
   var LIVE_KEY = 'blackram_ins_live_v1';
   var POLL_MS = 20000, POLL_MAX_MS = 12 * 60 * 1000;
-  var lv = { data: null, status: null, msg: '', busy: false, timer: null, loading: false };
+  var lv = { data: null, status: null, msg: '', busy: false, timer: null, loading: false, abort: null, cancelled: false };
   function lvCache() { try { var c = sessionStorage.getItem(LIVE_KEY); if (c) { var j = JSON.parse(c); lv.data = j.data || null; lv.status = j.status || null; } } catch (e) { /* ignore */ } }
   function reqGet() { try { return JSON.parse(localStorage.getItem(LREQ_KEY) || 'null'); } catch (e) { return null; } }
   function reqSet(v) { try { if (v) localStorage.setItem(LREQ_KEY, JSON.stringify(v)); else localStorage.removeItem(LREQ_KEY); } catch (e) { /* ignore */ } }
@@ -142,15 +163,18 @@
   function liveFetch(cb) {
     var p = pin(); if (!p) { if (cb) cb(); return; }
     lv.loading = true;
-    fetch(RELAY + '/insurance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
+    if (lv.abort) { try { lv.abort.abort(); } catch (e) { /* ignore */ } }
+    lv.abort = typeof AbortController === 'function' ? new AbortController() : null;
+    fetch(RELAY + '/insurance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store', signal: lv.abort ? lv.abort.signal : undefined })
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
         if (r.ok && j && j.ok) {
           lv.data = j.data || null; lv.status = j.status || null;
           try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ data: lv.data, status: lv.status })); } catch (e) { /* ignore */ }
         } else if (r.status === 401) { lv.data = null; lv.status = null; }
       }); })
-      .catch(function () { /* offline: keep last copy */ })
+      .catch(function (err) { if (lv.cancelled || (err && err.name === 'AbortError')) return; /* offline: keep last copy */ })
       .then(function () {
+        if (lv.cancelled) return;
         lv.loading = false;
         var r = reqGet();
         if (r && !pulling()) {
@@ -168,9 +192,13 @@
     if (pulling()) lv.timer = setTimeout(function () { liveFetch(); }, POLL_MS);
   }
   function requestPull() {
-    var p = pin(); if (!p || lv.busy) return;
+    var p = pin(); if (!p) return;
+    if (lv.busy || pulling()) { cancelRefresh(); return; }
+    lv.cancelled = false;
     lv.busy = true; lv.msg = 'Sending request...'; render();
-    fetch(RELAY + '/insurance-refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
+    if (lv.abort) { try { lv.abort.abort(); } catch (e) { /* ignore */ } }
+    lv.abort = typeof AbortController === 'function' ? new AbortController() : null;
+    fetch(RELAY + '/insurance-refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store', signal: lv.abort ? lv.abort.signal : undefined })
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
         if (r.ok && j && j.ok) {
           var s = j.status || {};
@@ -179,8 +207,8 @@
         } else if (r.status === 401) { lv.msg = 'Wrong PIN.'; }
         else lv.msg = (j && j.error) || ('Could not start (' + r.status + ')');
       }); })
-      .catch(function () { lv.msg = 'Offline. Tap to try again.'; })
-      .then(function () { lv.busy = false; schedulePoll(); render(); });
+      .catch(function (err) { if (lv.cancelled || (err && err.name === 'AbortError')) return; lv.msg = 'Offline. Tap to try again.'; })
+      .then(function () { if (lv.cancelled) return; lv.busy = false; schedulePoll(); render(); });
   }
   function asOfInfo(D) {
     if (!D || !D.as_of) return null;
@@ -207,7 +235,7 @@
     else if (lv.msg) line = '<span class="ip-st" role="status">' + esc(lv.msg) + '</span>';
     else line = '';
     var head = '<div class="ip-head"><div class="ip-asof' + (a && a.stale ? ' stale' : '') + '">' + (a ? 'As of ' + esc(a.txt) + (a.src ? ' <small>' + esc(a.src) + '</small>' : '') + (a.stale ? ' <small>' + a.days + ' d old</small>' : '') : 'Not pulled yet') + '</div>' +
-      '<button type="button" class="in-btn ip-btn" id="in-prog-refresh"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + (busy ? '<i class="ip-spin" aria-hidden="true"></i>Pulling...' : 'Refresh from Progressive') + '</button></div>' + (line ? '<div class="ip-line">' + line + '</div>' : '');
+      '<button type="button" class="in-btn ip-btn" id="in-prog-refresh"' + (busy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : '') + '>' + (busy ? '<i class="ip-spin" aria-hidden="true"></i>Tap again to cancel' : 'Refresh from Progressive') + '</button></div>' + (line ? '<div class="ip-line">' + line + '</div>' : '');
     if (!D) return card('in-live', 'Progressive live', 'Policy ...4265', head + '<p class="in-fine">No data on the server yet.</p>');
     var B = D.billing || {}, nd = B.next_due ? daysTo(B.next_due) : null, tone = nd == null ? 'ok' : dueTone(nd);
     var bill = '<div class="ip-bill ip-' + tone + '"><div><span>Next bill</span><b>' + m2(B.next_amount) + '</b></div><div class="ip-due"><span>Due ' + (B.next_due ? md(B.next_due) : '-') + '</span><b>' + (nd == null ? '-' : (nd < 0 ? (-nd) + ' d late' : nd === 0 ? 'Today' : nd + ' d')) + '</b><small>Autopay ' + esc(B.autopay || 'unknown') + '</small></div></div>';
@@ -575,7 +603,7 @@
       setPin(v); st.error = ''; st.data = null; fetchData(true); liveFetch();
     });
     var r = document.getElementById('in-refresh');
-    if (r) r.addEventListener('click', function () { fetchData(true); liveFetch(); });
+    if (r) r.addEventListener('click', function () { if (st.loading || lv.loading) { cancelRefresh(); return; } fetchData(true); liveFetch(); });
     var pr = document.getElementById('in-prog-refresh');
     if (pr) pr.addEventListener('click', function () { requestPull(); });
     el.querySelectorAll('[data-in-jump]').forEach(function (a) {

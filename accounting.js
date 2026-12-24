@@ -12,7 +12,7 @@
   var COL = { fee: '#a78bfa', eld: '#c4b5fd', fuel: '#F2C94C', def: '#F5D76A', tolls: '#60A5FA', repairs: '#FB923C',
     insurance: '#F472B6', driver: '#FDBA74', notes: '#F87171', software: '#34D399', meals: '#E8B86D', overhead: '#8a84a3' };
   var SHORT = { fee: 'Totni 13%', eld: 'ELD fees', fuel: 'Fuel', def: 'DEF', tolls: 'Tolls/scales', repairs: 'Repairs', insurance: 'Insurance', driver: 'Driver pay', notes: 'Loan notes', software: 'Software', meals: 'Meals (50%)', overhead: 'Overhead' };
-  var st = { data: null, loading: false, error: '', sel: null, fetchedAt: 0, openExp: false };
+  var st = { data: null, loading: false, error: '', sel: null, fetchedAt: 0, openExp: false, abort: null, cancelled: false };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tc(t) { return (window.BlackRamApp && window.BlackRamApp.titleCase) ? window.BlackRamApp.titleCase(t) : String(t == null ? '' : t); }
@@ -37,11 +37,17 @@
   function fetchData(force) {
     var p = pin();
     if (!p) { st.error = 'nopin'; render(); return; }
-    if (st.loading) return;
+    if (st.loading) {
+      if (force) { cancelRefresh(); return; }
+      return;
+    }
     if (!force && st.data && Date.now() - st.fetchedAt < 60000) return;
     st.loading = true;
+    st.cancelled = false;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } }
+    st.abort = typeof AbortController === 'function' ? new AbortController() : null;
     if (!st.data) render();
-    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
+    fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store', signal: st.abort ? st.abort.signal : undefined })
       .then(function (resp) {
         return resp.json().catch(function () { return null; }).then(function (j) {
           if (resp.ok && j && j.ok && j.data) {
@@ -57,11 +63,22 @@
           }
         });
       })
-      .catch(function () { st.error = 'Offline - showing the last copy if any.'; })
+      .catch(function (err) {
+        if (st.cancelled || (err && err.name === 'AbortError')) return;
+        st.error = 'Offline - showing the last copy if any.';
+      })
       .then(function () {
+        if (st.cancelled) return;
         st.loading = false; render();
         if (st.data) { try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (e) { /* ignore */ } }
       });
+  }
+  function cancelRefresh() {
+    st.cancelled = true;
+    if (st.abort) { try { st.abort.abort(); } catch (e) { /* ignore */ } st.abort = null; }
+    st.loading = false;
+    if (window.BlackRamPullBar && BlackRamPullBar.toast) BlackRamPullBar.toast('Cancelled', '', null, 2400);
+    render();
   }
 
   /* ---------- charts (inline SVG) ---------- */
@@ -849,7 +866,7 @@
     });
     var d = document.getElementById('ac-exp-d'); if (d) d.addEventListener('toggle', function () { st.openExp = d.open; });
     var c = document.getElementById('ac-csv'); if (c) c.addEventListener('click', exportCsv);
-    var r = document.getElementById('ac-refresh'); if (r) r.addEventListener('click', function () { fetchData(true); });
+    var r = document.getElementById('ac-refresh'); if (r) r.addEventListener('click', function () { if (st.loading) { cancelRefresh(); return; } fetchData(true); });
   }
 
   /* ---------- styles (v51 tokens) ---------- */

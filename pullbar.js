@@ -84,6 +84,11 @@
       var act = a ? a.getAttribute('data-br') : '';
       if (act === 'retry') { dismiss(); document.dispatchEvent(new CustomEvent('blackram:pull-retry')); return; }
       if (act === 'x') { dismiss(); return; }
+      var v = view();
+      if (v && v.kind === 'run') {
+        document.dispatchEvent(new CustomEvent('blackram:pull-cancel'));
+        return;
+      }
       openLoads();
     });
     syncNavHeight();
@@ -157,7 +162,7 @@
     var pct = v.kind === 'run' ? Math.max(maxPct, v.pct) : v.pct;
     bar.hidden = false;
     bar.className = 'br-pull ' + v.kind;
-    bar.innerHTML = '<button type="button" class="br-pull-main" aria-label="Pull progress. Open Load Boards">' +
+    bar.innerHTML = '<button type="button" class="br-pull-main" aria-label="' + (v.kind === 'run' ? 'Tap again to cancel' : 'Pull progress. Open Load Boards') + '"' + (v.kind === 'run' ? ' title="Tap again to cancel"' : '') + '>' +
       '<div class="br-row"><span class="br-lbl">' + esc(v.label) + '</span><span class="br-pct">' + Math.round(pct) + '%</span></div>' +
       '<div class="br-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><div class="br-fill" style="width:' + Math.max(2, Math.round(pct)) + '%"></div></div>' +
       '<div class="br-sub">' + esc(v.sub) + '</div></button>' +
@@ -249,7 +254,7 @@
   // v336: coming back to the app does not poll pull status.
 
   /* ---------- Refresh buttons: instant feedback ---------- */
-  var REFRESH_SEL = '#refresh-btn,#fin-refresh,#fin-bv-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh';
+  var REFRESH_SEL = '#refresh-btn,#fin-refresh,#fin-bv-refresh,#bv-panel-refresh,#ac-refresh,#in-refresh,#in-prog-refresh,#mt-refresh,#ln-refresh,#search-refresh-btn,#fresh-pull-go,#truck-at-geo';
   var DONE_TEXT = {
     'search-refresh-btn': function () { var t = $('search-updated-text'); return 'Loads reloaded' + (t && t.textContent && !/Updating/.test(t.textContent) ? ' - ' + t.textContent : ''); },
     'refresh-btn': function () { return 'Reports reloaded'; },
@@ -320,11 +325,27 @@
     else showToast(text, 'err', s.id, 9000);
   }
   var LONG_PULL = { 'fin-bv-refresh': 1, 'in-prog-refresh': 1 };
+  function cancelSess() {
+    if (!sess) return false;
+    clearInterval(sess.iv);
+    var b = $(sess.id); if (b) { b.classList.remove('br-busy'); b.removeAttribute('aria-busy'); }
+    sess = null;
+    showToast('Cancelled', '', null, 2400);
+    return true;
+  }
   function startSess(id) {
+    if (sess && sess.id === id) { cancelSess(); return; }
     if (sess) { clearInterval(sess.iv); var ob = $(sess.id); if (ob) ob.classList.remove('br-busy'); }
     sess = { id: id, t0: Date.now(), last: Date.now(), pending: 0, reqs: 0, fail: '' };
     showToast(LONG_PULL[id] ? 'Request sent' : 'Refreshing...', 'busy');
     busyMark();
+    var markBtn = $(id);
+    if (markBtn) {
+      markBtn.disabled = false;
+      markBtn.setAttribute('aria-busy', 'true');
+      markBtn.setAttribute('aria-label', 'Tap again to cancel');
+      markBtn.setAttribute('title', 'Tap again to cancel');
+    }
     sess.iv = setInterval(function () {
       if (!sess) return;
       busyMark();
@@ -344,10 +365,15 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target;
-    var btn = t && t.closest ? t.closest(REFRESH_SEL) : null;
+    var btn = t && t.closest ? (t.closest(REFRESH_SEL) || t.closest('[data-bv-check]')) : null;
     if (btn) {
-      if (btn.id === 'search-refresh-btn' && document.documentElement.classList.contains('pulls-paused')) return;
-      startSess(btn.id); return;
+      var busyNow = btn.getAttribute('aria-busy') === 'true' || btn.classList.contains('is-checking') || btn.classList.contains('br-busy') || (sess && (sess.id === btn.id || (!btn.id && btn.getAttribute('data-bv-check'))));
+      if (btn.id === 'search-refresh-btn' && document.documentElement.classList.contains('pulls-paused') && !busyNow) return;
+      if (busyNow) {
+        cancelSess();
+        return;
+      }
+      if (btn.id) startSess(btn.id); return;
     }
     var rb = t && t.closest ? t.closest('[data-br-retry]') : null;
     if (rb) {
@@ -369,5 +395,9 @@
     if (local) render();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.BlackRamPullBar = { poll: poll, toast: showToast, state: function () { return { local: local, server: server }; } };
+  function cancelPull() {
+    local = null; maxPct = 0; save(); stop(); render();
+    cancelSess();
+  }
+  window.BlackRamPullBar = { poll: poll, toast: showToast, cancelSess: cancelSess, cancelPull: cancelPull, state: function () { return { local: local, server: server }; } };
 })();

@@ -205,7 +205,7 @@
       ontime: { title: 'On-time drops', mode: 'ontime', entries: ent(c.withDel, c.pct) }
     };
     if (arg === 'drv') { T.jump('ac-driver', 'acct'); return; }
-    if (arg === 'cash') { T.jump('fin-root', 'fin'); return; }
+    if (arg === 'cash') { if (window.BlackRamApp && window.BlackRamApp.openBluevinePanel) window.BlackRamApp.openBluevinePanel(); else T.jump('fin-root', 'fin'); return; }
     if (arg === 'coc') { T.jump('ac-coc', 'acct'); return; }
     if (arg === 'be') {
       var B = window.BlackRamTargets && window.BlackRamTargets.bills ? window.BlackRamTargets.bills() : [];
@@ -435,7 +435,7 @@
       var accHtml = acc
         ? '<span class="sb-tr fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>' + (acc.pending ? '<span class="sb-tr fin-bv-pend">Pending</span>' : '')
         : '<span class="sb-tr">PIN-gated</span>';
-      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Opens Finance'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
+      finTile = tile({ attrs: TA('cash', 'Bluevine cash. Open balance and transactions'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
         value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
         trend: accHtml });
     } else {
