@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v330';
+  var APP_VERSION = 'v331';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -11600,6 +11600,7 @@
     else if (state.tab === 'gallery' && window.BlackRamGallery && window.BlackRamGallery.render) window.BlackRamGallery.render();
     else if (state.tab === 'loans' && window.BlackRamLoans) window.BlackRamLoans.render();
     else if (state.tab === 'equity' && window.BlackRamEquity) window.BlackRamEquity.render();
+    else if (state.tab === 'maint' && window.BlackRamMaintenance && window.BlackRamMaintenance.render) window.BlackRamMaintenance.render();
   });
 
   window.BlackRam = {
