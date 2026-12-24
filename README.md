@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v338: Bluevine cash shows the last verified date and whether the figure is accurate, due for a check, or outdated. Today, Finance, Scoreboard, Accounting cash flow, and the bill runway use that cue. Tap the Bluevine mark to refresh.
+
 v337: Fleet labels say RAM 3500 and International LT. December truck, trailer, insurance, and camera items that are paid no longer show overdue. Next truck payment is Jan 24, 2027. Next trailer payment is Jan 19, 2027. Next Progressive payment is $659.95 on Dec 30, 2026. Bill lists, Next Bill, Bills Soon, Finance, and the Bill Waterfall sort by soonest upcoming due date, so Progressive is first.
 
 v336: Loads, Delivered, and Load Boards load once when the app opens and stay put. Coming back to the phone, switching tabs, or sitting idle does not refetch or redraw them. Delivered 3D starts only after View 3D, and only one WebGL view stays open.

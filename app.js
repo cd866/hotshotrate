@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v337';
+  var APP_VERSION = 'v338';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9683,7 +9683,73 @@
   }
 
   // v113: when the Bluevine numbers were pulled, how old they are, and the "Refresh requested" flag.
-  function finBankAsOf(d) { return (d && (d.bank_as_of || d.as_of)) || ''; }
+  // v338: last-verified date and accuracy cue. Never label the Bluevine figure EST.
+  var FIN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function finChicagoDay() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  }
+  function finDayLabel(iso) {
+    var p = String(iso || '').slice(0, 10).split('-');
+    if (p.length < 3 || !p[1] || !p[2]) return '';
+    return FIN_MON[Number(p[1]) - 1] + ' ' + Number(p[2]);
+  }
+  function finBankAsOf(d) {
+    if (!d) return '';
+    return d.bank_as_of || (d.account && d.account.as_of) || d.as_of || '';
+  }
+  function finBankAgeDays(iso) {
+    var day = String(iso || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    var today = finChicagoDay();
+    var a = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
+    var b = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+  function finHasPending(d) {
+    if (!d) return false;
+    var acct = d.account || {};
+    if (Number(acct.pending_outgoing) > 0.004 || Number(acct.pending_incoming) > 0.004) return true;
+    var asOf = String(finBankAsOf(d)).slice(0, 10);
+    var stillDebit = (d.pending_debits || []).some(function (x) {
+      if (!x || x.applied === false) return false;
+      var amt = Number(x.amount);
+      if (!isFinite(amt) || !x.date) return false;
+      var hit = (d.transactions || []).some(function (t) { return Math.abs(Number(t.amount) - amt) < 0.005; });
+      if (hit) return false;
+      if (acct.pending_outgoing && Math.abs(Number(acct.pending_outgoing) - amt) < 0.005) return false;
+      if (asOf && asOf > String(x.date).slice(0, 10)) return false;
+      return true;
+    });
+    if (stillDebit) return true;
+    if ((d.transactions || []).some(function (t) { return t && (t.pending || t.posting || t.status === 'posting'); })) return true;
+    return false;
+  }
+  function finBankAccuracy(d) {
+    var iso = finBankAsOf(d);
+    var day = String(iso || '').slice(0, 10);
+    var label = finDayLabel(day);
+    var age = finBankAgeDays(iso);
+    var pending = finHasPending(d);
+    var tone, caption;
+    if (age == null || age > 3) {
+      tone = 'bad';
+      caption = label ? ('Outdated · Last checked ' + label) : 'Outdated · Last checked';
+    } else if (age >= 2) {
+      tone = 'warn';
+      caption = 'As of ' + label + ' · Check to refresh';
+    } else {
+      tone = 'ok';
+      caption = 'Accurate · As of ' + label;
+    }
+    return { iso: iso, day: day, label: label, ageDays: age, tone: tone, caption: caption, pending: pending };
+  }
+  function finBankAccuracyHtml(d, opts) {
+    opts = opts || {};
+    var a = finBankAccuracy(d);
+    var html = '<span class="fin-bv-acc fin-bv-acc-' + a.tone + '">' + esc(a.caption) + '</span>';
+    if (a.pending && opts.pending !== false) html += '<small class="fin-bv-pend">Pending</small>';
+    return html;
+  }
   function finAgeText(iso) {
     var t = new Date(iso).getTime();
     if (isNaN(t)) return '';
@@ -9781,10 +9847,7 @@
     }, BV_POLL_MS);
   }
   function finAsOfLine(d) {
-    var iso = finBankAsOf(d);
-    var tx = (d.transactions || []).filter(function (t) { return !t.pending && !t.posting; })[0] || (d.transactions || [])[0];
-    return '<div class="fin-asof' + (finIsStale(iso) ? ' stale' : '') + '">Bluevine as of ' + esc(finAsOfText(iso)) + ' (' + esc(finAgeText(iso)) + ')' +
-      (tx ? ' | newest posted ' + esc(finDay(tx.date)) : '') + '</div>';
+    return '<div class="fin-asof">' + finBankAccuracyHtml(d) + '</div>';
   }
   function finRefreshBlock(d) {
     var inFlight = finRefreshInFlight(d);
@@ -11517,7 +11580,7 @@
         var posting = !!(t.posting || t.status === 'posting' || t.pending);
         return { d: dayShort(t.date), t: esc(t.desc) + (posting ? ' <span class="fin-chip fin-chip-posting">Posting</span>' : ''), s: posting ? 'Posting' : ('balance ' + finMoney(t.balance, true)), v: (t.amount >= 0 ? '+' : '') + finMoney(t.amount, true), vc: t.amount >= 0 ? 'pos' : 'neg' };
       });
-      T.open({ title: 'Bluevine ...' + esc(acct.last4), sub: 'Available ' + finMoney(finAvail(acct), true) + (finPosted(acct) != null && Math.abs(finPosted(acct) - finAvail(acct)) > 0.004 ? ' | Posted ' + finMoney(finPosted(acct), true) : '') + ' | Bluevine as of ' + esc(finAsOfText(finBankAsOf(d))) + ' (' + esc(finAgeText(finBankAsOf(d))) + ')',
+      T.open({ title: 'Bluevine ...' + esc(acct.last4), sub: 'Available ' + finMoney(finAvail(acct), true) + (finPosted(acct) != null && Math.abs(finPosted(acct) - finAvail(acct)) > 0.004 ? ' | Posted ' + finMoney(finPosted(acct), true) : '') + ' | ' + finBankAccuracy(d).caption + (finBankAccuracy(d).pending ? ' | Pending' : ''),
         body: T.sec('Latest transactions') + T.rows(tx, 'No transactions.') + T.sec('Next scheduled bills') + finEventsRows(d, null) });
     } else if (k === 'owed') {
       var unpaid = (d.income || []).filter(function (x) { return x.status === 'unpaid'; });
@@ -11619,7 +11682,10 @@
     closeAboutUs: closeAboutUs,
     skeleton: function (t) { return loadingSkeletonHtml(t); },
     bluevineLogoHtml: finBvLogoHtml,
-    checkBluevineBalance: checkBluevineBalance
+    checkBluevineBalance: checkBluevineBalance,
+    bankAsOf: finBankAsOf,
+    bankAccuracy: finBankAccuracy,
+    bankAccuracyHtml: finBankAccuracyHtml
   });
 
   function init() {
