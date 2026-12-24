@@ -783,12 +783,20 @@ article.load,
   html .tm-view .d3-scroll,
   html .au-view .au-scroll { max-width: none; }
   .rs-frame,
-  .gal-studio,
+  .gal-media,
   .fl-photo,
   .fl-gallery {
     aspect-ratio: 16 / 9;
     width: min(100%, 1600px);
     max-width: 1600px;
+  }
+  .gal-media .gal-studio {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
   }
   .studio-lightbox-img { width: min(1600px, 100%); }
 }
