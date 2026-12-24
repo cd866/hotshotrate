@@ -4226,7 +4226,7 @@
           "sent": "2026-12-21"
         },
         "next_due": "2027-01-24",
-        "note": "Chase statement 12/5/2026: unpaid principal $93,150.78 after the November payment. December payment $1,573.04 paid 12/21 from Bluevine checking (JPM Auto debit card; confirmed by Claudio 12/23). Next due Sun 1/24/2027. Not a payoff.",
+        "note": "Chase statement 12/5/2026: unpaid principal $93,150.78 after the November payment. December payment $1,573.04 paid 12/21 from company checking (JPM Auto debit card; confirmed 12/23). Next due Sun 1/24/2027. Not a payoff.",
         "amount_financed": 94932.06,
         "stated_value": 81145.0,
         "payment": 1573.04,
