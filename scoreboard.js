@@ -402,8 +402,8 @@
       badge: paidMo != null ? ((tgtMo ? Math.round(100 * paidMo / tgtMo) : 0) + '%') : undefined,
       value: money(paidMo != null ? paidMo : wcov) + ' <small>of ' + money(tgtMo) + '</small>',
       targetText: paidMo != null
-        ? ('Covered from profit ' + money(wcov) + '. A shortfall is not a debt.')
-        : ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. Unlock to see amount paid. A shortfall is not a debt.'),
+        ? ('Covered from profit ' + money(wcov) + '. An unpaid remainder is not a debt.')
+        : ('Covered from profit ' + money(wcov) + ' of ' + money(tgtMo) + '. Unlock to see amount paid. An unpaid remainder is not a debt.'),
       trend: paidMo != null
         ? (paidPrev != null ? trend(paidMo, paidPrev, prevLbl, money) : '<span class="sb-tr"></span>')
         : trend(wcov, wprev, prevLbl, money) });

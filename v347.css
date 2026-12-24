@@ -1,0 +1,269 @@
+/* Black Ram Logistics v347: Accounting luxury polish and 2-column books layout.
+   Phones stay single column. Desktop and 49-inch ultrawide use two balanced columns. */
+
+#acct-root .ac-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#acct-root .ac-kpi {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
+    #111018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px 16px 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+  min-width: 0;
+}
+#acct-root .ac-kpi span {
+  display: block;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9a948a;
+}
+#acct-root .ac-kpi b {
+  display: block;
+  margin-top: 8px;
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: #f7f4ee;
+}
+#acct-root .ac-kpi small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #b7b1a6;
+  line-height: 1.35;
+}
+#acct-root .ac-kpi-emerald b { color: #48d694; }
+#acct-root .ac-kpi-coral b { color: #f46868; }
+#acct-root .ac-kpi-gold b { color: #ebc34c; }
+
+#acct-root .ac-card,
+#acct-root .ac-lock,
+#acct-root .ac-gaps {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 36%),
+    #111018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+#acct-root .ac-l,
+#acct-root .ac-xr,
+#acct-root .ac-led {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+#acct-root .ac-l b,
+#acct-root .ac-xr > b,
+#acct-root .ac-led b,
+#acct-root .ac-lg b,
+#acct-root .ac-tot b,
+#acct-root .ac-rv-g b,
+#acct-root .ac-big,
+#acct-root .ac-claim-hero b {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+}
+#acct-root .ac-pl .ac-l:nth-child(even),
+#acct-root .ac-ledger .ac-led:nth-child(even),
+#acct-root .ac-xr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.025);
+}
+#acct-root .ac-l:hover,
+#acct-root .ac-xr:hover,
+#acct-root .ac-led:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+#acct-root .ac-l-sub,
+#acct-root .ac-l-net,
+#acct-root .ac-l-group {
+  background: #161420;
+}
+#acct-root .ac-lock {
+  padding: 36px 20px;
+}
+
+@media (max-width: 520px) {
+  #acct-root .ac-kpi b { font-size: 20px; }
+  #acct-root .ac-rv-g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 800px) {
+  #acct-root .ac-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #acct-root .ac-kpi b { font-size: 26px; }
+}
+
+@media (min-width: 1100px) {
+  html #acct-root {
+    display: grid !important;
+    columns: unset !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 18px 22px !important;
+    align-items: start;
+  }
+  html #acct-root > .ac-top,
+  html #acct-root > .ac-chips,
+  html #acct-root > .ac-jump,
+  html #acct-root > .ac-kpis,
+  html #acct-root > #ac-claim,
+  html #acct-root > #ac-pl,
+  html #acct-root > .ac-more,
+  html #acct-root > .ac-gaps,
+  html #acct-root > .ac-foot,
+  html #acct-root > .ac-lock,
+  html #acct-root > .page-head,
+  html #acct-root > .bl-bridge {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1800px) {
+  html #acct-root {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 22px 28px !important;
+  }
+  #acct-root .ac-kpi b { font-size: 28px; }
+}
+
+/* ---- Action Items top-level tab ---- */
+nav.tabbar.bnav.hubnav > button {
+  position: relative;
+}
+.tb-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #E4B23C;
+  color: #17120a;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tb-badge[hidden] { display: none !important; }
+
+@media (max-width: 719px) {
+  nav.tabbar.bnav.hubnav {
+    gap: 2px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  nav.tabbar.bnav.hubnav > button {
+    min-width: 0;
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 10px !important;
+  }
+  nav.tabbar.bnav.hubnav > button .tb-lbl {
+    font-size: 10px !important;
+    letter-spacing: 0.01em !important;
+  }
+  .tb-badge { top: 4px; right: 4px; }
+}
+
+.td-ai-jump { padding: 0; }
+.td-ai-jump-btn {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.td-ai-jump-k {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-size: 15px;
+  color: #f7f4ee;
+}
+.td-ai-jump-v {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #E4B23C;
+  font-variant-numeric: tabular-nums;
+}
+
+html #ai-root {
+  display: flex !important;
+  flex-direction: column;
+  columns: unset !important;
+  gap: 14px;
+}
+#ai-root .dr-top h2,
+#ai-root .ai-gh h3 {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-weight: 400;
+}
+#ai-root .dr-card,
+#ai-root .ai-hero,
+#ai-root .ai-board {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 36%),
+    #111018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+#ai-root .ai-k b,
+#ai-root .ai-obar b,
+#ai-root .ai-dn {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ai-groups { display: flex; flex-direction: column; gap: 14px; }
+.ai-gh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.ai-gh h3 { margin: 0; font-size: 15px; color: #f7f4ee; }
+.ai-gh span { font-size: 12px; font-weight: 800; color: #9a948a; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 1100px) {
+  #ai-root .ai-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
+    gap: 18px 22px;
+    align-items: start;
+  }
+  #ai-root .ai-groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px 18px;
+  }
+}
+@media (min-width: 1800px) {
+  #ai-root .ai-layout {
+    grid-template-columns: minmax(320px, 0.75fr) minmax(0, 1.25fr);
+    gap: 22px 28px;
+  }
+}

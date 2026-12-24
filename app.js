@@ -1,8 +1,49 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v346';
+  var APP_VERSION = 'v347';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
+
+  /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
+  var PAY_COPY_KEYS = { pay_status: 1, status: 1 };
+  function cleanPayCopy(s) {
+    if (s == null) return s;
+    var t = String(s);
+    if (!t) return t;
+    t = t.replace(/paid[\s_-]*short/ig, 'Paid');
+    t = t.replace(/eld[\s_-]*shorts/ig, 'ELD fees');
+    t = t.replace(/eld[\s_-]*short/ig, 'ELD fee');
+    t = t.replace(/short[\s_-]*payments?/ig, 'Paid');
+    t = t.replace(/short[\s_-]*pays?/ig, 'Paid');
+    t = t.replace(/short[\s_-]*paid/ig, 'Paid');
+    t = t.replace(/\bunderpaid\b/ig, 'Paid');
+    t = t.replace(/\bshortfalls?\b/ig, 'unpaid remainder');
+    if (/^short$/i.test(t.trim())) return 'Paid';
+    return t;
+  }
+  function isPayMachineCode(v) {
+    return /^(paid|unpaid|paid_short|paid-short|short|pending|in_transit|due|overdue|withheld|received|posting|date\?)$/i.test(String(v == null ? '' : v).trim());
+  }
+  function sanitizeFinNode(node, key) {
+    if (node == null) return node;
+    if (typeof node === 'string') {
+      if (PAY_COPY_KEYS[key] && isPayMachineCode(node)) return node;
+      if ((key === 'status' || key === 'status_label') && /paid[\s_-]*short|eld[\s_-]*shorts?|^short$|short[\s_-]*payments?|short[\s_-]*pays?/i.test(node)) return 'Paid';
+      return cleanPayCopy(node);
+    }
+    if (Array.isArray(node)) {
+      for (var i = 0; i < node.length; i++) node[i] = sanitizeFinNode(node[i], key);
+      return node;
+    }
+    if (typeof node === 'object') {
+      Object.keys(node).forEach(function (k) { node[k] = sanitizeFinNode(node[k], k); });
+    }
+    return node;
+  }
+  function sanitizeFinancials(data) {
+    if (!data || typeof data !== 'object') return data;
+    try { return sanitizeFinNode(data); } catch (e) { return data; }
+  }
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
   var DELIVERED_SYNC_KEY = 'blackram_delivered_sync_v1';
@@ -2352,7 +2393,7 @@
     if (eld != null && (load.pay_status === 'paid' || load.pay_status === 'paid_short' || (load.net_received != null && Number(load.net_received) > 0))) {
       bits.push('ELD fee: <span class="brm-amt">' + money(eld) + '</span>' + (load.eld_fee_est ? ' EST' : ''));
     }
-    if (load.pay_note) bits.push(esc(load.pay_note));
+    if (load.pay_note) bits.push(esc(cleanPayCopy(load.pay_note)));
     if (!bits.length) return '';
     return '<p class="notes">' + bits.join(' | ') + '</p>';
   }
@@ -9927,13 +9968,13 @@
     var tone, caption;
     if (age == null || age > 3) {
       tone = 'bad';
-      caption = label ? ('Outdated · Last checked ' + label) : 'Outdated · Last checked';
+      caption = label ? ('Last verified ' + label + ' · Outdated') : 'Last verified · Outdated';
     } else if (age >= 2) {
       tone = 'warn';
-      caption = 'As of ' + label + ' · Check to refresh';
+      caption = 'Last verified ' + label + ' · Check to refresh';
     } else {
       tone = 'ok';
-      caption = 'Accurate · As of ' + label;
+      caption = 'Last verified ' + label + ' · Accurate';
     }
     return { iso: iso, day: day, label: label, ageDays: age, tone: tone, caption: caption, pending: pending };
   }
@@ -10295,6 +10336,7 @@
       return resp.json().catch(function () { return null; }).then(function (j) {
         if (finState.finCancelled) return;
         if (resp.ok && j && j.ok && j.data) {
+          j.data = sanitizeFinancials(j.data);
           finState.data = (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) ? window.BlackRamBillWaterfall.applyPublicDue(j.data) : j.data; finState.error = ''; finState.fetchedAt = Date.now(); finState.refresh = j.refresh || null;
           if (finRefreshInFlight(j.data) && !finState.bvCancelled) startBluevinePoll();
           else if (finMarkUpdatedIfDone(j.data, j.refresh)) { /* message set */ }
@@ -10396,8 +10438,12 @@
   }
 
   function finStatusChip(s) {
-    var map = { due: 'Due', overdue: 'Overdue', paid: 'Paid', withheld: 'Withheld', 'date?': 'date?', unpaid: 'Unpaid', received: 'Received', posting: 'Posting' };
-    return '<span class="fin-chip fin-chip-' + esc(s.replace('?', 'q')) + '">' + esc(map[s] || s) + '</span>';
+    var raw = cleanPayCopy(s);
+    var key = String(s == null ? '' : s).toLowerCase().replace(/[\s-]+/g, '_');
+    var map = { due: 'Due', overdue: 'Overdue', paid: 'Paid', paid_short: 'Paid', short: 'Paid', withheld: 'Withheld', 'date?': 'date?', unpaid: 'Unpaid', received: 'Received', posting: 'Posting' };
+    var label = map[key] || raw;
+    if (/short/i.test(label) && !/short tax|short haul|short bed/i.test(label)) label = 'Paid';
+    return '<span class="fin-chip fin-chip-' + esc(String(key === 'short' || key === 'paid_short' ? 'paid' : s).replace('?', 'q')) + '">' + esc(label) + '</span>';
   }
 
   function financeIncoming() {
@@ -10409,7 +10455,7 @@
     if (!root) return;
     var d = finState.data;
     if (!d) {
-      try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') { d = JSON.parse(c); if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d); finState.data = d; } } catch (e) { d = null; }
+      try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') { d = sanitizeFinancials(JSON.parse(c)); if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d); finState.data = d; } } catch (e) { d = null; }
     }
     if (!d) {
       if (finState.error === 'nopin') root.innerHTML = financeIncoming() + finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.');
@@ -10677,9 +10723,11 @@
     return (bar ? bar.getBoundingClientRect().height : 0) + 8;
   }
 
-  /* v319: five hubs. Every old view stays, reached from a hub sub-tab. */
+  /* v319: hubs. Every old view stays, reached from a hub sub-tab.
+     v347: Action Items is its own top-level tab on the left rail / phone bar. */
   var HUBS = {
     today: { id: 'today', label: 'Today', defaultTab: 'today', groups: [] },
+    actions: { id: 'actions', label: 'Action Items', defaultTab: 'actions', groups: [] },
     loads: {
       id: 'loads', label: 'Loads', defaultTab: 'gallery',
       groups: [
@@ -10693,8 +10741,7 @@
         { id: 'tools', label: 'Tools', defaultTab: 'stops', inner: [
           { tab: 'stops', label: 'Stops', btn: 'tab-stops' },
           { tab: 'crm', label: 'Broker CRM', btn: 'tab-crm' },
-          { call: true, label: 'Call Sheet', btn: 'tab-callsheet' },
-          { tab: 'actions', label: 'Action Items', btn: 'tab-actions' }
+          { call: true, label: 'Call Sheet', btn: 'tab-callsheet' }
         ]}
       ]
     },
@@ -10735,7 +10782,7 @@
       ]
     }
   };
-  var TAB_HUB = { today: 'today', team: 'team' };
+  var TAB_HUB = { today: 'today', actions: 'actions', team: 'team' };
   Object.keys(HUBS).forEach(function (hubId) {
     (HUBS[hubId].groups || []).forEach(function (g) {
       if (g.tab) TAB_HUB[g.tab] = hubId;
@@ -11386,7 +11433,10 @@
     rig360: 'rig',
     loads: 'gallery',
     money: 'fin',
-    finance: 'fin'
+    finance: 'fin',
+    'action-items': 'actions',
+    actionitems: 'actions',
+    todo: 'actions'
   };
   function tabAlias(name) {
     var k = String(name || '').replace(/^#/, '').toLowerCase();
@@ -12057,7 +12107,9 @@
     openBluevinePanel: openBluevinePanel,
     bankAsOf: finBankAsOf,
     bankAccuracy: finBankAccuracy,
-    bankAccuracyHtml: finBankAccuracyHtml
+    bankAccuracyHtml: finBankAccuracyHtml,
+    cleanPayCopy: cleanPayCopy,
+    sanitizeFinancials: sanitizeFinancials
   });
 
   function init() {

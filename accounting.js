@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Accounting tab (v55+, cockpit layout v329).
+/* Black Ram Logistics - Accounting tab (v55+, cockpit layout v329, polish v347).
    PIN-gated: every number comes from the relay /financials (Worker KV payload key "accounting",
    built by push_financials.py + accounting_build.py on the box). Nothing financial is in this repo.
    Wrong PIN = locked, nothing shown. CSV export is generated in the browser after unlock.
@@ -11,7 +11,26 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var COL = { fee: '#a78bfa', eld: '#c4b5fd', fuel: '#F2C94C', def: '#F5D76A', tolls: '#60A5FA', repairs: '#FB923C',
     insurance: '#F472B6', driver: '#FDBA74', notes: '#F87171', software: '#34D399', meals: '#E8B86D', overhead: '#8a84a3' };
-  var SHORT = { fee: 'Totni 13%', eld: 'ELD fees', fuel: 'Fuel', def: 'DEF', tolls: 'Tolls/scales', repairs: 'Repairs', insurance: 'Insurance', driver: 'Driver pay', notes: 'Loan notes', software: 'Software', meals: 'Meals (50%)', overhead: 'Overhead' };
+  var SHORT = { fee: 'Totni 13% (historical)', eld: 'ELD fees', fuel: 'Fuel', def: 'DEF', tolls: 'Tolls/scales', repairs: 'Repairs', insurance: 'Insurance', driver: 'Driver pay', notes: 'Loan notes', software: 'Software', meals: 'Meals (50%)', overhead: 'Overhead' };
+  function cleanPayCopy(s) {
+    if (window.BlackRamApp && window.BlackRamApp.cleanPayCopy) return window.BlackRamApp.cleanPayCopy(s);
+    if (s == null) return s;
+    return String(s)
+      .replace(/paid[\s_-]*short/ig, 'Paid')
+      .replace(/eld[\s_-]*shorts/ig, 'ELD fees')
+      .replace(/eld[\s_-]*short/ig, 'ELD fee')
+      .replace(/short[\s_-]*payments?/ig, 'Paid')
+      .replace(/\bshortfalls?\b/ig, 'unpaid remainder');
+  }
+  function sanitizeFin(data) {
+    if (window.BlackRamApp && window.BlackRamApp.sanitizeFinancials) return window.BlackRamApp.sanitizeFinancials(data);
+    return data;
+  }
+  function feeLabel(c) {
+    var key = catKey(c && (c.key || c));
+    if (key === 'fee') return 'Totni 13% (historical)';
+    return tc((c && c.label) || SHORT[key] || key);
+  }
   var st = { data: null, loading: false, error: '', sel: null, fetchedAt: 0, openExp: false, abort: null, cancelled: false };
   var acChartW = { pl: 0, cash: 0, wf: 0, back: 0, invest: 0 };
   var acChartLock = false;
@@ -71,7 +90,7 @@
 
   /* ---------- data ---------- */
   function fromCache() {
-    try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return j && j.accounting ? j : null; } catch (e) { return null; }
+    try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = sanitizeFin(JSON.parse(c)); return j && j.accounting ? j : null; } catch (e) { return null; }
   }
   function fetchData(force) {
     var p = pin();
@@ -91,9 +110,9 @@
         return resp.json().catch(function () { return null; }).then(function (j) {
           if (resp.ok && j && j.ok && j.data) {
             st.error = ''; st.fetchedAt = Date.now();
-            st.data = j.data.accounting ? j.data : null;
+            st.data = j.data.accounting ? sanitizeFin(j.data) : null;
             if (!st.data) st.error = 'Accounting data is not on the server yet.';
-            try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
+            try { sessionStorage.setItem(FIN_KEY, JSON.stringify(st.data || j.data)); } catch (e) { /* ignore */ }
           } else if (resp.status === 401) {
             st.error = 'wrongpin'; st.data = null;
             try { sessionStorage.removeItem(FIN_KEY); } catch (e) { /* ignore */ }
@@ -192,11 +211,12 @@
     return '<span class="ac-src ac-src-' + k + '">' + esc(s) + '</span>';
   }
   function statusPill(s) {
-    var raw = String(s == null ? '' : s);
-    var paid = /^(deposited|paid)\b/i.test(raw) || /paid\s*short/i.test(raw) || /^short$/i.test(raw);
+    var raw = cleanPayCopy(String(s == null ? '' : s));
+    var paid = /^(deposited|paid)\b/i.test(raw) || /paid\s*short|eld\s*short|^short$|^eld fees?$/i.test(String(s == null ? '' : s)) || /^paid$/i.test(raw) || /^eld fees?$/i.test(raw);
     var held = /meshach/i.test(raw);
     var k = paid ? 'ok' : (held ? 'held' : 'pend');
-    var label = paid ? 'Paid' : raw.replace(/paid\s*short/ig, 'Paid');
+    var label = paid ? 'Paid' : raw;
+    if (/short/i.test(label) && !/short tax|short haul/i.test(label)) label = paid ? 'Paid' : label.replace(/short/ig, '').trim() || 'Paid';
     return '<span class="ac-pill ac-pill-' + k + '">' + esc(label) + '</span>';
   }
   function blobOf(x) {
@@ -315,7 +335,7 @@
         otherShown = true;
         return;
       }
-      rows.push('<div class="ac-l' + (v ? ' tl-tap tl-chev-row"' + ta('cat:' + c.key, c.label + ' ' + m2(v) + '. Show the lines') : '"') + '><span><i style="background:' + (COL[c.key] || COL.overhead) + '"></i>' + esc(tc(c.label)) + '</span><b>' + costAmt(v) + '</b></div>');
+      rows.push('<div class="ac-l' + (v ? ' tl-tap tl-chev-row"' + ta('cat:' + c.key, feeLabel(c) + ' ' + m2(v) + '. Show the lines') : '"') + '><span><i style="background:' + (COL[c.key] || COL.overhead) + '"></i>' + esc(feeLabel(c)) + '</span><b>' + costAmt(v) + '</b></div>');
     });
     if (!cats.some(function (c) { var k = catKey(c.key); return k === 'fuel' || k === 'def'; })) {
       rows.splice(1, 0,
@@ -411,11 +431,11 @@
       '<div class="ac-calls">' +
       (w.net < 0 ? call('bad', 'Net after ALL expenses is <b>' + m0(w.net) + '</b> in ' + esc(lab) + '. Nothing is left to pay Meshach or the partners.') :
         call('good', 'Net after all expenses <b>' + m0(w.net) + '</b>')) +
-      (tgt ? call('ok', 'Driver pay this month: <b>' + m0(w.driver_pay) + '</b> of ' + m0(tgt) + ' covered from profit. A shortfall is not a debt.') : '') +
+      (tgt ? call('ok', 'Driver pay this month: <b>' + m0(w.driver_pay) + '</b> of ' + m0(tgt) + ' covered from profit. An unpaid remainder is not a debt.') : '') +
       (needD ? call('ok', 'Needs about <b>' + m0(needD) + '</b> more gross (after Totni 13%) to cover expenses AND Meshach\'s ' + m0(tgt) + ' target') : '') +
       call(w.left > 0 ? 'good' : 'ok', 'Left to split three ways: <b>' + m0(w.left) + '</b> (' + m0(w.third || 0) + ' each)') + '</div>' +
       '<div class="ac-tot' + (w.left > 0 ? '' : ' ac-dim') + '">' + thirds + '</div>' +
-      '<p class="ac-fine">Order: all bills and expenses first (Totni, ELD, fuel, DEF, tolls, repairs, insurance, software, meals, overhead and the truck and trailer notes) = net after expenses. Meshach\'s $' + D.monthly.toLocaleString('en-US') + '/mo comes ONLY from actual profit left after that. A shortfall is not accrued and is not a debt. The remainder is split in thirds among Claudio, Ben and Meshach. Meshach\'s third is on top of his pay.</p>';
+      '<p class="ac-fine">Order: all bills and expenses first (historical Totni 13%, ELD, fuel, DEF, tolls, repairs, insurance, software, meals, overhead and the truck and trailer notes) = net after expenses. Meshach\'s $' + D.monthly.toLocaleString('en-US') + '/mo comes ONLY from actual profit left after that. An unpaid remainder is not accrued and is not a debt. The remainder is split in thirds among Claudio, Ben and Meshach. Meshach\'s third is on top of his pay.</p>';
     return card('Profit waterfall', esc(monLbl(st.sel)), body, 'ac-wf');
   }
   function pctCoc(n) {
@@ -560,7 +580,7 @@
     var needLine = (plan && plan.loadsWk != null)
       ? 'To hit 20% after Meshach is paid from profit: <b>' + (plan.loadsWk.toFixed(1)) + ' loads/wk</b> at your Targets $/mi, or the $/mi on the Targets tab at your loads/wk. Leftover needed: ' + m0(need.mo_after) + '/mo (' + m0(need.ann_after) + '/yr).'
       : '20% of cash in is ' + m0(need.ann_after) + '/yr, or ' + m0(need.mo_after) + '/mo leftover after Meshach is paid from profit.';
-    var math = '<p class="ac-fine">CoC = annualized pre-tax cash flow / cash invested. Annualize as cash / days x 365. Cash flow is net after all expenses including the truck and trailer notes. After Meshach subtracts only pay actually paid from profit; unpaid shortfalls are not accrued and are not a cash outflow.</p>' +
+    var math = '<p class="ac-fine">CoC = annualized pre-tax cash flow / cash invested. Annualize as cash / days x 365. Cash flow is net after all expenses including the truck and trailer notes. After Meshach subtracts only pay actually paid from profit; unpaid remainders are not accrued and are not a cash outflow.</p>' +
       '<p class="ac-fine">' + needLine + ' White mark is the 20% target.</p>';
     var lead = (c.invest && c.back) ? secCocMoney(A) : ('<div class="ac-coc-hero"><div class="ac-kicker">Since start, after Meshach</div><div class="ac-coc-big ' + (s.coc_after < 0 ? 'neg' : 'pos') + '">' + pctCoc(s.coc_after) + '</div>' +
       '<p>vs 20% target | cash in ' + m0(c.invested) + ' | ' + (s.days || '') + ' days annualized</p></div>');
@@ -576,7 +596,7 @@
     var paid = (d.paid || []).map(function (p) { return '<div class="ac-xr rep"><span class="ac-xd">' + day(p.date) + '</span><span class="ac-xv">Paid to Meshach<small>' + esc(p.source) + '</small></span><b>' + m2(p.amount) + '</b></div>'; }).join('');
     return card('Driver pay - Meshach', '$' + d.monthly.toLocaleString('en-US') + '/mo from profit after bills',
       '<div class="ac-tot"><div><span>Paid this month</span><b>' + m0(paidTot) + ' of ' + m0(tgt) + '</b></div><div><span>Covered from profit</span><b>' + m0(cov) + ' of ' + m0(tgt) + '</b></div></div>' +
-      call('ok', 'Paid this month: <b>' + m2(paidTot) + '</b> of ' + m0(tgt) + '. Covered from profit: ' + m2(cov) + ' of ' + m0(tgt) + '. Paid only from actual profit after all bills and expenses is the rule. A shortfall is not a debt.') +
+      call('ok', 'Paid this month: <b>' + m2(paidTot) + '</b> of ' + m0(tgt) + '. Covered from profit: ' + m2(cov) + ' of ' + m0(tgt) + '. Paid only from actual profit after all bills and expenses is the rule. An unpaid remainder is not a debt.') +
       months + paid + '<p class="ac-fine">' + esc(d.rule) + ' ' + esc(d.assumption || '') + ' ' + esc(d.note || '') + '</p>', 'ac-driver');
   }
 
@@ -590,7 +610,7 @@
         '<div class="ac-rv-g"><div><span>Gross</span><b>' + m2(r.gross) + '</b></div><div><span>Fee</span><b>-' + m2(r.fee).replace('-', '') + '</b></div>' +
         '<div><span>Net due</span><b>' + m2(r.net_due) + '</b></div><div><span>' + (r.dep_amount != null ? 'Paid ' + esc(day(r.dep_date)) : 'Paid') + '</span><b class="' + (r.dep_amount == null ? 'dim' : '') + '">' + (r.dep_amount != null ? m2(r.dep_amount) : '--') + '</b></div></div>' +
         (r.eld ? '<p class="ac-fine">ELD fees ' + m2(r.eld) + (r.eld_est ? ' EST' : '') + ' noted on the settlement.</p>' : '') +
-        (r.via ? '<p class="ac-fine">' + esc(String(r.via).replace(/paid\s*short/ig, 'Paid')) + '</p>' : '') + '</div>';
+        (r.via ? '<p class="ac-fine">' + esc(cleanPayCopy(r.via)) + '</p>' : '') + '</div>';
     });
     return card('Revenue by load', R.length + ' load' + (R.length === 1 ? '' : 's') + ' | ' + esc(monLbl(st.sel)),
       '<div class="ac-tot"><div><span>Gross</span><b>' + m0(tg) + '</b></div><div><span>Net due</span><b>' + m0(td) + '</b></div><div><span>Paid</span><b>' + m0(tdep) + '</b></div></div>' + rows.join(''), 'ac-rev');
@@ -639,7 +659,7 @@
     }
     return card('Expenses by category', m0(total) + ' | ' + X.length + ' items',
       '<div class="ac-dn">' + donut(parts, total, m0(total)) + '<div class="ac-lgs">' + fuelLeg + leg + '</div></div>' +
-      '<div class="ac-srcs">' + src + '</div>' + (p.lines.fee ? '<p class="ac-fine">Totni 13% (' + m0(p.lines.fee) + ') is shown in the P&amp;L, not here.</p>' : '') +
+      '<div class="ac-srcs">' + src + '</div>' + (p.lines.fee ? '<p class="ac-fine">Historical Totni 13% (' + m0(p.lines.fee) + ') is shown in the P&amp;L, not here. Sand Lily Pad is no longer leased onto Totni.</p>' : '') +
       taxNote + otherList +
       '<details class="ac-more"' + (st.openExp ? ' open' : '') + ' id="ac-exp-d"><summary>All ' + X.length + ' expense lines</summary>' + list + '</details>' + cx, 'ac-exp');
   }
@@ -688,7 +708,7 @@
     var mo = st.sel !== 'all' ? '<div class="ac-tot"><div class="tl-tap tl-corner"' + ta('cash:in', 'Cash in ' + m0(c.in_month[st.sel] || 0) + '. Show deposits') + '><span>In (' + esc(monShort(st.sel)) + ')</span><b>' + m0(c.in_month[st.sel] || 0) + '</b></div><div class="tl-tap tl-corner"' + ta('cash:out', 'Cash out ' + m0(c.out_month[st.sel] || 0) + '. Show payments') + '><span>Out</span><b>' + m0(c.out_month[st.sel] || 0) + '</b></div><div><span>Held by Meshach</span><b>' + m0(c.held) + (c.held_est ? '*' : '') + '</b></div></div>' : '';
     var bvLogo = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
     var acc = (window.BlackRamApp && window.BlackRamApp.bankAccuracy) ? window.BlackRamApp.bankAccuracy(st.data || { as_of: c.as_of, bank_as_of: c.as_of }) : null;
-    var accBit = acc ? (' | <span class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>') : (' | ' + day(c.as_of));
+    var accBit = acc ? (' | <span class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(String(acc.caption || ('Last verified ' + (acc.label || day(c.as_of)))).replace(/\b(EST|Estimate|Pending)\b/ig, '').trim()) + '</span>') : (' | Last verified ' + day(c.as_of));
     return card('Cash flow', bvLogo + 'Bluevine ...' + esc(c.last4) + ' | ' + m2(c.balance) + accBit,
       cashChart(c) + '<div class="ac-legend"><span><i style="background:var(--c-accent-hi)"></i>Bank balance</span><span><i style="background:var(--c-gold)"></i>30-day, no new loads</span><span><i style="background:var(--c-take)"></i>If unpaid loads land</span></div>' +
       '<div class="ac-calls">' + (fn ? call('bad', 'Goes negative <b>' + day(fn.date) + '</b> (' + m0(fn.balance) + ')') : call('good', 'Stays positive 30 days')) +
@@ -700,7 +720,7 @@
     var tot = A.partners.reduce(function (s, p) { return s + p.capital_total; }, 0);
     var cards = A.partners.map(function (p) {
       var items = p.capital.map(function (i) { return '<div class="ac-xr"><span class="ac-xd">' + day(i.date) + '</span><span class="ac-xv">' + esc(i.label) + '</span><b>' + m2(i.amount) + '</b></div>'; }).join('');
-      var wg = p.wage ? '<div class="ac-sub">Driver pay</div><div class="ac-xr rep"><span class="ac-xd">This month</span><span class="ac-xv">Paid ' + m2(p.wage.paid || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '<small>Covered from profit ' + m2(p.wage.covered_from_profit || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '. $' + p.wage.monthly.toLocaleString('en-US') + '/mo only from profit after all bills. A shortfall is not a debt.</small></span><b>' + m2(p.wage.paid || 0) + '</b></div>' : '';
+      var wg = p.wage ? '<div class="ac-sub">Driver pay</div><div class="ac-xr rep"><span class="ac-xd">This month</span><span class="ac-xv">Paid ' + m2(p.wage.paid || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '<small>Covered from profit ' + m2(p.wage.covered_from_profit || 0) + ' of ' + m2(p.wage.target || p.wage.monthly) + '. $' + p.wage.monthly.toLocaleString('en-US') + '/mo only from profit after all bills. An unpaid remainder is not a debt.</small></span><b>' + m2(p.wage.paid || 0) + '</b></div>' : '';
       var rep = p.repaid.map(function (i) { return '<div class="ac-xr rep"><span class="ac-xd">' + day(i.date) + '</span><span class="ac-xv">' + esc(i.note) + '</span><b>' + m2(i.amount) + '</b></div>'; }).join('');
       return '<div class="ac-pt"><div class="ac-pt-h"><b>' + esc(p.name) + '</b><span>' + esc(p.share) + ' owner</span><strong>' + m0(p.capital_total) + '</strong></div>' +
         '<div class="ac-pt-bar"><i style="width:' + (tot ? (p.capital_total / tot * 100).toFixed(1) : 0) + '%"></i></div>' + items +
@@ -732,7 +752,7 @@
   }
 
   /* ---------- tap drill-downs (v91). Only reads the PIN-unlocked payload already in st.data. ---------- */
-  function catLabel(A, k) { var key = catKey(k); var found = ((A.cats || []).filter(function (c) { return catKey(c.key) === key; })[0] || {}); return tc(found.label || SHORT[key] || catName(k)); }
+  function catLabel(A, k) { var key = catKey(k); if (key === 'fee') return 'Totni 13% (historical)'; var found = ((A.cats || []).filter(function (c) { return catKey(c.key) === key; })[0] || {}); return tc(found.label || SHORT[key] || catName(k)); }
   function xRows(list) {
     return list.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (x) {
       return { d: day(x.date), t: esc(x.vendor || x.desc || '') + (x.est ? ' <em>EST</em>' : ''), s: esc(x.source + (x.partner ? ' - ' + x.partner : '')) + (x.deductible_amount != null ? ' | deductible ' + m2(x.deductible_amount) : ''), v: m2(x.amount) };
@@ -749,13 +769,13 @@
     if (k === 'jump') { T.jump(id); return; }
     if (k === 'rev') {
       T.open({ title: 'Gross revenue', sub: lbl(), body: T.hero(m2(sumOf(R, 'gross')), R.length + ' loads') +
-        T.rows(R.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: /paid|deposit|short/i.test(r.status || '') && !/unpaid|not paid/i.test(r.status || '') ? 'Paid' : esc(r.status), v: m2(r.gross), vs: 'net due ' + m2(r.net_due) }; }), 'No loads.') +
+        T.rows(R.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: /paid|deposit|short/i.test(r.status || '') && !/unpaid|not paid/i.test(r.status || '') ? 'Paid' : esc(cleanPayCopy(r.status)), v: m2(r.gross), vs: 'net due ' + m2(r.net_due) }; }), 'No loads.') +
         T.fine('Tap a load in Revenue by load for its fuel, fees and pay.') });
     } else if (k === 'cat' || (k === 'wf' && id !== 'fee' && id !== 'ops')) {
       var key = id, L;
       if (key === 'fee') {
         L = R.filter(function (r) { return r.fee; });
-        T.open({ title: catLabel(A, 'fee'), sub: lbl(), body: T.hero(m2(sumOf(L, 'fee')), '13% of gross, withheld by Totni') +
+        T.open({ title: 'Totni 13% (historical)', sub: lbl(), body: T.hero(m2(sumOf(L, 'fee')), 'Historical 13% of gross, withheld by Totni. No longer leased onto Totni.') +
           T.rows(L.map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), s: 'gross ' + m2(r.gross), v: m2(r.fee) }; })) });
         return;
       }
@@ -770,7 +790,7 @@
       if (id === 'fee') {
         var fees = sumOf(R, 'fee'), E = X.filter(function (x) { return x.cat === 'eld'; });
         T.open({ title: 'Totni + ELD', sub: lbl(), body: T.hero(m2(fees + sumOf(E)), 'taken out of load pay') +
-          T.sec('Totni 13%') + T.rows(R.filter(function (r) { return r.fee; }).map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), v: m2(r.fee) }; })) +
+          T.sec('Totni 13% (historical)') + T.rows(R.filter(function (r) { return r.fee; }).map(function (r) { return { d: day(r.pickup), t: esc(r.broker) + ' #' + esc(r.load), v: m2(r.fee) }; })) +
           T.sec('ELD fees withheld') + T.rows(xRows(E), 'None this period.') });
       } else {
         var O = X.filter(function (x) { return catKey(x.cat) !== 'eld' && catKey(x.cat) !== 'notes'; }), by = {};
@@ -798,11 +818,11 @@
       var kept = r.net_due - (r.eld || 0) - (fuel || 0) - (def || 0) - (oth || 0);
       var lines = lc ? [].concat(lc.fuel || [], lc.def || [], lc.other || []).map(function (c) { return { d: day(c.d), t: esc(c.v), s: esc(c.c || '') + (c.by ? ' | ' + esc(c.by) : ''), v: m2(c.a) }; }) : [];
       T.open({ title: r.broker + ' #' + r.load, sub: 'Picked up ' + day(r.pickup) + (r.delivered ? ' | delivered ' + day(r.delivered) : ''), body:
-        T.rows([{ t: 'Gross', v: m2(r.gross), vc: 'pos' }, { t: 'Totni 13%', v: '-' + m2(r.fee).replace('-', ''), vc: 'neg' }, { t: 'Net due', v: m2(r.net_due), cls: 'tl-tot' }]
+        T.rows([{ t: 'Gross', v: m2(r.gross), vc: 'pos' }, { t: 'Totni 13% (historical)', v: '-' + m2(r.fee).replace('-', ''), vc: 'neg' }, { t: 'Net due', v: m2(r.net_due), cls: 'tl-tot' }]
           .concat(r.eld ? [{ t: 'ELD withheld' + (r.eld_est ? ' (EST)' : ''), v: '-' + m2(r.eld).replace('-', ''), vc: 'neg' }] : [])
           .concat(lc ? [{ t: 'Fuel', v: '-' + m2(fuel).replace('-', ''), vc: 'neg' }, { t: 'DEF', v: '-' + m2(def).replace('-', ''), vc: 'neg' }, { t: 'Other load costs', v: '-' + m2(oth).replace('-', ''), vc: 'neg' }, { t: 'Kept after load costs', v: m2(kept), cls: 'tl-tot', vc: kept < 0 ? 'neg' : 'pos' }] : [])) +
-        T.kv([['Status', esc(r.status)], ['Paid', r.dep_amount != null ? m2(r.dep_amount) + ' on ' + day(r.dep_date) : '--']]) +
-        (lines.length ? T.sec('Costs tied to this load') + T.rows(lines) : '') + (r.via ? T.fine(esc(r.via)) : '') +
+        T.kv([['Status', /paid|deposit|short/i.test(r.status || '') && !/unpaid|not paid/i.test(r.status || '') ? 'Paid' : esc(cleanPayCopy(r.status))], ['Paid', r.dep_amount != null ? m2(r.dep_amount) + ' on ' + day(r.dep_date) : '--']]) +
+        (lines.length ? T.sec('Costs tied to this load') + T.rows(lines) : '') + (r.via ? T.fine(esc(cleanPayCopy(r.via))) : '') +
         T.fine('Before the truck and trailer notes, insurance and other monthly bills.') });
     } else if (k === 'ar') {
       var it = A.ar.items.filter(function (i) { return i.bucket === id; });
@@ -883,7 +903,7 @@
     }).join('');
     var built = D.built_at ? new Date(D.built_at) : null;
     var stamp = built && !isNaN(built.getTime()) ? built.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT' : '';
-    var gaps = '<details class="ac-more ac-gaps"><summary>Data gaps (' + A.gaps.length + ')</summary><ul>' + A.gaps.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></details>';
+    var gaps = '<details class="ac-more ac-gaps"><summary>Data gaps (' + A.gaps.length + ')</summary><ul>' + A.gaps.map(function (g) { return '<li>' + esc(cleanPayCopy(g)) + '</li>'; }).join('') + '</ul></details>';
     el.innerHTML =
       '<div class="ac-top"><div><div class="ac-kicker">Sand Lily Pad LLC</div><h2>Accounting</h2></div>' +
       '<div class="ac-acts"><button type="button" class="ac-btn" id="ac-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +

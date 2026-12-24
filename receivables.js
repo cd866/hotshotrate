@@ -39,7 +39,12 @@
   function isPending(it) { return !isReceived(it); }
   function kindOf(it) { return String((it && it.kind) || 'cash'); }
   function statusLabel(it) {
-    if (it && it.status_label) return String(it.status_label);
+    var raw = it && it.status_label ? String(it.status_label) : '';
+    if (window.BlackRamApp && window.BlackRamApp.cleanPayCopy) raw = window.BlackRamApp.cleanPayCopy(raw);
+    if (raw) {
+      if (/short/i.test(raw) && !/short tax|short haul/i.test(raw)) return isReceived(it) ? 'Received' : 'Paid';
+      return raw;
+    }
     if (isReceived(it)) return 'Received';
     return kindOf(it) === 'loan_credit' ? 'Pending loan credit' : 'Pending check';
   }

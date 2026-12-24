@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Action items (v105+). More > Action items (#actions) and a card on Today.
+/* Black Ram Logistics - Action items (v105+, top-level tab v347). #actions and a one-line jump on Today.
    Public part: data/actions.json (titles, first names, dates, links; no amounts, phones, emails or addresses).
    PIN part: the relay POST /maintenance log (KV maint_log), item_id "act-<id>":
      "[done]" / "[open]" notes set status (latest wins), "[info] ..." notes carry private detail (amounts),
@@ -16,7 +16,7 @@
   var PR = { high: ['High', 0, '#F87171'], med: ['Medium', 1, '#F2C94C'], low: ['Low', 2, '#8F86B8'] };
   var OWN_COL = { Claudio: '#F2C94C', Ben: '#60A5FA', Meshach: '#34D399' };
   var PII = /[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
-  var st = { pub: null, pubErr: '', pubLoading: false, srv: null, loading: false, flushing: false, syncMsg: '', toast: '', showDone: false, sheetId: '', owner: '', adding: false };
+  var st = { pub: null, pubErr: '', pubLoading: false, srv: null, loading: false, flushing: false, syncMsg: '', toast: '', showDone: false, sheetId: '', owner: '', adding: false, filt: 'open', group: 'priority' };
   var toastTimer = 0, flushTimer = 0;
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -36,7 +36,22 @@
   function ta(arg, label) { var t = T(); return t ? t.attrs('ai', arg, label) : ''; }
   function rnd() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function pill(tone, txt) { return '<span class="dr-pill dr-pill-' + tone + '">' + esc(txt) + '</span>'; }
-  function ping() { try { document.dispatchEvent(new CustomEvent('blackram:actions')); } catch (e) { /* ignore */ } }
+  function ping() { try { document.dispatchEvent(new CustomEvent('blackram:actions')); } catch (e) { /* ignore */ } paintNavBadge(); }
+  function paintNavBadge() {
+    var badge = document.getElementById('ai-nav-badge');
+    var btn = document.getElementById('tab-actions');
+    if (!badge) return;
+    var n = st.pub ? counts().open : 0;
+    if (n > 0) {
+      badge.hidden = false;
+      badge.textContent = n > 99 ? '99+' : String(n);
+      if (btn) btn.setAttribute('aria-label', 'Action Items, ' + n + ' open');
+    } else {
+      badge.hidden = true;
+      badge.textContent = '';
+      if (btn) btn.setAttribute('aria-label', 'Action Items');
+    }
+  }
 
   /* ---------- public data ---------- */
   function loadPublic() {
@@ -233,25 +248,50 @@
     }
     if (!st.pub) { el.innerHTML = '<section class="dr-card"><p class="dr-p">Loading the action items...</p></section>'; return; }
     var rs = rows(), c = counts(), q = queue().length, P = !!pin();
-    var list = rs.filter(function (x) { return (!st.owner || x.it.owner === st.owner) && (st.showDone || !x.r.done); });
-    var nDone = rs.filter(function (x) { return x.r.done && (!st.owner || x.it.owner === st.owner); }).length;
+    var list = rs.filter(function (x) {
+      if (st.owner && x.it.owner !== st.owner) return false;
+      if (st.filt === 'open') return !x.r.done;
+      if (st.filt === 'done') return x.r.done;
+      return true;
+    });
     var sync = q ? '<div class="dr-sync"><span>' + q + ' waiting to sync' + (st.syncMsg ? '. ' + esc(st.syncMsg) : '') + '</span><button type="button" class="dr-mini" data-ai-sync="1">' + (st.flushing ? 'Sending...' : 'Sync now') + '</button></div>' : (st.syncMsg ? '<p class="dr-fine">' + esc(st.syncMsg) + '</p>' : '');
-    var top = '<section class="dr-card" aria-label="Summary"><div class="ai-sum">' + donut(c) +
+    var top = '<section class="dr-card ai-hero" aria-label="Summary"><div class="ai-sum">' + donut(c) +
       '<div class="ai-sumr"><div class="ai-k"><span class="tl-tap"' + ta('sum:open', 'Open items') + '><b class="num-yellow">' + c.open + '</b><small>open</small></span><span class="tl-tap"' + ta('sum:high', 'High priority') + '><b style="color:#F87171">' + c.high + '</b><small>high</small></span><span class="tl-tap"' + ta('sum:done', 'Done') + '><b style="color:#34D399">' + c.done + '</b><small>done</small></span></div>' +
       ownerBars(c) + '</div></div>' +
       (P ? '<button type="button" class="btn primary btn-glow ai-add" data-ai-add="1">+ Add an action item</button>' :
         '<form class="dr-pin" data-ai-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN to check off or add" aria-label="App PIN" /><button type="submit" class="btn primary btn-glow">Unlock</button></form>') + '</section>';
     var form = st.adding && P ? addForm() : '';
-    var filt = '<div class="ai-filt" role="group" aria-label="Filter by owner">' + ['', 'Claudio', 'Ben', 'Meshach'].map(function (o) {
-      return '<button type="button" class="ai-fb' + (st.owner === o ? ' on' : '') + '" data-ai-owner="' + esc(o) + '">' + esc(o || 'All') + '</button>';
+    var statusFilt = '<div class="ai-filt" role="group" aria-label="Open or completed">' +
+      [['open', 'Open'], ['done', 'Completed'], ['all', 'All']].map(function (pair) {
+        return '<button type="button" class="ai-fb' + (st.filt === pair[0] ? ' on' : '') + '" data-ai-filt="' + pair[0] + '">' + pair[1] + '</button>';
+      }).join('') + '</div>';
+    var groupFilt = '<div class="ai-filt" role="group" aria-label="Group by">' +
+      [['priority', 'By priority'], ['category', 'By category']].map(function (pair) {
+        return '<button type="button" class="ai-fb' + (st.group === pair[0] ? ' on' : '') + '" data-ai-group="' + pair[0] + '">' + pair[1] + '</button>';
+      }).join('') + '</div>';
+    var ownerFilt = '<div class="ai-filt" role="group" aria-label="Filter by owner">' + ['', 'Claudio', 'Ben', 'Meshach'].map(function (o) {
+      return '<button type="button" class="ai-fb' + (st.owner === o ? ' on' : '') + '" data-ai-owner="' + esc(o) + '">' + esc(o || 'All owners') + '</button>';
     }).join('') + '</div>';
-    var listHtml = '<section class="dr-card" aria-label="Action Items"><div class="dr-h"><h3>' + (st.owner ? esc(st.owner) + "'s items" : 'To do') + '</h3><span>tap for why and where</span></div>' + filt +
-      (list.length ? '<div class="ai-list">' + list.map(rowHtml).join('') + '</div>' : '<p class="dr-p">Nothing open here.</p>') +
-      (nDone ? '<button type="button" class="dr-more" data-ai-done="1">' + (st.showDone ? 'Hide done' : 'Show ' + nDone + ' done') + '</button>' : '') +
+    var groups = {};
+    var order = [];
+    list.forEach(function (x) {
+      var key = st.group === 'category' ? (x.it.cat || 'Other') : ((PR[x.it.p] || PR.med)[0]);
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(x);
+    });
+    if (st.group === 'priority') order = ['High', 'Medium', 'Low'].filter(function (k) { return groups[k]; });
+    var grouped = order.map(function (key) {
+      return '<div class="ai-group"><div class="ai-gh"><h3>' + esc(key) + '</h3><span>' + groups[key].length + '</span></div><div class="ai-list">' + groups[key].map(rowHtml).join('') + '</div></div>';
+    }).join('');
+    var listHtml = '<section class="dr-card ai-board" aria-label="Action Items"><div class="dr-h"><h3>' + (st.owner ? esc(st.owner) + "'s items" : 'To do') + '</h3><span>tap for why and where</span></div>' +
+      statusFilt + groupFilt + ownerFilt +
+      (list.length ? '<div class="ai-groups">' + grouped + '</div>' : '<p class="dr-p">' + (st.filt === 'done' ? 'Nothing completed here.' : 'Nothing open here.') + '</p>') +
       (P ? '' : '<p class="dr-fine">Check-offs and private detail (amounts) need the app PIN.</p>') + '</section>';
     el.innerHTML = (st.toast ? '<div class="dr-toast"><span>' + esc(st.toast) + '</span></div>' : '') +
-      '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Action Items</h2></div></div>' + sync + top + form + listHtml +
+      '<div class="dr-top"><div><div class="dr-kicker">Sand Lily Pad LLC</div><h2>Action Items</h2></div></div>' + sync +
+      '<div class="ai-layout">' + top + form + listHtml + '</div>' +
       '<p class="dr-fine">From our records as of ' + esc(md(st.pub.as_of || todayIso())) + '. ' + esc(st.pub.note || '') + '</p>';
+    paintNavBadge();
   }
   function addForm() {
     var o = ['Claudio', 'Ben', 'Meshach'].map(function (n) { return '<option>' + n + '</option>'; }).join('');
@@ -344,7 +384,9 @@
       var t = e.target; if (!t || !t.closest) return;
       var b;
       if ((b = t.closest('[data-ai-toggle]'))) { var id = b.getAttribute('data-ai-toggle'), it = itemById(id); if (it) setStatus(id, calc(it).done ? 'open' : 'done'); return; }
-      if (t.closest('[data-ai-done]')) { st.showDone = !st.showDone; render(); return; }
+      if (t.closest('[data-ai-done]')) { st.showDone = !st.showDone; st.filt = st.showDone ? 'all' : 'open'; render(); return; }
+      if ((b = t.closest('[data-ai-filt]'))) { st.filt = b.getAttribute('data-ai-filt') || 'open'; st.showDone = st.filt !== 'open'; render(); return; }
+      if ((b = t.closest('[data-ai-group]'))) { st.group = b.getAttribute('data-ai-group') || 'priority'; render(); return; }
       if ((b = t.closest('[data-ai-owner]'))) { st.owner = b.getAttribute('data-ai-owner'); render(); return; }
       if (t.closest('[data-ai-add]')) { st.adding = true; render(); var i = el.querySelector('.ai-form input'); if (i) i.focus(); return; }
       if (t.closest('[data-ai-cancel]')) { st.adding = false; render(); return; }
@@ -372,6 +414,8 @@
     window.addEventListener('online', flush);
     loadPublic();
     if (pin()) fetchSrv();
+    paintNavBadge();
+    document.addEventListener('blackram:actions', paintNavBadge);
     if (document.documentElement.getAttribute('data-tab') === 'actions') onShow();
   }
   window.BlackRamActions = {
