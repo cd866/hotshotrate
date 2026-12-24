@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v351: Action Items can be assigned to Claudio, Ben, Meshach, or Unassigned. Each item shows an assignee pill, and the Action Items tab has a filter bar with open counts.
+
 v350: Posted Bluevine transactions no longer show a Pending badge. A row is pending only when pending is true, posting is true, or posting/status is the word pending or posting.
 
 v349: Rentals quote tiles keep daily, weekly, and monthly values inside their boxes on iPhone. How many days, weeks, or months sits on one left-aligned line above the quantity stepper.
