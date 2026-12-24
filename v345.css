@@ -1,0 +1,565 @@
+/* Black Ram Logistics v345: Today dashboard, tab type, full-width shell,
+   Driver 360 spacing, Our Rig switcher, Fleet trailer flip. */
+
+:root {
+  --c-bg: #0b0a0e;
+  --c-surface-1: #111018;
+  --c-surface-2: #161420;
+  --c-line: rgba(255, 255, 255, 0.08);
+  --c-line-strong: rgba(255, 255, 255, 0.12);
+  --radius-card: 14px;
+  --radius-tile: 10px;
+  --radius-pill: 999px;
+}
+
+/* ---- tab and pill type: Archivo 600/700, never inherited body 400 ---- */
+nav.tabbar.bnav.hubnav > button,
+nav.tabbar.bnav.hubnav > button .tb-lbl,
+nav.tabbar.bnav.hubnav > button .tb-lbl-full,
+.hub-pill,
+.hub-inner .hub-pill,
+.eq-pill,
+.ac-chip,
+.month-btn,
+.ln-sync-tab,
+.mt-seg,
+.mt-unit-btn,
+.gal-sort button,
+.rs-switch button,
+.fleet-pill,
+.appbar button.fleet-pill,
+.rig-fleet-picks .fleet-pill,
+.fl-gal-pill,
+.d3-switch button,
+.d3-jump a {
+  font-family: "Archivo", system-ui, sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.15 !important;
+  font-synthesis: none;
+}
+.hub-pill,
+.hub-inner .hub-pill,
+.fleet-pill,
+.appbar button.fleet-pill,
+.rig-fleet-picks .fleet-pill,
+.fl-gal-pill,
+.rs-switch button,
+.d3-switch button {
+  font-size: 13px !important;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+nav.tabbar.bnav.hubnav > button {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #b7b1a6;
+}
+nav.tabbar.bnav.hubnav > button[aria-selected="true"],
+nav.tabbar.bnav.hubnav > button.is-active {
+  color: #f3e7b0;
+  font-weight: 700 !important;
+}
+.hub-pill,
+.fleet-pill,
+.appbar button.fleet-pill,
+.rig-fleet-picks .fleet-pill {
+  color: #c9c3b8;
+  font-weight: 600 !important;
+}
+.hub-pill[aria-selected="true"],
+.hub-pill.is-active,
+.fleet-pill[aria-pressed="true"],
+.fl-gal-pill[aria-pressed="true"],
+.rs-switch button[aria-pressed="true"],
+.d3-switch button[aria-selected="true"] {
+  color: #f7f4ee !important;
+  font-weight: 700 !important;
+  background: linear-gradient(180deg, rgba(141, 108, 240, 0.42), rgba(141, 108, 240, 0.24));
+  border-color: #E4B23C;
+}
+@media (min-width: 1024px) {
+  .hub-pill,
+  .hub-inner .hub-pill,
+  .fleet-pill,
+  .appbar button.fleet-pill,
+  .rig-fleet-picks .fleet-pill,
+  .fl-gal-pill,
+  .rs-switch button,
+  .d3-switch button {
+    font-size: 14px !important;
+  }
+  nav.tabbar.bnav.hubnav > button {
+    font-size: 14px !important;
+  }
+}
+@media (min-width: 1800px) {
+  html, body { font-size: 16px; }
+  .hub-pill,
+  .fleet-pill,
+  .appbar button.fleet-pill {
+    font-size: 15px !important;
+  }
+}
+
+/* ---- shared card tokens ---- */
+.td-card,
+.fin-card,
+.ac-card,
+.in-card,
+.mt-card,
+.dr-card,
+.ln-card,
+.eq-card,
+.bw-card,
+.search-card,
+.gal-card,
+.fl-card,
+.rn-card,
+.rc-card,
+.panel .card,
+article.load,
+.tm-card,
+.d3-card,
+.home-col,
+.pay-col {
+  background: #111018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.td-card,
+.d3-card,
+.in-card,
+.mt-card,
+.fin-card {
+  padding: 16px;
+}
+.d3-t,
+.fl-spec,
+.fl-hero-tile,
+.rig-spec,
+.td-q,
+.td-kpi {
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: #161420;
+}
+
+/* ---- full-width desktop shell ---- */
+@media (min-width: 1100px) {
+  :root {
+    --app-shell: 100vw;
+    --shell-pad: clamp(16px, 2vw, 36px);
+    --shell-left: 0px;
+  }
+  .app {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  nav.tabbar.bnav,
+  nav.tabbar.bnav.hubnav,
+  #fleet-switch {
+    left: 0 !important;
+  }
+  html:not(.br-ourrig) header.top {
+    left: var(--side-w) !important;
+    width: calc(100% - var(--side-w)) !important;
+  }
+  html .tm-view,
+  html .d3-view,
+  html .p360-view,
+  html .au-view {
+    left: var(--side-w) !important;
+    right: 0 !important;
+  }
+  html #br-dock { left: var(--side-w) !important; right: 0 !important; }
+  html #panel-check,
+  html #dailyreports-root,
+  html .d3-view .d3-scroll,
+  html .tm-view .d3-scroll,
+  html .au-view .au-scroll {
+    max-width: none !important;
+  }
+}
+
+/* ---- Today: full-width bands, even cards, no leftover column ---- */
+html #today-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 100%;
+  min-width: 0;
+}
+html #today-root > * { min-width: 0; max-width: 100%; }
+.td-strip {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.td-strip > *,
+.td-strip-bank,
+.td-strip button {
+  min-height: 92px !important;
+  height: 100%;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #161420 !important;
+  padding: 12px 14px !important;
+}
+.td-strip button b,
+.td-strip-bank b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.td-card[aria-label="Quick actions"] .td-qs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.td-q {
+  min-height: 64px;
+  padding: 10px 6px;
+  overflow-wrap: anywhere;
+}
+.home-money {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 16px !important;
+  align-items: stretch;
+}
+.home-col {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+}
+.home-line-m,
+.td-in-m,
+.td-mc-m {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 720px) {
+  .td-card[aria-label="Quick actions"] .td-qs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .home-money { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  html #today-root {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px 20px !important;
+    align-items: stretch;
+  }
+  html #today-root > .td-hdr,
+  html #today-root > .td-off,
+  html #today-root > .td-strip,
+  html #today-root > .td-card[aria-label="Quick actions"],
+  html #today-root > .home-money,
+  html #today-root > .pay-board,
+  html #today-root > .td-rest,
+  html #today-root > .td-peek,
+  html #today-root > .td-foot {
+    grid-column: 1 / -1;
+  }
+  html #today-root > .td-card,
+  html #today-root > .td-now,
+  html #today-root > .td-msg {
+    height: 100%;
+  }
+  .td-card[aria-label="Quick actions"] .td-qs {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .td-rest[open] .td-rest-body {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    align-items: stretch;
+  }
+}
+@media (min-width: 1800px) {
+  html #today-root {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  html #today-root > .td-hdr,
+  html #today-root > .td-off,
+  html #today-root > .td-strip,
+  html #today-root > .td-card[aria-label="Quick actions"],
+  html #today-root > .home-money,
+  html #today-root > .pay-board,
+  html #today-root > .td-rest,
+  html #today-root > .td-peek,
+  html #today-root > .td-foot {
+    grid-column: 1 / -1;
+  }
+  html #fin-root {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 719px) {
+  .td-strip { grid-template-columns: 1fr; }
+  .td-strip > *,
+  .td-strip-bank,
+  .td-strip button { min-height: 76px !important; }
+}
+
+/* ---- Our Rig switcher ---- */
+html.br-ourrig .rig-fleet-picks,
+.rig-fleet-picks {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 14px;
+  padding: 8px;
+  background: #111018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+html.br-ourrig[data-our-rig="ram-3500"] header.top .rig-unit2,
+html.br-ourrig:not([data-our-rig]) header.top .rig-unit2 {
+  display: none !important;
+}
+html.br-ourrig[data-our-rig="intl-lt-2019"] header.top .rig-card[data-rig-unit="ram-3500"] {
+  display: none !important;
+}
+html.br-ourrig header.top .rig-card,
+html.br-ourrig header.top .rig-unit2 {
+  max-width: none;
+  width: 100%;
+}
+
+/* ---- Driver 360: restore missing layout and keep labels apart ---- */
+.d3-now {
+  display: block;
+  min-width: 0;
+  padding: 12px 40px 12px 14px !important;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+.d3-jump {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  overflow: visible !important;
+}
+.d3-card {
+  padding: 16px !important;
+  gap: 12px !important;
+}
+.d3-t {
+  padding: 12px 28px 12px 12px !important;
+  gap: 4px;
+}
+.d3-trend-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 10px;
+}
+.d3-trend-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: #161420;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+.d3-trend-col b { font-size: 13px; font-weight: 800; }
+.d3-trend-g { font-size: 15px; font-weight: 800; color: #f7f4ee; }
+.d3-trend-n { font-size: 13px; font-weight: 800; color: var(--c-take, #34d399); }
+.d3-trend-col small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9a948a;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.d3-days {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(16px, 20px)) !important;
+  gap: 4px !important;
+  justify-content: start;
+}
+.d3-crow {
+  display: grid !important;
+  grid-template-columns: minmax(96px, 128px) minmax(0, 1fr) auto !important;
+  gap: 10px !important;
+  align-items: center;
+}
+.d3-crow span { min-width: 0; overflow-wrap: anywhere; }
+.d3-flip:not(.is-back) .d3-flip-back { visibility: hidden; }
+.d3-flip.is-back .d3-flip-front { visibility: hidden; }
+.d3-leg {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px 16px !important;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-text-3, #9a948a);
+}
+.d3-leg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.d3-leg i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 10px;
+}
+.d3-list { display: flex; flex-direction: column; gap: 8px; }
+.d3-dr {
+  position: relative;
+  display: flex !important;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 36px 12px 12px !important;
+  border-radius: 10px;
+  background: #161420;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.d3-dn {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.d3-dn b {
+  font-size: 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.d3-dn small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-text-3, #9a948a);
+  line-height: 1.35;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere;
+}
+.d3-badge {
+  flex: 0 0 auto;
+  align-self: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.d3-badge.d3-ok { background: #065F46; color: #A7F3D0; }
+.d3-badge.d3-warn { background: #92400E; color: #FDE68A; }
+.d3-badge.d3-bad { background: #9F1239; color: #FECACA; }
+.d3-badge.d3-unk,
+.d3-badge.d3-na { background: #2a2633; color: #d4cec4; }
+.d3-stack {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+.d3-stack i { display: block; }
+.d3-svg {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  overflow: visible;
+}
+.d3-svg-trend {
+  max-width: 480px;
+}
+.d3-trend-meta {
+  margin-top: 4px;
+}
+.d3-hero.is-back figcaption,
+.d3-flip.is-back ~ figcaption {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.d3-now {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.fl-hero-tile b,
+.fl-spec b,
+.rig-spec b {
+  white-space: nowrap;
+}
+.d3-mlbl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.d3-t span,
+.d3-t small,
+.d3-ch h3,
+.d3-ch span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.d3-g3 .d3-t span { white-space: normal; }
+.d3-card { min-width: 0; }
+.d3-scroll { min-width: 0; }
+.d3-hero figcaption > b {
+  overflow-wrap: anywhere;
+  line-height: 1.02;
+}
+@media (max-width: 520px) {
+  .d3-g3 { grid-template-columns: 1fr !important; }
+  .d3-hero figcaption > b { font-size: 32px; }
+}
+@media (min-width: 1024px) {
+  html .d3-view:not(.tm-view) .d3-scroll {
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    gap: 16px 24px;
+    align-items: start;
+  }
+}
+@media (min-width: 1100px) {
+  html .d3-view:not(.tm-view) .d3-scroll {
+    max-width: 1360px !important;
+    width: 100%;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+}
+
+/* Insurance chips wrap cleanly on a phone */
+@media (max-width: 719px) {
+  .in-jump,
+  .in-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .in-tile { min-width: 0; overflow-wrap: anywhere; }
+}
