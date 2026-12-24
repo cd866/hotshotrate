@@ -4397,8 +4397,8 @@
     "cash_units": [
       {
         "id": "intl",
-        "name": "Unit 2 · 2019 International LT",
-        "short": "Unit 2 · International LT",
+        "name": "International LT",
+        "short": "International LT",
         "stated_value": 21500.0,
         "financed": 0,
         "status": "Acquiring",

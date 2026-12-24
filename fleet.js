@@ -9,8 +9,8 @@
   var UNIT2 = 'intl-lt-2019';
   var FALLBACK = [{
     id: HOME,
-    name: 'Unit 1 · 2026 Ram 3500',
-    short: 'Unit 1',
+    name: 'RAM 3500',
+    short: 'RAM 3500',
     subtitle: 'Laramie Dually · 2027 Big Tex 40 ft',
     status: 'Active',
     image: 'assets/fleet-ram3500.webp',
@@ -75,7 +75,7 @@
   function label() {
     if (current() === 'all') return 'All fleet';
     var u = unitById(current());
-    return u ? u.name : 'Unit 1';
+    return u ? u.name : 'RAM 3500';
   }
 
   function syncAppbarH() {
@@ -189,7 +189,7 @@
     var next = '<article class="fl-card fl-next"><div class="fl-body">' +
       '<p class="fl-kicker">Next unit</p>' +
       '<h2>Add a truck</h2>' +
-      '<p class="fl-sub">A new truck is one entry in the fleet list: name, photo, trailer, and the public specs. Loads and notes with no unit stay on Unit 1. Choose All fleet to see every truck together.</p>' +
+      '<p class="fl-sub">A new truck is one entry in the fleet list: name, photo, trailer, and the public specs. Loads and notes with no unit stay on RAM 3500. Choose All fleet to see every truck together.</p>' +
       '</div></article>';
     root.innerHTML = '<header class="page-head"><h1 class="page-h1">Fleet</h1>' +
       '<p class="fl-lead">' + units.length + (units.length === 1 ? ' truck on the roster.' : ' trucks on the roster.') + '</p></header>' +
@@ -228,7 +228,7 @@
   }).then(function (data) {
     var list = data && data.units;
     if (list && list.length) boot(list);
-  }).catch(function () { /* keep the built-in Unit 1 */ });
+  }).catch(function () { /* keep the built-in RAM 3500 */ });
 
   window.BlackRamFleet = {
     current: current,
