@@ -73,7 +73,7 @@
     });
     var M = window.BlackRamMaintenance, mi = M && M.index ? M.index() : null;
     if (mi) {
-      mi.schedule.forEach(function (it) { add('mt', it.item, (it.unit === 'trailer' ? 'Trailer' : 'Truck') + ' | mark done or SOP', it.id, { mt: it.id }); });
+      mi.schedule.forEach(function (it) { add('mt', it.item, (it.fleet_short ? it.fleet_short + ' | ' : '') + (it.unit === 'trailer' ? 'Trailer' : (it.unit === 'tractor' ? 'Tractor' : 'Truck')) + ' | mark done or SOP', it.id, { mt: it.id }); });
       mi.checks.forEach(function (c) { add('chk', c.t, c.list, '', { jump: 'mt-chk', tab: 'maint' }); });
       mi.insights.forEach(function (x) { add('man', x.t, x.s, '', { jump: 'mt-man', tab: 'maint' }); });
     }
