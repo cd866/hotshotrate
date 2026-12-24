@@ -396,7 +396,8 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html .d3-view:not(.tm-view) .d3-scroll { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: var(--s-1h) var(--s-3); align-items: start; grid-auto-rows: min-content; }
   html .d3-view:not(.tm-view) .d3-scroll > * { grid-column: 2; min-width: 0; }
   html .d3-view:not(.tm-view) .d3-scroll > .d3-jump { position: static; }
-  html .d3-view:not(.tm-view) .d3-scroll > .d3-hero { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 0; }
+  html .d3-view:not(.tm-view) .d3-scroll > .d3-switch { grid-column: 1 / -1; }
+  html .d3-view:not(.tm-view) .d3-scroll > .d3-hero { grid-column: 1; grid-row: 2 / span 30; position: sticky; top: 0; }
 
   /* dialogs and the stop card sit above the sidebar */
   html .stop-backdrop { z-index: 2750; }

@@ -4,8 +4,8 @@
   "items": [
     {
       "id": "totni-coi",
-      "label": "Totni insurance",
-      "text": "Insurance through Totni needs a renewal or an updated certificate. The COI on file ends Dec 10, 2026. Ask Totni and Marquee for the renewed certificate. Do not run loads on an expired COI.",
+      "label": "Insurance certificate",
+      "text": "Sand Lily Pad is no longer leased onto Totni. Ask Claudio for the current certificate of insurance before the next dispatch.",
       "date": "2026-12-10",
       "kind": "insurance",
       "go": "tab:ins"

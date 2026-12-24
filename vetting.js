@@ -70,7 +70,7 @@
     var open = el.getAttribute('data-bk-open') === '1';
     el.setAttribute('data-bk-done', key);
     el.innerHTML =
-      '<button type="button" class="bk-badge bk-' + j.flag + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="Totni MC vetting: ' + LABEL[j.flag] + '. Tap for why.">' +
+      '<button type="button" class="bk-badge bk-' + j.flag + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="Carrier MC vetting: ' + LABEL[j.flag] + '. Tap for why.">' +
         '<span class="bk-pill"><span class="bk-k">MC</span> ' + LABEL[j.flag] + '</span></button>' +
       (el.classList.contains('bk-named') && q.name ? '<span class="bk-nm">' + esc(shortName(q.name)) + '</span>' : '') +
       '<p class="bk-why" role="status"' + (open ? '' : ' hidden') + '>' + esc(j.reason) + '</p>';
@@ -101,7 +101,7 @@
   function renderSheet() {
     var box = document.getElementById('callsheet-vet');
     if (!box) return;
-    var html = '<h3 class="callsheet-h">Broker vs Totni MC</h3>';
+    var html = '<h3 class="callsheet-h">Broker vs carrier MC</h3>';
     if (ctx.length) {
       html += ctx.map(function (q) {
         var j = judge(q);

@@ -643,7 +643,7 @@
     var mo = st.sel !== 'all' ? '<div class="ac-tot"><div class="tl-tap tl-corner"' + ta('cash:in', 'Cash in ' + m0(c.in_month[st.sel] || 0) + '. Show deposits') + '><span>In (' + esc(monShort(st.sel)) + ')</span><b>' + m0(c.in_month[st.sel] || 0) + '</b></div><div class="tl-tap tl-corner"' + ta('cash:out', 'Cash out ' + m0(c.out_month[st.sel] || 0) + '. Show payments') + '><span>Out</span><b>' + m0(c.out_month[st.sel] || 0) + '</b></div><div><span>Held by Meshach</span><b>' + m0(c.held) + (c.held_est ? '*' : '') + '</b></div></div>' : '';
     var bvLogo = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
     var acc = (window.BlackRamApp && window.BlackRamApp.bankAccuracy) ? window.BlackRamApp.bankAccuracy(st.data || { as_of: c.as_of, bank_as_of: c.as_of }) : null;
-    var accBit = acc ? (' | <span class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>' + (acc.pending ? ' <small class="fin-bv-pend">Pending</small>' : '')) : (' | ' + day(c.as_of));
+    var accBit = acc ? (' | <span class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>') : (' | ' + day(c.as_of));
     return card('Cash flow', bvLogo + 'Bluevine ...' + esc(c.last4) + ' | ' + m2(c.balance) + accBit,
       cashChart(c) + '<div class="ac-legend"><span><i style="background:var(--c-accent-hi)"></i>Bank balance</span><span><i style="background:var(--c-gold)"></i>30-day, no new loads</span><span><i style="background:var(--c-take)"></i>If unpaid loads land</span></div>' +
       '<div class="ac-calls">' + (fn ? call('bad', 'Goes negative <b>' + day(fn.date) + '</b> (' + m0(fn.balance) + ')') : call('good', 'Stays positive 30 days')) +

@@ -71,7 +71,7 @@
   function app() { return window.BlackRamApp || null; }
   function costs() {
     var A = app();
-    var s = A && A.settings ? A.settings() : { loadedCost: 1.14, deadheadCost: 0.30, trailer: 434.84, insurance: 1221.62, otherFixed: 1573.04 };
+    var s = A && A.settings ? A.settings() : { loadedCost: 1.14, deadheadCost: 0.30, trailer: 434.84, insurance: 659.95, otherFixed: 1573.04 };
     return s;
   }
   // Fuel + DEF per mile: same model as the Load Boards (EIA diesel + pump premium / mpg + DEF),
