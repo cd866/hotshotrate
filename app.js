@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v351';
+  var APP_VERSION = 'v352';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -10467,10 +10467,10 @@
       try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') { d = sanitizeFinancials(JSON.parse(c)); if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d); finState.data = d; } } catch (e) { d = null; }
     }
     if (!d) {
-      if (finState.error === 'nopin') root.innerHTML = financeIncoming() + finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.');
-      else if (finState.error === 'wrongpin') root.innerHTML = financeIncoming() + finPinForm('Wrong PIN. Try again.');
-      else if (finState.error) root.innerHTML = financeIncoming() + '<p class="fine">' + esc(finState.error) + '</p>';
-      else root.innerHTML = financeIncoming() + loadingSkeletonHtml('Loading financials');
+      if (finState.error === 'nopin') root.innerHTML = finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.') + financeIncoming();
+      else if (finState.error === 'wrongpin') root.innerHTML = finPinForm('Wrong PIN. Try again.') + financeIncoming();
+      else if (finState.error) root.innerHTML = '<p class="fine">' + esc(finState.error) + '</p>' + financeIncoming();
+      else root.innerHTML = loadingSkeletonHtml('Loading financials') + financeIncoming();
       bindFinance();
       return;
     }
@@ -10548,7 +10548,7 @@
     var unk = (d.unknown || []).length ? '<p class="fin-foot">Need dates: ' + esc(d.unknown.join(' | ')) + '</p>' : '';
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finState.error) + '</p>' : '');
 
-    root.innerHTML = financeIncoming() + bal + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
+    root.innerHTML = bal + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
     syncMeasuredChart('fin', '#fin-root .fin-svg', 0, renderFinance);
