@@ -276,8 +276,6 @@
   load();
   function init() {
     document.addEventListener('blackram:data', function () { emit(false); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(false); });
-    window.addEventListener('online', function () { pull(true); });
     pull(true);
   }
   window.BlackRamTruck = { get: get, set: set, clear: clear, ensure: ensure, pull: pull, cityOf: cityOf, geocode: geocode, BASE: BASE };

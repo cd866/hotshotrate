@@ -421,11 +421,16 @@
     return v;
   }
 
+  var mountSeq = 0;
   function disposeViewer() {
+    mountSeq += 1;
     if (st.viewer && typeof st.viewer.dispose === 'function') {
       try { st.viewer.dispose(); } catch (e) { /* ignore */ }
     }
     st.viewer = null;
+    if (window.BlackRamApp && typeof window.BlackRamApp.dropRig360 === 'function') {
+      try { window.BlackRamApp.dropRig360(); } catch (e2) { /* ignore */ }
+    }
   }
 
   function loadScript(src) {
@@ -462,16 +467,31 @@
     return chain;
   }
 
+  function show3dPrompt() {
+    var stage = $('gallery-3d');
+    if (!stage || st.viewer) return;
+    stage.innerHTML = '<button type="button" class="gal-3d-go" data-gal-3d>View 3D</button>';
+  }
+
   function mountViewer(l) {
     var stage = $('gallery-3d');
-    if (!stage) return;
+    if (!stage || !l) return;
+    var seq = ++mountSeq;
     stage.innerHTML = '<p class="gal-msg">Loading 3D...</p>';
     ensure3d().then(function () {
+      if (seq !== mountSeq) return;
       var mount = window.BlackRamApp && window.BlackRamApp.mountRig360;
       if (!mount) { stage.innerHTML = '<p class="gal-msg">3D viewer is not available.</p>'; return; }
+      if (st.viewer && typeof st.viewer.dispose === 'function') {
+        try { st.viewer.dispose(); } catch (eD) { /* ignore */ }
+        st.viewer = null;
+      }
       stage.innerHTML = '';
-      disposeViewer();
       return mount(stage, { cargo: l.cargo, subject: 'rig', chrome: true, fileSlug: 'load-' + l.id }).then(function (api) {
+        if (seq !== mountSeq) {
+          try { if (api && api.dispose) api.dispose(); } catch (eX) { /* ignore */ }
+          return;
+        }
         st.viewer = api;
         if (api.specs) api.specs(false);
         if (api.resize) api.resize();
@@ -486,6 +506,7 @@
         requestAnimationFrame(function () { requestAnimationFrame(frame); });
       });
     }).catch(function (e) {
+      if (seq !== mountSeq) return;
       stage.innerHTML = '<p class="gal-msg">Could not open the 3D view.</p>';
       try { console.warn('gallery 3d', e); } catch (err) { /* ignore */ }
     });
@@ -504,7 +525,7 @@
   }
   function photoSrc(ph) {
     if (!ph) return '';
-    return ph.full || ph.display || '';
+    return ph.display || ph.full || '';
   }
 
   function closePage(opts) {
@@ -570,12 +591,13 @@
     if (!page || !body) return;
     if (title) title.textContent = 'Load ' + l.id + '  ' + ascii(l.desc);
     if (sub) sub.textContent = ascii(l.pickup) + ' to ' + ascii(l.drop);
+    disposeViewer();
     body.innerHTML = pageHtml(l);
     page.hidden = false;
     page.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('lr-open');
     try { var back = $('load-render-back'); if (back) back.focus(); } catch (e) { /* ignore */ }
-    mountViewer(l);
+    show3dPrompt();
     bindPage(l);
   }
   function openSheet(id) { openPage(id); }
@@ -595,7 +617,7 @@
       photoBlock =
         '<div class="lr-photo">' +
           '<div class="lr-stage" id="lr-stage">' +
-            '<img id="lr-img" src="' + esc(photoSrc(p)) + '" alt="' + esc(ascii(p.caption || l.desc)) + '" draggable="false">' +
+            '<img id="lr-img" src="' + esc(photoSrc(p)) + '" alt="' + esc(ascii(p.caption || l.desc)) + '" draggable="false" loading="lazy" decoding="async">' +
             arrows +
           '</div>' +
           (p.caption ? '<p class="lr-cap">' + esc(ascii(p.caption)) + '</p>' : '') +
@@ -608,8 +630,8 @@
       '<div class="lr-pair">' + photoBlock +
       '<div class="lr-3dwrap">' +
         '<h2 class="lr-h2">3D rig</h2>' +
-        '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"></div>' +
-        '<p class="gal-3d-hint">Drag sideways to orbit. Swipe up or down to scroll. Up and down buttons tilt. Pinch to zoom. Two fingers to pan. Double-tap to reset.</p>' +
+        '<div id="gallery-3d" class="gal-3d rig-stage lr-3d" role="img" aria-label="3D view of this load on our rig"><button type="button" class="gal-3d-go" data-gal-3d>View 3D</button></div>' +
+        '<p class="gal-3d-hint">Tap View 3D to open the rig. Drag sideways to orbit. Swipe up or down to scroll.</p>' +
       '</div></div>' +
       '<dl class="gal-facts">' +
         '<div><dt>Route</dt><dd>' + esc(ascii(l.pickup)) + ' to ' + esc(ascii(l.drop)) + '</dd></div>' +
@@ -635,7 +657,7 @@
     if (!body) return;
     disposeViewer();
     body.innerHTML = pageHtml(l);
-    mountViewer(l);
+    show3dPrompt();
     bindPage(l);
   }
 
@@ -689,6 +711,13 @@
         ev.stopPropagation();
         var img = studio.querySelector('img');
         openLightbox(img ? img.getAttribute('src') : studioFor(l).src, img ? img.getAttribute('alt') : studioFor(l).alt);
+        return;
+      }
+      var go3d = ev.target.closest && ev.target.closest('[data-gal-3d]');
+      if (go3d) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        mountViewer(l);
         return;
       }
       var t = ev.target.closest && ev.target.closest('[data-lr-nav]');
@@ -767,7 +796,10 @@
       var d = ev && ev.detail;
       var tab = (d && d.tab) || document.documentElement.getAttribute('data-tab') || '';
       if (tab === 'gallery') loadData();
-      else if (!parseRenderHash()) closePage({ fromHash: true });
+      else {
+        disposeViewer();
+        if (!parseRenderHash()) closePage({ fromHash: true });
+      }
     });
     if (parseRenderHash()) syncFromHash();
   }
