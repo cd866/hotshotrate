@@ -14,12 +14,19 @@
     subtitle: 'Laramie Dually · 2027 Big Tex 40 ft',
     status: 'Active',
     image: 'assets/fleet-ram3500.webp',
+    trailerImage: 'assets/fleet-ram3500-trailer.webp',
     trailer: '2027 Big Tex 40 ft',
+    gallery: [
+      { src: 'assets/fleet-ram3500.webp', label: 'Truck', alt: 'Studio render: Diamond Black 2026 Ram 3500 dually, dark studio.' },
+      { src: 'assets/fleet-ram3500-trailer.webp', label: 'Full Trailer', alt: 'Studio render: Diamond Black 2026 Ram 3500 dually hooked to the 2027 Big Tex 25GN 40 ft gooseneck, dark studio.' }
+    ],
     hero: [['GVWR', '14,000 lb'], ['Payload', '5,380 lb'], ['GCW', '41,950 lb'], ['Horsepower', '430 hp'], ['Deck Length', '40 ft'], ['Odometer', '7,935 mi']],
     specs: [['Deck', '40 ft'], ['Width', '8.5 ft'], ['Max cargo', '15,300 lb'], ['Cab', 'Mega Cab 4x4 DRW'], ['Color', 'Diamond Black']]
   }];
   var units = FALLBACK.slice();
   var currentId = readId();
+  var OUR_KEY = 'blackram_our_rig_v1';
+  var ourRigId = readOurRig();
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -28,6 +35,21 @@
   }
   function readId() {
     try { return localStorage.getItem(KEY) || ALL; } catch (e) { return ALL; }
+  }
+  function readOurRig() {
+    try {
+      var saved = localStorage.getItem(OUR_KEY);
+      if (saved === UNIT2 || saved === HOME) return saved;
+    } catch (e) { /* private mode */ }
+    return HOME;
+  }
+  function setOurRig(id) {
+    if (id !== UNIT2) id = HOME;
+    ourRigId = id;
+    try { localStorage.setItem(OUR_KEY, id); } catch (e) { /* private mode */ }
+    document.documentElement.setAttribute('data-our-rig', id);
+    paintPicks();
+    paintOurRig();
   }
   function known(id) {
     if (id === 'all') return true;
@@ -107,15 +129,16 @@
   function paintPicks() {
     var box = document.getElementById('rig-fleet-picks');
     if (!box) return;
-    var id = current();
-    var html = '<button type="button" class="fleet-pill" data-fleet-set="all" aria-pressed="' + (id === 'all' ? 'true' : 'false') + '">All fleet</button>';
+    var id = ourRigId === UNIT2 ? UNIT2 : HOME;
+    var html = '';
     units.forEach(function (u) {
       var on = id === u.id;
-      html += '<button type="button" class="fleet-pill" data-fleet-set="' + esc(u.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      html += '<button type="button" class="fleet-pill" data-our-rig-set="' + esc(u.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
         (u.image ? '<img src="' + esc(u.image) + '" alt="" />' : '') +
         '<span>' + esc(u.short || u.name) + '</span></button>';
     });
     box.innerHTML = html;
+    box.setAttribute('aria-label', 'Switch rig');
   }
 
   function specValue(u, key) {
@@ -247,7 +270,7 @@
     return '<div class="fl-photo fl-gallery" data-gallery="' + esc(u.id) + '">' + imgs + badge +
       '<button type="button" class="fl-gal-arrow is-prev" data-gal-step="-1" data-gal-unit="' + esc(u.id) + '" aria-label="Previous studio photo">‹</button>' +
       '<button type="button" class="fl-gal-arrow is-next" data-gal-step="1" data-gal-unit="' + esc(u.id) + '" aria-label="Next studio photo">›</button>' +
-      '<div class="fl-gal-pills" role="group" aria-label="International LT studio view">' + pills + '</div></div>';
+      '<div class="fl-gal-pills" role="group" aria-label="' + esc(u.name) + ' studio view">' + pills + '</div></div>';
   }
   function maintHtml(u) {
     var rows = u.maintenance || [];
@@ -341,6 +364,11 @@
       showGallery(unitId, (galIndex[unitId] || 0) + Number(galStep.getAttribute('data-gal-step')));
       return;
     }
+    var ourBtn = e.target.closest && e.target.closest('[data-our-rig-set]');
+    if (ourBtn) {
+      setOurRig(ourBtn.getAttribute('data-our-rig-set'));
+      return;
+    }
     var btn = e.target.closest && e.target.closest('[data-fleet-set]');
     if (!btn) return;
     set(btn.getAttribute('data-fleet-set'));
@@ -365,6 +393,7 @@
     if (list && list.length) units = list;
     if (!known(currentId)) currentId = ALL;
     document.documentElement.setAttribute('data-fleet', current());
+    document.documentElement.setAttribute('data-our-rig', ourRigId === UNIT2 ? UNIT2 : HOME);
     paintSwitch();
     paintView();
     paintOurRig();

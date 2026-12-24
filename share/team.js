@@ -10,10 +10,10 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
-  var ART_V = '224';
+  var ART_V = '345';
   // v138: small lossless face crops (same pixels the old CSS crop showed) so the Team list
   // does not pull four full 1-1.8 MB portraits.
-  var FACE_V = '219';
+  var FACE_V = '345';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PEOPLE = [
     {
@@ -24,7 +24,7 @@
       role: 'Partner / owner | Dispatch, loads, finances, and back office',
       short: 'Owner | dispatch and back office',
       chips: ['1/3 partner', 'Does not drive'],
-      art: 'brand/claudio-360.png?v=' + ART_V, w: 849, h: 1136,
+      art: 'brand/claudio-360.png?v=' + ART_V, w: 864, h: 1152,
       alt: 'Illustration of Alex, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.',
       duties: [
         { t: 'Dispatch', s: 'In-house', d: 'since Nov 1, 2026' },
