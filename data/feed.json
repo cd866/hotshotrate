@@ -3,7 +3,7 @@
   "generated_at": "2026-12-23T18:55:00Z",
   "company": "Sand Lily Pad LLC",
   "dba": "Black Ram Logistics",
-  "authority": "Leased onto Totni Enterprise",
+  "authority": "Sand Lily Pad LLC, not currently leased onto Totni",
   "fee_pct": 13,
   "rig": {
     "truck": "2026 Ram 3500 dually",
@@ -4311,11 +4311,11 @@
             ]
           ],
           "remaining_total": 5939.57,
-          "dec_30_note": "12/30/2026 is not printed on the revised schedule (it lists 1/30-8/30/2027). $659.95 for 12/30 is inferred from the $5,055.00 remainder-of-term credit; confirm with TAP."
+          "dec_30_note": "12/30/2026 installment is $659.95, then $659.95 monthly through 07/30/2027, final $659.97 on 08/30/2027."
         },
         "total_cash_12mo": 9545.0,
         "avg_monthly_incl_down": 795.42,
-        "unconfirmed": "12/30/2026 amount (inferred $659.95); dashcam (Snapshot Pro) cost",
+        "unconfirmed": "dashcam (Snapshot Pro) cost",
         "previous_monthly": 1221.62,
         "coverage": "$1,000,000 non-trucking liability, physical damage on truck and trailer, $100,000 cargo (changed 12/18/2026)"
       },

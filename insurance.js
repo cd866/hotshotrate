@@ -20,9 +20,10 @@
   var st = { data: null, loading: false, error: '', fetchedAt: 0, abort: null, cancelled: false };
 
   /* public facts (no dollar figures) */
-  var OWN = { name: 'Sand Lily Pad policy', insurer: 'Progressive County Mutual', agency: 'TAP Insurance Agency', last4: '4265',
-    start: '2026-10-30', end: '2027-10-30', role: 'Our own commercial auto policy on the Ram and the Big Tex trailer',
-    types: ['Auto liability', 'Uninsured motorist', 'Injury protection', 'Comprehensive', 'Collision', 'Motor truck cargo'] };
+  var OWN = { name: 'Sand Lily Pad policy', insurer: 'Progressive County Mutual Insurance Company', agency: 'TAP Insurance Agency', last4: '4265',
+    naic: '29203', start: '2026-10-30', end: '2027-10-30', updated: '2026-12-18',
+    role: 'Our own commercial auto policy on the RAM 3500 and the 2027 Big Tex trailer. Updated 12/18/2026.',
+    types: ['Non-trucking liability', 'Uninsured motorist', 'Injury protection', 'Comprehensive', 'Collision', 'Motor truck cargo'] };
   var TOTNI = { name: 'Totni policy', insurer: 'United Financial Casualty (Progressive)', agency: 'Marquee Insurance Group', last4: '8412',
     start: '2025-12-10', end: '2026-12-10', role: 'Totni liability for loads under MC 1122113. The COI lists our Ram.',
     types: ['Auto liability', 'Motor truck cargo', 'Refrigeration breakdown', 'Injury protection', 'Uninsured motorist'] };
@@ -292,12 +293,36 @@
     function one(P) {
       return '<div class="in-pol"><div class="in-pol-h"><b>' + esc(P.name) + '</b>' + pill(tones(P.end) === 'ok' ? 'ok' : 'warn', countText(P.end)) + '</div>' +
         '<div class="in-kv"><span>Insurer</span><b>' + esc(P.insurer) + '</b></div>' +
+        (P.naic ? '<div class="in-kv"><span>NAIC</span><b>' + esc(P.naic) + '</b></div>' : '') +
         '<div class="in-kv"><span>Agency</span><b>' + esc(P.agency) + '</b></div>' +
         '<div class="in-kv"><span>Policy</span><b>...' + esc(P.last4) + '</b></div>' +
         '<div class="in-kv"><span>Term</span><b>' + md(P.start) + '/' + P.start.slice(2, 4) + ' to ' + md(P.end) + '/' + P.end.slice(2, 4) + '</b></div>' +
+        (P.updated ? '<div class="in-kv"><span>Updated</span><b>' + ymd(P.updated) + '</b></div>' : '') +
         '<p class="in-fine">' + esc(P.role) + '</p>' + chips(P.types) + '</div>';
     }
     return card('in-pols', 'Our policy', 'Progressive via TAP', one(OWN));
+  }
+  function secScan() {
+    return card('in-scan', 'Dec 18 policy update', 'Progressive via TAP',
+      '<div class="in-rows">' +
+      '<div class="in-row"><span>Carrier</span><b>Progressive County Mutual Insurance Company<small>NAIC 29203</small></b></div>' +
+      '<div class="in-row"><span>Policy</span><b>...' + esc(OWN.last4) + '<small>10/30/2026 to 10/30/2027, updated 12/18/2026</small></b></div>' +
+      '<div class="in-row"><span>Term premium</span><b>$8,401.00<small>Down from $14,240.00. Remainder-of-term reduction $5,055.00</small></b></div>' +
+      '<div class="in-row"><span>Payment plan</span><b>$659.95/mo<small>12/30/2026 through 07/30/2027, final $659.97 on 08/30/2027</small></b></div>' +
+      '<div class="in-row"><span>Scheduled drivers</span><b>Claudio Dias and Benjamin Smokovich<small>Meshach Riley removed</small></b></div>' +
+      '<div class="in-row"><span>Certificate holder</span><b>Guardian Express LLC<small>La Crosse, WI</small></b></div>' +
+      '</div>' +
+      '<div class="in-sub">Coverages</div>' +
+      '<div class="in-rows">' +
+      '<div class="in-row"><span>Non-trucking liability (NTL)</span><b>$1,000,000 CSL</b></div>' +
+      '<div class="in-row"><span>Motor truck cargo</span><b>$100,000<small>$1,000 deductible</small></b></div>' +
+      '<div class="in-row"><span>UM / UIM</span><b>$30,000 / $60,000</b></div>' +
+      '<div class="in-row"><span>UM property damage</span><b>$25,000<small>$250 deductible</small></b></div>' +
+      '<div class="in-row"><span>PIP</span><b>$2,500 / person</b></div>' +
+      '<div class="in-row"><span>RAM 3500</span><b>$81,145 stated<small>Comprehensive $5,000 ded · Collision $5,000 ded</small></b></div>' +
+      '<div class="in-row"><span>2027 Big Tex trailer</span><b>$26,280 stated<small>Comprehensive $5,000 ded · Collision $5,000 ded</small></b></div>' +
+      '</div>' +
+      '<p class="in-call in-call-warn"><b>Open note, Dec 23 from TAP Insurance:</b> Geotab camera extension requested from Progressive. Send the tracking number once received, then the install date and a mounted photo. Big Tex stays as-is (not derated).</p>');
   }
 
   /* gated */
@@ -379,7 +404,7 @@
     ['Cargo', 'Cargo coverage on the COI.', 'Cargo coverage with the Cargo Plus endorsement. Which pays first: need from Claudio.'],
     ['Physical damage (Ram and trailer)', 'Not shown on the COI.', 'Comprehensive and collision on both. Ours is the only physical damage on file.'],
     ['Injury protection and uninsured motorist', 'On the COI.', 'On our policy. Which pays first: need from Claudio.'],
-    ['Bobtail / non-trucking, occupational accident', 'Not shown on the COI.', 'Not on our policy. Schedule A rows are blank.']
+    ['Bobtail / non-trucking, occupational accident', 'Not shown on the COI.', 'Non-trucking liability $1,000,000 CSL is on our Progressive policy as of 12/18/2026.']
   ];
   var TOT_LEASE = [
     ['Fee', '13% of gross freight. The other 87% is credited to us.'],
@@ -398,11 +423,11 @@
     var T = I && I.totni;
     var n = daysTo(TOTNI.end), tone = tones(TOTNI.end);
     var head = '<div class="in-sechead"><div class="in-kicker">Totni Enterprise LLC | MC 1122113</div><h2>Totni insurance</h2></div>';
-    var pol = card('in-totni', 'Totni policy', 'Leased onto Totni at 13%',
+    var pol = card('in-totni', 'Totni policy', 'Past lease, historical',
       '<div class="in-big in-big-' + tone + '">' + (n < 0 ? 'Expired ' + (-n) + ' d ago' : n + ' days left') + '<span>COI on file ends ' + ymd(TOTNI.end) + '</span></div>' +
       '<div class="in-term"><i style="width:' + pctTerm(TOTNI).toFixed(1) + '%"></i></div>' +
       '<div class="in-term-l"><span>' + md(TOTNI.start) + '/' + TOTNI.start.slice(2, 4) + '</span><span>' + md(TOTNI.end) + '/' + TOTNI.end.slice(2, 4) + '</span></div>' +
-      (n <= 30 ? '<p class="in-call in-call-' + (n < 0 ? 'bad' : 'warn') + '">Renewal due. Ask Totni and Marquee for the renewed COI before ' + md(TOTNI.end) + '. Do not run loads on an expired COI.</p>' : '') +
+      (n <= 30 ? '<p class="in-call in-call-' + (n < 0 ? 'bad' : 'warn') + '">Past Totni COI ended ' + md(TOTNI.end) + '. Sand Lily Pad is no longer leased onto Totni. Ask Claudio for the current certificate.</p>' : '') +
       '<div class="in-pol"><div class="in-kv"><span>Carrier</span><b>' + esc(TOTNI.insurer) + '</b></div><div class="in-kv"><span>Agency</span><b>' + esc(TOTNI.agency) + '</b></div>' +
       '<div class="in-kv"><span>Named insured</span><b>Totni Enterprise LLC</b></div><div class="in-kv"><span>Policy</span><b>...' + esc(TOTNI.last4) + '</b></div></div>' + chips(TOTNI.types) +
       (T ? '<div class="in-sub">Limits and deductibles on the COI</div>' + limitsRows(T.limits) : '<p class="in-fine">Unlock to see limits and deductibles.</p>'));
@@ -582,13 +607,13 @@
     else if (st.error === 'nopin') gated = lockCard('Limits, deductibles, premiums, payments, drivers and claim status. Enter the app PIN to see them.');
     else if (st.loading) gated = (window.BlackRamApp && window.BlackRamApp.skeleton) ? window.BlackRamApp.skeleton('Loading insurance') : '<section class="in-card"><p class="in-fine">Loading...</p></section>';
     else gated = lockCard(st.error || 'Loading...');
-    var nav = [['in-live', 'Live'], ['in-pols', 'Ours'], ['in-idcards', 'ID cards'], ['in-prem', 'Premium'], ['in-pay', 'Payments'], ['in-lim', 'Limits'], ['in-claims', 'Claims'], ['in-totni', 'Totni'], ['in-cmp', 'Who pays first'], ['in-tire', 'Tires'], ['in-theft', 'Anti-theft'], ['in-steps', 'Accident'], ['in-docs', 'Documents']];
+    var nav = [['in-live', 'Live'], ['in-pols', 'Ours'], ['in-scan', '12/18'], ['in-idcards', 'ID cards'], ['in-prem', 'Premium'], ['in-pay', 'Payments'], ['in-lim', 'Limits'], ['in-claims', 'Claims'], ['in-totni', 'Totni'], ['in-cmp', 'Who pays first'], ['in-tire', 'Tires'], ['in-theft', 'Anti-theft'], ['in-steps', 'Accident'], ['in-docs', 'Documents']];
     el.innerHTML =
       '<div class="in-top"><div><div class="in-kicker">Sand Lily Pad LLC</div><h2>Insurance</h2></div>' +
       '<div class="in-acts"><button type="button" class="in-btn" id="in-refresh" aria-label="Refresh">' + (st.loading ? '...' : 'Refresh') + '</button></div></div>' +
       secTiles() +
       '<nav class="in-jump">' + nav.map(function (j) { return '<a href="#' + j[0] + '" data-in-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
-      (pin() && st.error !== 'wrongpin' ? secLive() : '') + secPolicies() + secIdCards(I) + gated + secTotni(I) + secTire(I) + secTheft() + secSteps() + secDocs() +
+      (pin() && st.error !== 'wrongpin' ? secLive() : '') + secPolicies() + secScan() + secIdCards(I) + gated + secTotni(I) + secTire(I) + secTheft() + secSteps() + secDocs() +
       (I ? secNeed(I) : '') +
       (st.error && st.error !== 'nopin' && st.error !== 'wrongpin' ? '<p class="in-foot">' + esc(st.error) + '</p>' : '');
     bind();
@@ -762,7 +787,7 @@
     facts: function () {
       return {
         totniEnd: TOTNI.end,
-        totniText: 'Insurance through Totni needs a renewal or an updated certificate. The COI on file ends ' + ymd(TOTNI.end) + '. Ask Totni and Marquee for the renewed certificate. Do not run loads on an expired COI.',
+        totniText: 'Sand Lily Pad is no longer leased onto Totni. Ask Claudio for the current certificate of insurance. The past Totni COI on file ended ' + ymd(TOTNI.end) + '.',
         ownEnd: OWN.end
       };
     }

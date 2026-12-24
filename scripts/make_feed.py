@@ -269,7 +269,7 @@ def build_feed(months):
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "company": "Sand Lily Pad LLC",
         "dba": "Black Ram Logistics",
-        "authority": "Leased onto Totni Enterprise",
+        "authority": "Sand Lily Pad LLC, not currently leased onto Totni",
         "fee_pct": latest_fee,
         "rig": {
             "truck": "2026 Ram 3500 dually",

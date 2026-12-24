@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Driver 360 (v92+). Meshach: performance, pay, compliance, safety, capital.
+/* Black Ram Logistics - Driver 360 (v92+). Drivers: Meshach Riley and Claudio Dias.
    Public: first and last name on the 360 page, load stats from the public ledger feed (data/feed.json, same numbers as Scoreboard),
    DOT status from data/dot_ready.json + check-offs (via window.BlackRamDot). No phone, email, DOB, license
    number or address. Pay and partner capital come ONLY from the PIN-gated relay /financials.
@@ -8,9 +8,22 @@
   var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
   var PIN_KEY = 'blackram_relay_pin_v1';
   var FIN_KEY = 'blackram_fin_session_v1';
+  var DRIVERS = {
+    meshach: { id: 'meshach', name: 'Meshach', full: 'Meshach Riley', role: 'Driver and 1/3 partner | Black Ram Logistics', art: 'brand/meshach-360.png?v=133', face: 'brand/face-meshach-120.webp?v=179', alt: 'Illustration of Meshach, arms crossed, in front of the black Ram 3500 dually with the Big Tex gooseneck hitch at sunset.', empty: false },
+    claudio: { id: 'claudio', name: 'Claudio', full: 'Claudio Dias', role: 'Active driver (RAM 3500) | 1/3 partner', art: 'brand/claudio-360.png?v=224', face: 'brand/face-claudio.png?v=219', alt: 'Illustration of Claudio, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.', empty: true }
+  };
   var NAME = 'Meshach';
   var FULL = 'Meshach Riley';
   var FULLS = { Claudio: 'Claudio Dias', Ben: 'Ben Smokovich', Meshach: 'Meshach Riley' };
+  function driver() { return DRIVERS[st.who] || DRIVERS.meshach; }
+  function setWho(id) {
+    var key = String(id || '').toLowerCase();
+    if (key === 'claudio' || key === 'claudio dias') st.who = 'claudio';
+    else st.who = 'meshach';
+    NAME = driver().name;
+    FULL = driver().full;
+    ART = driver().art;
+  }
   function fullFor(n) { return FULLS[n] || n; }
   function toggleFlip(el) {
     if (!el) return;
@@ -41,7 +54,7 @@
       toggleFlip(el);
     });
   }
-  var ART = 'brand/meshach-360.png?v=133';
+  var ART = DRIVERS.meshach.art;
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOT_IDS = ['d-cdl', 'd-med', 'd-dq', 'd-da', 'd-eld', 'd-hos', 'd-eldpack', 'd-blank', 't-pre', 't-dvir'];
   var DOT_SHORT = { 'd-cdl': 'Class A CDL', 'd-med': 'Med card', 'd-dq': 'DQ file (Totni)', 'd-da': 'Drug and alcohol pool', 'd-eld': 'ELD login', 'd-hos': 'HOS logs', 'd-eldpack': 'ELD packet in cab', 'd-blank': 'Blank paper logs', 't-pre': 'Pre-trip habit', 't-dvir': 'DVIR / post-trip' };
@@ -50,7 +63,7 @@
     { date: '2026-11-11', kind: 'tire', t: 'Trailer tire exchanged under warranty', s: 'Big Tex in Jacksonville took the flat tire and its wheel and mounted a new tire on it (TrailerGard). The trailer has its full spare setup back. Cost not on file.', fault: 'n/a', status: 'Closed' },
     { date: '2026-11-06', kind: 'accident', t: 'Another vehicle hit the truck', s: 'Truck mirror only. Not at fault. No claim on our policy.', fault: 'Not at fault', status: 'Closed', priv: 'Settled directly with the other party under a confidential agreement (signed 11/19). Terms stay in the signed copy, not in the app.' }
   ];
-  var st = { open: false, feed: null, feedErr: '', fin: null, finErr: '', finLoading: false, fetchedAt: 0 };
+  var st = { open: false, who: 'meshach', feed: null, feedErr: '', fin: null, finErr: '', finLoading: false, fetchedAt: 0 };
 
   function $(id) { return document.getElementById(id); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -109,15 +122,25 @@
     return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   }
   function isDone(l) { return /deliver/i.test(l.status || ''); }
+  function loadHours(l) {
+    if (l && l.hours != null && isFinite(Number(l.hours)) && Number(l.hours) > 0) return Number(l.hours);
+    var mi = (Number(l && l.loaded_mi) || 0) + (Number(l && (l.empty_mi_est != null ? l.empty_mi_est : l.deadhead_mi)) || 0);
+    return mi / 50 + 2;
+  }
+  function emptyStats() {
+    return { loads: 0, all: [], done: [], loaded: 0, dead: 0, gross: 0, net: 0, netRecv: 0, onTime: 0, onTimeProof: 0, late: [], months: [], roadDays: {}, first: null, road: 0, span: 0, off: 0, rpm: 0, rpmAll: 0, deadPct: 0, current: null, last: null, hours: 0 };
+  }
   function stats() {
+    if (driver().empty) return emptyStats();
     var L = allLoads(), done = L.filter(isDone), today = todayIso();
-    var s = { loads: done.length, all: L, done: done, loaded: 0, dead: 0, gross: 0, net: 0, netRecv: 0, onTime: 0, onTimeProof: 0, late: [], months: [], roadDays: {}, first: null };
+    var s = { loads: done.length, all: L, done: done, loaded: 0, dead: 0, gross: 0, net: 0, netRecv: 0, onTime: 0, onTimeProof: 0, late: [], months: [], roadDays: {}, first: null, hours: 0 };
     done.forEach(function (l) {
       s.loaded += Number(l.loaded_mi) || 0;
       s.dead += Number(l.empty_mi_est != null ? l.empty_mi_est : l.deadhead_mi) || 0;
       s.gross += Number(l.gross) || 0;
       s.net += Number(l.net_est) || 0;
       s.netRecv += Number(l.net_received) || 0;
+      s.hours += loadHours(l);
       var due = l.delivery_date, got = l.delivered_date;
       if (got && due && got > due) s.late.push(l); else { s.onTime++; if (got) s.onTimeProof++; }
       var a = l.pickup_date || l.date, b = l.delivered_date || l.delivery_date || a;
@@ -145,7 +168,7 @@
 
   /* ---------- charts (inline SVG) ---------- */
   function trendChart(months) {
-    if (!months.length) return '<p class="d3-fine">No months yet.</p>';
+    if (!months.length) return '<p class="d3-fine">No loads driven yet.</p>';
     var W = 320, H = 150, pad = 26, top = 18, max = 1;
     months.forEach(function (m) { max = Math.max(max, m.gross); });
     var bw = Math.min(46, (W - pad * 2) / months.length / 2.6), slot = (W - pad * 2) / months.length;
@@ -220,29 +243,58 @@
     return '<div class="d3-lock"><p' + (bad ? ' class="d3-err"' : '') + '>' + (bad ? 'Wrong PIN. Try again.' : esc(what) + ' Enter the app PIN.') + '</p>' +
       '<form class="d3-pin" data-d3-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN"><button type="submit" class="btn primary">Unlock</button></form></div>';
   }
+  function switcherHtml() {
+    return '<div class="d3-switch" role="tablist" aria-label="Driver">' +
+      Object.keys(DRIVERS).map(function (id) {
+        var d = DRIVERS[id];
+        return '<button type="button" role="tab" data-d3-who="' + id + '" aria-selected="' + (st.who === id ? 'true' : 'false') + '">' + esc(d.full) + '</button>';
+      }).join('') + '</div>';
+  }
+  function hoursLabel(s) {
+    var h = Math.round((s.hours || 0) * 10) / 10;
+    if (!h) return '0 hrs';
+    return (Math.abs(h - Math.round(h)) < 0.05 ? String(Math.round(h)) : h.toFixed(1)) + ' hrs';
+  }
   function secHero(s) {
+    var d = driver();
     var c = s.current;
     var statusLab = (window.BlackRamApp && window.BlackRamApp.loadStatusLabel) ? window.BlackRamApp.loadStatusLabel(c && c.status || 'booked') : ((c && c.status) || 'booked');
-    var now = c ? '<b>Now:</b> ' + esc(city(c.pickup_place)) + ' to ' + esc(city(c.drop_place)) + ' | ' + esc(statusLab) :
-      (s.last ? '<b>Now:</b> no load booked. Last drop ' + esc(city(s.last.drop_place)) + ' ' + day(s.last.delivered_date || s.last.delivery_date) : '<b>Now:</b> no loads yet');
-    return '<figure class="d3-hero">' +
+    var now = d.empty ? '<b>Now:</b> No loads driven yet. Ready for first dispatch on RAM 3500.' :
+      (c ? '<b>Now:</b> ' + esc(city(c.pickup_place)) + ' to ' + esc(city(c.drop_place)) + ' | ' + esc(statusLab) :
+      (s.last ? '<b>Now:</b> no load booked. Last drop ' + esc(city(s.last.drop_place)) + ' ' + day(s.last.delivered_date || s.last.delivery_date) : '<b>Now:</b> no loads yet'));
+    var chips = d.empty
+      ? '<span class="d3-chip">0 loads</span><span class="d3-chip">0 mi</span><span class="d3-chip">0 hrs</span><span class="d3-chip">RAM 3500</span>'
+      : '<span class="d3-chip">' + s.loads + ' loads</span><span class="d3-chip">' + n0(s.loaded + s.dead) + ' mi</span><span class="d3-chip">' + hoursLabel(s) + '</span><span class="d3-chip">Since ' + day(s.first) + '</span>';
+    return switcherHtml() + '<figure class="d3-hero">' +
       '<div class="d3-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip portrait of ' + FULL + '">' +
       '<div class="d3-flip-inner">' +
-      '<div class="d3-flip-front"><img src="' + ART + '" width="858" height="1150" alt="Illustration of Meshach, arms crossed, in front of the black Ram 3500 dually with the Big Tex gooseneck hitch at sunset." decoding="async" draggable="false">' +
+      '<div class="d3-flip-front"><img src="' + ART + '" width="858" height="1150" alt="' + esc(d.alt) + '" decoding="async" draggable="false">' +
       '<span class="d3-flip-hint" aria-hidden="true">Tap to flip</span></div>' +
       '<div class="d3-flip-back" aria-hidden="true"><span class="d3-flip-kicker">BLACK RAM</span><span class="d3-flip-sub">LOGISTICS</span><i class="d3-flip-rule"></i>' +
-      '<span class="d3-flip-name">' + FULL + '</span><span class="d3-flip-role">Driver and 1/3 partner | Black Ram Logistics</span>' +
+      '<span class="d3-flip-name">' + FULL + '</span><span class="d3-flip-role">' + esc(d.role) + '</span>' +
       '<span class="d3-flip-co">SAND LILY PAD LLC</span></div></div></div>' +
-      '<figcaption><span class="d3-kick">Driver 360</span><b>' + FULL + '</b><span class="d3-role">Driver and 1/3 partner | Black Ram Logistics</span>' +
-      '<span class="d3-chips"><span class="d3-chip">' + s.loads + ' loads</span><span class="d3-chip">' + n0(s.loaded + s.dead) + ' mi</span><span class="d3-chip">Since ' + day(s.first) + '</span></span></figcaption></figure>' +
+      '<figcaption><span class="d3-kick">Driver 360</span><b>' + FULL + '</b><span class="d3-role">' + esc(d.role) + '</span>' +
+      '<span class="d3-chips">' + chips + '</span></figcaption></figure>' +
       '<div class="d3-now tl-tap tl-chev"' + ta('d3', 'now', 'Current or next load. Show') + '>' + now + '</div>';
   }
   function secPerf(s) {
+    if (driver().empty) {
+      return card('d3-perf', 'Performance', 'ready to roll',
+        '<div class="d3-grid">' +
+        tile('d3', 'loads', 'Loads done', '0', 'no loads driven yet') +
+        tile('d3', 'hours', 'Hours driven', '0 hrs', '0 hours logged') +
+        tile('d3', 'gross', 'Gross', '$0', '0 mi') +
+        tile('d3', 'net', 'Miles', '0 mi', 'ready for first dispatch') +
+        '</div>' +
+        call('ok', 'No loads driven yet. Ready for first dispatch on RAM 3500.') +
+        '<p class="d3-fine">Hours, miles, loads, and gross stay at zero until the first delivered load is logged.</p>');
+    }
     var proofNote = s.onTimeProof < s.loads ? (s.loads - s.onTimeProof) + ' on due date per records, no arrival time' : 'arrival dates on file';
     var tiles = '<div class="d3-grid">' +
       tile('d3', 'loads', 'Loads done', String(s.loads), s.months.map(function (m) { return monShort(m.month) + ': ' + m.loads; }).join(' | ')) +
       tile('d3', 'ontime', 'On time', s.loads ? Math.round(s.onTime / s.loads * 100) + '%' : '-', s.onTime + ' of ' + s.loads + ' by due date', s.late.length ? 'bad' : 'good') +
       tile('d3', 'gross', 'Gross', m0(s.gross), '$' + s.rpm.toFixed(2) + '/loaded mi') +
+      tile('d3', 'hours', 'Hours driven', hoursLabel(s), 'EST from miles and load/unload') +
       tile('d3', 'net', 'Net EST', m0(s.net), 'after 13%, fuel, DEF', s.net > 0 ? 'good' : 'bad') +
       tile('d3', 'rpm', '$ / mi', '$' + s.rpm.toFixed(2), '$' + s.rpmAll.toFixed(2) + ' all-in') +
       tile('d3', 'days', 'Days on a load', s.road + ' / ' + s.span, s.off + ' days without a load') +
@@ -250,14 +302,21 @@
     var c = [];
     if (s.deadPct > 0.25) c.push(call('warn', 'Deadhead is <b>' + Math.round(s.deadPct * 100) + '%</b> of miles. Under 20% is the goal: book the next load near the last drop.'));
     else c.push(call('ok', 'Deadhead <b>' + Math.round(s.deadPct * 100) + '%</b> of miles.'));
-    if (s.rpmAll < 2.71) c.push(call('warn', 'All-in <b>$' + s.rpmAll.toFixed(2) + '/mi</b> is under the $2.71-$2.82 break-even EST.'));
+    if (s.loads && s.rpmAll < 2.71) c.push(call('warn', 'All-in <b>$' + s.rpmAll.toFixed(2) + '/mi</b> is under the $2.71-$2.82 break-even EST.'));
     return card('d3-perf', 'Performance', 'from the load ledger', tiles + c.join('') +
       '<div class="d3-sub">Miles</div>' + milesBar(s) + perLoadStrip(s.done) +
       '<div class="d3-sub">Monthly trend</div>' + trendChart(s.months) +
       '<div class="d3-sub">Days since first load (' + s.span + ')</div>' + dayStrip(s) +
-      '<p class="d3-fine">On time = delivered by the rate-con due date (' + esc(proofNote) + '). Deadhead is the ledger EST from the last drop or home.</p>');
+      '<p class="d3-fine">On time = delivered by the rate-con due date (' + esc(proofNote) + '). Deadhead is the ledger EST from the last drop or home. Hours EST = (loaded + empty mi) / 50 mph + 2 h load/unload per load.</p>');
   }
   function secPay() {
+    if (driver().empty) {
+      return card('d3-pay', 'Pay', 'no loads yet',
+        '<div class="d3-grid d3-g3">' + tile('d3', 'pay:paid', 'Paid out', '$0', '0 payments') +
+        tile('d3', 'pay:cov', 'Driver pay', '$0', 'no loads driven yet') +
+        tile('d3', 'pay:owed', 'Owed', '$0', 'no accrual') + '</div>' +
+        call('ok', 'Driver pay stays <b>$0</b> until the first load is driven.'));
+    }
     if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin') return card('d3-pay', 'Pay', 'PIN', lockBox('Driver pay is private.'));
     if (!st.fin) return card('d3-pay', 'Pay', 'PIN', '<p class="d3-fine">' + (st.finErr ? esc(st.finErr) : 'Loading pay...') + '</p>');
     var D = st.fin.accounting.driver || {}, tgt = D.target || D.monthly || 3000, cov = D.covered_from_profit || 0;
@@ -289,6 +348,13 @@
       '<p class="d3-fine">Same items and check-offs as the DOT tab. Tap one to see the fix and mark it.</p>');
   }
   function secSafety() {
+    if (driver().empty) {
+      return card('d3-safe', 'Safety', 'no loads yet',
+        '<div class="d3-grid d3-g3">' + tile('d3', 'safe:acc', 'Accidents', '0', 'none on file') +
+        tile('d3', 'safe:tire', 'Tire events', '0', 'none on file') +
+        tile('d3', 'safe:insp', 'Inspections', '0', 'none on file') + '</div>' +
+        call('ok', 'No loads driven yet, so no road incidents are on file.'));
+    }
     var acc = EVENTS.filter(function (e) { return e.kind === 'accident'; }), tires = EVENTS.filter(function (e) { return e.kind === 'tire'; });
     var priv = !!(st.fin && pin());
     return card('d3-safe', 'Safety', 'incidents on file',
@@ -868,6 +934,8 @@
     document.body.appendChild(h);
     h.addEventListener('click', function (e) {
       if (e.target.closest('[data-d3-close]')) { close(); return; }
+      var sw = e.target.closest('[data-d3-who]');
+      if (sw) { setWho(sw.getAttribute('data-d3-who')); render(); return; }
     });
     h.addEventListener('submit', function (e) {
       var f = e.target.closest('[data-d3-pin]'); if (!f) return;
@@ -889,7 +957,7 @@
         secPerf(s) + secPay() + secDot() + secSafety() + secCap() +
         '<p class="d3-fine d3-foot">No contact, license or address details are kept in the app. Pay and capital need the PIN.</p>';
     }
-    h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-d3-close="1" aria-label="Close Driver 360">Back</button><b>Driver 360</b><span>' + FULL + '</span></div><div class="d3-scroll">' + body + '</div>';
+    h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-d3-close="1" aria-label="Close Driver 360">Back</button><b>Driver 360</b><span>' + FULL + '</span></div><div class="d3-scroll">' + (st.feed ? '' : switcherHtml()) + body + '</div>';
     var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = top;
     h.querySelectorAll('[data-d3-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); var t = $(a.getAttribute('data-d3-jump')); if (t && ns) ns.scrollTo({ top: t.offsetTop - 56, behavior: 'smooth' }); });
@@ -897,7 +965,8 @@
     bindHeroCam();
   }
   var lastFocus = null;
-  function open() {
+  function open(opts) {
+    if (opts && opts.who) setWho(opts.who);
     st.open = true; lastFocus = document.activeElement;
     loadFeed(); loadFin(false);
     var B = window.BlackRamDot; if (B && B.load) B.load();
@@ -921,9 +990,9 @@
     if (!el) { el = document.createElement('section'); el.id = 'd3-teaser'; el.className = 'd3-teaser tl-tap'; rig.parentNode.insertBefore(el, rig.nextSibling); }
     var s = st.feed ? stats() : null;
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('data-tl', 'd3open');
-    el.setAttribute('aria-label', 'Driver 360: ' + FULL + '. Open');
+    el.setAttribute('aria-label', 'Driver 360. Open');
     el.innerHTML = '<span class="d3-face" style="background-image:url(brand/face-meshach-120.webp?v=179)" aria-hidden="true"></span>' +
-      '<span class="d3-tm"><small>Driver 360</small><b>' + FULL + '</b><span>Driver + partner</span></span>' +
+      '<span class="d3-tm"><small>Driver 360</small><b>Meshach Riley</b><span>Driver + partner</span></span>' +
       '<span class="d3-ts">' + (s ? '<span><b>' + s.loads + '</b>loads</span><span><b>' + n0(s.loaded) + '</b>loaded mi</span><span><b>' + (s.loads ? Math.round(s.onTime / s.loads * 100) : 0) + '%</b>on time</span>' : '<span><b>--</b>loads</span>') + '</span>' +
       '<span class="d3-tchev" aria-hidden="true"></span>';
   }
@@ -938,7 +1007,8 @@
       '.d3-ts{display:flex;gap:8px;margin-left:auto}.d3-ts span{display:flex;flex-direction:column;align-items:center;font-size:9.5px;color:var(--c-text-3);font-weight:700;line-height:1.1}.d3-ts b{font-size:14px;color:var(--num-yellow,var(--c-gold,#F2C94C));font-weight:900}' +
       '.d3-tchev{flex:0 0 auto;display:inline-block;width:8px;height:8px;margin:0 4px 0 2px;border-right:2px solid var(--c-text-3);border-bottom:2px solid var(--c-text-3);transform:rotate(-45deg)}' +
       'html.d3-noscroll,html.d3-noscroll body{overflow:hidden}' +
-      '.d3-view{position:fixed;inset:0;z-index:2650;background:var(--c-bg);display:flex;flex-direction:column;color:var(--c-text-1)}' +
+      '.d3-view{position:fixed;inset:0;z-index:2720;background:var(--c-bg);display:flex;flex-direction:column;color:var(--c-text-1)}' +
+      '.d3-switch{display:flex;gap:8px;flex-wrap:wrap}.d3-switch button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:13px;font-weight:800}.d3-switch button[aria-selected="true"]{border-color:var(--c-gold);background:rgba(242,201,76,.16);color:var(--c-gold)}' +
       '.d3-bar{display:flex;align-items:center;gap:10px;min-height:52px;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px;background:var(--c-surface-1);border-bottom:1px solid var(--c-line)}.d3-bar b{font-size:16px;font-weight:900}.d3-bar span{margin-left:auto;color:var(--c-text-3);font-size:12px;font-weight:800}' +
       '.d3-back{min-height:40px;min-width:64px;border-radius:var(--radius-pill,999px);border:1px solid var(--c-line-strong);background:var(--c-surface-2);color:var(--c-text-1);font-weight:800;font-size:14px}' +
       '.d3-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + var(--bnav-h,64px) + 28px);max-width:560px;width:100%;margin:0 auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px}' +
@@ -1003,7 +1073,7 @@
     var feedPoll = 0;
     (function wait() { var A = window.BlackRamApp; if (A && A.getFeed && A.getFeed()) { st.feed = A.getFeed(); renderTeaser(); render(); } else if (feedPoll++ < 30) setTimeout(wait, 500); })();
   }
-  window.BlackRamDriver = { open: open, close: close, refresh: function () { st.feed = null; loadFeed(); loadFin(true); render(); }, bindOrbit: bindOrbit, resetOrbit: orbitReset };
+  window.BlackRamDriver = { open: open, close: close, setWho: setWho, refresh: function () { st.feed = null; loadFeed(); loadFin(true); render(); }, bindOrbit: bindOrbit, resetOrbit: orbitReset };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { driver360: window.BlackRamDriver });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -167,8 +167,8 @@ async function runSize(browser, base, opts) {
   await board.scrollIntoViewIfNeeded();
   if (opts.touch) await board.tap(); else await board.click();
   var boards = await waitOpen(page, 'article.search-card .bwf-fold.is-open', opts.label + ' Boards waterfall');
-  if (!/Rate/i.test(boards.text) || !/Totni/i.test(boards.text) || !/Net/i.test(boards.text)) {
-    throw new Error(opts.label + ' Boards breakdown missing Rate/Totni/Net: ' + boards.text);
+  if (!/Rate/i.test(boards.text) || !/Carrier|Dispatch|Fee/i.test(boards.text) || !/Net/i.test(boards.text)) {
+    throw new Error(opts.label + ' Boards breakdown missing Rate/Carrier/Net: ' + boards.text);
   }
   console.log('  boards waterfall open');
 

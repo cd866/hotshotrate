@@ -25,7 +25,7 @@
       kick: 'Partner 360',
       role: 'Partner / owner | Dispatch, loads, finances, and back office',
       short: 'Owner | dispatch and back office',
-      chips: ['1/3 partner', 'Does not drive'],
+      chips: ['1/3 partner', 'Driver'],
       art: 'brand/claudio-360.png?v=' + ART_V, w: 849, h: 1136,
       alt: 'Illustration of Claudio, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.',
       duties: [
@@ -34,7 +34,8 @@
         { t: 'Finances', s: 'Ledger', d: 'bills and reports' },
         { t: 'Back office', s: 'App + admin', d: 'day-to-day' }
       ],
-      calls: [{ tone: 'ok', html: 'One-third member-owner of Sand Lily Pad LLC. He does not drive the rig and is listed as an excluded driver.' }],
+      calls: [{ tone: 'ok', html: 'One-third member-owner of Sand Lily Pad LLC. Active driver on RAM 3500. No loads driven yet.' }],
+      driver360: true,
       tbd: ['Formal title beyond partner / owner: TBD']
     },
     {
@@ -73,8 +74,8 @@
       name: 'Felix', full: 'Felix Onyango',
       group: 'carrier',
       kick: 'Carrier 360',
-      role: 'Carrier owner | Totni, our lease-on carrier',
-      short: 'Totni owner | lease-on carrier',
+      role: 'Former carrier owner | Totni, past lease-on',
+      short: 'Totni owner | past lease',
       chips: ['MC 1122113', '13% cut', 'COI 12/10/26'],
       art: 'brand/felix-360.png?v=' + ART_V, w: 846, h: 1131,
       alt: 'Illustration of Felix in a dark suit, in front of a Ram and freight trucks at sunset.',
@@ -84,7 +85,7 @@
         { t: 'COI', s: '12/10/26', d: 'expires' },
         { t: 'Lease cut', s: '13%', d: 'of gross' }
       ],
-      calls: [{ tone: 'warn', html: 'Sand Lily Pad is leased onto Totni. Dispatch has been in-house since Nov 1, 2026, not run by Totni.' }],
+      calls: [{ tone: 'warn', html: 'Sand Lily Pad is no longer leased onto Totni. Past loads ran under that lease. Dispatch has been in-house since Nov 1, 2026.' }],
     },
     {
       id: 'vee',
@@ -513,7 +514,7 @@
     var pub = '<div class="d3-grid d3-g2">' + tile('MC', '1122113', 'Totni authority') +
       tile('Lease cut', '13%', 'of gross') +
       tile('COI expires', '12/10/26', left >= 0 ? (left + ' days left') : 'expired', soon ? 'bad' : '') +
-      tile('Dispatch', 'In-house', 'not Totni, since Nov 1') + '</div>';
+      tile('Dispatch', 'In-house', 'since Nov 1') + '</div>';
     var priv;
     if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin') priv = lockBox('Coverage dollar amounts are private.');
     else if (!st.fin) priv = '<p class="d3-fine">' + esc(st.finErr || 'Loading...') + '</p>';
@@ -575,7 +576,7 @@
     var s = st.feed ? stats() : null;
     var partners = PEOPLE.filter(function (p) { return p.group === 'partner'; }).map(function (p) { return rosterCard(p, s); }).join('');
     var outside = PEOPLE.filter(isOutside).map(function (p) { return rosterCard(p, s); }).join('');
-    var body = '<div class="tm-intro"><span class="d3-kick">Sand Lily Pad LLC</span><b>Black Ram Logistics</b><span class="d3-role">Hotshot | leased onto Totni</span></div>' +
+    var body = '<div class="tm-intro"><span class="d3-kick">Sand Lily Pad LLC</span><b>Black Ram Logistics</b><span class="d3-role">Hotshot | not currently leased onto Totni</span></div>' +
       companyCard() +
       '<h3 class="tm-h">Partners</h3><div class="tm-list">' + partners + '</div>' +
       '<h3 class="tm-h">Outside partners</h3><div class="tm-list">' + outside + '</div>';
@@ -685,7 +686,7 @@
       if (e.target.closest('[data-p360-close]')) { closePerson(); writeTeamHash('team', 'replace'); return; }
       if (e.target.closest('[data-p360-prev]')) { goPerson(-1); return; }
       if (e.target.closest('[data-p360-next]')) { goPerson(1); return; }
-      if (e.target.closest('[data-tm-driver]')) { openMeshach(); return; }
+      if (e.target.closest('[data-tm-driver]')) { openDriver(st.who || 'meshach'); return; }
     });
     bindPersonSwipe(h);
     h.addEventListener('submit', function (e) {
@@ -737,7 +738,7 @@
   function openPerson(id, opts) {
     var p = person(id); if (!p) return;
     if (!st.teamOpen) openTeam({ silentHash: true, fromHash: !!(opts && opts.fromHash) });
-    if (p.driver360 && !(opts && (opts.stay || opts.fromHash))) { openMeshach(); return; }
+    if (p.driver360 && !(opts && (opts.stay || opts.fromHash))) { openDriver(p.id); return; }
     st.who = p.id;
     if (!(opts && opts.fromHash)) st.personFocus = document.activeElement;
     loadFeed(); loadFin(false);
@@ -755,15 +756,16 @@
     if (st.teamOpen) showTeamLayer();
     if (st.personFocus && st.personFocus.focus && document.contains(st.personFocus)) { try { st.personFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
-  function openMeshach() {
+  function openDriver(who) {
     var tm = $('tm-view'); if (tm) tm.hidden = true;
     function go() {
-      if (window.BlackRamDriver) window.BlackRamDriver.open();
+      if (window.BlackRamDriver) window.BlackRamDriver.open({ who: who || 'meshach' });
       watchDriver();
     }
     if (window.BlackRamLoadTabScripts) window.BlackRamLoadTabScripts('driver', go);
     else go();
   }
+  function openMeshach() { openDriver('meshach'); }
   function watchDriver() {
     if (st.d3watch) { try { st.d3watch.disconnect(); } catch (e) { /* ignore */ } st.d3watch = null; }
     var d = $('d3-view');

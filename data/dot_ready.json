@@ -218,13 +218,13 @@
   {
    "id": "p-ins2",
    "g": "pap",
-   "t": "Proof of Totni's for-hire liability for this unit",
+   "t": "Proof of for-hire liability for this unit",
    "cfr": "49 CFR 387.7, 387.9",
    "s": "unk",
    "w": 2,
-   "ev": "Totni's certificate (10/23) names Totni only. Our own Progressive liability is 30/60/25, below the $750,000 federal minimum for for-hire freight, so Totni's policy has to be the proof.",
-   "why": "The operating carrier (Totni) must carry at least $750,000 public liability for non-hazmat freight over 10,001 lb.",
-   "fix": "Ask Totni for the insurance card or certificate that lists this truck. Keep a copy in the cab.",
+   "ev": "Sand Lily Pad is no longer leased onto Totni. Progressive policy updated 12/18/2026 lists non-trucking liability $1,000,000 CSL. UM/UIM remains 30/60/25. Confirm the cab card and COI match the current policy.",
+   "why": "For-hire freight over 10,001 lb needs at least $750,000 public liability on the operating carrier.",
+   "fix": "Keep the current Progressive ID card and COI in the cab. Ask TAP if a for-hire liability card is still needed.",
    "lo": 0,
    "hi": 0,
    "u": "truck"

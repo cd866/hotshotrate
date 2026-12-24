@@ -1,4 +1,4 @@
-/* Black Ram Logistics - DOT Ready tab (v87+). Roadside inspection readiness for the Ram 3500 + Big Tex 25GN, leased on Totni.
+/* Black Ram Logistics - DOT Ready tab (v87+). Roadside inspection readiness for the Ram 3500 + Big Tex 25GN.
    Public part: data/dot_ready.json (items, 49 CFR cites, evidence found in the books and chats, fix, EST cost, no phones, emails,
    license numbers or full VIN). Statuses there are the starting point: OK only where there is evidence, UNKNOWN where there is not.
    Check-offs are saved the same way as the maintenance log: PIN-checked relay POST /maintenance (KV key maint_log, item_id "dot-<item>",

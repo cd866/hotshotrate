@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v341';
+  var APP_VERSION = 'v342';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -251,7 +251,7 @@
       sameDayMiles: sameDayMiles > 0 ? sameDayMiles : 250,
       chainMin: chainMin != null ? chainMin : 1000,
       trailer: n('trailer', 434.84),
-      insurance: n('insurance', 1221.62),
+      insurance: n('insurance', 659.95),
       otherFixed: n('otherFixed', 1573.04),
       mpg: n('mpg', 8),
       diesel: n('diesel', 5.36),
@@ -544,7 +544,7 @@
 
     $('metrics').innerHTML =
       metric(result.ready ? money(result.netEst) : '--', 'Net EST', mathSub) +
-      metric(result.ready ? money(result.fee) : '--', 'Totni fee', plainNum(s.feePct, 2).replace(/\.00$/, '') + '% of the rate') +
+      metric(result.ready ? money(result.fee) : '--', 'Carrier / dispatch fee', plainNum(s.feePct, 2).replace(/\.00$/, '') + '% of the rate') +
       metric(result.ready && result.loadedMi > 0 ? rpm(result.loadedRpm) : '--', 'Posted / loaded mi', result.loadedMi > 0 ? plainNum(result.loadedMi, 0) + ' loaded mi' : 'No loaded miles yet') +
       metric(result.ready && result.totalMi > 0 ? rpm(result.allRpm) : '--', 'Posted / all-mi', result.totalMi > 0 ? plainNum(result.totalMi, 0) + ' total mi' : 'No miles yet') +
       metric(fuelValue, 'Fuel (MPG check)', fuelSub) +
@@ -560,7 +560,7 @@
       var b = monthlyBills(s);
       billsEl.textContent = 'Monthly bills ' + money(b.total) + ' = trailer ' + money(b.trailer) + ' + insurance ' + money(b.insurance) +
         ' + truck ' + money(b.truck) + (b.otherMo ? ' + other ' + money(b.otherMo) : '') +
-        '. The Truckstop $42 is billed to Totni and taken from load pay, so it stays in Totni fees, not in these bills. Break-even everywhere uses this. Fuel now: ' + fuelUsedText(result.fuelModel);
+        '. The Truckstop $42 is billed as a carrier fee and taken from load pay, so it stays in dispatch fees, not in these bills. Break-even everywhere uses this. Fuel now: ' + fuelUsedText(result.fuelModel);
     }
 
     if (state.tab === 'kpis' && state.feed) renderKpis();
@@ -4767,7 +4767,7 @@
       var dhCost = Math.round(FALLBACK_DEADHEAD * dh * 100) / 100;
       net = Math.round((after - loadedCost - dhCost) * 100) / 100;
       math = 'Rate ' + money2(rate) + ' x 0.87 = ' + money2(after) +
-        ' after the 13% Totni fee (' + money2(feeAmt) + '). Fallback (no diesel price on file): fuel and DEF $1.14 x ' +
+        ' after the 13% carrier / dispatch fee (' + money2(feeAmt) + '). Fallback (no diesel price on file): fuel and DEF $1.14 x ' +
         Math.round(trip).toLocaleString('en-US') + ' mi = ' + money2(loadedCost) +
         '. Empty miles $0.30 x ' + Math.round(dh).toLocaleString('en-US') + ' mi = ' +
         money2(dhCost) + '. Net EST ' + money2(net) + '.';
@@ -4776,7 +4776,7 @@
       cost = Math.round(fuel.fuel_per_mi * total * 100) / 100;
       net = Math.round((after - cost) * 100) / 100;
       math = 'Rate ' + money2(rate) + ' x 0.87 = ' + money2(after) +
-        ' after the 13% Totni fee (' + money2(feeAmt) + '). ' +
+        ' after the 13% carrier / dispatch fee (' + money2(feeAmt) + '). ' +
         dieselPhrase(fuel, 3) + ' at ' +
         Number(fuel.mpg).toFixed(1) + ' mpg plus ' + money3(fuel.def_per_mi) +
         '/mi DEF = ' + money3(fuel.fuel_per_mi) + '/mi. Fuel ' +
@@ -4834,7 +4834,7 @@
     var net = (row.net_est != null && isFinite(Number(row.net_est))) ? Number(row.net_est) : null;
     var steps = [];
     steps.push({ key: 'rate', label: 'Rate', amt: rate, kind: 'start', cls: 'ld-wf-rate' });
-    steps.push({ key: 'totni', label: 'Totni 13%', amt: -fee, kind: 'drop', cls: 'ld-wf-totni' });
+    steps.push({ key: 'totni', label: 'Carrier 13%', amt: -fee, kind: 'drop', cls: 'ld-wf-totni' });
     var dieselCost = 0;
     var defCost = 0;
     if (!fallback) {
@@ -5017,7 +5017,7 @@
       '<summary>Show math</summary>' +
       '<div class="ld-math-body">' +
         fuelLine(fuel) +
-        (math ? '<p class="search-math">' + esc(math) + '</p>' : '') +
+        (math ? '<p class="search-math">' + esc(String(math).replace(/Totni fee/g, 'carrier / dispatch fee')) + '</p>' : '') +
       '</div></details>';
   }
 
@@ -6322,7 +6322,7 @@
       if (fuel && !fuel.fallback) {
         var cost = Math.round(fuel.fuel_per_mi * (loaded + dead) * 100) / 100;
         combo.net_est = Math.round((Number(combo.after_fee) - cost) * 100) / 100;
-        combo.math = 'Rates after the 13% Totni fee ' + money2(combo.after_fee) + '. ' +
+        combo.math = 'Rates after the 13% carrier / dispatch fee ' + money2(combo.after_fee) + '. ' +
           dieselPhrase(fuel, 3) + ' at ' +
           Number(fuel.mpg).toFixed(1) + ' mpg plus ' + money3(fuel.def_per_mi) +
           '/mi DEF = ' + money3(fuel.fuel_per_mi) + '/mi. Fuel ' +
@@ -8273,20 +8273,20 @@
     var loadNo = loadNumberLabel(row);
     var origin = (row.origin || 'Origin');
     var dest = (row.destination || 'Destination');
-    var subject = 'Load # ' + loadNo + ' - ' + origin + ' to ' + dest + ' - Totni Enterprise MC 1122113';
+    var subject = 'Load # ' + loadNo + ' - ' + origin + ' to ' + dest + ' - Sand Lily Pad LLC';
     var body = [
       'Hello,',
       '',
       'I am interested in load # ' + loadNo + ', ' + origin + ' to ' + dest + ', pickup ' + pickupDateLabel(row) + '.',
       '',
-      'Carrier: Totni Enterprise LLC MC 1122113 / USDOT 3448727.',
+      'Carrier: Sand Lily Pad LLC / Black Ram Logistics.',
       '',
       'Equipment: 2026 Ram 3500 dually + 40 ft Big Tex gooseneck flatbed with tarps and straps.',
       '',
       'Please confirm the rate is ' + postedRateLabel(row) + ' and send a rate confirmation.',
       '',
       'Claudio Dias',
-      'Sand Lily Pad LLC (leased to Totni)'
+      'Sand Lily Pad LLC / Black Ram Logistics'
     ].join('\r\n');
     var addr = encodeURIComponent(email).replace(/%40/g, '@');
     return 'mailto:' + addr + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
@@ -9486,7 +9486,7 @@
       tr('Weight', rows.map(function (r) { return r.weight_lb != null ? esc(plainNum(r.weight_lb, 0)) + ' lb' : 'n/a'; }), -1) +
       tr('Pickup', rows.map(function (r) { return esc(pickupDateLabel(r)); }), -1) +
       tr('Board', rows.map(function (r) { return esc(r.board || ''); }), -1) +
-      tr('Totni MC', rows.map(function (r) { return vetSlot(r); }), -1) +
+      tr('Carrier MC', rows.map(function (r) { return vetSlot(r); }), -1) +
       tr('Actions', rows.map(function (r) {
         var mail = brokerMailto(r);
         var tel = brokerTel(r);
@@ -9884,12 +9884,9 @@
     }
     return { iso: iso, day: day, label: label, ageDays: age, tone: tone, caption: caption, pending: pending };
   }
-  function finBankAccuracyHtml(d, opts) {
-    opts = opts || {};
+  function finBankAccuracyHtml(d) {
     var a = finBankAccuracy(d);
-    var html = '<span class="fin-bv-acc fin-bv-acc-' + a.tone + '">' + esc(a.caption) + '</span>';
-    if (a.pending && opts.pending !== false) html += '<small class="fin-bv-pend">Pending</small>';
-    return html;
+    return '<span class="fin-bv-acc fin-bv-acc-' + a.tone + '">' + esc(a.caption) + '</span>';
   }
   function finAgeText(iso) {
     var t = new Date(iso).getTime();
@@ -10130,7 +10127,6 @@
     }
     var acct = d.account || {};
     var avail = finAvail(acct), posted = finPosted(acct);
-    var acc = finBankAccuracy(d);
     var busy = finBvBusy();
     var body = '<div class="bv-panel" id="bv-panel">' +
       '<div class="bv-panel-bals">' +
@@ -10145,7 +10141,7 @@
       '<h3 class="bv-panel-h">Latest transactions</h3>' + bluevineTxRows(d) + '</div>';
     T.open({
       title: 'Bluevine',
-      sub: 'Available ' + finMoney(avail, true) + (acc && acc.pending ? ' | Pending' : ''),
+      sub: 'Available ' + finMoney(avail, true),
       body: body,
       bind: function (pane) {
         var btn = pane.querySelector('#bv-panel-refresh');
@@ -11485,10 +11481,10 @@
     if (ta) notes = String(ta.value || '').trim();
     var lines = [
       'BLACK RAM LOGISTICS / SAND LILY PAD LLC',
-      'We run under Totni Enterprise LLC authority',
-      'MC 1122113    DOT 3448727',
+      'Sand Lily Pad LLC / Black Ram Logistics',
+      'MC and DOT: ask Claudio',
       '',
-      'INSURANCE (Totni COI dated 10/23/2026, for loads under MC 1122113)',
+      'INSURANCE (ask Claudio for the current COI; past Totni COI is historical)',
       'Insurer: United Financial Casualty Company (Progressive)',
       'Auto liability: $1,000,000',
       'Cargo: $100,000 ($2,500 deductible)',

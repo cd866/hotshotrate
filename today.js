@@ -1,5 +1,5 @@
 /* Black Ram Logistics - Today.
-   Morning brief: next pickup, Bluevine cash (last-verified date and accuracy, Pending only if needed),
+   Morning brief: next pickup, Bluevine cash (last-verified date and accuracy),
    Nov driver pay vs target from the PIN session cache, bills due this week, delivered-loads shortcut, truck now, what needs attention, net kept
    vs bills chart, readiness and driver quick actions. Reads only data the app already loads
    in public (ledger feed, board scan, maintenance.json, dot_ready.json). Money figures here
@@ -520,8 +520,7 @@
     if (A().bankAccuracyHtml) return A().bankAccuracyHtml(d);
     var acc = bankAccuracy();
     if (!acc) return '';
-    return '<small class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</small>' +
-      (acc.pending ? '<small class="td-gl-pend">Pending</small>' : '');
+    return '<small class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</small>';
   }
 
   function glanceTile(label, big, sub, go, tone, pend, meter, subHtmlExtra) {
@@ -898,7 +897,7 @@
     return '<section class="td-card td-bk" aria-label="Booking scoreboard"><div class="td-h-row"><h2 class="td-h">Booking scoreboard</h2>' + pill(tone, s.thisWeek + ' of ' + BE_WK + ' this week') + '</div>' +
       '<div class="td-chart-wrap">' + bookChart(s) + '</div>' + tiles +
       '<p class="td-fine"><b>' + esc(hitLine) + '</b> A call button logs the dial. These buttons edit the last one.</p>' + btns +
-      '<p class="td-fine">Loads = ledger loads booked, in transit or delivered, by ledger date (weeks Mon-Sun). Break-even ' + BE_WK + ' a week on Totni. Avg = last full weeks.</p></section>';
+      '<p class="td-fine">Loads = ledger loads booked, in transit or delivered, by ledger date (weeks Mon-Sun). Break-even ' + BE_WK + ' a week. Avg = last full weeks.</p></section>';
   }
 
   function secBoards() {
@@ -1558,7 +1557,6 @@
       '.td-gl small{font-size:10px;font-weight:700;color:var(--c-text-3);line-height:1.25}' +
       '.td-gl-pend{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
       '.td-gl .fin-bv-acc,.td-strip .fin-bv-acc{display:block;font-size:10px;font-weight:800;line-height:1.25}' +
-      '.td-gl .fin-bv-pend,.td-strip .fin-bv-pend{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold,#F2C94C)}' +
       '.td-gl-meter{display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:var(--c-surface-3);overflow:hidden}' +
       '.td-gl-meter i{display:block;height:100%;background:var(--c-gold,#F2C94C);border-radius:99px;min-width:2px}' +
       '.td-gl-warn b{color:var(--c-maybe)}.td-gl-info b{color:var(--c-accent-hi)}.td-gl-bad b{color:#FCA5A5}.td-gl-good b{color:var(--c-take)}.td-gl-muted b{color:var(--c-text-2)}' +

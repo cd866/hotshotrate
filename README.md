@@ -1,6 +1,6 @@
 # Black Ram Logistics
 
-Installable phone app for Sand Lily Pad LLC’s hotshot business, doing business as **Black Ram Logistics**, leased onto Totni Enterprise’s MC authority. Our rig: 2026 Ram 3500 dually and a 40 ft Big Tex gooseneck. Cargo up to 12,500 lb is OK; 12,501-15,300 lb is MAYBE (scale check, load centered just ahead of trailer axles); over 15,300 lb is a PASS. The Ram GVWR of 14,000 lb binds (CAT empty 10,940 lb on the truck). Tarps, straps.
+Installable phone app for Sand Lily Pad LLC’s hotshot business, doing business as **Black Ram Logistics**. Past delivered loads ran under the Totni lease; the company is no longer leased onto Totni. Our rig: 2026 Ram 3500 dually and a 40 ft Big Tex gooseneck. Cargo up to 12,500 lb is OK; 12,501-15,300 lb is MAYBE (scale check, load centered just ahead of trailer axles); over 15,300 lb is a PASS. The Ram GVWR of 14,000 lb binds (CAT empty 10,940 lb on the truck). Tarps, straps.
 
 **Live:** https://cd866.github.io/hotshotrate/
 
@@ -20,7 +20,7 @@ The app opens on five hubs: **Today**, **Loads**, **Money**, **Rig**, and **Team
 
 ## Booking scoreboard and broker vetting flags (v151)
 
-- **Booking scoreboard (Today, under Truck now).** Bar chart of loads booked per week for the last 8 weeks (ledger loads that are booked, in transit or delivered, by ledger date, weeks Mon-Sun), a dashed break-even line at 2.3 loads a week on Totni, this-week count and a 4-week average of the last full weeks. No dollar figures, so it is public like the rest of Today. The app has no broker contact log (call and email buttons are plain links), so the hit rate comes from a local tally: tap Booked, Called or No once per broker contact. It is saved on the phone only (`blackram_bk_tally_v1`) and shows booked / contacts over the last 4 weeks, with Undo.
+- **Booking scoreboard (Today, under Truck now).** Bar chart of loads booked per week for the last 8 weeks (ledger loads that are booked, in transit or delivered, by ledger date, weeks Mon-Sun), a dashed break-even line at 2.3 loads a week, this-week count and a 4-week average of the last full weeks. No dollar figures, so it is public like the rest of Today. The app has no broker contact log (call and email buttons are plain links), so the hit rate comes from a local tally: tap Booked, Called or No once per broker contact. It is saved on the phone only (`blackram_bk_tally_v1`) and shows booked / contacts over the last 4 weeks, with Undo.
 - **Broker vetting flags.** A small badge, MC Likely OK / Strict / Unknown, says whether a broker is likely to accept Totni's MC (liability filed $750K, vehicle out-of-service 80%, driver 33%). Tap it for a one-line reason. It shows on every Load Boards card and combo leg, the compare sheet, Reports load cards, the Rate Check Broker or MC field, and the Call sheet (that load's broker, plus the full list). Data is `data/broker_vetting.json` (broker business names and MC/DOT only): Likely OK = already booked us (ledger), Strict = publishes a $1M or higher liability minimum or vets through Highway (readyforloads.com, Oct-Nov 2026, and the 11/27 MC rating plan), everything else is Unknown. Matching is by MC, then DOT, then business name. Code is `vetting.js`.
 
 ## Load money waterfall (v275)
@@ -33,13 +33,13 @@ Saved on the phone (localStorage):
 
 | Setting | Default |
 |---|---|
-| Totni fee | 13% |
+| Carrier / dispatch fee | 13% |
 | Fuel + DEF | EIA diesel + pump premium / 8.0 mpg + $0.034/mi DEF, on loaded and empty miles (fallback $1.14 / loaded mi + $0.30 / empty mi); driver pay is not in the per-load estimate |
 | Empty miles cost | $0.30 / mi |
 | Min net EST | $500 ($300 for a same-day run under 250 total miles) |
 | Chain min | $1,000 total, no losing leg |
 | Trailer payment | $434.84 / month |
-| Insurance | $1,221.62 / month |
+| Insurance | $659.95 / month |
 | Truck note (other fixed) | $1,573.04 / month |
 | Deck warning | over 15,300 lb, or over 40 ft; 12,501-15,300 lb is a scale-check MAYBE |
 | MPG | 9, estimate, badged **EST** (shown as a fuel check only) |
@@ -110,6 +110,8 @@ Open http://127.0.0.1:4173
 ## Brand
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
+
+v342: Bluevine balance cards show the last-verified date and accuracy. Pending stays on the individual transaction rows in the Bluevine list. Driver 360 switches between Claudio Dias (0 hrs, no loads yet) and Meshach Riley. Sand Lily Pad is no longer leased onto Totni; past load fees stay labeled as historical Totni amounts. Rig Insurance shows the Dec 18 Progressive update: $8,401 term premium, $659.95 a month, Claudio Dias and Benjamin Smokovich scheduled.
 
 v341: Today Money Waterfall shows All-Time delivered-load totals by default, with All-Time / Monthly toggles and month buttons. Tap a pulling or refresh button again to cancel the in-flight request. Tapping Bluevine opens the available and posted balance, last-verified status, and latest transactions.
 

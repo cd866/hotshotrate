@@ -433,7 +433,7 @@
       var bvLogo = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
       var acc = (window.BlackRamApp && window.BlackRamApp.bankAccuracy) ? window.BlackRamApp.bankAccuracy(fin.data) : null;
       var accHtml = acc
-        ? '<span class="sb-tr fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>' + (acc.pending ? '<span class="sb-tr fin-bv-pend">Pending</span>' : '')
+        ? '<span class="sb-tr fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>'
         : '<span class="sb-tr">PIN-gated</span>';
       finTile = tile({ attrs: TA('cash', 'Bluevine cash. Open balance and transactions'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
         value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
