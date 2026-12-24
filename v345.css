@@ -505,10 +505,15 @@ html.br-ourrig header.top .rig-unit2 {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-.fl-hero-tile b,
-.fl-spec b,
-.rig-spec b {
+.fl-hero-tile b {
   white-space: nowrap;
+}
+.fl-spec b,
+.rig-spec b,
+.rig-spec dd {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .d3-mlbl {
   display: flex;

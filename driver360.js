@@ -10,7 +10,7 @@
   var FIN_KEY = 'blackram_fin_session_v1';
   var DRIVERS = {
     meshach: { id: 'meshach', name: 'Meshach', full: 'Meshach Riley', role: 'Driver and 1/3 partner | Black Ram Logistics', art: 'brand/meshach-360.png?v=133', face: 'brand/face-meshach-120.webp?v=179', alt: 'Illustration of Meshach, arms crossed, in front of the black Ram 3500 dually with the Big Tex gooseneck hitch at sunset.', empty: false },
-    claudio: { id: 'claudio', name: 'Claudio', full: 'Claudio Dias', role: 'Active driver (RAM 3500) | 1/3 partner', art: 'brand/claudio-360.png?v=347', face: 'brand/face-claudio.png?v=347', alt: 'Illustration of Claudio, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.', empty: true }
+    claudio: { id: 'claudio', name: 'Claudio', full: 'Claudio Dias', role: 'Active driver (RAM 3500) | 1/3 partner', art: 'brand/claudio-360.png?v=348', face: 'brand/face-claudio.png?v=348', alt: 'Illustration of Claudio, gray hair and sunglasses, arms crossed in front of a white Audi RS Q8 at sunset.', empty: true }
   };
   var NAME = 'Meshach';
   var FULL = 'Meshach Riley';

@@ -42,16 +42,16 @@
       "short": "International LT",
       "subtitle": "LT625 Day Cab Tractor · 6x4 Tandem",
       "status": "Acquiring",
-      "image": "assets/fleet-intl-lt-2019.webp?v=347",
+      "image": "assets/fleet-intl-lt-2019.webp?v=348",
       "trailer": "5th Wheel (Dry Van / Flatbed / Step Deck)",
       "gallery": [
         {
-          "src": "assets/fleet-intl-lt-2019.webp?v=347",
+          "src": "assets/fleet-intl-lt-2019.webp?v=348",
           "label": "Tractor",
           "alt": "Studio render: white 2019 International LT625 day cab tractor, dark studio."
         },
         {
-          "src": "assets/fleet-intl-lt-2019-trailer.webp?v=347",
+          "src": "assets/fleet-intl-lt-2019-trailer.webp?v=348",
           "label": "Full Trailer",
           "alt": "Studio render: white 2019 International LT625 day cab with a 53 ft dry van trailer, dark studio."
         }

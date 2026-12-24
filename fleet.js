@@ -210,9 +210,13 @@
     ]
   };
 
+  var WIDE = {
+    Purchase: 1, Engine: 1, Transmission: 1, 'Drive / Axles': 1
+  };
   function specTile(s) {
     var flag = FLAG[s[0]] ? ' is-flag' : '';
-    return '<div class="fl-spec' + flag + '"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
+    var wide = (WIDE[s[0]] || String(s[1] || '').length > 28) ? ' is-wide' : '';
+    return '<div class="fl-spec' + flag + wide + '"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
   }
   function groupedSpecs(u) {
     var specs = u.specs || [];
