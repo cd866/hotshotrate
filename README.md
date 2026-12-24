@@ -109,6 +109,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v333: Each key report has a Save and Share bar: Share, Save PNG, Export CSV, and Print. Share uses the phone share sheet and copies a summary on desktop. PNG cards are drawn on the phone with no CDN. Locked Finance and Accounting exports keep public figures only.
+
 v332: Horizontal sub-tabs, fleet pills, loan Activity/Details/Schedule, and Value vs Loan selectors are tactile buttons with a jewel-purple fill, gold border, and 44px tap height. Phone rows scroll sideways with a fade hint and keep the active button in view. Desktop bars wrap inside a subtle track.
 
 v331: Rig, Maintenance is per truck. All fleet shows a card for each unit with status and next due items. Unit 1 keeps the Ram 3500 and Big Tex plan. Unit 2 has its own Class 8 PM schedule from the 431,734 mi purchase baseline.
