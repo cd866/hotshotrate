@@ -38,6 +38,14 @@
         display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
       }
     }
+    @media (min-width: 1100px) {
+      .app { width: min(94vw, 1760px); max-width: min(94vw, 1760px); margin-left: auto; margin-right: auto; }
+      nav.tabbar.bnav { left: max(0px, calc((100vw - min(94vw, 1760px)) / 2)); }
+    }
+    @media (min-width: 1800px) {
+      .app { width: min(94vw, 2240px); max-width: min(94vw, 2240px); }
+      nav.tabbar.bnav { left: max(0px, calc((100vw - min(94vw, 2240px)) / 2)); }
+    }
   </style>
   <script>
     /* Installed desktop window only. Size and center are computed first.
@@ -118,9 +126,9 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=343" />
-  <link rel="stylesheet" href="desktop.css?v=343" />
-  <link rel="stylesheet" href="hub.css?v=343" />
+  <link rel="stylesheet" href="styles.css?v=344" />
+  <link rel="stylesheet" href="desktop.css?v=344" />
+  <link rel="stylesheet" href="hub.css?v=344" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -328,16 +336,16 @@
           </div>
           <div class="rs-frame">
             <picture class="rs-pic is-on" data-rs="rig-hooked">
-              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
+              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
             </picture>
             <picture class="rs-pic" data-rs="truck-studio">
-              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
             </picture>
             <picture class="rs-pic" data-rs="trailer-studio">
-              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
             </picture>
           </div>
         </figure>
@@ -1071,8 +1079,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v343</p>
-        <p class="fine app-version-note">v343: Our Rig and Fleet spec cards use Archivo titles, high-contrast labels, and dark-studio lighting. International LT flips between Tractor and Full Trailer studio shots and lists Penske specs plus maintenance history.</p>
+        <p class="app-version" id="app-version">v344</p>
+        <p class="fine app-version-note">v344: Studio renders stay sharp at full native resolution. International LT Tractor and Full Trailer both face the same direction. Desktop and ultrawide layouts use a wider shell.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1281,16 +1289,16 @@
           </div>
           <div class="rs-frame">
             <picture class="rs-pic is-on" data-rs="rig-hooked">
-              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
+              <source type="image/webp" srcset="brand/rig-hooked-800.webp 800w, brand/rig-hooked-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/rig-hooked-800.png" srcset="brand/rig-hooked-800.png 800w, brand/rig-hooked-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 dually hooked up to the Big Tex 25GN 40 ft gooseneck trailer, dark studio." decoding="async">
             </picture>
             <picture class="rs-pic" data-rs="truck-studio">
-              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/truck-studio-800.webp 800w, brand/truck-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/truck-studio-800.png" srcset="brand/truck-studio-800.png 800w, brand/truck-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Diamond Black 2026 Ram 3500 HD Laramie dually by itself, dark studio." decoding="async" loading="lazy">
             </picture>
             <picture class="rs-pic" data-rs="trailer-studio">
-              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1024px) 1120px, 100vw">
-              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1024px) 1120px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
+              <source type="image/webp" srcset="brand/trailer-studio-800.webp 800w, brand/trailer-studio-1600.webp 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw">
+              <img src="brand/trailer-studio-800.png" srcset="brand/trailer-studio-800.png 800w, brand/trailer-studio-1600.png 1600w" sizes="(min-width: 1800px) 1600px, (min-width: 1100px) 1280px, 100vw" width="1600" height="900" alt="Studio render: Big Tex 25GN-40D5A-MRBK 40 ft gooseneck trailer by itself on its landing gear, dark studio." decoding="async" loading="lazy">
             </picture>
           </div>
       </figure>
@@ -1324,24 +1332,24 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=343"></script>
-  <script defer src="tiles.js?v=343"></script>
-  <script defer src="wxicons.js?v=343"></script>
-  <script defer src="truckloc.js?v=343"></script>
-  <script defer src="vetting.js?v=343"></script>
-  <script defer src="receivables.js?v=343"></script>
-  <script defer src="app.js?v=343"></script>
-  <script defer src="fleet.js?v=343"></script>
-  <script defer src="rentals.js?v=343"></script>
-  <script defer src="pullbar.js?v=343"></script>
-  <script defer src="gallery.js?v=343"></script>
-  <script defer src="targets.js?v=343"></script>
-  <script defer src="econ.js?v=343"></script>
-  <script defer src="maintenance.js?v=343"></script>
-  <script defer src="dotready.js?v=343"></script>
-  <script defer src="tax.js?v=343"></script>
-  <script defer src="actions.js?v=343"></script>
-  <script defer src="billwf.js?v=343"></script>
+  <script defer src="relaycache.js?v=344"></script>
+  <script defer src="tiles.js?v=344"></script>
+  <script defer src="wxicons.js?v=344"></script>
+  <script defer src="truckloc.js?v=344"></script>
+  <script defer src="vetting.js?v=344"></script>
+  <script defer src="receivables.js?v=344"></script>
+  <script defer src="app.js?v=344"></script>
+  <script defer src="fleet.js?v=344"></script>
+  <script defer src="rentals.js?v=344"></script>
+  <script defer src="pullbar.js?v=344"></script>
+  <script defer src="gallery.js?v=344"></script>
+  <script defer src="targets.js?v=344"></script>
+  <script defer src="econ.js?v=344"></script>
+  <script defer src="maintenance.js?v=344"></script>
+  <script defer src="dotready.js?v=344"></script>
+  <script defer src="tax.js?v=344"></script>
+  <script defer src="actions.js?v=344"></script>
+  <script defer src="billwf.js?v=344"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1371,7 +1379,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=343';
+        m.src = 'maps.js?v=344';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1395,7 +1403,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=343';
+        s.src = 'rig360.js?v=344';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1471,7 +1479,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=343', function () {
+        window.BlackRamLoadScript('search.js?v=344', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1529,15 +1537,15 @@
     });
   })();
   </script>
-  <script defer src="bottomline.js?v=343"></script>
-  <script defer src="messages.js?v=343"></script>
-  <script defer src="dials.js?v=343"></script>
-  <script defer src="today.js?v=343"></script>
-  <script defer src="loadmoney.js?v=343"></script>
-  <script defer src="loadwf.js?v=343"></script>
-  <script defer src="wxbar.js?v=343"></script>
-  <script defer src="fold.js?v=343"></script>
-  <script defer src="saveshare.js?v=343"></script>
+  <script defer src="bottomline.js?v=344"></script>
+  <script defer src="messages.js?v=344"></script>
+  <script defer src="dials.js?v=344"></script>
+  <script defer src="today.js?v=344"></script>
+  <script defer src="loadmoney.js?v=344"></script>
+  <script defer src="loadwf.js?v=344"></script>
+  <script defer src="wxbar.js?v=344"></script>
+  <script defer src="fold.js?v=344"></script>
+  <script defer src="saveshare.js?v=344"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;
