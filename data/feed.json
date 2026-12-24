@@ -4196,7 +4196,7 @@
         },
         {
           "date": "2026-12-18",
-          "text": "Loan statements: truck note (Chase) unpaid principal $93,150.78 as of 12/5/2026, account current; December truck payment $1,573.04 not paid yet, due Thu 12/24. Trailer note (Synchrony) balance $23,656.12 as of 11/29/2026; December trailer payment $434.84 paid 12/16 (confirmed 12/18), next trailer payment due Tue 1/19/2027."
+          "text": "Loan statements: truck note (Chase) unpaid principal $93,150.78 as of 12/5/2026, account current; December truck payment $1,573.04 paid 12/21, next truck payment due Sun 1/24/2027. Trailer note (Synchrony) balance $23,656.12 as of 11/29/2026; December trailer payment $434.84 paid 12/19, next trailer payment due Tue 1/19/2027."
         },
         {
           "date": "2026-12-18",
@@ -4236,7 +4236,7 @@
       {
         "name": "Trailer note (Synchrony, 84 mo)",
         "monthly": 434.84,
-        "source": "Synchrony Big Tex statement 11/29/2026; Nov paid 11/9, Dec paid 12/16",
+        "source": "Synchrony Big Tex statement 11/29/2026; Nov paid 11/9, Dec paid 12/19",
         "lender": "Synchrony",
         "statement_balance": 23656.12,
         "statement_balance_label": "Statement balance",
@@ -4245,11 +4245,11 @@
         "december_payment": {
           "amount": 434.84,
           "paid": true,
-          "sent": "2026-12-16",
+          "sent": "2026-12-19",
           "due": "2026-12-19"
         },
         "next_due": "2027-01-19",
-        "note": "Synchrony statement 11/29/2026: balance $23,656.12; the 11/9 payment of $434.84 posted ($135.06 principal / $299.78 interest). December payment $434.84 paid 12/16, confirmed 12/18. Next trailer payment due Tue 1/19/2027. Not a payoff.",
+        "note": "Synchrony statement 11/29/2026: balance $23,656.12; the 11/9 payment of $434.84 posted ($135.06 principal / $299.78 interest). December payment $434.84 paid 12/19. Next trailer payment due Tue 1/19/2027. Not a payoff.",
         "amount_financed": 23612.34,
         "stated_value": 26280.0,
         "payment": 434.84,
@@ -4352,10 +4352,10 @@
         "due_day": 24,
         "first_payment": "2026-10-24",
         "in_service": "2026-10",
-        "payments_made": 2,
+        "payments_made": 3,
         "unpaid_principal": 93150.78,
         "unpaid_principal_as_of": "2026-12-05",
-        "next_due": "2026-12-24",
+        "next_due": "2027-01-24",
         "total_of_payments": 132135.36,
         "finance_charge": 37203.3,
         "pending_principal_credit": 5875.0,
@@ -4397,8 +4397,8 @@
     "cash_units": [
       {
         "id": "intl",
-        "name": "Unit 2 · 2019 International LT",
-        "short": "Unit 2 · International LT",
+        "name": "International LT",
+        "short": "International LT",
         "stated_value": 21500.0,
         "financed": 0,
         "status": "Acquiring",

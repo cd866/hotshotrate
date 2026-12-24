@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v336';
+  var APP_VERSION = 'v337';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
   var DF_URL = 'https://blackram-df.sandlilypad.workers.dev';
   var RELAY_PIN_KEY = 'blackram_relay_pin_v1';
@@ -9903,7 +9903,7 @@
     }).then(function (resp) {
       return resp.json().catch(function () { return null; }).then(function (j) {
         if (resp.ok && j && j.ok && j.data) {
-          finState.data = j.data; finState.error = ''; finState.fetchedAt = Date.now(); finState.refresh = j.refresh || null;
+          finState.data = (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) ? window.BlackRamBillWaterfall.applyPublicDue(j.data) : j.data; finState.error = ''; finState.fetchedAt = Date.now(); finState.refresh = j.refresh || null;
           if (finRefreshInFlight(j.data)) startBluevinePoll();
           else if (finMarkUpdatedIfDone(j.data, j.refresh)) { /* message set */ }
           try { sessionStorage.setItem(FIN_SESSION_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
@@ -10000,7 +10000,7 @@
     if (!root) return;
     var d = finState.data;
     if (!d) {
-      try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') d = finState.data = JSON.parse(c); } catch (e) { d = null; }
+      try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') { d = JSON.parse(c); if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d); finState.data = d; } } catch (e) { d = null; }
     }
     if (!d) {
       if (finState.error === 'nopin') root.innerHTML = financeIncoming() + finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.');
@@ -10044,7 +10044,13 @@
       (proj.start_note ? '<div class="fin-sub fin-adj">Start ' + finMoney(proj.start, true) + ' ' + esc(proj.start_note) + '</div>' : '') +
       '</section>';
 
-    var bills = (d.bills || []).map(function (b) {
+    var bills = (d.bills || []).slice().sort(function (a, b) {
+      var ap = a.status === 'paid' ? 1 : 0, bp = b.status === 'paid' ? 1 : 0;
+      if (ap !== bp) return ap - bp;
+      if (!a.next !== !b.next) return a.next ? -1 : 1;
+      if (a.next && b.next && a.next !== b.next) return a.next < b.next ? -1 : 1;
+      return 0;
+    }).map(function (b) {
       var dd = b.next ? finDaysFrom(b.next, today) : null;
       var when = b.next ? (finDay(b.next) + (dd != null ? ' | ' + (dd === 0 ? 'today' : dd > 0 ? dd + 'd' : -dd + 'd late') : '')) : 'date?';
       return '<li class="fin-row tl-tap tl-chev"' + tlAttrs('fin', 'bill:' + b.id, b.payee + '. Show bill details') + '><div class="fin-row-main"><b>' + esc(b.payee) + '</b>' +

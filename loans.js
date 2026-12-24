@@ -33,7 +33,14 @@
   function setPin(v) { try { if (v) localStorage.setItem(PIN_KEY, v); } catch (e) { /* private mode */ } }
 
   /* ---------- PIN-gated payload ---------- */
-  function fin() { try { var c = sessionStorage.getItem(FIN_KEY); return c ? JSON.parse(c) : null; } catch (e) { return null; } }
+  function fin() {
+    try {
+      var c = sessionStorage.getItem(FIN_KEY);
+      var d = c ? JSON.parse(c) : null;
+      if (d && window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) return window.BlackRamBillWaterfall.applyPublicDue(d);
+      return d;
+    } catch (e) { return null; }
+  }
   /* Account number only from the unlocked PIN session. Never from feed.json or source. */
   function accountNumber(id) {
     var d = fin(); if (!d || !id) return '';
@@ -574,6 +581,10 @@
   }
   window.BlackRamBills = { fin: fin, decorate: decorate, todayStrip: todayStrip, ensure: ensure, nextDue: nextDue, urg: urg, idFor: idFor, has: function () { return !!fin(); }, accountNumber: accountNumber, acctChip: acctChip, acctLast4: acctLast4 };
   document.addEventListener('blackram:fleet', function () {
+    var panel = document.getElementById('panel-loans');
+    if (panel && !panel.hidden) render();
+  });
+  document.addEventListener('blackram:feed-due', function () {
     var panel = document.getElementById('panel-loans');
     if (panel && !panel.hidden) render();
   });
