@@ -1,4 +1,4 @@
-/* Black Ram Logistics - Rig Rentals tab (v340).
+/* Black Ram Logistics - Rig Rentals tab (v349).
    Operator view of the 2027 Big Tex 25GN-40 listing: real field photos,
    published rates, live channels, and a quote calculator that matches
    /rentals/. City, ZIP, and area only. No street address, VIN, EIN,
@@ -39,7 +39,7 @@
     return '$' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
   }
   function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
-  function maxQty(unit) { return unit === 'days' ? 90 : unit === 'weeks' ? 12 : 3; }
+  function maxQty(unit) { return unit === 'days' ? 90 : 12; }
   function daysFor(unit, qty) {
     if (unit === 'weeks') return qty * 7;
     if (unit === 'months') return qty * 30;
@@ -190,10 +190,10 @@
           (u === 'days' ? 'Days' : u === 'weeks' ? 'Weeks' : 'Months') + '</button>';
       }).join('') +
       '</div>' +
+      '<p class="rn-qty-lab" id="rn-qty-lab">How many <span id="rn-qty-unit">' + esc(st.unit) + '</span></p>' +
       '<div class="rn-qty">' +
       '<button type="button" class="rn-qty-btn" id="rn-qty-minus" aria-label="Decrease quantity">-</button>' +
-      '<label class="rn-qty-lab" for="rn-qty">How many <span id="rn-qty-unit">' + esc(st.unit) + '</span>' +
-      '<input id="rn-qty" type="number" min="1" max="' + maxQty(st.unit) + '" value="' + q.qty + '" inputmode="numeric" /></label>' +
+      '<input id="rn-qty" type="number" min="1" max="' + maxQty(st.unit) + '" value="' + q.qty + '" inputmode="numeric" aria-labelledby="rn-qty-lab" />' +
       '<button type="button" class="rn-qty-btn" id="rn-qty-plus" aria-label="Increase quantity">+</button>' +
       '</div>' +
       '<div class="rn-out" aria-live="polite">' +
