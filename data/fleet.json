@@ -8,6 +8,14 @@
       "status": "Active",
       "image": "assets/fleet-ram3500.webp",
       "trailer": "2027 Big Tex 40 ft",
+      "hero": [
+        ["GVWR", "14,000 lb"],
+        ["Payload", "5,380 lb"],
+        ["GCW", "41,950 lb"],
+        ["Horsepower", "430 hp"],
+        ["Deck Length", "40 ft"],
+        ["Odometer", "7,935 mi"]
+      ],
       "specs": [
         ["Deck", "40 ft"],
         ["Width", "8.5 ft"],
@@ -20,20 +28,57 @@
       "id": "intl-lt-2019",
       "name": "International LT",
       "short": "International LT",
-      "subtitle": "LT625 Day Cab Tractor · 6×4 Tandem",
+      "subtitle": "LT625 Day Cab Tractor · 6x4 Tandem",
       "status": "Acquiring",
       "image": "assets/fleet-intl-lt-2019.webp",
       "trailer": "5th Wheel (Dry Van / Flatbed / Step Deck)",
+      "gallery": [
+        {
+          "src": "assets/fleet-intl-lt-2019.webp",
+          "label": "Tractor",
+          "alt": "Studio render: white 2019 International LT625 day cab tractor, dark studio."
+        },
+        {
+          "src": "assets/fleet-intl-lt-2019-trailer.webp",
+          "label": "Full Trailer",
+          "alt": "Studio render: white 2019 International LT625 day cab with a 53 ft dry van trailer, dark studio."
+        }
+      ],
+      "hero": [
+        ["Horsepower", "430 HP"],
+        ["GCW", "80,000 lb"],
+        ["Odometer", "431,734 mi"],
+        ["Purchase", "$21,500"]
+      ],
       "specs": [
-        ["Purchase", "$21,500"],
-        ["Engine", "International A26 13L · 430 HP w/ engine brake"],
-        ["Transmission", "Eaton Fuller Advantage 10-speed automated"],
-        ["Drive / Axles", "6×4 tandem · 3.25 ratio · 12.35K / 40K"],
-        ["GCW / Class", "Class 8 · 80,000 lb GCW"],
-        ["Chassis", "177 in wheelbase · Air ride · Sliding 5th wheel"],
-        ["Fuel / Tires", "Dual 160 gal tanks · 11R22.5"],
-        ["Color / Base", "White day cab · Jacksonville, FL"]
-      ]
+        ["Purchase", "$21,500 vs $24,750 asking"],
+        ["Condition", "Penske Level 2"],
+        ["Location", "Jacksonville, FL"],
+        ["Odometer", "431,734 mi"],
+        ["Engine", "International A26 13L diesel · 430 HP · engine brake"],
+        ["Transmission", "Eaton Fuller Advantage 10-spd automated · AOM15810"],
+        ["Drive / Axles", "6x4 tandem Meritor · 3.25 ratio · 12,350 lb front / 40,000 lb rear · Air Ride"],
+        ["GCW / Class", "80,000 lb · Class 8"],
+        ["Wheelbase", "177 in"],
+        ["5th Wheel", "Sliding"],
+        ["Tires", "11R22.5"],
+        ["Fuel", "Dual tanks · 160 gal"]
+      ],
+      "maintenance": [
+        ["06/24/2026", "418,105 mi", "Federal Annual Inspection + Fluid Change"],
+        ["12/20/2025", "397,076 mi", "Federal Annual Inspection + Coolant Sample & PS Filter"],
+        ["08/13/2025", "401,035 mi", "Replaced A/C Compressor & Dryer"],
+        ["06/30/2025", "377,570 mi", "Federal Annual Inspection + Fluid Change"],
+        ["01/28/2025", "368,491 mi", "Front-Left Air Disc Brake Caliper Repair (pins, tappets, boots) + Federal Annual Inspection"],
+        ["07/09/2024", "352,847 mi", "Federal Annual Inspection + Fluid Change + Coolant Sample"],
+        ["01/11/2024", "318,513 mi", "Replaced Service & Emergency Gladhands + Federal Annual Inspection"],
+        ["07/05/2023", "306,358 mi", "Federal Annual Inspection + Fluid Change"],
+        ["02/04/2023", "298,666 mi", "DPF Cleaned / Replaced / Exchanged"],
+        ["01/16/2023", "298,666 mi", "Federal Annual Inspection + Coolant Sample"],
+        ["07/27/2022", "298,521 mi", "Federal Annual Inspection + Fluid Change"],
+        ["02/28/2022", "295,066 mi", "Replaced Water Pump Tube / Pipe / Hose"]
+      ],
+      "maint_note": "18 model-level NHTSA recalls exist for the 2019 International LT. Confirm VIN-specific completion with Penske before pickup."
     }
   ]
 }

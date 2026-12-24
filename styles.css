@@ -9648,3 +9648,486 @@ html.rn-lb-open, html.rn-lb-open body { overflow: hidden; }
   .rn-out { grid-template-columns: 1fr; }
   .rn-ch-top { flex-wrap: wrap; }
 }
+
+/* v343: truck spec cards. Archivo hierarchy, recessed wells, dark-studio lighting. */
+:root {
+  --spec-label: #9c96ad;
+  --spec-value: #f5f3fa;
+  --spec-gold: #e6c278;
+  --spec-gold-rim: #d4af5f;
+  --spec-purple: #7c4dff;
+  --spec-purple-hi: #a27dff;
+  --spec-obsidian: #0b0a0e;
+  --spec-surface: #13111a;
+  --spec-well: rgba(255, 255, 255, 0.03);
+  --spec-hair: rgba(255, 255, 255, 0.08);
+}
+
+html.br-ourrig header.top .rig-card,
+.fl-card {
+  position: relative;
+  background:
+    radial-gradient(120% 48% at 50% -10%, rgba(230, 194, 120, 0.11), transparent 54%),
+    radial-gradient(80% 36% at 50% 0%, rgba(124, 77, 255, 0.10), transparent 62%),
+    var(--spec-surface);
+  border: 1px solid var(--spec-hair);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 40px rgba(0, 0, 0, 0.38);
+}
+html.br-ourrig header.top .rig-card {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.rig-unit-head { padding: 16px 16px 8px; }
+.rig-unit-k {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--spec-gold);
+}
+.rig-unit-title,
+.fl-body h2,
+.fl-trailer-title,
+.rig-unit-trailer {
+  font-family: "Archivo Black", "Archivo", system-ui, sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  color: var(--spec-value);
+}
+.rig-unit-title { font-size: 32px; line-height: 1.05; }
+.rig-unit-sub,
+.fl-sub,
+.fl-trailer {
+  font-family: "Archivo", system-ui, sans-serif;
+  color: #d8d3e4;
+  font-weight: 600;
+}
+.rig-unit-trailer,
+.fl-trailer-title {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--spec-gold);
+}
+.fl-trailer-title { font-size: 18px; }
+
+.rig-studio { margin: 8px 14px 14px; }
+.rig-studio-k {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  letter-spacing: 0.08em;
+  color: var(--spec-gold);
+}
+.rig-studio-cap { color: #cfc9dc; }
+
+.rs-frame,
+.fl-photo {
+  position: relative;
+  overflow: hidden;
+  background: var(--spec-obsidian);
+  border: 1px solid var(--spec-hair);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 28px 48px rgba(255, 255, 255, 0.035);
+}
+.rs-frame { border-radius: 14px; }
+.rs-frame::before,
+.fl-photo::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 78% 42% at 50% -6%, rgba(255, 248, 230, 0.16), transparent 58%),
+    radial-gradient(ellipse 92% 86% at 50% 52%, transparent 46%, rgba(5, 4, 8, 0.58) 100%);
+}
+.rs-frame img,
+.fl-photo img,
+.rig-unit2-img {
+  position: relative;
+  z-index: 1;
+}
+.fl-badge {
+  z-index: 3;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  letter-spacing: 0.08em;
+  color: #8eebc0;
+  background: rgba(11, 10, 14, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.45);
+}
+.fl-badge.is-wait {
+  color: #f0c36a;
+  box-shadow: inset 0 0 0 1px rgba(230, 194, 120, 0.55);
+}
+
+.rig-hero-specs,
+.fl-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 14px 12px;
+}
+.fl-hero { margin: 12px 0 4px; }
+.rig-hero-tile,
+.fl-hero-tile,
+.rig-spec,
+.fl-specs .fl-spec,
+.fl-specs div,
+.rig-math li,
+.rig-calls li {
+  min-width: 0;
+  background: var(--spec-well);
+  border: 1px solid var(--spec-hair);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.rig-hero-tile,
+.fl-hero-tile {
+  padding: 10px 12px 11px;
+}
+.rig-hero-tile span,
+.fl-hero-tile span,
+.rig-spec dt,
+.fl-specs span,
+.fl-spec-h,
+.rig-spec-h,
+.rig-max-k {
+  display: block;
+  margin: 0 0 4px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--spec-label);
+}
+.rig-hero-tile b,
+.fl-hero-tile b,
+.rig-max-n,
+.rig-math b,
+.rig-spec.is-flag dd,
+.fl-spec.is-flag b,
+.fl-specs div.is-flag b {
+  font-family: "Archivo Black", "Archivo", system-ui, sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  color: var(--spec-gold);
+  text-shadow: none;
+  letter-spacing: 0.01em;
+}
+.rig-hero-tile b,
+.fl-hero-tile b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.1;
+}
+.rig-hero-tile small,
+.fl-hero-tile small,
+.rig-max-n .unit {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.52em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f0e2b8;
+}
+.rig-max { padding: 6px 14px 10px; }
+.rig-max-n {
+  color: var(--spec-gold);
+  text-shadow: none;
+}
+.rig-max-why,
+.rig-max-note,
+.rig-truck-cap,
+.rig-truck-also {
+  color: var(--spec-value);
+}
+.rig-math { gap: 8px; }
+.rig-math li { padding: 10px 12px; background: var(--spec-well); }
+.rig-math span { color: var(--spec-label); font-weight: 600; letter-spacing: 0.04em; }
+.rig-math .is-result {
+  background: rgba(230, 194, 120, 0.10);
+  border-color: rgba(212, 175, 95, 0.55);
+}
+.rig-calls { gap: 8px; }
+.rig-calls li {
+  background: var(--spec-well);
+  border-color: var(--spec-hair);
+  color: var(--spec-value);
+}
+.rig-calls .t b { color: var(--spec-gold); font-family: "Archivo Black", sans-serif; font-weight: 400; }
+.rig-calls .t span { color: var(--spec-value); }
+.rig-calls .is-limit {
+  border-color: rgba(212, 175, 95, 0.55);
+  background: rgba(230, 194, 120, 0.10);
+}
+
+.rig-specs-panel {
+  margin: 8px 14px 14px;
+  border: 1px solid var(--spec-hair);
+  border-radius: 14px;
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgba(230, 194, 120, 0.06), transparent 60%),
+    rgba(11, 10, 14, 0.55);
+  --rig-label: var(--spec-label);
+  --rig-value: var(--spec-value);
+  --rig-value-glow: none;
+}
+.rig-specs-title {
+  font-family: "Archivo Black", sans-serif;
+  color: var(--spec-value);
+  text-shadow: none;
+}
+.rig-spec-sec { margin: 14px 0 0; }
+.rig-spec-h,
+.fl-spec-h {
+  margin: 0 0 8px;
+  color: var(--spec-gold-rim);
+}
+.rig-spec-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0;
+}
+.rig-spec {
+  margin: 0;
+  padding: 11px 12px 12px;
+}
+.rig-spec-wide { grid-column: 1 / -1; }
+.rig-spec dt {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--spec-label);
+}
+.rig-spec dd {
+  margin: 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: var(--spec-value);
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rig-spec.is-flag dd,
+.rig-spec-n {
+  font-family: "Archivo Black", "Archivo", system-ui, sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--spec-gold);
+  font-variant-numeric: tabular-nums;
+}
+.rig-spec-n { display: block; margin: 0 0 6px; }
+.rig-note { color: #cfc9dc; }
+
+.rig-unit2 { background: transparent; }
+.rig-unit2-buy { padding: 8px 14px 10px; }
+.rig-unit2-hitch { color: var(--spec-value); }
+.rig-unit2 .rig-hero-specs { margin-top: 4px; }
+#rig-unit2-specs { padding: 0 14px 16px; }
+.rig-unit2 .rig-spec-grid { padding: 0; }
+
+.fl-card { border-radius: 18px; }
+.fl-body { padding: 16px; }
+.fl-body h2 { font-size: 28px; line-height: 1.05; color: var(--spec-value); }
+.fl-spec-sec { margin: 12px 0 0; }
+.fl-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 4px;
+}
+.fl-specs .fl-spec,
+.fl-specs div {
+  background: var(--spec-well);
+  border-radius: 12px;
+  padding: 10px 12px 11px;
+}
+.fl-specs span {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--spec-label);
+}
+.fl-specs b {
+  display: block;
+  margin-top: 3px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--spec-value);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.fl-spec.is-flag b,
+.fl-specs div.is-flag b {
+  font-size: 18px;
+  line-height: 1.15;
+}
+.fl-focus {
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid rgba(162, 125, 255, 0.35);
+  background: rgba(124, 77, 255, 0.16);
+  color: #efeaff;
+}
+.fl-kicker { color: var(--spec-label); letter-spacing: 0.08em; }
+.fl-lead { color: #d8d3e4; }
+
+@media (min-width: 720px) {
+  .rig-hero-specs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rig-spec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .rig-hero-tile b { font-size: 26px; }
+}
+@media (min-width: 1024px) {
+  .rig-unit-title { font-size: 40px; }
+  .rig-unit-trailer { font-size: 24px; }
+  .fl-hero { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .rig-unit-title { font-size: 28px; }
+  .rig-hero-tile b, .fl-hero-tile b { font-size: 20px; }
+  .rig-spec-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* v343: International LT flippable studio gallery and Penske maintenance timeline. */
+.fl-gallery { touch-action: pan-y; position: relative; }
+.rs-frame.fl-gallery img,
+.fl-gallery img,
+.fl-gal-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+.fl-gallery img.is-on,
+.fl-gal-img.is-on { opacity: 1; }
+.fl-gal-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(11, 10, 14, 0.72);
+  color: #f5f3fa;
+  font-size: 28px;
+  line-height: 40px;
+  cursor: pointer;
+}
+.fl-gal-arrow.is-prev { left: 8px; }
+.fl-gal-arrow.is-next { right: 8px; }
+.fl-gal-pills {
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+.fl-photo .fl-gal-pills {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+}
+.rig-gal-pills { margin: 0 0 8px; }
+.fl-gal-pill {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 11px;
+  background: rgba(19, 17, 26, 0.88);
+  color: #d8d3e4;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.fl-gal-pill[aria-pressed="true"] {
+  color: #f7f4ee;
+  background: linear-gradient(180deg, rgba(124, 77, 255, 0.42), rgba(124, 77, 255, 0.24));
+  border-color: #d4af5f;
+  box-shadow: 0 0 0 1px rgba(212, 175, 95, 0.42);
+}
+.fl-maint {
+  margin: 14px 0 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.rig-unit2 .fl-maint { margin: 4px 14px 16px; }
+.fl-maint > summary {
+  min-height: 44px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e6c278;
+  list-style: none;
+}
+.fl-maint > summary::-webkit-details-marker { display: none; }
+.fl-maint-list {
+  margin: 0;
+  padding: 0 14px 8px;
+  list-style: none;
+}
+.fl-maint-list li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 2px 10px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.fl-maint-list time,
+.fl-maint-list b {
+  font-family: "Archivo Black", "Archivo", system-ui, sans-serif;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: #e6c278;
+  font-size: 13px;
+}
+.fl-maint-list span {
+  grid-column: 2;
+  color: #f5f3fa;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.fl-maint-note {
+  margin: 0;
+  padding: 0 14px 14px;
+  color: #d8d3e4;
+  font-size: 13px;
+  line-height: 1.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-gallery img, .fl-gal-img { transition: none; }
+}

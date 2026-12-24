@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v343: Our Rig and Fleet spec cards use Archivo Black titles and key numbers, tracked Archivo labels, recessed spec tiles, and dark-studio lighting on the truck photos. The International LT card flips between Tractor and Full Trailer studio shots and lists Penske specs plus the 60-month maintenance history.
+
 v342: Bluevine balance cards show the last-verified date and accuracy. Pending stays on the individual transaction rows in the Bluevine list. Driver 360 switches between Claudio Dias (0 hrs, no loads yet) and Meshach Riley. Sand Lily Pad is no longer leased onto Totni; past load fees stay labeled as historical Totni amounts. Rig Insurance shows the Dec 18 Progressive update: $8,401 term premium, $659.95 a month, Claudio Dias and Benjamin Smokovich scheduled.
 
 v341: Today Money Waterfall shows All-Time delivered-load totals by default, with All-Time / Monthly toggles and month buttons. Tap a pulling or refresh button again to cancel the in-flight request. Tapping Bluevine opens the available and posted balance, last-verified status, and latest transactions.
