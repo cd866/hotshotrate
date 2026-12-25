@@ -282,7 +282,7 @@
     var items = rows.map(function (r) {
       return '<li><time>' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>';
     }).join('');
-    return '<details class="fl-maint"><summary>60-month Penske maintenance</summary>' +
+    return '<details class="fl-maint" open><summary>60-month Penske maintenance</summary>' +
       '<ol class="fl-maint-list">' + items + '</ol>' +
       (u.maint_note ? '<p class="fl-maint-note">' + esc(u.maint_note) + '</p>' : '') +
       '</details>';
