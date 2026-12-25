@@ -1,71 +1,74 @@
-/* Black Ram Logistics v354: Insurance tab shows only active coverage.
-   Ultrawide keeps a clean multi-column card grid. iPhone tiles stay
-   inside two columns so labels and figures do not overflow. */
+/* Black Ram Logistics v354: secondary Bluevine balance after a scheduled
+   outbound ACH that is not yet deducted from available. Hidden when none. */
 
-#ins-root .in-tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-#ins-root .in-tile,
-#ins-root .in-card,
-#ins-root .in-row,
-#ins-root .in-kv,
-#ins-root .in-veh-card {
+.fin-after-ach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 8px;
   min-width: 0;
 }
-
-#ins-root .in-tile b,
-#ins-root .in-row b,
-#ins-root .in-kv b {
-  overflow-wrap: anywhere;
-}
-
-#ins-root .in-h h3,
-#ins-root .in-top h2,
-#ins-root .in-big,
-#ins-root .in-tile b {
+.fin-after-ach b {
   font-family: "Archivo Black", "Archivo", sans-serif;
   font-weight: 400;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--num-yellow, #F2C94C);
+  font-variant-numeric: tabular-nums;
+}
+.fin-after-ach span {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted, #b8b3c7);
 }
 
-@media (min-width: 720px) {
-  #ins-root .in-tiles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+#tl-sheet .tl-h span {
+  white-space: normal;
+  line-height: 1.35;
+  max-width: min(100%, 42ch);
 }
 
-@media (min-width: 1024px) {
-  html #ins-root {
-    display: grid;
-    columns: unset;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 28px;
-    align-items: start;
-  }
-  html #ins-root > .in-top,
-  html #ins-root > .in-tiles,
-  html #ins-root > .in-jump,
-  html #ins-root > .in-foot {
-    grid-column: 1 / -1;
-  }
+.bv-panel-after {
+  margin-top: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--c-surface-2, #1a1726);
+}
+.bv-panel-after b {
+  font-size: 20px;
 }
 
-@media (min-width: 1280px) {
-  html #ins-root {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.td-strip-bank .fin-after-ach,
+.fin-after-ach-sm {
+  margin-top: 4px;
+  gap: 2px 6px;
+}
+.td-strip-bank .fin-after-ach b,
+.fin-after-ach-sm b {
+  font-size: 14px;
+}
+.td-strip-bank .fin-after-ach span,
+.fin-after-ach-sm span {
+  display: block;
+  width: 100%;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
-@media (max-width: 719px) {
-  #ins-root .in-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #ins-root .in-row {
-    flex-wrap: wrap;
-  }
-  #ins-root .in-row > span,
-  #ins-root .in-row b {
-    flex: 1 1 100%;
-    text-align: left;
+.td-strip-bank {
+  height: auto !important;
+}
+
+@media (min-width: 768px) {
+  .fin-balance .fin-after-ach b {
+    font-size: 26px;
   }
 }
