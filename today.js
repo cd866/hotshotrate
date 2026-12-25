@@ -550,6 +550,25 @@
     if (!acc) return '';
     return '<small class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</small>';
   }
+  function bankAvailable() {
+    var d = finSession();
+    var acct = d && d.account;
+    if (!acct) return null;
+    var n = acct.available_balance != null ? acct.available_balance : acct.available;
+    n = Number(n);
+    return isFinite(n) ? n : null;
+  }
+  function bankAfterAchHtml() {
+    var d = finSession();
+    if (A().afterAchHtml) return A().afterAchHtml(d, 'fin-after-ach-sm');
+    return '';
+  }
+  function bankAfterAchNote() {
+    var d = finSession();
+    var info = A().afterAch ? A().afterAch(d) : null;
+    if (!info || !(info.total > 0.004) || info.after == null) return '';
+    return money2(info.after) + ' after ' + money2(info.total) + ' ACH out';
+  }
 
   function glanceTile(label, big, sub, go, tone, pend, meter, subHtmlExtra) {
     var cls = 'td-gl' + (tone ? ' td-gl-' + tone : '');
@@ -1193,10 +1212,12 @@
     if (BL && BL.ensure && (!BL.has || !BL.has())) { try { BL.ensure(null); } catch (e) { /* ignore */ } }
     var R = null;
     if (BW && BW.runway) { try { R = BW.runway(); } catch (e) { R = null; } }
-    var bankBig = (R && R.start != null && isFinite(R.start)) ? money2(R.start) : 'PIN';
-    var bankUnlocked = !!(R && R.start != null);
+    var availN = bankAvailable();
+    var bankBig = (availN != null) ? money2(availN) : ((R && R.start != null && isFinite(R.start)) ? money2(R.start) : 'PIN');
+    var bankUnlocked = availN != null || !!(R && R.start != null);
     var acc = bankUnlocked ? bankAccuracy() : null;
     var bankSub = bankUnlocked ? ((acc && acc.caption) || 'Bluevine') : 'Open Finance';
+    var afterNote = bankUnlocked ? bankAfterAchNote() : '';
     var rows = unpaidRows(f), owed = 0;
     rows.forEach(function (r) { if (r.expected != null) owed += r.expected; });
     var bill = nextBill();
@@ -1209,8 +1230,10 @@
     }
     var bvLogo = (A().bluevineLogoHtml) ? A().bluevineLogoHtml('fin-bv-logo-sm') : '';
     var bankSubHtml = bankUnlocked ? bankAccuracyHtml() : '<small>' + esc(bankSub) + '</small>';
+    var afterHtml = bankUnlocked ? bankAfterAchHtml() : '';
+    var bankAria = 'Bluevine ' + bankBig + (afterNote ? '. ' + afterNote : '') + (bankSub ? '. ' + bankSub : '') + '. Open balance and transactions';
     var bankCell = '<div class="td-strip-bank">' + bvLogo +
-      '<button type="button" data-td-q="bluevine" aria-label="' + esc('Bluevine ' + bankBig + (bankSub ? '. ' + bankSub : '') + '. Open balance and transactions') + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + bankSubHtml + '</button></div>';
+      '<button type="button" data-td-q="bluevine" aria-label="' + esc(bankAria) + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + afterHtml + bankSubHtml + '</button></div>';
     return '<section class="td-strip" aria-label="Now">' +
       bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
