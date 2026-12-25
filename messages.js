@@ -128,10 +128,10 @@
       var row = {
         id: it.id, label: it.label || '', text: it.text || '', date: it.date || '', kind: it.kind || '', go: it.go || ''
       };
-      if (facts && it.id === 'totni-coi' && facts.totniEnd) {
-        row.date = facts.totniEnd;
+      if (facts && it.id === 'totni-coi' && facts.ownEnd) {
+        row.date = facts.ownEnd;
         row.kind = 'insurance';
-        if (facts.totniText) row.text = facts.totniText;
+        if (facts.coiText) row.text = facts.coiText;
       }
       push(out, row);
     });

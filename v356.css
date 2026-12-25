@@ -1,0 +1,56 @@
+/* Black Ram Logistics v356: International LT 60-month Penske
+   maintenance starts open on Fleet. The list stays toggleable.
+   Date, miles, and work text wrap inside the card on iPhone. */
+
+.fl-maint[open] > summary {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fl-maint > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fl-maint > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #e6c278;
+  border-bottom: 2px solid #e6c278;
+  transform: rotate(45deg);
+  margin-top: -4px;
+}
+
+.fl-maint[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-top: 4px;
+}
+
+.fl-maint-list li {
+  min-width: 0;
+}
+
+.fl-maint-list time,
+.fl-maint-list b,
+.fl-maint-list span {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.fl-maint-list span {
+  color: #f5f3fa;
+}
+
+@media (max-width: 420px) {
+  .fl-maint-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+  .fl-maint-list span {
+    grid-column: 1;
+  }
+}
