@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v353';
+  var APP_VERSION = 'v354';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -10026,6 +10026,74 @@
     acct = acct || {};
     return acct.posted_balance != null ? acct.posted_balance : null;
   }
+  // v354: scheduled outbound ACH that Bluevine has not yet taken out of available.
+  // Progressive-style pending holds already sit in available (posted minus available)
+  // and must not be subtracted again.
+  function finTxScheduled(t) {
+    if (!t) return false;
+    if (t.scheduled === true) return true;
+    var s = String(t.scheduled == null ? '' : t.scheduled).toLowerCase();
+    return s === 'true' || s === 'scheduled';
+  }
+  function finTxAchOut(t) {
+    if (!t) return false;
+    var amt = Number(t.amount);
+    if (!isFinite(amt) || amt >= -0.004) return false;
+    var ch = String(t.channel || '').toLowerCase();
+    var kind = String(t.kind || '').toLowerCase();
+    if (ch === 'ach' || kind === 'ach') return true;
+    if (finTxScheduled(t) || t.manual_pending === true) return true;
+    return /\bach\b/i.test(String(t.desc || '') + ' ' + String(t.bank_text || ''));
+  }
+  function finHeldGap(acct) {
+    var avail = Number(finAvail(acct));
+    var posted = finPosted(acct);
+    if (posted == null || !isFinite(Number(posted)) || !isFinite(avail)) return 0;
+    return Math.max(0, Math.round((Number(posted) - avail) * 100) / 100);
+  }
+  function finUnreflectedAch(d) {
+    var empty = { total: 0, after: null, items: [] };
+    if (!d || !d.account) return empty;
+    var avail = Number(finAvail(d.account));
+    if (!isFinite(avail)) return empty;
+    var held = finHeldGap(d.account);
+    var nonSchedHold = 0;
+    var nonSchedAch = 0;
+    var schedAch = 0;
+    ((d.transactions) || []).forEach(function (t) {
+      if (!finTxPending(t)) return;
+      var amt = Number(t.amount);
+      if (!isFinite(amt) || amt >= -0.004) return;
+      var abs = Math.abs(amt);
+      if (finTxScheduled(t)) {
+        schedAch += abs;
+        return;
+      }
+      nonSchedHold += abs;
+      if (finTxAchOut(t)) nonSchedAch += abs;
+    });
+    nonSchedHold = Math.round(nonSchedHold * 100) / 100;
+    nonSchedAch = Math.round(nonSchedAch * 100) / 100;
+    schedAch = Math.round(schedAch * 100) / 100;
+    var heldLeft = Math.max(0, Math.round((held - nonSchedHold) * 100) / 100);
+    var unrefSched = Math.max(0, Math.round((schedAch - heldLeft) * 100) / 100);
+    var coveredNon = Math.min(held, nonSchedHold);
+    var unrefNon = held > 0.005 ? Math.max(0, Math.round((nonSchedAch - coveredNon) * 100) / 100) : 0;
+    var total = Math.round((unrefSched + unrefNon) * 100) / 100;
+    if (total < 0.005) return empty;
+    return { total: total, after: Math.round((avail - total) * 100) / 100 };
+  }
+  function finAfterAchLabel(info) {
+    if (!info || !(info.total > 0.004)) return '';
+    return 'After -' + finMoney(info.total, true) + ' ACH out';
+  }
+  function finAfterAchHtml(d, extraClass) {
+    var info = finUnreflectedAch(d);
+    if (!(info.total > 0.004) || info.after == null) return '';
+    return '<div class="fin-after-ach' + (extraClass ? ' ' + extraClass : '') + '">' +
+      '<b>' + finMoney(info.after, true) + '</b>' +
+      '<span>' + esc(finAfterAchLabel(info)) + '</span></div>';
+  }
   function finRefreshPending(d) {
     var r = finState.refresh;
     if (!r || r.status !== 'requested' || !r.requested_at) return false;
@@ -10230,12 +10298,16 @@
     }
     var acct = d.account || {};
     var avail = finAvail(acct), posted = finPosted(acct);
+    var afterAch = finUnreflectedAch(d);
     var busy = finBvBusy();
+    var panelSub = 'Available ' + finMoney(avail, true);
+    if (afterAch.total > 0.004) panelSub += ' | ' + finMoney(afterAch.after, true) + ' after ' + finMoney(afterAch.total, true) + ' ACH out';
     var body = '<div class="bv-panel" id="bv-panel">' +
       '<div class="bv-panel-bals">' +
       '<div><span>Available</span><b>' + finMoney(avail, true) + '</b></div>' +
       '<div><span>Posted</span><b>' + (posted != null ? finMoney(posted, true) : finMoney(avail, true)) + '</b></div>' +
       '</div>' +
+      finAfterAchHtml(d, 'bv-panel-after') +
       '<div class="bv-panel-status">' + finBankAccuracyHtml(d) + '</div>' +
       '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn' + (busy ? ' is-checking' : '') + '" id="bv-panel-refresh"' +
       (busy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : ' aria-label="Refresh Bluevine"') + '>' +
@@ -10244,7 +10316,7 @@
       '<h3 class="bv-panel-h">Latest transactions</h3>' + bluevineTxRows(d) + '</div>';
     T.open({
       title: 'Bluevine',
-      sub: 'Available ' + finMoney(avail, true),
+      sub: panelSub,
       body: body,
       bind: function (pane) {
         var btn = pane.querySelector('#bv-panel-refresh');
@@ -10481,12 +10553,16 @@
     var low = range === 60 ? proj.low60 : proj.low30;
 
     var avail = finAvail(acct), posted = finPosted(acct);
-    var bal = '<section class="fin-card fin-balance tl-tap tl-chev tl-chev-top"' + tlAttrs('fin', 'bal', 'Bank balance ' + finMoney(avail, true) + '. Show transactions') + '>' +
+    var afterAch = finUnreflectedAch(d);
+    var balAria = 'Bank balance ' + finMoney(avail, true);
+    if (afterAch.total > 0.004) balAria += '. ' + finMoney(afterAch.after, true) + ' after ' + finMoney(afterAch.total, true) + ' ACH out';
+    var bal = '<section class="fin-card fin-balance tl-tap tl-chev tl-chev-top"' + tlAttrs('fin', 'bal', balAria + '. Show transactions') + '>' +
       '<div class="fin-bank-head">' + finBvLogoHtml() +
       '<div class="fin-kicker">' + esc(acct.bank + ' ' + acct.name) + ' ...' + esc(acct.last4) + '</div></div>' +
       '<div class="fin-big">' + finMoney(avail, true) + '</div>' +
       '<div class="fin-sub">Available</div>' +
       ((posted != null && Math.abs(posted - avail) > 0.004) ? '<div class="fin-posted-line">Posted ' + finMoney(posted, true) + '</div>' : '') +
+      finAfterAchHtml(d) +
       finAsOfLine(d) +
       '<div class="fin-mini-row">' +
       '<span class="fin-owed-link" data-tl="fin" data-tl-arg="owed" role="button" tabindex="0" aria-label="Owed to us. Show money coming in"><span>Owed to us</span><b class="pos">' + finMoney(d.income_pending_total, true) + '</b></span>' +
@@ -12117,6 +12193,8 @@
     bankAsOf: finBankAsOf,
     bankAccuracy: finBankAccuracy,
     bankAccuracyHtml: finBankAccuracyHtml,
+    afterAch: finUnreflectedAch,
+    afterAchHtml: finAfterAchHtml,
     cleanPayCopy: cleanPayCopy,
     sanitizeFinancials: sanitizeFinancials
   });

@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v354: Bluevine balance cards keep the live available figure and, when a scheduled outbound ACH is not yet deducted, show a second number for the balance after that ACH. Pending holds already in available, such as Progressive, are not subtracted twice.
+
 v353: Accounting How the nets connect stays compact on desktop and ultrawide. The bridge chart keeps a capped width and height so labels, bars, and figures stay readable.
 
 v352: Bluevine balance sits at the top of Finance, above loads due, bills, and the cash projection, on iPhone and desktop.
