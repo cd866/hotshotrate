@@ -273,7 +273,7 @@
     return card('in-veh', 'Covered vehicles', 'Stated amount and loss payee',
       '<div class="in-veh-card"><div class="in-pol-h"><b>2026 RAM 3500</b>' + pill('ok', 'Covered') + '</div>' +
       kv('Stated amount', '$81,145') +
-      kv('Radius / miles', '500+ mi radius, 60,000-79,999 mi/yr') +
+      kv('Use', '500+ mi radius, 60,000-79,999 mi/yr') +
       kv('Comprehensive', '$5,000 deductible, $1,561') +
       kv('Collision', '$5,000 deductible, $2,694') +
       kv('Vehicle total', '$6,713') +
