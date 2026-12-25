@@ -1,0 +1,71 @@
+/* Black Ram Logistics v355: Insurance tab shows only active coverage.
+   Ultrawide keeps a clean multi-column card grid. iPhone tiles stay
+   inside two columns so labels and figures do not overflow. */
+
+#ins-root .in-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#ins-root .in-tile,
+#ins-root .in-card,
+#ins-root .in-row,
+#ins-root .in-kv,
+#ins-root .in-veh-card {
+  min-width: 0;
+}
+
+#ins-root .in-tile b,
+#ins-root .in-row b,
+#ins-root .in-kv b {
+  overflow-wrap: anywhere;
+}
+
+#ins-root .in-h h3,
+#ins-root .in-top h2,
+#ins-root .in-big,
+#ins-root .in-tile b {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-weight: 400;
+}
+
+@media (min-width: 720px) {
+  #ins-root .in-tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  html #ins-root {
+    display: grid;
+    columns: unset;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 28px;
+    align-items: start;
+  }
+  html #ins-root > .in-top,
+  html #ins-root > .in-tiles,
+  html #ins-root > .in-jump,
+  html #ins-root > .in-foot {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1280px) {
+  html #ins-root {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 719px) {
+  #ins-root .in-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #ins-root .in-row {
+    flex-wrap: wrap;
+  }
+  #ins-root .in-row > span,
+  #ins-root .in-row b {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+}

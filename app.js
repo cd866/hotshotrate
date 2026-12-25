@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v354';
+  var APP_VERSION = 'v355';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -11692,12 +11692,11 @@
       'Sand Lily Pad LLC / Black Ram Logistics',
       'MC and DOT: ask Claudio',
       '',
-      'INSURANCE (ask Claudio for the current COI; past Totni COI is historical)',
-      'Insurer: United Financial Casualty Company (Progressive)',
-      'Auto liability: $1,000,000',
-      'Cargo: $100,000 ($2,500 deductible)',
-      'Policy ending in 8412',
-      'Request a COI: ask Claudio (producer on file is Marquee Insurance Group LLC)',
+      'INSURANCE (ask Claudio for the current COI)',
+      'Insurer: Progressive County Mutual Ins Co',
+      'Non-trucking liability: $1,000,000 CSL',
+      'Cargo: $100,000 ($1,000 deductible)',
+      'Request a COI: ask Claudio',
       '',
       'EQUIPMENT',
       '2026 Ram 3500 dually',
