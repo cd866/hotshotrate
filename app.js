@@ -10301,7 +10301,7 @@
     var afterAch = finUnreflectedAch(d);
     var busy = finBvBusy();
     var panelSub = 'Available ' + finMoney(avail, true);
-    if (afterAch.total > 0.004) panelSub += ' | ' + finMoney(afterAch.after, true) + ' after ' + finMoney(afterAch.total, true) + ' ACH out';
+    if (afterAch.total > 0.004) panelSub += '<br>' + finMoney(afterAch.after, true) + ' after ' + finMoney(afterAch.total, true) + ' ACH out';
     var body = '<div class="bv-panel" id="bv-panel">' +
       '<div class="bv-panel-bals">' +
       '<div><span>Available</span><b>' + finMoney(avail, true) + '</b></div>' +
