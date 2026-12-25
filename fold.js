@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var CFG = [
-    { root: 'ins-root', card: '.in-card', head: '.in-h', fold: ['in-lease', 'in-cmp', 'in-tsteps', 'in-tire', 'in-theft', 'in-steps', 'in-docs'] },
+    { root: 'ins-root', card: '.in-card', head: '.in-h', fold: ['in-steps', 'in-docs', 'in-idcards'] },
     { root: 'panel-maint', card: '.mt-card', head: '.mt-h', fold: ['mt-log', 'mt-warr', 'mt-chk', 'mt-man'] },
     { root: 'panel-acct', card: '.ac-card', head: '.ac-h', fold: ['ac-driver', 'ac-rev', 'ac-exp', 'ac-ar', 'ac-bills', 'ac-bs'] },
     { root: 'panel-tax', card: '.dr-card', head: '.dr-h', fold: ['tx-rules', 'tx-docs', 'tx-qs', 'Sources', 'The LLC for tax'] },

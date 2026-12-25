@@ -4259,24 +4259,20 @@
       {
         "name": "Commercial auto insurance (Progressive via TAP)",
         "monthly": 659.95,
-        "source": "Policy change 12/18/2026 (TAP updated COI + Progressive revised payment schedule): new term premium $8,401.00; installments $659.95. Down $2,383.81 paid 10/30; 11/30 installment $1,221.62 paid.",
-        "premium_12mo": 8401.0,
+        "source": "Declarations amended 12/18/2026: 12-month premium and fees $8,411.00 ($7,480 auto + $921 cargo + $10 TX MVCPA). Installments $659.95. Down $2,383.81 paid 10/30; November installment $1,221.62 paid; December installment $659.95 paid 12/24.",
+        "premium_12mo": 8411.0,
         "initial_payment": 2383.81,
         "initial_paid": "2026-10-30",
         "installments": {
-          "count": 9,
+          "count": 8,
           "amount": 659.95,
           "last_amount": 659.97,
           "due_dates_known": true,
-          "first_due": "2026-12-30",
-          "next_due": "2026-12-30",
+          "first_due": "2027-01-30",
+          "next_due": "2027-01-30",
           "next_amount": 659.95,
-          "due_day": "30th of each month (Feb 28), 12/30/2026 to 8/30/2027",
+          "due_day": "30th of each month (Feb 28), 1/30/2027 to 8/30/2027",
           "remaining": [
-            [
-              "2026-12-30",
-              659.95
-            ],
             [
               "2027-01-30",
               659.95
@@ -4310,14 +4306,10 @@
               659.97
             ]
           ],
-          "remaining_total": 5939.57,
-          "dec_30_note": "12/30/2026 installment is $659.95, then $659.95 monthly through 07/30/2027, final $659.97 on 08/30/2027."
+          "remaining_total": 4999.62,
+          "paid_note": "December installment $659.95 paid 12/24/2026. Next installment $659.95 due 1/30/2027."
         },
-        "total_cash_12mo": 9545.0,
-        "avg_monthly_incl_down": 795.42,
-        "unconfirmed": "dashcam (Snapshot Pro) cost",
-        "previous_monthly": 1221.62,
-        "coverage": "$1,000,000 non-trucking liability, physical damage on truck and trailer, $100,000 cargo (changed 12/18/2026)"
+        "coverage": "$1,000,000 non-trucking liability CSL, $100,000 cargo with $1,000 deductible, comprehensive and collision with $5,000 deductibles, UM/UIM $30,000/$60,000, UM property damage $25,000, PIP $2,500. Medical payments rejected. Amended 12/18/2026."
       },
       {
         "name": "Truckstop Freight Match (INV-4492445)",

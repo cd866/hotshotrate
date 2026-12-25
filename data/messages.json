@@ -5,8 +5,8 @@
     {
       "id": "totni-coi",
       "label": "Insurance certificate",
-      "text": "Sand Lily Pad is no longer leased onto Totni. Ask Claudio for the current certificate of insurance before the next dispatch.",
-      "date": "2026-12-10",
+      "text": "Progressive commercial auto via TAP is active through Oct 30, 2027. Ask Claudio for the current certificate of insurance before the next dispatch.",
+      "date": "2027-10-30",
       "kind": "insurance",
       "go": "tab:ins"
     }

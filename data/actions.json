@@ -37,7 +37,7 @@
    "go_label": "Finance: bills",
    "covers": [],
    "sens": false,
-   "why": "The 11/30 Progressive installment is paid. Next Progressive payment is $659.95 due 12/30/2026.",
+   "why": "The 11/30 Progressive installment is paid. December $659.95 was paid 12/24/2026. Next Progressive payment is $659.95 due 1/30/2027.",
    "steps": [
     "Check the checking balance",
     "Make sure the payment clears by 11/30"
@@ -56,7 +56,7 @@
    "go_label": "Insurance",
    "covers": [],
    "sens": false,
-   "why": "Progressive is current. Next installment is $659.95 due 12/30/2026.",
+   "why": "Progressive is current. December $659.95 was paid 12/24/2026. Next installment is $659.95 due 1/30/2027.",
    "steps": [],
    "status": "done",
    "pin_detail": false
