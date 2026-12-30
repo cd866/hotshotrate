@@ -178,7 +178,7 @@ html .au-view .au-unit-k {
   font-size: 20px;
   color: #f5f1e6;
 }
-html .au-view .au-unit-lt img {
+html .au-view .au-unit img {
   display: block;
   width: 100%;
   height: auto;
@@ -186,6 +186,45 @@ html .au-view .au-unit-lt img {
   object-fit: contain;
   background: #0b0a0e;
   border-radius: 14px;
+}
+html .au-view .au-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+html .au-view .au-chips li {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(228, 178, 60, 0.35);
+  background: rgba(228, 178, 60, 0.08);
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #f0c96a;
+}
+html .au-view .au-points {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html .au-view .au-points li {
+  margin: 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #d8d3e6;
+}
+html .au-view .au-points b {
+  color: #f5f1e6;
+  font-weight: 700;
 }
 html .au-view .au-shots {
   display: grid;
@@ -224,10 +263,10 @@ html .au-view .au-fine {
   margin: 4px 0 0;
   text-align: left;
   font-family: "Archivo", system-ui, sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: #8a849c;
 }
 .footer-about {
@@ -241,6 +280,22 @@ html .au-view .au-fine {
   font-weight: 700;
   color: #c4b5fd;
   cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  html .au-view .au-scroll {
+    gap: 16px;
+    padding-top: 8px;
+  }
+  html .au-view .au-top { gap: 14px; }
+  html .au-view .au-hero-studio .rs-switch { margin-bottom: 8px; }
+  html .au-view .au-hero-studio .rs-frame {
+    aspect-ratio: 2 / 1;
+  }
+  html .au-view .au-hero-studio .rs-pic img {
+    object-fit: cover;
+    object-position: center 62%;
+  }
 }
 
 @media (min-width: 768px) {
@@ -258,7 +313,7 @@ html .au-view .au-fine {
     align-items: flex-start;
   }
   html .au-view .au-units {
-    grid-template-columns: 1.2fr 0.8fr;
+    grid-template-columns: 1fr 1fr;
     gap: 24px;
   }
   html .au-view .au-shots {
@@ -327,7 +382,7 @@ html .au-view .au-fine {
   html .au-view .au-owners { grid-column: 2; grid-row: 2; }
   html .au-view .au-people { grid-template-columns: 1fr; }
   html .au-view .au-person { flex-direction: row; align-items: center; }
-  html .au-view .au-units { grid-template-columns: 1.15fr 0.85fr; }
+  html .au-view .au-units { grid-template-columns: 1fr 1fr; }
   html .au-view .au-unit-v,
   html .au-view .au-copy { font-size: 18px; }
   html .au-view .au-shots img,
