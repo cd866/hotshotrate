@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v357: Bluevine balance cards show the last bank-verified date and time in Central, mark the figure Outdated when Plaid needs a reconnect, the relay flags the balance stale, or the verified time is over 26 hours old. A Reconnect button opens the relay Plaid page. Failed refreshes show a plain message.
+
 v356: The International LT card on Fleet opens the 60-month Penske maintenance list by default, with all 12 dated entries visible. The section still collapses when tapped.
 
 v355: Insurance shows only active coverage. Progressive commercial auto via TAP lists the Dec 18 declarations: $8,411 twelve-month premium and fees, $1,000,000 NTL, $100,000 cargo, RAM 3500 and Big Tex stated amounts, rated drivers, and current billing with $659.95 next due Jan 30, 2027. Trailer tire, wheel, and theft contracts and Towlos Protect+ sit beside the policy. Totni cards and stale December due badges are gone.

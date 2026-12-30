@@ -135,7 +135,7 @@
     fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin() }), cache: 'no-store', signal: st.abort ? st.abort.signal : undefined })
       .then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
-          if (r.ok && j && j.ok && j.data) { st.error = ''; st.fetchedAt = Date.now(); try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ } }
+          if (r.ok && j && j.ok && j.data) { if (j.refresh) j.data.bv_refresh = j.data.bv_refresh || j.refresh; if (j.bv_refresh) j.data.bv_refresh = j.bv_refresh; st.error = ''; st.fetchedAt = Date.now(); try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ } }
           else if (r.status === 401) { st.error = 'wrongpin'; try { sessionStorage.removeItem(FIN_KEY); } catch (e) { /* ignore */ } }
           else st.error = (j && j.error) || ('Could not load (' + r.status + ')');
         });

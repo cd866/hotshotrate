@@ -1,0 +1,81 @@
+/* Black Ram Logistics v357: Bluevine reconnect notice on the balance
+   surfaces and in the Bluevine drawer. Tap-to-open stays on the card. */
+
+.fin-bv-reconnect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(252, 165, 165, 0.45);
+  border-radius: 12px;
+  background: rgba(140, 28, 19, 0.28);
+  min-width: 0;
+}
+.fin-bv-reconnect span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #fecaca;
+}
+.fin-bv-reconnect-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.bv-panel-reconnect {
+  margin-top: 0;
+}
+
+.td-strip-bank .fin-bv-reconnect,
+.fin-bv-reconnect-sm {
+  margin-top: 6px;
+  padding: 6px 8px;
+  gap: 6px;
+}
+.td-strip-bank .fin-bv-reconnect span,
+.fin-bv-reconnect-sm span {
+  flex: 1 1 100%;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.td-strip .td-strip-bank .fin-bv-reconnect-btn,
+.td-strip-bank .fin-bv-reconnect-btn,
+.fin-bv-reconnect-sm .fin-bv-reconnect-btn {
+  width: auto !important;
+  min-height: 32px !important;
+  height: auto !important;
+  padding: 4px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(252, 165, 165, 0.55) !important;
+  background: rgba(140, 28, 19, 0.55) !important;
+  color: #fff5f5 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sb-t .fin-bv-reconnect,
+.ac-h .fin-bv-reconnect,
+.bw-tiles .fin-bv-reconnect,
+.rw-card .fin-bv-reconnect {
+  margin-top: 8px;
+}
+
+.fin-balance .fin-bv-acc {
+  white-space: normal;
+}
+
+@media (min-width: 768px) {
+  .fin-balance .fin-bv-reconnect span {
+    font-size: 14px;
+  }
+}

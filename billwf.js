@@ -173,7 +173,7 @@
      Progressive ACH). Dropped once a newer pull includes them: a bank line with the same amount within
      5 days, a matching pending outgoing amount, or a bank as-of date later than the debit date. */
   function pendingAdj(d) {
-    var asOf = String(d.bank_as_of || d.as_of || '').slice(0, 10), acct = d.account || {}, out = { total: 0, items: [] };
+    var asOf = String(d.bank_as_of || (d.account && d.account.as_of) || d.bank_verified_at || '').slice(0, 10), acct = d.account || {}, out = { total: 0, items: [] };
     (d.pending_debits || []).forEach(function (x) {
       if (x.applied === false) return;
       var amt = Number(x.amount); if (!isFinite(amt) || !x.date) return;
@@ -380,7 +380,7 @@
     return n ? { since: last, amount: rnd(sum), n: n } : { since: last, amount: 0, n: 0 };
   }
   function fuelPendingAdj(d) {
-    var fs = loadFuel(), asOf = String(d.bank_as_of || d.as_of || '').slice(0, 10), out = { total: 0, items: [] };
+    var fs = loadFuel(), asOf = String(d.bank_as_of || (d.account && d.account.as_of) || d.bank_verified_at || '').slice(0, 10), out = { total: 0, items: [] };
     var keep = [], changed = false;
     (fs.pending || []).forEach(function (p) {
       if (p.cleared) return;
@@ -512,7 +512,7 @@
     var owedTot = owed.reduce(function (a, i) { return a + i.amount; }, 0);
     var owedUndatedTot = owedUndated.reduce(function (a, i) { return a + i.amount; }, 0);
     var firstNeed = ev.filter(function (e) { return e.tag === 'short'; }).sort(dueSort)[0] || null;
-    return { t: t, end: end, planEnd: planEnd, start: start, cash: cash, adj: adj, fuelAdj: fuelAdj, fuel: fuel, asOf: d.bank_as_of || d.as_of,
+    return { t: t, end: end, planEnd: planEnd, start: start, cash: cash, adj: adj, fuelAdj: fuelAdj, fuel: fuel, asOf: d.bank_as_of || (d.account && d.account.as_of) || d.bank_verified_at,
       ev: ev, tbd: tbdOrd, items: items, allDated: visible, defKeys: defKeys, keys: items.map(eventKey), custom: custom, view: view, inflows: inflows, incomes: incomes,
       next: ev[0] || all[0] || null, firstNeed: firstNeed,
       left: runAtEnd, owed: owed, owedTot: owedTot, owedUndatedTot: owedUndatedTot, leftIfPaid: rnd(runAtEnd + owedUndatedTot), pendingIn: acct.pending_incoming || 0 };
@@ -568,7 +568,8 @@
     var age = R.asOf ? ' Bank pull ' + esc(md(String(R.asOf).slice(0, 10))) + '.' : '';
     return '<section class="rw-card ' + (bad ? 'rw-bad' : 'rw-ok') + '" aria-label="Cash runway" ' + tag + '>' + head +
       '<p class="rw-call ' + (bad ? 'rw-call-bad' : 'rw-call-ok') + '">' + line + '</p>' + runwayChart(R) +
-      '<p class="rw-fine">Bluevine cash minus dated bills and plus dated load pay.' + (R.tbd > 0.5 ? ' Not counted: ' + esc(m0(R.tbd)) + ' of bills with no date.' : '') + age + ' Tap for the Bill Waterfall.</p></section>';
+      '<p class="rw-fine">Bluevine cash minus dated bills and plus dated load pay.' + (R.tbd > 0.5 ? ' Not counted: ' + esc(m0(R.tbd)) + ' of bills with no date.' : '') + age + ' Tap for the Bill Waterfall.</p>' +
+      ((window.BlackRamApp && window.BlackRamApp.reconnectHtml) ? window.BlackRamApp.reconnectHtml(d, 'fin-bv-reconnect-sm') : '') + '</section>';
   }
 
   /* ---------- chart ---------- */
@@ -978,7 +979,8 @@
     var seg = '<div class="bw-seg" role="group" aria-label="Range">' + [['30', '30 days'], ['60', '60 days'], ['mo', 'This month']].map(function (r) {
       return '<button type="button" data-bw-range="' + r[0] + '" aria-pressed="' + (st.range === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div>';
     var accHtml = (window.BlackRamApp && window.BlackRamApp.bankAccuracyHtml) ? window.BlackRamApp.bankAccuracyHtml(d) : '';
-    var tiles = '<div class="bw-tiles"><div><span>Cash now</span><b class="num-yellow">' + m0(M.start) + '</b>' + accHtml + '</div><div><span>Bills due</span><b class="bw-neg">' + m0(billsTot(M.ev)) + '</b></div>' +
+    var reconHtml = (window.BlackRamApp && window.BlackRamApp.reconnectHtml) ? window.BlackRamApp.reconnectHtml(d, 'fin-bv-reconnect-sm') : '';
+    var tiles = '<div class="bw-tiles"><div><span>Cash now</span><b class="num-yellow">' + m0(M.start) + '</b>' + accHtml + reconHtml + '</div><div><span>Bills due</span><b class="bw-neg">' + m0(billsTot(M.ev)) + '</b></div>' +
       '<div><span>Left ' + md(M.end) + '</span><b class="' + (M.left < 0 ? 'bw-neg' : 'bw-pos') + '">' + m0(M.left) + '</b></div></div>';
     var rows = '<div class="bw-row bw-row-h"><span>Date</span><span>Bill</span><span>Amount</span><span>Balance</span></div>' +
       '<div class="bw-row bw-row-start"><span>' + md(String(M.asOf).slice(0, 10)) + '</span><span>Bluevine cash' + (M.adj.total ? '<small>' + m2(M.cash) + ' as of the ' + md(String(M.asOf).slice(0, 10)) + ' pull</small>' : '') + '</span><span></span><span>' + m2(M.cash) + '</span></div>' +
