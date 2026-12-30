@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v357';
+  var APP_VERSION = 'v358';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -10832,9 +10832,20 @@
     var unk = (d.unknown || []).length ? '<p class="fin-foot">Need dates: ' + esc(d.unknown.join(' | ')) + '</p>' : '';
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finPlainMessage(finState.error, 'Could not load the Bluevine balance.')) + '</p>' : '');
 
-    root.innerHTML = bal + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
+    var Fuel = window.BlackRamFuelPay;
+    var fuelOpen = !!(Fuel && Fuel.isOpen && Fuel.isOpen() && Fuel.present && Fuel.present(d));
+    if (Fuel && Fuel.isOpen && Fuel.isOpen() && !(Fuel.present && Fuel.present(d))) Fuel.setOpen(false);
+    root.classList.toggle('fp-open', fuelOpen);
+    if (fuelOpen) {
+      root.innerHTML = Fuel.viewHtml(d);
+      if (Fuel.bind) Fuel.bind(root);
+      return;
+    }
+    var fuelKpi = (Fuel && Fuel.kpiHtml) ? Fuel.kpiHtml(d) : '';
+    root.innerHTML = bal + fuelKpi + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
+    if (Fuel && Fuel.bind) Fuel.bind(root);
     syncMeasuredChart('fin', '#fin-root .fin-svg', 0, renderFinance);
   }
 
@@ -11727,6 +11738,9 @@
     loads: 'gallery',
     money: 'fin',
     finance: 'fin',
+    fuel: 'fin',
+    'fuel-paydown': 'fin',
+    paydown: 'fin',
     'action-items': 'actions',
     actionitems: 'actions',
     todo: 'actions'
@@ -11742,6 +11756,7 @@
     if (name === 'team') { openTeamHub(); return; }
     if (!$('panel-' + name)) name = 'check';
     closeTeamLayers();
+    var prevTab = state.tab;
     state.tab = name;
     if (!state.hubLast) state.hubLast = {};
     if (TAB_HUB[name]) state.hubLast[TAB_HUB[name]] = name;
@@ -11767,13 +11782,14 @@
     // Do not clobber #load/<id>/render (full-page delivered photo) or #about.
     try {
       var curHash = String(location.hash || '').replace(/^#/, '');
-      var keepHash = isAboutHash(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash));
+      var keepHash = isAboutHash(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || /^(fuel|fuel-paydown|paydown)$/i.test(curHash);
       if (!keepHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
     closeMoreSheet();
     closeAboutUs(true);
     updateNavActive();
+    if (name !== 'fin' && window.BlackRamFuelPay && window.BlackRamFuelPay.setOpen) window.BlackRamFuelPay.setOpen(false);
     if (name === 'reports') {
       renderReports();
     } else if (name === 'kpis') {
@@ -11787,6 +11803,16 @@
     } else if (name === 'targets') {
       if (window.BlackRamTargets) window.BlackRamTargets.render();
     } else if (name === 'fin') {
+      var fuelHash = /^(fuel|fuel-paydown|paydown)$/i.test(String(location.hash || '').replace(/^#/, ''));
+      var FuelNav = window.BlackRamFuelPay;
+      if (FuelNav) {
+        if (window.__brFuelWanted || (fuelHash && prevTab !== 'fin')) FuelNav.setOpen(true);
+        else FuelNav.setOpen(false);
+        window.__brFuelWanted = false;
+        if (!FuelNav.isOpen()) {
+          try { if (/^(fuel|fuel-paydown|paydown)$/i.test(String(location.hash || '').replace(/^#/, ''))) history.replaceState(null, '', '#fin'); } catch (errFuel) { /* file:// */ }
+        }
+      }
       renderFinance();
       fetchFinance(true);
     } else if (name === 'stops') {
@@ -12406,7 +12432,9 @@
     afterAch: finUnreflectedAch,
     afterAchHtml: finAfterAchHtml,
     cleanPayCopy: cleanPayCopy,
-    sanitizeFinancials: sanitizeFinancials
+    sanitizeFinancials: sanitizeFinancials,
+    financePayload: financePayload,
+    renderFinance: renderFinance
   });
 
   function init() {
@@ -12485,7 +12513,9 @@
     var deepLoad = /^load\/\d+\/render(?:\/\d+)?$/i.test(startHash);
     var startRender = window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(startHash);
     var startTeam = window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(startHash);
-    var startTab = (startRender || deepLoad) ? 'gallery' : tabAlias(startHash);
+    var startFuel = /^(fuel|fuel-paydown|paydown)$/i.test(startHash);
+    var startTab = (startRender || deepLoad) ? 'gallery' : (startFuel ? 'fin' : tabAlias(startHash));
+    if (startFuel && window.BlackRamFuelPay) window.BlackRamFuelPay.setOpen(true);
     showTab($('panel-' + startTab) ? startTab : 'today');
     if (isAboutHash(startHash)) openAbout();
     if (startRender && window.BlackRamGallery && window.BlackRamGallery.syncFromHash) {
@@ -12511,10 +12541,19 @@
         return;
       }
       if (Tm && Tm.isOpen && Tm.isOpen()) Tm.close({ fromHash: true });
+      if (/^(fuel|fuel-paydown|paydown)$/i.test(raw)) {
+        closeAboutUs(true);
+        if (window.BlackRamFuelPay) window.BlackRamFuelPay.setOpen(true);
+        if (state.tab !== 'fin') showTab('fin');
+        else renderFinance();
+        return;
+      }
       var h = tabAlias(raw);
       closeAboutUs(true);
       if (h === 'team') { openTeamHub(); return; }
+      if (h === 'fin' && window.BlackRamFuelPay) window.BlackRamFuelPay.setOpen(false);
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);
+      else if (h === 'fin' && state.tab === 'fin') renderFinance();
     });
     window.addEventListener('online', function () { flushDeliveredOutbox(); });
     renderCheck();

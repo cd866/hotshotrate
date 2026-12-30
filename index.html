@@ -145,21 +145,22 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=357" />
-  <link rel="stylesheet" href="desktop.css?v=357" />
-  <link rel="stylesheet" href="hub.css?v=357" />
-  <link rel="stylesheet" href="v345.css?v=357" />
-  <link rel="stylesheet" href="v346.css?v=357" />
-  <link rel="stylesheet" href="v347.css?v=357" />
-  <link rel="stylesheet" href="v348.css?v=357" />
-  <link rel="stylesheet" href="v349.css?v=357" />
-  <link rel="stylesheet" href="v351.css?v=357" />
-  <link rel="stylesheet" href="v352.css?v=357" />
-  <link rel="stylesheet" href="v353.css?v=357" />
-  <link rel="stylesheet" href="v354.css?v=357" />
-  <link rel="stylesheet" href="v355.css?v=357" />
-  <link rel="stylesheet" href="v356.css?v=357" />
-  <link rel="stylesheet" href="v357.css?v=357" />
+  <link rel="stylesheet" href="styles.css?v=358" />
+  <link rel="stylesheet" href="desktop.css?v=358" />
+  <link rel="stylesheet" href="hub.css?v=358" />
+  <link rel="stylesheet" href="v345.css?v=358" />
+  <link rel="stylesheet" href="v346.css?v=358" />
+  <link rel="stylesheet" href="v347.css?v=358" />
+  <link rel="stylesheet" href="v348.css?v=358" />
+  <link rel="stylesheet" href="v349.css?v=358" />
+  <link rel="stylesheet" href="v351.css?v=358" />
+  <link rel="stylesheet" href="v352.css?v=358" />
+  <link rel="stylesheet" href="v353.css?v=358" />
+  <link rel="stylesheet" href="v354.css?v=358" />
+  <link rel="stylesheet" href="v355.css?v=358" />
+  <link rel="stylesheet" href="v356.css?v=358" />
+  <link rel="stylesheet" href="v357.css?v=358" />
+  <link rel="stylesheet" href="v358.css?v=358" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -221,12 +222,13 @@
       var h0 = String(location.hash || '').replace(/^#/, '');
       /* A bare tab hash is the last screen, not a link. Open Today.
          A load, a person, or About is a deep link and stays. */
-      var deep = /^(load\/\d+\/render(?:\/\d+)?|team(?:\/[a-z0-9-]+)?|about|aboutus|about-us)$/i.test(h0);
+      var deep = /^(load\/\d+\/render(?:\/\d+)?|team(?:\/[a-z0-9-]+)?|about|aboutus|about-us|fuel|fuel-paydown|paydown)$/i.test(h0);
       if (!deep && h0 !== 'today') {
         h0 = 'today';
         history.replaceState(null, '', location.pathname + location.search + '#today');
       }
-      if (/^[a-z]{2,12}$/.test(h0)) document.documentElement.setAttribute('data-tab', h0);
+      if (/^(fuel|fuel-paydown|paydown)$/i.test(h0)) document.documentElement.setAttribute('data-tab', 'fin');
+      else if (/^[a-z]{2,12}$/.test(h0)) document.documentElement.setAttribute('data-tab', h0);
     } catch (err) { /* ignore */ }
     try {
       if (localStorage.getItem('blackram_splash_seen') === '1') {
@@ -680,8 +682,8 @@
               <button type="button" class="fl-gal-pill" data-gal-to="1" data-gal-unit="intl-lt-2019" aria-pressed="false">Full Trailer</button>
             </div>
             <div class="rs-frame fl-gallery" data-gallery="intl-lt-2019">
-              <img class="rig-unit2-img fl-gal-img is-on" src="assets/fleet-intl-lt-2019.webp?v=357" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab tractor, dark studio." decoding="async">
-              <img class="rig-unit2-img fl-gal-img" src="assets/fleet-intl-lt-2019-trailer.webp?v=357" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab with a 53 ft dry van trailer, dark studio." decoding="async">
+              <img class="rig-unit2-img fl-gal-img is-on" src="assets/fleet-intl-lt-2019.webp?v=358" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab tractor, dark studio." decoding="async">
+              <img class="rig-unit2-img fl-gal-img" src="assets/fleet-intl-lt-2019-trailer.webp?v=358" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab with a 53 ft dry van trailer, dark studio." decoding="async">
               <button type="button" class="fl-gal-arrow is-prev" data-gal-step="-1" data-gal-unit="intl-lt-2019" aria-label="Previous studio photo">‹</button>
               <button type="button" class="fl-gal-arrow is-next" data-gal-step="1" data-gal-unit="intl-lt-2019" aria-label="Next studio photo">›</button>
             </div>
@@ -1111,8 +1113,8 @@
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v357</p>
-        <p class="fine app-version-note">v357: Bluevine shows a reconnect notice when Plaid needs a sign-in, and marks the balance Outdated after 26 hours.</p>
+        <p class="app-version" id="app-version">v358</p>
+        <p class="fine app-version-note">v358: Finance shows a fuel paydown tracker for what Ben paid, what was paid back, and what is still owed.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1363,24 +1365,25 @@
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=357"></script>
-  <script defer src="tiles.js?v=357"></script>
-  <script defer src="wxicons.js?v=357"></script>
-  <script defer src="truckloc.js?v=357"></script>
-  <script defer src="vetting.js?v=357"></script>
-  <script defer src="receivables.js?v=357"></script>
-  <script defer src="app.js?v=357"></script>
-  <script defer src="fleet.js?v=357"></script>
-  <script defer src="rentals.js?v=357"></script>
-  <script defer src="pullbar.js?v=357"></script>
-  <script defer src="gallery.js?v=357"></script>
-  <script defer src="targets.js?v=357"></script>
-  <script defer src="econ.js?v=357"></script>
-  <script defer src="maintenance.js?v=357"></script>
-  <script defer src="dotready.js?v=357"></script>
-  <script defer src="tax.js?v=357"></script>
-  <script defer src="actions.js?v=357"></script>
-  <script defer src="billwf.js?v=357"></script>
+  <script defer src="relaycache.js?v=358"></script>
+  <script defer src="tiles.js?v=358"></script>
+  <script defer src="wxicons.js?v=358"></script>
+  <script defer src="truckloc.js?v=358"></script>
+  <script defer src="vetting.js?v=358"></script>
+  <script defer src="receivables.js?v=358"></script>
+  <script defer src="fuelpay.js?v=358"></script>
+  <script defer src="app.js?v=358"></script>
+  <script defer src="fleet.js?v=358"></script>
+  <script defer src="rentals.js?v=358"></script>
+  <script defer src="pullbar.js?v=358"></script>
+  <script defer src="gallery.js?v=358"></script>
+  <script defer src="targets.js?v=358"></script>
+  <script defer src="econ.js?v=358"></script>
+  <script defer src="maintenance.js?v=358"></script>
+  <script defer src="dotready.js?v=358"></script>
+  <script defer src="tax.js?v=358"></script>
+  <script defer src="actions.js?v=358"></script>
+  <script defer src="billwf.js?v=358"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1410,7 +1413,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=357';
+        m.src = 'maps.js?v=358';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1434,7 +1437,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=357';
+        s.src = 'rig360.js?v=358';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1510,7 +1513,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=357', function () {
+        window.BlackRamLoadScript('search.js?v=358', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1568,15 +1571,15 @@
     });
   })();
   </script>
-  <script defer src="bottomline.js?v=357"></script>
-  <script defer src="messages.js?v=357"></script>
-  <script defer src="dials.js?v=357"></script>
-  <script defer src="today.js?v=357"></script>
-  <script defer src="loadmoney.js?v=357"></script>
-  <script defer src="loadwf.js?v=357"></script>
-  <script defer src="wxbar.js?v=357"></script>
-  <script defer src="fold.js?v=357"></script>
-  <script defer src="saveshare.js?v=357"></script>
+  <script defer src="bottomline.js?v=358"></script>
+  <script defer src="messages.js?v=358"></script>
+  <script defer src="dials.js?v=358"></script>
+  <script defer src="today.js?v=358"></script>
+  <script defer src="loadmoney.js?v=358"></script>
+  <script defer src="loadwf.js?v=358"></script>
+  <script defer src="wxbar.js?v=358"></script>
+  <script defer src="fold.js?v=358"></script>
+  <script defer src="saveshare.js?v=358"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

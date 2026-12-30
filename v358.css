@@ -1,0 +1,232 @@
+/* Black Ram Logistics v358: fuel paydown KPI on Finance and the
+   full tracker view. iPhone stays single column. Desktop and 49-inch
+   ultrawide use a multi-column tracker. */
+
+.fin-fuel-kpi {
+  display: block;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  background:
+    linear-gradient(180deg, rgba(141, 108, 240, 0.16), transparent 46%),
+    #14121c;
+  border-color: rgba(141, 108, 240, 0.38);
+}
+.fp-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.fp-kpi-go {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold, #E4B23C);
+}
+.fp-kpi-owed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-top: 8px;
+}
+.fp-kpi-owed span {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted, #b8b3c7);
+}
+.fp-kpi-owed b,
+.fp-hero-n {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold, #E4B23C);
+}
+.fp-kpi-owed b { font-size: 28px; line-height: 1.1; }
+.fp-hero-n { font-size: 36px; line-height: 1.1; margin: 6px 0 4px; }
+.fp-kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--muted, #b8b3c7);
+}
+.fp-kpi-row b { color: var(--ink, #F5F1E6); font-weight: 800; }
+.fp-est {
+  display: inline-block;
+  margin-left: 6px;
+  font-style: normal;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-hi, #F0C96A);
+}
+.fp-note {
+  margin: 8px 0 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted, #b8b3c7);
+}
+.fp-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fp-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.fp-math-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.fp-math-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: baseline;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.16);
+}
+.fp-math-row span {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted, #b8b3c7);
+}
+.fp-math-row b {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #F5F1E6);
+}
+.fp-math-side { margin-top: 14px; }
+.fp-svg { width: 100%; height: auto; display: block; margin-top: 8px; }
+.fp-grid { stroke: rgba(167, 139, 250, 0.18); stroke-width: 1; }
+.fp-axis { fill: #b8b3c7; font: 600 10px "Archivo", sans-serif; }
+.fp-line { fill: none; stroke: #cbbdff; stroke-width: 2.6; stroke-linejoin: round; }
+.fp-dot { fill: #0b0a0e; stroke: #E4B23C; stroke-width: 2; }
+.fp-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.fp-filter {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  background: #1a1726;
+  color: #d9d4ea;
+  font: 700 13px "Archivo", sans-serif;
+}
+.fp-filter[aria-pressed="true"] {
+  background: var(--purple, #8d6cf0);
+  border-color: var(--purple, #8d6cf0);
+  color: #1a1408;
+}
+.fp-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.fp-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+}
+.fp-row-date {
+  font: 700 12px "Archivo", sans-serif;
+  color: #b8b3c7;
+}
+.fp-row-main { min-width: 0; }
+.fp-row-main b {
+  display: block;
+  font: 800 14px "Archivo", sans-serif;
+  color: #F5F1E6;
+}
+.fp-row-main > span {
+  display: block;
+  margin-top: 3px;
+  font: 600 12px/1.35 "Archivo", sans-serif;
+  color: #b8b3c7;
+}
+.fp-row-amt {
+  font: 800 14px "Archivo", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #F5F1E6;
+  text-align: right;
+}
+.fp-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fp-flag {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  font-style: normal;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 800 10px "Archivo", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(141, 108, 240, 0.18);
+  color: #cbbdff;
+}
+.fp-flag-est { background: rgba(228, 178, 60, 0.16); color: #F0C96A; }
+.fp-flag-need { background: rgba(242, 201, 76, 0.12); color: #F2C94C; }
+.fp-notes summary {
+  cursor: pointer;
+  list-style: none;
+}
+.fp-notes summary::-webkit-details-marker { display: none; }
+.fp-notes-body { margin-top: 10px; }
+.fp-amb { margin: 8px 0 0; padding-left: 18px; color: #d9d4ea; }
+.fp-amb li { margin: 0 0 6px; font: 600 13px/1.4 "Archivo", sans-serif; }
+
+#panel-fin #fin-root > .fin-fuel-kpi { order: -1; }
+
+@media (max-width: 429px) {
+  .fp-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .fp-row-date { grid-column: 1 / -1; }
+  .fp-hero-n { font-size: 32px; }
+}
+
+@media (min-width: 768px) {
+  html #fin-root > .fin-fuel-kpi,
+  html #fin-root.fp-open > .fp-view { column-span: all; }
+  .fp-view {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
+  .fp-view-bar,
+  .fp-hero,
+  .fp-chart,
+  .fp-history,
+  .fp-notes { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1024px) {
+  html #fin-root > .fin-fuel-kpi { grid-column: 1 / -1; }
+  html #fin-root.fp-open {
+    display: block;
+    columns: unset;
+  }
+  html #fin-root.fp-open > .fp-view {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 24px;
+  }
+}
+
+@media (min-width: 1800px) {
+  html #fin-root.fp-open > .fp-view {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px 28px;
+  }
+  .fp-view-bar,
+  .fp-hero,
+  .fp-chart,
+  .fp-history,
+  .fp-notes { grid-column: 1 / -1; }
+  .fp-math { grid-column: span 2; }
+}

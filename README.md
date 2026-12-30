@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v358: Finance shows a fuel paydown KPI next to the Bluevine balance: still owed to Ben, fuel used, and paid back. Tap it for the full tracker, with diesel and DEF, the owed math, card balance, running owed chart, and dated history. The tracker stays hidden when `fuel_paydown` is missing from the PIN-protected financials payload.
+
 v357: Bluevine balance cards show the last bank-verified date and time in Central, mark the figure Outdated when Plaid needs a reconnect, the relay flags the balance stale, or the verified time is over 26 hours old. A Reconnect button opens the relay Plaid page. Failed refreshes show a plain message.
 
 v356: The International LT card on Fleet opens the 60-month Penske maintenance list by default, with all 12 dated entries visible. The section still collapses when tapped.
