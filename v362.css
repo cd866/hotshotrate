@@ -1,0 +1,160 @@
+/* Black Ram Logistics v362: Fuel tab with Overview, Expenses, and Paydowns.
+   iPhone stays single column. Desktop and 49-inch ultrawide use a
+   multi-column Fuel view. Waterfalls match the bill waterfall bars. */
+
+#fuel-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  font-family: var(--body, "Archivo", sans-serif);
+}
+
+.fp-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fp-menu-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  background: #1a1726;
+  color: #d9d4ea;
+  font: 700 13px "Archivo", sans-serif;
+}
+.fp-menu-btn[aria-selected="true"] {
+  background: var(--purple, #8d6cf0);
+  border-color: var(--purple, #8d6cf0);
+  color: #1a1408;
+}
+
+.fp-wf-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+.fp-wf-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 320px;
+  margin: 0 auto;
+}
+.fp-wf-zero { stroke: rgba(167, 139, 250, 0.28); stroke-width: 1; }
+.fp-wf-link { stroke: rgba(203, 189, 255, 0.55); stroke-width: 1.4; }
+.fp-wf-start, .fp-wf-end { fill: var(--c-gold, #E4B23C); }
+.fp-wf-endneg { fill: #EF4444; }
+.fp-wf-drop { fill: #F87171; opacity: 0.92; }
+.fp-wf-diesel { fill: #FB923C; }
+.fp-wf-up { fill: #E879F9; }
+.fp-wf-val, .fp-wf-lab, .fp-wf-sub {
+  font-family: "Archivo", sans-serif;
+  font-weight: 700;
+}
+.fp-wf-val { fill: #F5F1E6; font-size: 11px; }
+.fp-wf-v-drop { fill: #FCA5A5; }
+.fp-wf-v-end { fill: #F0C96A; }
+.fp-wf-lab { fill: #d9d4ea; font-size: 11px; }
+.fp-wf-sub { fill: #b8b3c7; font-size: 10px; font-weight: 600; }
+.fp-wf-leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 8px;
+  font: 700 12px "Archivo", sans-serif;
+  color: #b8b3c7;
+}
+.fp-wf-leg i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.fp-lg-start, .fp-lg-end { background: var(--c-gold, #E4B23C); }
+.fp-lg-drop { background: #F87171; }
+.fp-lg-diesel { background: #FB923C; }
+.fp-lg-def { background: #E879F9; }
+
+.fp-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.fp-split div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(141, 108, 240, 0.1);
+}
+.fp-split span {
+  display: block;
+  font: 700 12px "Archivo", sans-serif;
+  color: #b8b3c7;
+}
+.fp-split b {
+  display: block;
+  margin-top: 4px;
+  font: 800 18px "Archivo", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #F5F1E6;
+}
+
+.fp-fund-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.fp-fund-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+}
+.fp-fund-row span {
+  font: 700 13px "Archivo", sans-serif;
+  color: #b8b3c7;
+}
+.fp-fund-row b {
+  font: 800 14px "Archivo", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #F5F1E6;
+}
+.fp-fund-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.14);
+  overflow: hidden;
+}
+.fp-fund-track i { display: block; height: 100%; border-radius: 999px; }
+.fp-fund-co { background: #8d6cf0; }
+.fp-fund-ben { background: #E4B23C; }
+.fp-fund-card { background: #FB923C; }
+
+@media (max-width: 429px) {
+  .fp-fund-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .fp-fund-track { grid-column: 1 / -1; }
+}
+
+@media (min-width: 768px) {
+  .fp-view {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
+  .fp-view-bar,
+  .fp-menu,
+  .fp-hero,
+  .fp-wf,
+  .fp-chart,
+  .fp-history,
+  .fp-notes,
+  .fp-fund { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1800px) {
+  .fp-view {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px 28px;
+  }
+}

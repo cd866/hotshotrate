@@ -259,7 +259,7 @@
     'search-refresh-btn': function () { var t = $('search-updated-text'); return 'Loads reloaded' + (t && t.textContent && !/Updating/.test(t.textContent) ? ' - ' + t.textContent : ''); },
     'refresh-btn': function () { return 'Reports reloaded'; },
     'fin-refresh': function () { return 'Finance updated'; },
-    'fin-bv-refresh': function () { return 'Bluevine pull requested. It takes a few minutes.'; },
+    'fin-bv-refresh': function () { return 'Checking Bluevine balance...'; },
     'ac-refresh': function () { return 'Accounting updated'; },
     'in-refresh': function () { return 'Insurance updated'; },
     'in-prog-refresh': function () { return 'Progressive pull requested. It takes a few minutes.'; },
@@ -268,12 +268,18 @@
   };
   var sess = null, toastTimer = null;
 
+  function bluevineReconnectText(s) {
+    return /needs to be reconnected|needs reconnecting|needs reconnect|ITEM_LOGIN_REQUIRED|login_required|plaid\/connect/i.test(String(s || ''));
+  }
   function showToast(text, kind, retryId, ms) {
     mount(); syncNavHeight();
     clearTimeout(toastTimer);
     toastEl.className = 'br-toast' + (kind ? ' ' + kind : '');
+    var action = '';
+    if (retryId === 'bv-reconnect') action = '<button type="button" data-bv-reconnect="1">Reconnect</button>';
+    else if (retryId) action = '<button type="button" data-br-retry="' + esc(retryId) + '">' + (retryId === 'resume-pulls' ? 'Resume' : 'Retry') + '</button>';
     toastEl.innerHTML = (kind === 'busy' ? '<span class="br-spinner" aria-hidden="true"></span>' : '') +
-      '<span class="t">' + esc(text) + '</span>' + (retryId ? '<button type="button" data-br-retry="' + esc(retryId) + '">' + (retryId === 'resume-pulls' ? 'Resume' : 'Retry') + '</button>' : '');
+      '<span class="t">' + esc(text) + '</span>' + action;
     toastEl.hidden = false;
     if (ms) toastTimer = setTimeout(function () { toastEl.hidden = true; }, ms);
   }
@@ -298,12 +304,25 @@
         try {
           if (!res.ok) {
             if (isRelay) {
-              res.clone().json().then(function (j) { sessNote((j && j.error) || ('Server error ' + res.status)); }, function () { sessNote('Server error ' + res.status); });
+              res.clone().json().then(function (j) {
+                var raw = (j && (j.error || j.user_message)) || ('Server error ' + res.status);
+                if ((sess && (sess.id === 'fin-bv-refresh' || sess.id === 'bv-panel-refresh')) && (bluevineReconnectText(raw) || (j && (j.needs_reconnect || (j.refresh && (j.refresh.needs_reconnect || j.refresh.status === 'needs_login')))))) {
+                  sess.reconnect = true;
+                  sessNote('Bluevine needs reconnecting');
+                } else sessNote(raw);
+              }, function () { sessNote('Server error ' + res.status); });
             } else sessNote(res.status === 503 ? 'Offline - showing the saved copy' : 'Server error ' + res.status);
           } else if (res.headers && res.headers.get('X-Feed-Cache') === '1') {
             sessNote('Offline - showing the saved copy');
           } else if (isRelay) {
-            res.clone().json().then(function (j) { if (j && j.ok === false) sessNote(j.error || 'The server refused the request'); }, function () { /* not json */ });
+            res.clone().json().then(function (j) {
+              if (!(j && j.ok === false)) return;
+              var raw = j.error || j.user_message || 'The server refused the request';
+              if ((sess && (sess.id === 'fin-bv-refresh' || sess.id === 'bv-panel-refresh')) && (bluevineReconnectText(raw) || j.needs_reconnect || (j.refresh && (j.refresh.needs_reconnect || j.refresh.status === 'needs_login')))) {
+                sess.reconnect = true;
+                sessNote('Bluevine needs reconnecting');
+              } else sessNote(raw);
+            }, function () { /* not json */ });
           }
         } catch (e) { /* ignore */ }
         s.pending--; s.last = Date.now();
@@ -322,6 +341,7 @@
     clearInterval(s.iv); sess = null;
     var b = $(s.id); if (b) b.classList.remove('br-busy');
     if (kind === 'ok') showToast(text, 'ok', null, 3200);
+    else if (s.reconnect || bluevineReconnectText(text)) showToast('Bluevine needs reconnecting', 'err', 'bv-reconnect', 9000);
     else showToast(text, 'err', s.id, 9000);
   }
   var LONG_PULL = { 'fin-bv-refresh': 1, 'in-prog-refresh': 1 };
@@ -352,7 +372,12 @@
       var now = Date.now();
       if (now - sess.t0 > 25000) { endSess('err', 'Timed out. Check your connection and tap Retry.'); return; }
       if (now - sess.t0 >= 900 && sess.pending === 0 && now - sess.last >= 350) {
-        if (sess.fail) endSess('err', sess.fail + '. Tap Retry.');
+        if (sess.fail) {
+          if (sess.reconnect || bluevineReconnectText(sess.fail) || sess.id === 'fin-bv-refresh' || sess.id === 'bv-panel-refresh') {
+            if (sess.reconnect || bluevineReconnectText(sess.fail)) endSess('err', 'Bluevine needs reconnecting');
+            else endSess('err', String(sess.fail).replace(/https?:\/\/\S+/g, '').replace(/\s*Tap Retry\.?/ig, '').trim() || 'Could not refresh the Bluevine balance.');
+          } else endSess('err', sess.fail + '. Tap Retry.');
+        }
         else if (LONG_PULL[sess.id]) {
           showToast('Pulling...', 'busy');
           clearInterval(sess.iv);
@@ -374,6 +399,11 @@
         return;
       }
       if (btn.id) startSess(btn.id); return;
+    }
+    var recon = t && t.closest ? t.closest('[data-bv-reconnect]') : null;
+    if (recon && toastEl && toastEl.contains(recon)) {
+      toastEl.hidden = true;
+      return;
     }
     var rb = t && t.closest ? t.closest('[data-br-retry]') : null;
     if (rb) {

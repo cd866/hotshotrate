@@ -1,0 +1,75 @@
+/* Black Ram Logistics v360: International LT full spec sheet.
+   Headline tiles stay. Extra Penske groups collapse under Full spec sheet
+   and reuse the existing spec tile look. */
+
+.fl-sheet {
+  margin: 14px 0 4px;
+  min-width: 0;
+}
+.rig-unit2 .fl-sheet {
+  margin: 8px 14px 12px;
+}
+.fl-sheet-h {
+  margin: 0 0 8px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 0.70rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--spec-label, #b8b3c7);
+}
+.fl-sheet-g {
+  margin: 0 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #161420;
+  min-width: 0;
+}
+.fl-sheet-g > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f5f1e6;
+}
+.fl-sheet-g > summary::-webkit-details-marker { display: none; }
+.fl-sheet-g > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #e6c278;
+  border-bottom: 2px solid #e6c278;
+  transform: rotate(45deg);
+  margin-top: -4px;
+}
+.fl-sheet-g[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-top: 4px;
+}
+.fl-sheet-g .fl-specs,
+.fl-sheet-g .rig-spec-grid {
+  padding: 0 10px 10px;
+}
+.rig-unit2 .rig-hero-specs {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (min-width: 720px) {
+  .rig-unit2 .rig-hero-specs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1400px) {
+  .rig-unit2 .rig-hero-specs,
+  #fleet-intl-lt-2019 .fl-hero {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

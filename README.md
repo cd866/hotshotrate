@@ -111,6 +111,18 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v362: Fuel is its own Money tab. Overview shows what is still owed to Ben, a repayment waterfall, fuel-used and funding flows, and the running owed balance. Expenses and Paydowns sit in the same menu.
+
+v361: Our Rig and Fleet show a masked VIN for the RAM 3500, Big Tex trailer, and International LT. Show VIN uses the app PIN. Unlocked, the full VIN can be copied. VINs stay out of shared images and exports.
+
+v360: International LT shows the Penske build-sheet specs on Our Rig, Fleet, and Maintenance. Headline tiles keep horsepower, GCW, odometer, and purchase, and add torque and empty weight. The engine is listed as A26 12.4L.
+
+v359: About Us is a company page for brokers and shippers. It introduces the owners, both trucks, what the company hauls, how the work is run, and insurance. Team still opens it, and the footer has an About Us link.
+
+v358: Finance shows a fuel paydown KPI next to the Bluevine balance: still owed to Ben, fuel used, and paid back. Tap it for the full tracker, with diesel and DEF, the owed math, card balance, running owed chart, and dated history. The tracker stays hidden when `fuel_paydown` is missing from the PIN-protected financials payload.
+
+v357: Bluevine balance cards show the last bank-verified date and time in Central, mark the figure Outdated when Plaid needs a reconnect, the relay flags the balance stale, or the verified time is over 26 hours old. A Reconnect button opens the relay Plaid page. Failed refreshes show a plain message.
+
 v356: The International LT card on Fleet opens the 60-month Penske maintenance list by default, with all 12 dated entries visible. The section still collapses when tapped.
 
 v355: Insurance shows only active coverage. Progressive commercial auto via TAP lists the Dec 18 declarations: $8,411 twelve-month premium and fees, $1,000,000 NTL, $100,000 cargo, RAM 3500 and Big Tex stated amounts, rated drivers, and current billing with $659.95 next due Jan 30, 2027. Trailer tire, wheel, and theft contracts and Towlos Protect+ sit beside the policy. Totni cards and stale December due badges are gone.

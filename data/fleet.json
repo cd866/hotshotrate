@@ -60,14 +60,16 @@
         ["Horsepower", "430 HP"],
         ["GCW", "80,000 lb"],
         ["Odometer", "431,734 mi"],
-        ["Purchase", "$21,500"]
+        ["Purchase", "$21,500"],
+        ["Torque", "1,550 lb-ft"],
+        ["Empty weight", "15,908 lb"]
       ],
       "specs": [
         ["Purchase", "$21,500 vs $24,750 asking"],
         ["Condition", "Penske Level 2"],
         ["Location", "Jacksonville, FL"],
         ["Odometer", "431,734 mi"],
-        ["Engine", "International A26 13L diesel · 430 HP · engine brake"],
+        ["Engine", "International A26 12.4L diesel · 430 HP · engine brake"],
         ["Transmission", "Eaton Fuller Advantage 10-spd automated · AOM15810"],
         ["Drive / Axles", "6x4 tandem Meritor · 3.25 ratio · 12,350 lb front / 40,000 lb rear · Air Ride"],
         ["GCW / Class", "80,000 lb · Class 8"],
@@ -75,6 +77,87 @@
         ["5th Wheel", "Sliding"],
         ["Tires", "11R22.5"],
         ["Fuel", "Dual tanks · 160 gal"]
+      ],
+      "spec_sheet": [
+        {
+          "title": "Engine",
+          "rows": [
+            ["Engine", "International A26 12.4L diesel, 430 HP, 1,550 lb-ft"],
+            ["Engine brake", "Jacobs engine brake"],
+            ["Block heater", "Yes"],
+            ["Exhaust", "Horizontal"],
+            ["Radiator", "1,325 sq in"],
+            ["Alternator", "Delco Remy 38SI, 215 A"],
+            ["Starter", "Delco Remy 39MT"]
+          ]
+        },
+        {
+          "title": "Drivetrain",
+          "rows": [
+            ["Transmission", "Eaton Fuller Advantage 10-speed automated (FAOM-15810C-EA3)"],
+            ["Clutch", "Eaton two-plate"],
+            ["PTO", "Compatible, not installed"],
+            ["Driveline", "Dana Spicer SPL250XL main, SPL170XL interaxle"],
+            ["Front axle", "Meritor MFS-12-143A, 12,350 lb"],
+            ["Rear axles", "Meritor MT-40-14X tandem, 40,000 lb, 3.25 ratio"]
+          ]
+        },
+        {
+          "title": "Chassis and weights",
+          "rows": [
+            ["Empty weight", "15,908 lb"],
+            ["Manufacturer GVWR", "52,350 lb"],
+            ["GCW", "80,000 lb"],
+            ["Wheelbase", "177 in"],
+            ["BBC", "125 in"],
+            ["Cab to axle", "102 in"],
+            ["Rear overhang", "53 in"],
+            ["Frame", "Steel, no reinforcement"],
+            ["Front suspension", "Leaf spring, 12,350 lb"],
+            ["Rear suspension", "Air ride, 40,000 lb"],
+            ["Fifth wheel", "Fontaine, 12 in air slide, 6.75 in height, manual release"],
+            ["Batteries", "4 Odyssey Extreme AGM, 1,150 CCA each"]
+          ]
+        },
+        {
+          "title": "Fuel",
+          "rows": [
+            ["Fuel tanks", "Two 80 gal aluminum tanks, 160 gal total"],
+            ["DEF tank", "15.9 gal"],
+            ["Fuel separator", "Heated Davco 483 fuel/water separator"]
+          ]
+        },
+        {
+          "title": "Brakes and safety",
+          "rows": [
+            ["Brakes", "Bendix air disc brakes front and rear"],
+            ["ABS", "Bendix 6-channel ABS with traction control, hill hold, and roll stability"],
+            ["Air dryer", "Bendix AD-IS, 15.9 CFM compressor"],
+            ["Collision mitigation", "Bendix Wingman Fusion"],
+            ["Lane departure", "AutoVue lane departure warning"],
+            ["Side detection", "BlindSpotter side object detection"],
+            ["Back-up alarm", "Yes"]
+          ]
+        },
+        {
+          "title": "Tires and wheels",
+          "rows": [
+            ["Front tires", "2 Continental Hybrid HS3, 11R22.5"],
+            ["Rear tires", "8 Continental HDL2 Eco Plus, 11R22.5"],
+            ["Wheels", "Accuride 22.5 x 8.25 white steel"],
+            ["Tire pressure monitoring", "None"]
+          ]
+        },
+        {
+          "title": "Cab",
+          "rows": [
+            ["Cab", "Day cab, white exterior, roof deflector, dark gray composite bumper"],
+            ["Lighting and mirrors", "LED headlights, heated power mirrors, fender mirrors, sun visor"],
+            ["Interior", "Gray vinyl Classic interior, A/C"],
+            ["Seats", "National Seating 2000 air-ride driver seat, one passenger bucket seat"],
+            ["Inverter / APU", "No inverter, no APU"]
+          ]
+        }
       ],
       "maintenance": [
         ["06/24/2026", "418,105 mi", "Federal Annual Inspection + Fluid Change"],

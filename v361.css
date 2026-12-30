@@ -1,0 +1,63 @@
+/* Black Ram Logistics v361: PIN-gated VIN rows on Our Rig and Fleet.
+   Locked rows show a mask and Show VIN. Full VINs stay off print. */
+
+.vin-row {
+  min-width: 0;
+}
+.vin-row .vin-mask {
+  display: inline-block;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.vin-row .vin-mask.is-open {
+  letter-spacing: 0.04em;
+}
+.vin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 8px 0 0 8px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(196, 181, 253, 0.45);
+  background: rgba(124, 77, 255, 0.16);
+  color: #efeaff;
+  font: 700 12px/1 "Archivo", system-ui, sans-serif;
+  cursor: pointer;
+}
+.vin-pin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.vin-pin input {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 8rem;
+}
+.vin-note,
+.vin-row .pin-lock-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--c-text-3, #b8b3c7);
+}
+.fl-vin {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+#rig-vin-ram,
+#rig-vin-lt {
+  display: grid;
+  gap: 8px;
+}
+
+@media print {
+  .vin-private .vin-mask.is-open { letter-spacing: 0.08em; }
+  .vin-private .vin-btn,
+  .vin-private .vin-pin,
+  .vin-private .vin-note { display: none !important; }
+}

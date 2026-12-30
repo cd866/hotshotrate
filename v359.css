@@ -1,0 +1,394 @@
+/* Black Ram Logistics v359: About Us company page.
+   iPhone stays one column. Desktop and 49-inch ultrawide open into
+   a wide brand layout. Studio renders stay at the top. */
+
+html .au-view {
+  background: #0b0a0e;
+}
+html .au-view .au-bar {
+  background: rgba(11, 10, 14, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+html .au-view .au-bar b,
+html .au-view .au-name,
+html .au-view .au-hero-line,
+html .au-view .au-sec-h h3,
+html .au-view .au-person-n,
+html .au-view .au-unit-k {
+  font-family: "Archivo Black", "Archivo", sans-serif;
+  font-weight: 400;
+}
+html .au-view .au-scroll {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  gap: 22px;
+  padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + var(--bnav-h, 64px) + 32px);
+}
+html .au-view .au-scroll > * {
+  min-width: 0;
+  flex: 0 0 auto;
+}
+html .au-view .au-top {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+html .au-view .au-hero.au-hero-studio {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  aspect-ratio: auto;
+  overflow: visible;
+}
+html .au-view .au-hero-studio .rs-switch {
+  margin: 0 0 10px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+html .au-view .au-hero-studio .rs-frame {
+  width: 100%;
+  max-width: none;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0b0a0e;
+}
+html .au-view .au-brand {
+  margin: 0;
+  text-align: left;
+}
+html .au-view .au-kicker {
+  margin: 0 0 8px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+  text-shadow: none;
+}
+html .au-view .au-name {
+  margin: 0;
+  font-size: clamp(30px, 8vw, 44px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f5f1e6;
+  text-shadow: none;
+  line-height: 1.05;
+}
+html .au-view .au-hero-line {
+  margin: 10px 0 0;
+  font-size: clamp(18px, 4.6vw, 24px);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #e4b23c;
+  text-shadow: none;
+  line-height: 1.25;
+}
+html .au-view .au-lead,
+html .au-view .au-copy,
+html .au-view .au-unit-v,
+html .au-view .au-person-r {
+  margin: 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #d8d3e6;
+  text-align: left;
+}
+html .au-view .au-lead { margin-top: 12px; }
+html .au-view .au-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+html .au-view .au-sec-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+html .au-view .au-sec-h h3 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e4b23c;
+}
+html .au-view .au-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 44px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #c4b5fd;
+  cursor: pointer;
+}
+html .au-view .au-people,
+html .au-view .au-units {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+html .au-view .au-person,
+html .au-view .au-unit {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+html .au-view .au-person img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: #161420;
+}
+html .au-view .au-person-n {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #f5f1e6;
+  letter-spacing: 0.01em;
+}
+html .au-view .au-unit {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 4px 0 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+html .au-view .au-unit-k {
+  margin: 8px 0 0;
+  font-size: 20px;
+  color: #f5f1e6;
+}
+html .au-view .au-unit img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #0b0a0e;
+  border-radius: 14px;
+}
+html .au-view .au-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+html .au-view .au-chips li {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(228, 178, 60, 0.35);
+  background: rgba(228, 178, 60, 0.08);
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #f0c96a;
+}
+html .au-view .au-points {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html .au-view .au-points li {
+  margin: 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #d8d3e6;
+}
+html .au-view .au-points b {
+  color: #f5f1e6;
+  font-weight: 700;
+}
+html .au-view .au-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+html .au-view .au-shots figure {
+  margin: 0;
+  min-width: 0;
+}
+html .au-view .au-shots img {
+  display: block;
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #161420;
+}
+html .au-view .au-shots figure:nth-child(3) img,
+html .au-view .au-shots figure:nth-child(4) img,
+html .au-view .au-shots figure:nth-child(5) img {
+  height: 132px;
+}
+html .au-view .au-shots figcaption {
+  margin-top: 6px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #b8b3c7;
+}
+html .au-view .au-cover .au-copy {
+  max-width: 42rem;
+}
+html .au-view .au-fine {
+  margin: 4px 0 0;
+  text-align: left;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #8a849c;
+}
+.footer-about {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 8px 0;
+  min-height: 44px;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #c4b5fd;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  html .au-view .au-scroll {
+    gap: 16px;
+    padding-top: 8px;
+  }
+  html .au-view .au-top { gap: 14px; }
+  html .au-view .au-hero-studio .rs-switch { margin-bottom: 8px; }
+  html .au-view .au-hero-studio .rs-frame {
+    aspect-ratio: 2 / 1;
+  }
+  html .au-view .au-hero-studio .rs-pic img {
+    object-fit: cover;
+    object-position: center 62%;
+  }
+}
+
+@media (min-width: 768px) {
+  html .au-view .au-scroll {
+    max-width: 920px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  html .au-view .au-people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  html .au-view .au-person {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  html .au-view .au-units {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  html .au-view .au-shots {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  html .au-view .au-shots img,
+  html .au-view .au-shots figure:nth-child(3) img,
+  html .au-view .au-shots figure:nth-child(4) img,
+  html .au-view .au-shots figure:nth-child(5) img {
+    height: 150px;
+  }
+}
+
+@media (min-width: 1024px) {
+  html .au-view .au-scroll {
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 20px 28px 48px;
+  }
+  html .au-view .au-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    gap: 20px 36px;
+    align-items: start;
+  }
+  html .au-view .au-hero { grid-column: 1; grid-row: 1 / span 2; }
+  html .au-view .au-brand { grid-column: 2; grid-row: 1; }
+  html .au-view .au-owners { grid-column: 2; grid-row: 2; }
+  html .au-view .au-people { grid-template-columns: 1fr; }
+  html .au-view .au-person { flex-direction: row; align-items: center; }
+  html .au-view .au-fine { text-align: right; }
+}
+
+@media (min-width: 1400px) {
+  html .au-view .au-scroll {
+    gap: 36px;
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+  html .au-view .au-top {
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+    gap: 24px 48px;
+  }
+  html .au-view .au-name { font-size: 52px; }
+  html .au-view .au-shots img,
+  html .au-view .au-shots figure:nth-child(3) img,
+  html .au-view .au-shots figure:nth-child(4) img,
+  html .au-view .au-shots figure:nth-child(5) img {
+    height: 180px;
+  }
+}
+
+@media (min-width: 1800px) {
+  html .au-view .au-scroll {
+    gap: 40px;
+    padding: 24px 40px 56px;
+  }
+  html .au-view .au-top {
+    grid-template-columns: minmax(0, 1.45fr) minmax(360px, 0.7fr);
+    gap: 28px 48px;
+  }
+  html .au-view .au-hero { grid-column: 1; grid-row: 1 / span 2; }
+  html .au-view .au-brand { grid-column: 2; grid-row: 1; }
+  html .au-view .au-owners { grid-column: 2; grid-row: 2; }
+  html .au-view .au-people { grid-template-columns: 1fr; }
+  html .au-view .au-person { flex-direction: row; align-items: center; }
+  html .au-view .au-units { grid-template-columns: 1fr 1fr; }
+  html .au-view .au-unit-v,
+  html .au-view .au-copy { font-size: 18px; }
+  html .au-view .au-shots img,
+  html .au-view .au-shots figure:nth-child(3) img,
+  html .au-view .au-shots figure:nth-child(4) img,
+  html .au-view .au-shots figure:nth-child(5) img {
+    height: 210px;
+  }
+}

@@ -19,6 +19,7 @@
     pdfs: ['Daily PDFs', 'nightly report pdf daily'],
     targets: ['Targets', 'goal break-even rate per mile loads per week plan bills'],
     fin: ['Finance', 'bank balance bills cash owed income bluevine accounts receivable refunds claims non-load'],
+    fuel: ['Fuel', 'fuel paydown diesel DEF expenses repayments still owed Ben'],
     acct: ['Accounting', 'p&l profit loss waterfall partners capital loans amex ar'],
     ins: ['Insurance', 'coi policy liability cargo progressive tire warranty trailergard claim anti-theft'],
     maint: ['Maintenance', 'service oil tires brakes bearings torque lube schedule mark done log checklists manuals'],
@@ -47,7 +48,7 @@
     Object.keys(TABS).forEach(function (t) { if (document.getElementById('panel-' + t)) add('tab', TABS[t][0], 'Open section', TABS[t][1], { tab: t }); });
     add('act', 'Pre-trip checklist', 'Maintenance | check off on this phone', 'pretrip pre-trip walkaround inspection', { jump: 'mt-chk', tab: 'maint' });
     add('act', 'Broker call sheet', 'MC, DOT, insurance and equipment facts', 'call sheet broker packet mc dot coi', { call: 1 });
-    add('act', 'About Us', 'Who we are: Black Ram Logistics, a Texas City / Houston area hotshot team', 'about us company who we are black ram logistics totni texas city houston hotshot team rig values no idle on time safety', { about: 1 });
+    add('act', 'About Us', 'Hotshot and flatbed freight, run by its owners.', 'about us company who we are black ram logistics texas city jacksonville florida hotshot flatbed owners fleet ram 3500 international lt insurance', { about: 1 });
     add('act', 'Team', 'Claudio Dias, Ben Smokovich, Meshach Riley, Felix Onyango, Ms. Vee, Esther, Mike Piazza, CJ, Christy, and Cindy Escobar', 'team partners totni felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy cindy escobar tap insurance senior producer commercial rhome spanish 360', { team: 1 });
     add('act', 'Claudio Dias 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
     add('act', 'Ben Smokovich 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });

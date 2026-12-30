@@ -145,20 +145,26 @@
   <link rel="preload" href="fonts/nunito-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/oswald-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=356" />
-  <link rel="stylesheet" href="desktop.css?v=356" />
-  <link rel="stylesheet" href="hub.css?v=356" />
-  <link rel="stylesheet" href="v345.css?v=356" />
-  <link rel="stylesheet" href="v346.css?v=356" />
-  <link rel="stylesheet" href="v347.css?v=356" />
-  <link rel="stylesheet" href="v348.css?v=356" />
-  <link rel="stylesheet" href="v349.css?v=356" />
-  <link rel="stylesheet" href="v351.css?v=356" />
-  <link rel="stylesheet" href="v352.css?v=356" />
-  <link rel="stylesheet" href="v353.css?v=356" />
-  <link rel="stylesheet" href="v354.css?v=356" />
-  <link rel="stylesheet" href="v355.css?v=356" />
-  <link rel="stylesheet" href="v356.css?v=356" />
+  <link rel="stylesheet" href="styles.css?v=362" />
+  <link rel="stylesheet" href="desktop.css?v=362" />
+  <link rel="stylesheet" href="hub.css?v=362" />
+  <link rel="stylesheet" href="v345.css?v=362" />
+  <link rel="stylesheet" href="v346.css?v=362" />
+  <link rel="stylesheet" href="v347.css?v=362" />
+  <link rel="stylesheet" href="v348.css?v=362" />
+  <link rel="stylesheet" href="v349.css?v=362" />
+  <link rel="stylesheet" href="v351.css?v=362" />
+  <link rel="stylesheet" href="v352.css?v=362" />
+  <link rel="stylesheet" href="v353.css?v=362" />
+  <link rel="stylesheet" href="v354.css?v=362" />
+  <link rel="stylesheet" href="v355.css?v=362" />
+  <link rel="stylesheet" href="v356.css?v=362" />
+  <link rel="stylesheet" href="v357.css?v=362" />
+  <link rel="stylesheet" href="v358.css?v=362" />
+  <link rel="stylesheet" href="v359.css?v=362" />
+  <link rel="stylesheet" href="v360.css?v=362" />
+  <link rel="stylesheet" href="v361.css?v=362" />
+  <link rel="stylesheet" href="v362.css?v=362" />
   <style>
     /* Launch screen. The mark eases in, then stays until the first view is
        ready and at least 1.05s have passed. Leaving is a 0.4s fade. */
@@ -220,12 +226,13 @@
       var h0 = String(location.hash || '').replace(/^#/, '');
       /* A bare tab hash is the last screen, not a link. Open Today.
          A load, a person, or About is a deep link and stays. */
-      var deep = /^(load\/\d+\/render(?:\/\d+)?|team(?:\/[a-z0-9-]+)?|about|aboutus|about-us)$/i.test(h0);
+      var deep = /^(load\/\d+\/render(?:\/\d+)?|team(?:\/[a-z0-9-]+)?|about|aboutus|about-us|fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(h0);
       if (!deep && h0 !== 'today') {
         h0 = 'today';
         history.replaceState(null, '', location.pathname + location.search + '#today');
       }
-      if (/^[a-z]{2,12}$/.test(h0)) document.documentElement.setAttribute('data-tab', h0);
+      if (/^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(h0)) document.documentElement.setAttribute('data-tab', 'fuel');
+      else if (/^[a-z]{2,12}$/.test(h0)) document.documentElement.setAttribute('data-tab', h0);
     } catch (err) { /* ignore */ }
     try {
       if (localStorage.getItem('blackram_splash_seen') === '1') {
@@ -599,6 +606,10 @@
                 </div>
               </dl>
             </section>
+            <section class="rig-spec-sec" aria-labelledby="rig-sec-vin">
+              <h3 class="rig-spec-h" id="rig-sec-vin">Identity</h3>
+              <div class="rig-spec-grid" id="rig-vin-ram"></div>
+            </section>
 
             <figure class="rig-diagram">
               <div class="rig-diagram-frame">
@@ -679,8 +690,8 @@
               <button type="button" class="fl-gal-pill" data-gal-to="1" data-gal-unit="intl-lt-2019" aria-pressed="false">Full Trailer</button>
             </div>
             <div class="rs-frame fl-gallery" data-gallery="intl-lt-2019">
-              <img class="rig-unit2-img fl-gal-img is-on" src="assets/fleet-intl-lt-2019.webp?v=356" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab tractor, dark studio." decoding="async">
-              <img class="rig-unit2-img fl-gal-img" src="assets/fleet-intl-lt-2019-trailer.webp?v=356" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab with a 53 ft dry van trailer, dark studio." decoding="async">
+              <img class="rig-unit2-img fl-gal-img is-on" src="assets/fleet-intl-lt-2019.webp?v=362" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab tractor, dark studio." decoding="async">
+              <img class="rig-unit2-img fl-gal-img" src="assets/fleet-intl-lt-2019-trailer.webp?v=362" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab with a 53 ft dry van trailer, dark studio." decoding="async">
               <button type="button" class="fl-gal-arrow is-prev" data-gal-step="-1" data-gal-unit="intl-lt-2019" aria-label="Previous studio photo">‹</button>
               <button type="button" class="fl-gal-arrow is-next" data-gal-step="1" data-gal-unit="intl-lt-2019" aria-label="Next studio photo">›</button>
             </div>
@@ -698,6 +709,8 @@
           <div class="rig-hero-tile is-flag"><span>GCW</span><b>80,000 <small>lb</small></b></div>
           <div class="rig-hero-tile is-flag"><span>Odometer</span><b>431,734 <small>mi</small></b></div>
           <div class="rig-hero-tile is-flag"><span>Purchase</span><b>$21,500</b></div>
+          <div class="rig-hero-tile is-flag"><span>Torque</span><b>1,550 <small>lb-ft</small></b></div>
+          <div class="rig-hero-tile is-flag"><span>Empty weight</span><b>15,908 <small>lb</small></b></div>
         </div>
         <div id="rig-unit2-specs">
           <section class="rig-spec-sec">
@@ -726,7 +739,7 @@
             <dl class="rig-spec-grid">
               <div class="rig-spec is-wide">
                 <dt>Engine</dt>
-                <dd>International A26 13L diesel · 430 HP · engine brake</dd>
+                <dd>International A26 12.4L diesel · 430 HP · engine brake</dd>
               </div>
               <div class="rig-spec is-wide">
                 <dt>Transmission</dt>
@@ -769,6 +782,11 @@
             </dl>
           </section>
         </div>
+        <div id="rig-unit2-sheet"></div>
+        <section class="rig-spec-sec" aria-labelledby="rig-sec-vin-lt">
+          <h3 class="rig-spec-h" id="rig-sec-vin-lt">Identity</h3>
+          <div class="rig-spec-grid" id="rig-vin-lt"></div>
+        </section>
         <div data-intl-maint></div>
       </section>
     </header>
@@ -1071,6 +1089,11 @@
         <div id="fin-root"></div>
       </section>
 
+      <section id="panel-fuel" class="panel fuel-panel" role="tabpanel" aria-labelledby="tab-fuel" hidden>
+        <header class="page-head"><h1 class="page-h1">Fuel</h1></header>
+        <div id="fuel-root" aria-live="polite"></div>
+      </section>
+
       <section id="panel-acct" class="panel acct-panel" role="tabpanel" aria-labelledby="tab-acct" hidden>
         <div id="acct-root"></div>
       </section>
@@ -1109,9 +1132,10 @@
 
       <footer class="footer">
         <p><strong>Black Ram Logistics</strong><span class="footer-slp"> | DBA of Sand Lily Pad LLC</span></p>
+        <p><button type="button" class="footer-about" id="about-open">About Us</button></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
-        <p class="app-version" id="app-version">v356</p>
-        <p class="fine app-version-note">v356: International LT Penske maintenance opens by default on Fleet.</p>
+        <p class="app-version" id="app-version">v362</p>
+        <p class="fine app-version-note">v362: Fuel has its own Money tab for expenses, paydowns, and what is still owed.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1311,10 +1335,11 @@
       <span>Black Ram</span>
     </div>
     <div class="au-scroll">
+      <div class="au-top">
       <figure class="au-hero au-hero-studio" data-rs-root>
           <div class="rs-switch" role="group" aria-label="Studio render view">
             <button type="button" data-rs="rig-hooked" aria-pressed="true">Hooked Up</button>
-            <button type="button" data-rs="truck-studio" aria-pressed="false">Ram 3500</button>
+            <button type="button" data-rs="truck-studio" aria-pressed="false">RAM 3500</button>
             <button type="button" data-rs="trailer-studio" aria-pressed="false">Big Tex 25GN</button>
           </div>
           <div class="rs-frame">
@@ -1333,53 +1358,144 @@
           </div>
       </figure>
       <header class="au-brand">
-        <p class="au-kicker">Texas City / Houston area</p>
+        <p class="au-kicker">Founded 2026</p>
         <h2 class="au-name">Black Ram Logistics</h2>
-        <p class="au-hero-line">Texas hotshot. On time, no idle, deck ready.</p>
+        <p class="au-hero-line">Hotshot and flatbed freight, run by its owners.</p>
+        <p class="au-lead">Black Ram Logistics is a trucking company owned by three partners, based in Texas City, Texas and working out of Jacksonville, Florida. The people who own the company are the ones behind the wheel, so every load gets an owner's attention from pickup to delivery.</p>
       </header>
-      <p class="au-lead">Black Ram Logistics is a hotshot outfit based in the Texas City / Houston area.</p>
-      <div class="au-tiles">
-        <button type="button" class="au-tile" id="au-goto-team">
-          <span class="au-tile-k">Team</span>
-          <span class="au-tile-v">Partners Claudio Dias, Ben Smokovich, and Meshach Riley. Claudio and Meshach drive.</span>
-          <span class="au-tile-go">Open Team</span>
-        </button>
-        <button type="button" class="au-tile" id="au-goto-rig">
-          <span class="au-tile-k">The rig</span>
-          <span class="au-tile-v">2026 Ram 3500 DRW Laramie Mega Cab in Diamond Black, pulling a Big Tex 25GN 40 ft gooseneck with mega ramps, 102 in wide. Tarps and straps on board.</span>
-          <span class="au-tile-go">See the rig</span>
-        </button>
-        <div class="au-tile">
-          <span class="au-tile-k">What we haul</span>
-          <span class="au-tile-v">Flatbed and hotshot freight, comfortably up to about 12,500 lb. No semi loads.</span>
+      <section class="au-sec au-owners" aria-labelledby="au-owners-h">
+        <div class="au-sec-h">
+          <h3 id="au-owners-h">Owners</h3>
+          <button type="button" class="au-link" id="au-goto-team">Open Team</button>
         </div>
-        <div class="au-tile">
-          <span class="au-tile-k">How we run</span>
-          <span class="au-tile-v">No idle overnight in the cold. On time to the dock. Safety first, every load.</span>
+        <div class="au-people">
+          <article class="au-person">
+            <img src="brand/face-claudio.png" width="72" height="72" alt="" decoding="async">
+            <div>
+              <p class="au-person-n">Claudio Dias</p>
+              <p class="au-person-r">Co-owner and RAM 3500 driver.</p>
+            </div>
+          </article>
+          <article class="au-person">
+            <img src="brand/face-ben.png" width="72" height="72" alt="" decoding="async">
+            <div>
+              <p class="au-person-n">Ben Smokovich</p>
+              <p class="au-person-r">Co-owner and managing partner.</p>
+            </div>
+          </article>
+          <article class="au-person">
+            <img src="brand/face-meshach.png" width="72" height="72" alt="" decoding="async">
+            <div>
+              <p class="au-person-n">Meshach Riley</p>
+              <p class="au-person-r">Co-owner and International LT driver.</p>
+            </div>
+          </article>
         </div>
+      </section>
       </div>
-      <p class="au-fine">Sand Lily Pad LLC</p>
+      <section class="au-sec au-fleet" aria-labelledby="au-fleet-h">
+        <div class="au-sec-h">
+          <h3 id="au-fleet-h">Fleet</h3>
+          <button type="button" class="au-link" id="au-goto-rig">See the rig</button>
+        </div>
+        <div class="au-units">
+          <article class="au-unit">
+            <img src="brand/truck-studio-800.webp" width="800" height="450" alt="Studio render: Diamond Black 2026 Ram 3500 dually, dark studio." decoding="async" loading="lazy">
+            <p class="au-unit-k">RAM 3500</p>
+            <p class="au-unit-v">Our 2026 Ram 3500 dually pulls a 2027 Big Tex 25GN gooseneck flatbed, with tarps and straps on board.</p>
+            <ul class="au-chips">
+              <li>40 ft deck</li>
+              <li>102 in wide</li>
+              <li>Gooseneck flatbed</li>
+            </ul>
+          </article>
+          <article class="au-unit">
+            <img src="assets/fleet-intl-lt-2019.webp" width="1280" height="720" alt="Studio render: white 2019 International LT625 day cab tractor, dark studio." decoding="async" loading="lazy">
+            <p class="au-unit-k">International LT</p>
+            <p class="au-unit-v">A 2019 International LT625 day cab tractor with air ride suspension and a sliding fifth wheel.</p>
+            <ul class="au-chips">
+              <li>430 HP</li>
+              <li>6x4 tandem</li>
+              <li>Day cab</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+      <section class="au-sec au-freight" aria-labelledby="au-freight-h">
+        <div class="au-sec-h">
+          <h3 id="au-freight-h">What we haul</h3>
+        </div>
+        <p class="au-copy">We move the equipment and materials that keep job sites running.</p>
+        <ul class="au-chips">
+          <li>Construction equipment</li>
+          <li>Structural steel and pipe</li>
+          <li>Generators and machinery</li>
+          <li>Containers</li>
+          <li>Wood mats and conduit</li>
+        </ul>
+        <div class="au-shots">
+          <figure>
+            <img src="gallery/load2-display.webp" width="800" height="1066" alt="Telehandler chained on the Big Tex gooseneck." loading="lazy" decoding="async">
+            <figcaption>Telehandler</figcaption>
+          </figure>
+          <figure>
+            <img src="gallery/load12a-display.webp" width="800" height="1066" alt="Backhoe chained on the Big Tex gooseneck." loading="lazy" decoding="async">
+            <figcaption>Backhoe</figcaption>
+          </figure>
+          <figure>
+            <img src="gallery/load9-display.webp" width="800" height="600" alt="Office container strapped on the Big Tex behind the RAM 3500." loading="lazy" decoding="async">
+            <figcaption>Office container</figcaption>
+          </figure>
+          <figure>
+            <img src="gallery/load10a-display.webp" width="800" height="600" alt="Two 20 ft containers on the Big Tex gooseneck." loading="lazy" decoding="async">
+            <figcaption>20 ft containers</figcaption>
+          </figure>
+          <figure>
+            <img src="gallery/load7b-display.webp" width="800" height="600" alt="Tarped appliances strapped on the Big Tex gooseneck." loading="lazy" decoding="async">
+            <figcaption>Tarped appliances</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="au-sec au-work" aria-labelledby="au-work-h">
+        <div class="au-sec-h">
+          <h3 id="au-work-h">How we work</h3>
+        </div>
+        <ul class="au-points">
+          <li><b>Owner-operated.</b> Two of our three owners drive our trucks.</li>
+          <li><b>Direct communication.</b> You deal with the people responsible for your freight.</li>
+          <li><b>Secured and covered.</b> Tarps and straps ride with the flatbed.</li>
+        </ul>
+      </section>
+      <section class="au-sec au-cover" aria-labelledby="au-cover-h">
+        <div class="au-sec-h">
+          <h3 id="au-cover-h">Insurance</h3>
+        </div>
+        <p class="au-copy">Commercial auto and motor truck cargo coverage through Progressive. Certificate of insurance available on request.</p>
+      </section>
+      <p class="au-fine">Black Ram Logistics is operated by Sand Lily Pad LLC.</p>
     </div>
   </div>
   <noscript><p class="noscript">Black Ram Logistics needs JavaScript for Rate Check, stops, and reports.</p></noscript>
-  <script defer src="relaycache.js?v=356"></script>
-  <script defer src="tiles.js?v=356"></script>
-  <script defer src="wxicons.js?v=356"></script>
-  <script defer src="truckloc.js?v=356"></script>
-  <script defer src="vetting.js?v=356"></script>
-  <script defer src="receivables.js?v=356"></script>
-  <script defer src="app.js?v=356"></script>
-  <script defer src="fleet.js?v=356"></script>
-  <script defer src="rentals.js?v=356"></script>
-  <script defer src="pullbar.js?v=356"></script>
-  <script defer src="gallery.js?v=356"></script>
-  <script defer src="targets.js?v=356"></script>
-  <script defer src="econ.js?v=356"></script>
-  <script defer src="maintenance.js?v=356"></script>
-  <script defer src="dotready.js?v=356"></script>
-  <script defer src="tax.js?v=356"></script>
-  <script defer src="actions.js?v=356"></script>
-  <script defer src="billwf.js?v=356"></script>
+  <script defer src="relaycache.js?v=362"></script>
+  <script defer src="tiles.js?v=362"></script>
+  <script defer src="wxicons.js?v=362"></script>
+  <script defer src="truckloc.js?v=362"></script>
+  <script defer src="vetting.js?v=362"></script>
+  <script defer src="receivables.js?v=362"></script>
+  <script defer src="fuelpay.js?v=362"></script>
+  <script defer src="app.js?v=362"></script>
+  <script defer src="fleet.js?v=362"></script>
+  <script defer src="vin.js?v=362"></script>
+  <script defer src="rentals.js?v=362"></script>
+  <script defer src="pullbar.js?v=362"></script>
+  <script defer src="gallery.js?v=362"></script>
+  <script defer src="targets.js?v=362"></script>
+  <script defer src="econ.js?v=362"></script>
+  <script defer src="maintenance.js?v=362"></script>
+  <script defer src="dotready.js?v=362"></script>
+  <script defer src="tax.js?v=362"></script>
+  <script defer src="actions.js?v=362"></script>
+  <script defer src="billwf.js?v=362"></script>
 
   <script>
     // Leaflet (CSS + JS) is only needed for Boards, Stops and CRM maps.
@@ -1409,7 +1525,7 @@
         }
         if (window.BRMap) { done(); return; }
         var m = document.createElement('script');
-        m.src = 'maps.js?v=356';
+        m.src = 'maps.js?v=362';
         m.onload = done;
         m.onerror = done;
         document.body.appendChild(m);
@@ -1433,7 +1549,7 @@
         if (done) return;
         done = true;
         var s = document.createElement('script');
-        s.src = 'rig360.js?v=356';
+        s.src = 'rig360.js?v=362';
         document.body.appendChild(s);
       }
       document.addEventListener('blackram:tab', function (e) {
@@ -1444,7 +1560,7 @@
 
     // Tab-only scripts stay off the Today first paint and are cached on first use.
     (function () {
-      var V = '355';
+      var V = '362';
       var TAB_JS = {
         acct: ['accounting.js'],
         ins: ['insurance.js'],
@@ -1509,7 +1625,7 @@
         if (window.BlackRamSearch) return;
         e.preventDefault();
         e.stopPropagation();
-        window.BlackRamLoadScript('search.js?v=356', function () {
+        window.BlackRamLoadScript('search.js?v=362', function () {
           if (window.BlackRamSearch && window.BlackRamSearch.open) window.BlackRamSearch.open();
         });
       }, true);
@@ -1567,15 +1683,15 @@
     });
   })();
   </script>
-  <script defer src="bottomline.js?v=356"></script>
-  <script defer src="messages.js?v=356"></script>
-  <script defer src="dials.js?v=356"></script>
-  <script defer src="today.js?v=356"></script>
-  <script defer src="loadmoney.js?v=356"></script>
-  <script defer src="loadwf.js?v=356"></script>
-  <script defer src="wxbar.js?v=356"></script>
-  <script defer src="fold.js?v=356"></script>
-  <script defer src="saveshare.js?v=356"></script>
+  <script defer src="bottomline.js?v=362"></script>
+  <script defer src="messages.js?v=362"></script>
+  <script defer src="dials.js?v=362"></script>
+  <script defer src="today.js?v=362"></script>
+  <script defer src="loadmoney.js?v=362"></script>
+  <script defer src="loadwf.js?v=362"></script>
+  <script defer src="wxbar.js?v=362"></script>
+  <script defer src="fold.js?v=362"></script>
+  <script defer src="saveshare.js?v=362"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

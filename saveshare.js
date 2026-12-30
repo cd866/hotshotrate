@@ -400,6 +400,11 @@
     return fn ? fn() : null;
   }
 
+  function scrubVin(text) {
+    return String(text || '')
+      .replace(/\bVIN\b[:\s]*[A-HJ-NPR-Z0-9*]{11,17}/gi, 'VIN hidden')
+      .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, 'VIN hidden');
+  }
   function summaryText(snap) {
     var lines = [
       'Black Ram Logistics',
@@ -411,7 +416,7 @@
     });
     (snap.lines || []).forEach(function (ln) { if (ln) lines.push(ln); });
     lines.push('Estimates marked EST. Not a quote and not tax advice.');
-    return lines.filter(Boolean).join('\n');
+    return scrubVin(lines.filter(Boolean).join('\n'));
   }
 
   function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
@@ -668,11 +673,11 @@
 
   function printRows(snap) {
     var html = '<div class="ss-pk">' + (snap.kpis || []).map(function (k) {
-      return '<div><span>' + esc(k.label) + '</span><b>' + esc(k.value) + '</b></div>';
+      return '<div><span>' + esc(k.label) + '</span><b>' + esc(scrubVin(k.value)) + '</b></div>';
     }).join('') + '</div>';
     if (snap.lines && snap.lines.length) {
       html += '<table><tbody>' + snap.lines.map(function (ln) {
-        return '<tr><td>' + esc(ln) + '</td></tr>';
+        return '<tr><td>' + esc(scrubVin(ln)) + '</td></tr>';
       }).join('') + '</tbody></table>';
     }
     return html;

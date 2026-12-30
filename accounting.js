@@ -111,6 +111,11 @@
           if (resp.ok && j && j.ok && j.data) {
             st.error = ''; st.fetchedAt = Date.now();
             st.data = j.data.accounting ? sanitizeFin(j.data) : null;
+            if (j.data) {
+              if (j.refresh) j.data.bv_refresh = j.data.bv_refresh || j.refresh;
+              if (j.bv_refresh) j.data.bv_refresh = j.bv_refresh;
+              if (st.data && j.data.bv_refresh) st.data.bv_refresh = j.data.bv_refresh;
+            }
             if (!st.data) st.error = 'Accounting data is not on the server yet.';
             try { sessionStorage.setItem(FIN_KEY, JSON.stringify(st.data || j.data)); } catch (e) { /* ignore */ }
           } else if (resp.status === 401) {
@@ -709,7 +714,8 @@
     var bvLogo = (window.BlackRamApp && window.BlackRamApp.bluevineLogoHtml) ? window.BlackRamApp.bluevineLogoHtml('fin-bv-logo-sm') : '';
     var acc = (window.BlackRamApp && window.BlackRamApp.bankAccuracy) ? window.BlackRamApp.bankAccuracy(st.data || { as_of: c.as_of, bank_as_of: c.as_of }) : null;
     var accBit = acc ? (' | <span class="fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(String(acc.caption || ('Last verified ' + (acc.label || day(c.as_of)))).replace(/\b(EST|Estimate|Pending)\b/ig, '').trim()) + '</span>') : (' | Last verified ' + day(c.as_of));
-    return card('Cash flow', bvLogo + 'Bluevine ...' + esc(c.last4) + ' | ' + m2(c.balance) + accBit,
+    var reconBit = (window.BlackRamApp && window.BlackRamApp.reconnectHtml) ? window.BlackRamApp.reconnectHtml(st.data, 'fin-bv-reconnect-sm') : '';
+    return card('Cash flow', bvLogo + 'Bluevine ...' + esc(c.last4) + ' | ' + m2(c.balance) + accBit + reconBit,
       cashChart(c) + '<div class="ac-legend"><span><i style="background:var(--c-accent-hi)"></i>Bank balance</span><span><i style="background:var(--c-gold)"></i>30-day, no new loads</span><span><i style="background:var(--c-take)"></i>If unpaid loads land</span></div>' +
       '<div class="ac-calls">' + (fn ? call('bad', 'Goes negative <b>' + day(fn.date) + '</b> (' + m0(fn.balance) + ')') : call('good', 'Stays positive 30 days')) +
       (low ? call(low.balance < 0 ? 'bad' : 'ok', '30-day low <b>' + m0(low.balance) + '</b> on ' + day(low.date)) : '') + '</div>' + mo + ev +

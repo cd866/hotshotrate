@@ -32,6 +32,7 @@ var VIEWS = [
   { hub: '#hub-loads', group: '#hub-group-loads-tools', sub: '#tab-crm', tab: 'crm', panel: 'panel-crm' },
   { hub: '#tab-actions', tab: 'actions', panel: 'panel-actions' },
   { hub: '#hub-money', sub: '#tab-fin', tab: 'fin', panel: 'panel-fin' },
+  { hub: '#hub-money', sub: '#tab-fuel', tab: 'fuel', panel: 'panel-fuel' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-bills', tab: 'bills', panel: 'panel-bills' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-loans', tab: 'loans', panel: 'panel-loans' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-equity', tab: 'equity', panel: 'panel-equity' },
@@ -45,7 +46,8 @@ var VIEWS = [
   { hub: '#hub-rig', sub: '#tab-dot', tab: 'dot', panel: 'panel-dot' },
   { hub: '#hub-rig', sub: '#tab-fleet', tab: 'fleet', panel: 'panel-fleet' },
   { hub: '#hub-rig', sub: '#tab-rentals', tab: 'rentals', panel: 'panel-rentals' },
-  { hub: '#tab-team', tab: 'team', panel: null }
+  { hub: '#tab-team', tab: 'team', panel: null },
+  { hub: '#tab-team', sub: '#tab-about', tab: 'about', panel: null }
 ];
 
 function serve() {
@@ -110,6 +112,12 @@ async function runSize(browser, base, opts) {
     }, v);
     if (v.tab === 'rig') {
       if (!state.ourRig) throw new Error(opts.label + ' Our Rig did not set br-ourrig');
+    } else if (v.tab === 'about') {
+      var aboutOpen = await page.evaluate(function () {
+        var el = document.getElementById('au-view');
+        return !!(el && !el.hidden);
+      });
+      if (!aboutOpen) throw new Error(opts.label + ' About Us stayed hidden');
     } else if (v.tab !== 'team' && state.tab !== v.tab) {
       throw new Error(opts.label + ' ' + v.tab + ' opened ' + state.tab);
     }

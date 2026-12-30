@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v356';
+  var APP_VERSION = 'v362';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -9854,7 +9854,7 @@
 
   // ---- Finance tab (v41): PIN-gated via relay /financials. Nothing is stored in the repo. ----
   var FIN_SESSION_KEY = 'blackram_fin_session_v1';
-  var finState = { data: null, loading: false, error: '', range: 30, fetchedAt: 0, refresh: null, refreshBusy: false, refreshMsg: '', pollTimer: null, pollLeft: 0 };
+  var finState = { data: null, loading: false, error: '', range: 30, fetchedAt: 0, refresh: null, refreshBusy: false, refreshMsg: '', pollTimer: null, pollLeft: 0, plaidStatus: null, awaitingReconnect: false, refetchQueued: false, bvCancelled: false };
 
   function finMoney(n, cents) {
     if (n == null || !isFinite(n)) return '--';
@@ -9930,15 +9930,127 @@
   }
   function finBankAsOf(d) {
     if (!d) return '';
-    return d.bank_as_of || (d.account && d.account.as_of) || d.as_of || '';
+    var acct = d.account || {};
+    // Bank verified time is when Plaid last got data from the bank.
+    // Never use top-level as_of or synced_at for this.
+    return acct.as_of || d.bank_as_of || acct.verified_at || d.bank_verified_at || '';
+  }
+  function finBankAgeHours(iso) {
+    var t = new Date(iso).getTime();
+    if (isNaN(t)) return null;
+    return Math.max(0, (Date.now() - t) / 3600000);
   }
   function finBankAgeDays(iso) {
-    var day = String(iso || '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-    var today = finChicagoDay();
-    var a = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
-    var b = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
-    return Math.max(0, Math.round((b - a) / 86400000));
+    var hours = finBankAgeHours(iso);
+    if (hours == null) return null;
+    return Math.floor(hours / 24);
+  }
+  function finRefreshOf(d) {
+    if (d && d.bv_refresh) return d.bv_refresh;
+    if (finState.data && d === finState.data && finState.refresh) return finState.refresh;
+    return finState.refresh || null;
+  }
+  function finLooksLikeMachineCode(s) {
+    var t = String(s || '').trim();
+    if (!t) return false;
+    if (/^[A-Z][A-Z0-9_]{2,}$/.test(t)) return true;
+    return /\b(ITEM_LOGIN_REQUIRED|INVALID_ACCESS_TOKEN|ITEM_LOCKED|USER_SETUP_REQUIRED|PENDING_EXPIRATION|PENDING_DISCONNECT|ITEM_NOT_FOUND|PRODUCT_NOT_READY|INSTITUTION_NOT_RESPONDING)\b/.test(t);
+  }
+  function finStripOwnerNoise(s) {
+    return String(s || '')
+      .replace(/https?:\/\/\S+/ig, '')
+      .replace(/\bReconnect:\s*/ig, '')
+      .replace(/\s*Tap Retry\.?/ig, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+\./g, '.')
+      .trim();
+  }
+  function finPlainMessage(s, fallback) {
+    var t = finStripOwnerNoise(s);
+    if (!t || finLooksLikeMachineCode(t)) return fallback || '';
+    if (finLoginishText(t) || finLoginishText(s)) return fallback || '';
+    return t;
+  }
+  function finLoginishText(s) {
+    return /needs_login|login_required|ITEM_LOGIN_REQUIRED|INVALID_ACCESS_TOKEN|ITEM_LOCKED|PENDING_EXPIRATION|PENDING_DISCONNECT|USER_SETUP_REQUIRED|needs to be reconnected|needs reconnecting|needs reconnect|plaid\/connect/i.test(String(s || ''));
+  }
+  function finPayloadNeedsReconnect(j) {
+    if (!j) return false;
+    if (j.needs_reconnect === true) return true;
+    var r = finPickRefresh(j) || j.refresh || j.bv_refresh || null;
+    if (r && (r.needs_reconnect === true || r.status === 'needs_login' || finLoginishText(r.error_class) || finLoginishText(r.error_code) || finLoginishText(r.user_message) || finLoginishText(r.error) || finLoginishText(r.plaid_error))) return true;
+    return finLoginishText(j.error) || finLoginishText(j.user_message) || finLoginishText(j.plaid_error) || finLoginishText(j.error_code);
+  }
+  function finNeedsReconnect(d) {
+    var r = finRefreshOf(d);
+    if (r) {
+      if (r.needs_reconnect === true || r.status === 'needs_login') return true;
+      if (finLoginishText(r.error_class) || finLoginishText(r.error_code) || finLoginishText(r.plaid_error) || finLoginishText(r.error) || finLoginishText(r.user_message)) return true;
+    }
+    if (d && (finLoginishText(d.error) || finLoginishText(d.user_message))) return true;
+    if (finState.plaidStatus && (finState.plaidStatus.needs_reconnect === true || finLoginishText(finState.plaidStatus.error) || finLoginishText(finState.plaidStatus.user_message))) return true;
+    return false;
+  }
+  function finBankStaleFlag(d) {
+    if (d && d.bank_stale === true) return true;
+    if (d && d.account && d.account.bank_stale === true) return true;
+    var r = finRefreshOf(d);
+    if (r && r.bank_stale === true) return true;
+    return false;
+  }
+  function finRelayOrigin() {
+    try { return new URL(RELAY_URL).origin; } catch (e) { return 'https://blackram-relay.sandlilypad.workers.dev'; }
+  }
+  function finReconnectUrl(d) {
+    var fallback = finRelayOrigin() + '/plaid/connect';
+    var r = finRefreshOf(d);
+    var raw = (r && r.reconnect_url) || (finState.plaidStatus && finState.plaidStatus.reconnect_url) || fallback;
+    try {
+      var u = new URL(String(raw), RELAY_URL);
+      if (u.origin !== finRelayOrigin() || u.protocol !== 'https:') return fallback;
+      return u.href;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function finReconnectHtml(d, extraClass) {
+    d = d || finState.data;
+    if (!finNeedsReconnect(d)) return '';
+    return '<div class="fin-bv-reconnect' + (extraClass ? ' ' + extraClass : '') + '" role="status">' +
+      '<span>Bluevine needs reconnecting</span>' +
+      '<button type="button" class="btn btn-secondary btn-sm fin-bv-reconnect-btn" data-bv-reconnect="1">Reconnect</button></div>';
+  }
+  function openBluevineReconnect(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    var url = finReconnectUrl(finState.data || finPanelData());
+    finState.awaitingReconnect = true;
+    var opened = null;
+    try { opened = window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) { opened = null; }
+    if (!opened) window.location.assign(url);
+  }
+  function finAttachRefresh(data, refresh, status) {
+    if (!data || typeof data !== 'object') return refresh || null;
+    var r = refresh || data.bv_refresh || finState.refresh || {};
+    if (typeof r !== 'object' || !r) r = {};
+    if (status && typeof status === 'object') {
+      if (status.needs_reconnect === true) {
+        r.needs_reconnect = true;
+        if (!r.status || r.status === 'done') r.status = 'needs_login';
+      } else if (status.needs_reconnect === false && r.needs_reconnect !== true && r.status !== 'needs_login') {
+        r.needs_reconnect = false;
+      }
+      if (status.reconnect_url) r.reconnect_url = status.reconnect_url;
+      if (status.bank_stale === true) r.bank_stale = true;
+    }
+    data.bv_refresh = r;
+    return r;
+  }
+  function finPickRefresh(j) {
+    if (!j) return null;
+    return j.refresh || j.bv_refresh || (j.data && j.data.bv_refresh) || null;
   }
   function finTxPendingFlag(v) {
     var s = String(v || '').toLowerCase();
@@ -9968,24 +10080,24 @@
     if ((d.transactions || []).some(finTxPending)) return true;
     return false;
   }
+  function finVerifiedStamp(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';
+  }
   function finBankAccuracy(d) {
     var iso = finBankAsOf(d);
     var day = String(iso || '').slice(0, 10);
-    var label = finDayLabel(day);
-    var age = finBankAgeDays(iso);
+    var stamp = finVerifiedStamp(iso);
+    var label = stamp || finDayLabel(day);
+    var hours = finBankAgeHours(iso);
     var pending = finHasPending(d);
-    var tone, caption;
-    if (age == null || age > 3) {
-      tone = 'bad';
-      caption = label ? ('Last verified ' + label + ' · Outdated') : 'Last verified · Outdated';
-    } else if (age >= 2) {
-      tone = 'warn';
-      caption = 'Last verified ' + label + ' · Check to refresh';
-    } else {
-      tone = 'ok';
-      caption = 'Last verified ' + label + ' · Accurate';
-    }
-    return { iso: iso, day: day, label: label, ageDays: age, tone: tone, caption: caption, pending: pending };
+    var outdated = finNeedsReconnect(d) || finBankStaleFlag(d) || hours == null || hours > 26;
+    var tone = outdated ? 'bad' : 'ok';
+    var caption = stamp
+      ? ('Last verified ' + stamp + ' · ' + (outdated ? 'Outdated' : 'Accurate'))
+      : 'Last verified · Outdated';
+    return { iso: iso, day: day, label: label, stamp: stamp, ageHours: hours, ageDays: hours == null ? null : Math.floor(hours / 24), tone: tone, caption: caption, pending: pending, outdated: outdated };
   }
   function finBankAccuracyHtml(d) {
     var a = finBankAccuracy(d);
@@ -10003,15 +10115,21 @@
     var t = new Date(iso).getTime();
     return !isNaN(t) && Date.now() - t > 24 * 3600000;
   }
-  // v117: poll only after a tap on Refresh Bluevine. 20s x 30 = about 10 minutes (a browser pull takes a few).
-  // v131: do not treat a stale or un-forwarded "requested" flag as an in-flight pull (that used to
-  // disable the button forever). Show Request sent → Pulling... → Updated, or a specific error.
-  // Opening Finance always refetches, so a completed pull (bv_refresh=done) shows up immediately.
-  var BV_POLL_MS = 20000, BV_POLL_TRIES = 30;
-  var BV_STALE_MS = 12 * 60 * 1000, BV_FORWARD_WAIT_MS = 30 * 1000;
-  function finNeedsLogin() { return !!(finState.refresh && finState.refresh.status === 'needs_login'); }
+  // v117: poll only after a tap on Refresh Bluevine.
+  // v357: Plaid sync completion comes from refresh status or synced_at.
+  // An unchanged bank verified time is not a failed refresh.
+  // Opening Finance always refetches, so a completed sync shows up immediately.
+  var BV_POLL_MS = 4000, BV_POLL_TRIES = 20;
+  var BV_STALE_MS = 3 * 60 * 1000;
+  function finNeedsLogin() { return finNeedsReconnect(finState.data); }
   function finBvToast(text, kind, retry, ms) {
     try {
+      if (finLoginishText(text)) {
+        text = 'Bluevine needs reconnecting';
+        retry = 'bv-reconnect';
+      } else {
+        text = finPlainMessage(text, 'Could not refresh the Bluevine balance.');
+      }
       if (window.BlackRamPullBar && typeof BlackRamPullBar.toast === 'function') {
         BlackRamPullBar.toast(text, kind || '', retry || null, ms || 0);
       }
@@ -10094,41 +10212,45 @@
       '<b>' + finMoney(info.after, true) + '</b>' +
       '<span>' + esc(finAfterAchLabel(info)) + '</span></div>';
   }
-  function finRefreshPending(d) {
-    var r = finState.refresh;
-    if (!r || r.status !== 'requested' || !r.requested_at) return false;
-    var req = new Date(r.requested_at).getTime();
-    var got = new Date(finBankAsOf(d)).getTime();
-    return !isNaN(req) && (isNaN(got) || req > got);
+  function finRefreshStatus(r) {
+    return String((r && r.status) || '').toLowerCase();
+  }
+  function finRefreshDone(d, refresh) {
+    var r = refresh || finRefreshOf(d);
+    var s = finRefreshStatus(r);
+    if (s === 'done' || s === 'ok' || s === 'synced' || s === 'success') return true;
+    if (s === 'error' || s === 'failed' || s === 'needs_login' || s === 'requested' || s === 'running' || s === 'syncing') return false;
+    var syncAt = Date.parse((d && d.synced_at) || (r && (r.synced_at || r.finished_at)) || '');
+    var req = Date.parse((r && (r.requested_at || r.started_at)) || '');
+    if (!isNaN(syncAt) && !isNaN(req) && syncAt >= req) return true;
+    return false;
   }
   function finRefreshError(r) {
     if (!r) return '';
-    if (r.webhook_ok === false) return r.webhook_error || ('Could not reach Grok Bot (HTTP ' + (r.upstream_status || '?') + ')');
-    return '';
+    if (finNeedsReconnect({ bv_refresh: r })) return '';
+    var s = finRefreshStatus(r);
+    if (s !== 'error' && s !== 'failed' && !r.error && !r.user_message) return '';
+    return finPlainMessage(r.user_message, '') || finPlainMessage(r.error, '') || (s === 'error' || s === 'failed' ? 'Could not refresh the Bluevine balance.' : '');
+  }
+  function finSafeRefreshMsg(msg) {
+    if (!msg) return '';
+    if (finLoginishText(msg)) return '';
+    return finPlainMessage(msg, 'Could not refresh the Bluevine balance.');
   }
   function finRefreshInFlight(d) {
-    if (!finRefreshPending(d) || finNeedsLogin()) return false;
-    var r = finState.refresh;
-    var req = new Date(r.requested_at).getTime();
-    if (isNaN(req)) return false;
-    if (r.webhook_ok === false) return false;
-    var age = Date.now() - req;
-    if (r.webhook_ok !== true && age > BV_FORWARD_WAIT_MS) return false;
-    if (age > BV_STALE_MS) return false;
+    if (finNeedsReconnect(d) || finState.refreshBusy) return !!finState.refreshBusy;
+    var r = finRefreshOf(d);
+    var s = finRefreshStatus(r);
+    if (s !== 'requested' && s !== 'running' && s !== 'syncing' && s !== 'pending') return false;
+    var t = Date.parse((r && (r.requested_at || r.started_at || r.synced_at)) || '');
+    if (!isNaN(t) && Date.now() - t > BV_STALE_MS) return false;
     return true;
   }
   function finMarkUpdatedIfDone(d, refresh) {
-    var r = refresh || finState.refresh;
-    if (!r || r.status !== 'done') return false;
-    var doneAt = r.done_at ? Date.parse(r.done_at) : NaN;
-    var recent = !isNaN(doneAt) && (Date.now() - doneAt < 15 * 60 * 1000);
-    var asof = new Date(finBankAsOf(d)).getTime();
-    var req = r.requested_at ? new Date(r.requested_at).getTime() : NaN;
-    if (recent || (!isNaN(asof) && !isNaN(req) && asof >= req)) {
-      finState.refreshMsg = 'Updated';
-      return true;
-    }
-    return false;
+    var r = refresh || finRefreshOf(d);
+    if (!finRefreshDone(d, r) || finNeedsReconnect(d)) return false;
+    finState.refreshMsg = 'Updated';
+    return true;
   }
   function startBluevinePoll() {
     if (finState.pollTimer || finState.bvCancelled) return;
@@ -10142,21 +10264,24 @@
       fetchFinance(true).then(function () {
         if (finState.bvCancelled) return;
         var inFlight = finRefreshInFlight(finState.data);
-        var done = !inFlight || finNeedsLogin() || finState.pollLeft <= 0;
+        var done = !inFlight || finNeedsReconnect(finState.data) || finRefreshDone(finState.data) || finState.pollLeft <= 0;
         if (!done) return;
         clearInterval(finState.pollTimer); finState.pollTimer = null;
-        if (finNeedsLogin()) { finState.refreshMsg = ''; finBvToast('Bluevine needs you to sign in', 'err', 'fin-bv-refresh', 9000); }
-        else if (finRefreshError(finState.refresh)) {
-          finState.refreshMsg = finRefreshError(finState.refresh);
+        if (finNeedsReconnect(finState.data)) {
+          finState.refreshMsg = '';
+          finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
+        } else if (finRefreshError(finRefreshOf(finState.data))) {
+          finState.refreshMsg = finRefreshError(finRefreshOf(finState.data));
           finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
-        } else if (finRefreshPending(finState.data)) {
-          finState.refreshMsg = 'Not refreshed yet. Tap Refresh to try again.';
-          finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
-        } else {
+        } else if (finRefreshDone(finState.data) || !inFlight) {
           finState.refreshMsg = 'Updated';
           finBvToast('Updated', 'ok', null, 3200);
+        } else {
+          finState.refreshMsg = 'Could not refresh the Bluevine balance. Tap Refresh to try again.';
+          finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
         }
         if (state.tab === 'fin') renderFinance();
+        if (finState.bvPanelOpen) openBluevinePanel();
       });
     }, BV_POLL_MS);
   }
@@ -10165,13 +10290,11 @@
   }
   function finRefreshBlock(d) {
     var inFlight = finRefreshInFlight(d);
-    var msg = finState.refreshMsg;
-    if (!msg && finNeedsLogin()) return '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn" id="fin-bv-refresh">Refresh Bluevine</button>' +
-      '<span class="fin-refresh-msg fin-refresh-login" role="status">Bluevine needs you to sign in</span></div>';
-    if (!msg && finRefreshError(finState.refresh) && finRefreshPending(d)) msg = finRefreshError(finState.refresh);
-    if (!msg && inFlight) msg = 'Pulling...';
-    else if (!msg && finRefreshPending(d)) msg = 'Not refreshed yet. Tap Refresh to try again.';
-    var errish = msg && /could not|failed|offline|webhook|not refreshed|sign in|timed out|error|HTTP /i.test(msg);
+    var msg = finSafeRefreshMsg(finState.refreshMsg);
+    if (!msg && finNeedsReconnect(d)) msg = '';
+    if (!msg && finRefreshError(finRefreshOf(d))) msg = finRefreshError(finRefreshOf(d));
+    if (!msg && inFlight) msg = 'Checking Bluevine...';
+    var errish = msg && /could not|failed|offline|not refreshed|reconnect|timed out|error/i.test(msg);
     var bvBusy = !!(finState.refreshBusy || inFlight);
     return '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn' + (bvBusy ? ' is-checking' : '') + '" id="fin-bv-refresh"' +
       (bvBusy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : '') + '>' +
@@ -10309,10 +10432,11 @@
       '</div>' +
       finAfterAchHtml(d, 'bv-panel-after') +
       '<div class="bv-panel-status">' + finBankAccuracyHtml(d) + '</div>' +
+      finReconnectHtml(d, 'bv-panel-reconnect') +
       '<div class="fin-refresh-row"><button type="button" class="btn btn-secondary btn-sm fin-bv-btn' + (busy ? ' is-checking' : '') + '" id="bv-panel-refresh"' +
       (busy ? ' aria-busy="true" aria-label="Tap again to cancel" title="Tap again to cancel"' : ' aria-label="Refresh Bluevine"') + '>' +
       (busy ? 'Tap again to cancel' : 'Refresh Bluevine') + '</button>' +
-      (finState.refreshMsg ? '<span class="fin-refresh-msg" role="status">' + esc(finState.refreshMsg) + '</span>' : '') + '</div>' +
+      (finSafeRefreshMsg(finState.refreshMsg) ? '<span class="fin-refresh-msg" role="status">' + esc(finSafeRefreshMsg(finState.refreshMsg)) + '</span>' : '') + '</div>' +
       '<h3 class="bv-panel-h">Latest transactions</h3>' + bluevineTxRows(d) + '</div>';
     T.open({
       title: 'Bluevine',
@@ -10339,6 +10463,11 @@
     if (document.documentElement.getAttribute('data-bv-logo-bound') === '1') return;
     document.documentElement.setAttribute('data-bv-logo-bound', '1');
     document.addEventListener('click', function (e) {
+      var recon = e.target && e.target.closest ? e.target.closest('[data-bv-reconnect]') : null;
+      if (recon) {
+        openBluevineReconnect(e);
+        return;
+      }
       var btn = e.target && e.target.closest ? e.target.closest('[data-bv-check]') : null;
       if (!btn) return;
       checkBluevineBalance(e);
@@ -10350,6 +10479,16 @@
       if (e.target && e.target.closest && e.target.closest('[data-tl-close]')) finState.bvPanelOpen = false;
     });
   }
+  function finRefreshFailMessage(j, respStatus) {
+    var r = finPickRefresh(j) || (j && j.refresh) || null;
+    if (respStatus === 409 || finPayloadNeedsReconnect(j) || finNeedsReconnect({ bv_refresh: r })) {
+      return 'Bluevine needs reconnecting';
+    }
+    return finPlainMessage(j && j.error, '') ||
+      finPlainMessage(r && r.user_message, '') ||
+      finPlainMessage(r && r.error, '') ||
+      'Could not refresh the Bluevine balance.';
+  }
   function requestBluevineRefresh(opts) {
     var pin = getRelayPin();
     if (finState.refreshBusy || (finRefreshInFlight(finState.data) && !(opts && opts.checking))) {
@@ -10358,8 +10497,8 @@
     }
     if (!pin) { promptFinancePin(); return; }
     finState.bvCancelled = false;
-    finState.refreshBusy = true; finState.refreshMsg = 'Request sent';
-    finBvToast((opts && opts.checking) ? 'Checking Bluevine balance...' : 'Request sent', 'busy');
+    finState.refreshBusy = true; finState.refreshMsg = 'Checking Bluevine...';
+    finBvToast('Checking Bluevine balance...', 'busy');
     markBluevineChecking(true);
     if (state.tab === 'fin') renderFinance();
     if (finState.bvPanelOpen) openBluevinePanel();
@@ -10371,43 +10510,74 @@
     }).then(function (resp) {
       return resp.json().catch(function () { return null; }).then(function (j) {
         if (finState.bvCancelled) return;
-        if (j && j.refresh) finState.refresh = j.refresh;
-        if (resp.ok && j && j.ok && j.refresh) {
-          finState.refreshMsg = 'Pulling...';
-          finBvToast('Pulling...', 'busy');
-          startBluevinePoll();
+        var refresh = finPickRefresh(j);
+        if (refresh) {
+          finState.refresh = refresh;
+          if (finState.data) finAttachRefresh(finState.data, refresh, finState.plaidStatus);
+        }
+        if (resp.status === 409 || finPayloadNeedsReconnect(j)) {
+          finState.refresh = finAttachRefresh(finState.data || {}, Object.assign({}, refresh || {}, {
+            needs_reconnect: true,
+            status: (refresh && refresh.status) || 'needs_login',
+            reconnect_url: (j && j.reconnect_url) || (refresh && refresh.reconnect_url) || '',
+            user_message: 'Bluevine needs reconnecting'
+          }), finState.plaidStatus);
+        }
+        if (resp.ok && j && j.ok) {
+          return fetchFinance(true).then(function () {
+            if (finState.bvCancelled) return;
+            if (finNeedsReconnect(finState.data)) {
+              finState.refreshMsg = '';
+              finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
+            } else if (finRefreshInFlight(finState.data) && !finRefreshDone(finState.data)) {
+              finState.refreshMsg = 'Checking Bluevine...';
+              startBluevinePoll();
+            } else {
+              finMarkUpdatedIfDone(finState.data, finState.refresh);
+              finState.refreshMsg = 'Updated';
+              finBvToast('Updated', 'ok', null, 3200);
+            }
+          });
+        }
+        var err = finRefreshFailMessage(j, resp.status);
+        if (err === 'Bluevine needs reconnecting') {
+          finState.refreshMsg = '';
+          finBvToast(err, 'err', null, 9000);
         } else {
-          var err = (j && (j.error || (j.refresh && (j.refresh.webhook_error || finRefreshError(j.refresh))))) || ('Could not request (' + resp.status + ')');
           finState.refreshMsg = err;
           finBvToast(err, 'err', 'fin-bv-refresh', 9000);
         }
       });
     }).catch(function (err) {
       if (finState.bvCancelled || isAbortErr(err)) return;
-      finState.refreshMsg = 'Offline. Could not request a refresh.';
+      finState.refreshMsg = 'Offline. Could not refresh the Bluevine balance.';
       finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
     }).then(function () {
       if (finState.bvCancelled) return;
       finState.refreshBusy = false;
       markBluevineChecking(finBvBusy());
       if (state.tab === 'fin') renderFinance();
+      if (finState.bvPanelOpen) openBluevinePanel();
     });
   }
 
   function fetchFinance(force) {
     var pin = getRelayPin();
     if (!pin) { finState.error = 'nopin'; renderFinance(); return Promise.resolve(); }
-    if (finState.loading) return Promise.resolve();
+    if (finState.loading) {
+      if (force) finState.refetchQueued = true;
+      return finState.fetchPromise || Promise.resolve();
+    }
     if (!force && finState.data && Date.now() - finState.fetchedAt < 60000) {
       var r = finState.refresh;
-      var doneAt = r && r.done_at ? Date.parse(r.done_at) : 0;
-      if (!(r && r.status === 'requested') && !(doneAt && doneAt > finState.fetchedAt)) return Promise.resolve();
+      var syncAt = r && (r.synced_at || r.finished_at) ? Date.parse(r.synced_at || r.finished_at) : 0;
+      if (!(r && (r.status === 'requested' || r.status === 'running' || r.status === 'syncing')) && !(syncAt && syncAt > finState.fetchedAt)) return Promise.resolve();
     }
     finState.loading = true;
     finState.finCancelled = false;
     if (!finState.data) renderFinance();
     var finCtrl = newAbort('fin');
-    return fetch(RELAY_URL + '/financials', {
+    finState.fetchPromise = fetch(RELAY_URL + '/financials', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pin: pin }),
@@ -10418,15 +10588,38 @@
         if (finState.finCancelled) return;
         if (resp.ok && j && j.ok && j.data) {
           j.data = sanitizeFinancials(j.data);
-          finState.data = (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) ? window.BlackRamBillWaterfall.applyPublicDue(j.data) : j.data; finState.error = ''; finState.fetchedAt = Date.now(); finState.refresh = j.refresh || null;
-          if (finRefreshInFlight(j.data) && !finState.bvCancelled) startBluevinePoll();
-          else if (finMarkUpdatedIfDone(j.data, j.refresh)) { /* message set */ }
-          try { sessionStorage.setItem(FIN_SESSION_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
+          var data = (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) ? window.BlackRamBillWaterfall.applyPublicDue(j.data) : j.data;
+          var refresh = finPickRefresh(j) || data.bv_refresh || null;
+          finState.refresh = finAttachRefresh(data, refresh, finState.plaidStatus);
+          finState.data = data; finState.error = ''; finState.fetchedAt = Date.now();
+          return fetch(RELAY_URL + '/plaid/status', {
+            method: 'GET',
+            headers: { 'X-App-Pin': pin },
+            cache: 'no-store',
+            signal: finCtrl ? finCtrl.signal : undefined
+          }).then(function (stResp) {
+            return stResp.json().catch(function () { return null; }).then(function (st) {
+              if (finState.finCancelled) return;
+              if (stResp.ok && st && st.ok !== false) {
+                finState.plaidStatus = st;
+                finState.refresh = finAttachRefresh(finState.data, finState.refresh, st);
+              }
+              if (finRefreshInFlight(finState.data) && !finState.bvCancelled && finState.refreshBusy) startBluevinePoll();
+              try { sessionStorage.setItem(FIN_SESSION_KEY, JSON.stringify(finState.data)); } catch (e) { /* ignore */ }
+            });
+          }).catch(function () {
+            try { sessionStorage.setItem(FIN_SESSION_KEY, JSON.stringify(finState.data)); } catch (e) { /* ignore */ }
+          });
         } else if (resp.status === 401) {
           finState.error = 'wrongpin'; finState.data = null;
           try { sessionStorage.removeItem(FIN_SESSION_KEY); } catch (e) { /* ignore */ }
         } else {
-          finState.error = (j && j.error) || ('Could not load (' + resp.status + ')');
+          if (finPayloadNeedsReconnect(j) || resp.status === 409) {
+            finState.error = '';
+            if (finState.data) finAttachRefresh(finState.data, Object.assign({}, finPickRefresh(j) || {}, { needs_reconnect: true, status: 'needs_login', reconnect_url: (j && j.reconnect_url) || '' }), finState.plaidStatus);
+          } else {
+            finState.error = finPlainMessage(j && j.error, '') || 'Could not load the Bluevine balance.';
+          }
         }
       });
     }).catch(function (err) {
@@ -10435,11 +10628,26 @@
     }).then(function () {
       if (finState.finCancelled) return;
       finState.loading = false;
+      if (finState.refetchQueued) {
+        finState.refetchQueued = false;
+        return fetchFinance(true);
+      }
+      if (finState.awaitingReconnect && finState.data && !finNeedsReconnect(finState.data)) {
+        finState.awaitingReconnect = false;
+        if (finRefreshDone(finState.data) || !finBankStaleFlag(finState.data)) finState.refreshMsg = 'Updated';
+      }
       if (state.tab === 'fin') renderFinance();
+      if (state.tab === 'fuel' && window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
       renderCallSheetDispatch();
       try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (err) { /* old browser */ }
       if (finState.bvPanelOpen) openBluevinePanel();
     });
+    return finState.fetchPromise;
+  }
+  function pickupFinancialsAfterReturn() {
+    if (!getRelayPin()) return;
+    try { if (window.BlackRamRelayCache && BlackRamRelayCache.bust) BlackRamRelayCache.bust(); } catch (e) { /* ignore */ }
+    fetchFinance(true);
   }
   function cancelFinanceRefresh() {
     abortOp('fin');
@@ -10536,7 +10744,7 @@
     if (!root) return;
     var d = finState.data;
     if (!d) {
-      try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') { d = sanitizeFinancials(JSON.parse(c)); if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d); finState.data = d; } } catch (e) { d = null; }
+      try { var c = sessionStorage.getItem(FIN_SESSION_KEY); if (c && finState.error !== 'wrongpin') { d = sanitizeFinancials(JSON.parse(c)); if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d); finState.data = d; if (d && d.bv_refresh) finState.refresh = d.bv_refresh; } } catch (e) { d = null; }
     }
     if (!d) {
       if (finState.error === 'nopin') root.innerHTML = finPinForm('Enter the app PIN to see the bank balance, bills and cash-flow projection.') + financeIncoming();
@@ -10564,6 +10772,7 @@
       ((posted != null && Math.abs(posted - avail) > 0.004) ? '<div class="fin-posted-line">Posted ' + finMoney(posted, true) + '</div>' : '') +
       finAfterAchHtml(d) +
       finAsOfLine(d) +
+      finReconnectHtml(d) +
       '<div class="fin-mini-row">' +
       '<span class="fin-owed-link" data-tl="fin" data-tl-arg="owed" role="button" tabindex="0" aria-label="Owed to us. Show money coming in"><span>Owed to us</span><b class="pos">' + finMoney(d.income_pending_total, true) + '</b></span>' +
       ((d.off_bank || []).map(function (o) { return '<span>' + esc(o.label) + ' <b>' + finMoney(o.amount) + '</b></span>'; }).join('')) +
@@ -10622,11 +10831,14 @@
       '<ul class="fin-list">' + tx + '</ul></section>';
 
     var unk = (d.unknown || []).length ? '<p class="fin-foot">Need dates: ' + esc(d.unknown.join(' | ')) + '</p>' : '';
-    var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finState.error) + '</p>' : '');
+    var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finPlainMessage(finState.error, 'Could not load the Bluevine balance.')) + '</p>' : '');
 
-    root.innerHTML = bal + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
+    var Fuel = window.BlackRamFuelPay;
+    var fuelKpi = (Fuel && Fuel.kpiHtml) ? Fuel.kpiHtml(d) : '';
+    root.innerHTML = bal + fuelKpi + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
+    if (Fuel && Fuel.bind) Fuel.bind(root);
     syncMeasuredChart('fin', '#fin-root .fin-svg', 0, renderFinance);
   }
 
@@ -10834,6 +11046,7 @@
       id: 'money', label: 'Money', defaultTab: 'fin',
       groups: [
         { id: 'overview', label: 'Overview', tab: 'fin', btn: 'tab-fin' },
+        { id: 'fuel', label: 'Fuel', tab: 'fuel', btn: 'tab-fuel' },
         { id: 'bills', label: 'Bills & Loans', defaultTab: 'bills', inner: [
           { tab: 'bills', label: 'Bill Waterfall', btn: 'tab-bills' },
           { tab: 'loans', label: 'Loans & Schedules', btn: 'tab-loans' },
@@ -11519,12 +11732,19 @@
     loads: 'gallery',
     money: 'fin',
     finance: 'fin',
+    fuel: 'fuel',
+    'fuel-paydown': 'fuel',
+    paydown: 'fuel',
+    'fuel/overview': 'fuel',
+    'fuel/expenses': 'fuel',
+    'fuel/paydowns': 'fuel',
     'action-items': 'actions',
     actionitems: 'actions',
     todo: 'actions'
   };
   function tabAlias(name) {
     var k = String(name || '').replace(/^#/, '').toLowerCase();
+    if (/^fuel\//.test(k)) return 'fuel';
     return TAB_ALIAS[k] || name;
   }
 
@@ -11534,6 +11754,7 @@
     if (name === 'team') { openTeamHub(); return; }
     if (!$('panel-' + name)) name = 'check';
     closeTeamLayers();
+    var prevTab = state.tab;
     state.tab = name;
     if (!state.hubLast) state.hubLast = {};
     if (TAB_HUB[name]) state.hubLast[TAB_HUB[name]] = name;
@@ -11559,7 +11780,7 @@
     // Do not clobber #load/<id>/render (full-page delivered photo) or #about.
     try {
       var curHash = String(location.hash || '').replace(/^#/, '');
-      var keepHash = isAboutHash(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash));
+      var keepHash = isAboutHash(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || (name === 'fuel' && /^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(curHash));
       if (!keepHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
@@ -11580,6 +11801,11 @@
       if (window.BlackRamTargets) window.BlackRamTargets.render();
     } else if (name === 'fin') {
       renderFinance();
+      fetchFinance(true);
+    } else if (name === 'fuel') {
+      var FuelTab = window.BlackRamFuelPay;
+      if (FuelTab && FuelTab.syncFromHash) FuelTab.syncFromHash();
+      if (FuelTab && FuelTab.render) FuelTab.render();
       fetchFinance(true);
     } else if (name === 'stops') {
       var showStops = function () { if (window.BlackRamStops) window.BlackRamStops.show(); };
@@ -11602,7 +11828,7 @@
       var raw = sessionStorage.getItem(FIN_SESSION_KEY);
       if (!raw || finState.error === 'wrongpin') return null;
       var d = JSON.parse(raw);
-      if (d && (d.dispatch || d.account)) { finState.data = d; return d; }
+      if (d && (d.dispatch || d.account || d.vehicle_ids || d.fuel_paydown)) { finState.data = d; return d; }
     } catch (err) { /* ignore */ }
     return null;
   }
@@ -12192,10 +12418,17 @@
     bankAsOf: finBankAsOf,
     bankAccuracy: finBankAccuracy,
     bankAccuracyHtml: finBankAccuracyHtml,
+    reconnectNeeded: finNeedsReconnect,
+    reconnectHtml: finReconnectHtml,
+    openBluevineReconnect: openBluevineReconnect,
     afterAch: finUnreflectedAch,
     afterAchHtml: finAfterAchHtml,
     cleanPayCopy: cleanPayCopy,
-    sanitizeFinancials: sanitizeFinancials
+    sanitizeFinancials: sanitizeFinancials,
+    financePayload: financePayload,
+    renderFinance: renderFinance,
+    setRelayPin: setRelayPin,
+    fetchFinance: fetchFinance
   });
 
   function init() {
@@ -12274,7 +12507,9 @@
     var deepLoad = /^load\/\d+\/render(?:\/\d+)?$/i.test(startHash);
     var startRender = window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(startHash);
     var startTeam = window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(startHash);
-    var startTab = (startRender || deepLoad) ? 'gallery' : tabAlias(startHash);
+    var startFuel = /^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(startHash);
+    var startTab = (startRender || deepLoad) ? 'gallery' : (startFuel ? 'fuel' : tabAlias(startHash));
+    if (startFuel && window.BlackRamFuelPay && window.BlackRamFuelPay.syncFromHash) window.BlackRamFuelPay.syncFromHash();
     showTab($('panel-' + startTab) ? startTab : 'today');
     if (isAboutHash(startHash)) openAbout();
     if (startRender && window.BlackRamGallery && window.BlackRamGallery.syncFromHash) {
@@ -12300,10 +12535,19 @@
         return;
       }
       if (Tm && Tm.isOpen && Tm.isOpen()) Tm.close({ fromHash: true });
+      if (/^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(raw)) {
+        closeAboutUs(true);
+        if (window.BlackRamFuelPay && window.BlackRamFuelPay.syncFromHash) window.BlackRamFuelPay.syncFromHash();
+        if (state.tab !== 'fuel') showTab('fuel');
+        else if (window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
+        return;
+      }
       var h = tabAlias(raw);
       closeAboutUs(true);
       if (h === 'team') { openTeamHub(); return; }
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);
+      else if (h === 'fin' && state.tab === 'fin') renderFinance();
+      else if (h === 'fuel' && state.tab === 'fuel' && window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
     });
     window.addEventListener('online', function () { flushDeliveredOutbox(); });
     renderCheck();
@@ -12312,7 +12556,13 @@
     flushDeliveredOutbox();
     fetchPullStatus();
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') flushDeliveredOutbox();
+      if (document.visibilityState === 'visible') {
+        flushDeliveredOutbox();
+        pickupFinancialsAfterReturn();
+      }
+    });
+    window.addEventListener('pageshow', function () {
+      pickupFinancialsAfterReturn();
     });
   }
 

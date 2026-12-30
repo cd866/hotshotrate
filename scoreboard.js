@@ -259,6 +259,8 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (j && j.ok && j.data) {
+          if (j.refresh) j.data.bv_refresh = j.data.bv_refresh || j.refresh;
+          if (j.bv_refresh) j.data.bv_refresh = j.bv_refresh;
           fin.data = j.data;
           try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
           try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (e) { /* ignore */ }
@@ -435,6 +437,7 @@
       var accHtml = acc
         ? '<span class="sb-tr fin-bv-acc fin-bv-acc-' + acc.tone + '">' + esc(acc.caption) + '</span>'
         : '<span class="sb-tr">PIN-gated</span>';
+      if (window.BlackRamApp && window.BlackRamApp.reconnectHtml) accHtml += window.BlackRamApp.reconnectHtml(fin.data, 'fin-bv-reconnect-sm');
       finTile = tile({ attrs: TA('cash', 'Bluevine cash. Open balance and transactions'), extraCls: TAP, label: bvLogo ? 'Cash' : 'Bluevine cash', leadHtml: bvLogo, actual: estCash, target: cashNeed, cls: fn ? 'r' : 'g', noBar: false, barMax: Math.max(cashNeed || 1, estCash || 0),
         value: money(estCash), targetText: 'One month of bills <b>' + money(fixed) + '</b>' + (ovl ? ' + ' + money(ovl) + ' Truckstop on the AmEx = <b>' + money(cashNeed) + '</b> cash' : '') + (fn ? ' - goes negative ' + md(fn.date.slice(0, 10)) : '') + (low ? ' - 30-day low ' + money(low.balance) : ''),
         trend: accHtml });

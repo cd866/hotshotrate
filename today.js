@@ -1001,7 +1001,7 @@
     var S = A().getScored ? A().getScored() : null, stamp = S && (S.scanned_at || S.as_of), sd = stamp ? parseStamp(String(stamp)) : null;
     if (sd) { var hs = (Date.now() - sd.getTime()) / 3600000; chips.push({ k: 'Boards', v: ageTxt(Math.max(0, hs)) + ' old', tone: hs <= 8 ? 'ok' : (hs <= 36 ? 'warn' : 'bad'), go: 'searches' }); }
     var bank = null;
-    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && (fs.bank_as_of || (fs.account && fs.account.as_of) || fs.as_of); } catch (e) { bank = null; }
+    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && ((fs.account && (fs.account.as_of || fs.account.verified_at)) || fs.bank_as_of || fs.bank_verified_at); } catch (e) { bank = null; }
     var bt = bank ? new Date(bank).getTime() : NaN;
     if (!isNaN(bt)) { var hb = (Date.now() - bt) / 3600000; chips.push({ k: 'Bank', v: ageTxt(Math.max(0, hb)) + ' old', tone: hb <= 24 ? 'ok' : (hb <= 48 ? 'warn' : 'bad'), go: 'fin' }); }
     else chips.push({ k: 'Bank', v: 'PIN to check', tone: 'idle', go: 'fin' });
@@ -1231,9 +1231,10 @@
     var bvLogo = (A().bluevineLogoHtml) ? A().bluevineLogoHtml('fin-bv-logo-sm') : '';
     var bankSubHtml = bankUnlocked ? bankAccuracyHtml() : '<small>' + esc(bankSub) + '</small>';
     var afterHtml = bankUnlocked ? bankAfterAchHtml() : '';
+    var reconHtml = (bankUnlocked && A().reconnectHtml) ? A().reconnectHtml(finSession(), 'fin-bv-reconnect-sm') : '';
     var bankAria = 'Bluevine ' + bankBig + (afterNote ? '. ' + afterNote : '') + (bankSub ? '. ' + bankSub : '') + '. Open balance and transactions';
     var bankCell = '<div class="td-strip-bank">' + bvLogo +
-      '<button type="button" data-td-q="bluevine" aria-label="' + esc(bankAria) + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + afterHtml + bankSubHtml + '</button></div>';
+      '<button type="button" data-td-q="bluevine" aria-label="' + esc(bankAria) + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + afterHtml + bankSubHtml + '</button>' + reconHtml + '</div>';
     return '<section class="td-strip" aria-label="Now">' +
       bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
@@ -1663,6 +1664,7 @@
   function bind() {
     var el = root(); if (!el) return;
     el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-bv-reconnect]')) return;
       var b = e.target.closest('[data-rw-go]'); if (b) { var rg = b.getAttribute('data-rw-go'); if (rg === 'bills') quick('bills'); else goTab(rg); return; }
       b = e.target.closest('[data-td-wf-scope]'); if (b) {
         st.wfScope = b.getAttribute('data-td-wf-scope') === 'month' ? 'month' : 'all';
@@ -1695,7 +1697,7 @@
       b = e.target.closest('[data-mc-go]'); if (b) { jumpMessage(b.getAttribute('data-mc-go')); return; }
       b = e.target.closest('[data-td-inpay]'); if (b) { openDelivered(b.getAttribute('data-td-inpay')); return; }
       b = e.target.closest('[data-td-go]'); if (b) { goTab(b.getAttribute('data-td-go')); return; }
-      if (e.target.closest('[data-bv-check]')) return;
+      if (e.target.closest('[data-bv-check]') || e.target.closest('[data-bv-reconnect]')) return;
       b = e.target.closest('[data-td-q]'); if (b) { quick(b.getAttribute('data-td-q')); return; }
       b = e.target.closest('[data-td-book]'); if (b) { if (!b.disabled) { tallyLog(b.getAttribute('data-td-book')); render(); } return; }
       b = e.target.closest('[data-td-all]'); if (b) { st.showAll = !st.showAll; render(); return; }
@@ -1784,7 +1786,8 @@
     var old = document.getElementById('fin-incoming');
     if (old) { old.outerHTML = html; return; }
     /* Keep Bluevine (or the PIN / loading gate) as the first Finance block. */
-    var anchor = root.querySelector('.fin-refresh-row') ||
+    var anchor = root.querySelector('.fin-fuel-kpi') ||
+      root.querySelector('.fin-refresh-row') ||
       root.querySelector('.fin-balance') ||
       root.querySelector('.fin-lock') ||
       root.querySelector('.loading-state') ||

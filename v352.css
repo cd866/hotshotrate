@@ -5,9 +5,12 @@
 #panel-fin #fin-root > .fin-balance,
 #panel-fin #fin-root > .fin-lock,
 #panel-fin #fin-root > .loading-state {
-  order: -2;
+  order: -3;
 }
 #panel-fin #fin-root > .fin-refresh-row {
+  order: -2;
+}
+#panel-fin #fin-root > .fin-fuel-kpi {
   order: -1;
 }
 
@@ -21,6 +24,7 @@
 
 @media (min-width: 1024px) {
   html #fin-root > .fin-balance,
+  html #fin-root > .fin-fuel-kpi,
   html #fin-root > .fin-refresh-row,
   html #fin-root > #fin-incoming,
   html #fin-root > .fin-lock,
