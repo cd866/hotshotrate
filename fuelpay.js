@@ -49,7 +49,6 @@
   }
   function present(d) { return !!trackerOf(d); }
   function totalsOf(fp) { return (fp && fp.totals) || {}; }
-  function estMark(on) { return on ? ' <em class="fp-est">estimated</em>' : ''; }
   function flagHtml(line) {
     var bits = [];
     if (line && line.estimated) bits.push('<i class="fp-flag fp-flag-est">estimated</i>');
@@ -108,13 +107,11 @@
     var html = '<section class="fin-card fp-card fp-math">' +
       '<div class="fin-kicker">Still owed to Ben</div>' +
       '<div class="fp-hero-n">' + esc(money(t.still_owed_to_ben)) + '</div>' +
-      (t.still_owed_estimated ? '<p class="fp-note">This owed balance is estimated.</p>' : '') +
+      (t.still_owed_estimated ? '<p class="fp-note">estimated</p>' : '') +
       '<div class="fp-math-list">' +
-      mathRow('Paid by Ben out of pocket', money(t.paid_by_ben_out_of_pocket), t.paid_by_ben_estimated ? estMark(true) : '') +
+      mathRow('Paid by Ben out of pocket', money(t.paid_by_ben_out_of_pocket)) +
       mathRow('Paid back applied to current owed', money(t.paid_back_applied_to_current_owed)) +
-      mathRow('Still owed', money(t.still_owed_to_ben), t.still_owed_estimated ? estMark(true) : '') +
       '</div>' +
-      '<p class="fp-note">Still owed starts from what Ben paid out of pocket, then subtracts only the repayments applied to the current balance.</p>' +
       '<div class="fp-math-list fp-math-side">' +
       mathRow('Paid back to Ben, all recorded', money(t.paid_back_to_ben)) +
       mathRow('Of which applied to current owed', money(t.paid_back_applied_to_current_owed));
@@ -122,8 +119,6 @@
     else if (Math.abs(earlier) > 0.004) {
       html += mathRow('Earlier repayments not subtracted', money(earlier));
       html += '<p class="fp-note">Paid back to Ben includes earlier repayments that are not subtracted from the current owed balance.</p>';
-    } else {
-      html += '<p class="fp-note">Every recorded repayment is applied to the current owed balance.</p>';
     }
     html += '</div></section>';
     return html;
@@ -321,14 +316,6 @@
       '<button type="button" class="btn btn-secondary btn-sm" data-fp-close="1">Back to Finance</button>' +
       '<div><div class="fin-kicker">' + esc(fp.title || 'Fuel paydown tracker') + '</div>' +
       '<p class="fp-note">Read-only. As of ' + esc(fp.as_of ? day(fp.as_of) : 'Unknown') + '.</p></div></div>' +
-      '<section class="fin-card fp-card fp-hero">' +
-      '<div class="fin-kicker">Still owed to Ben</div>' +
-      '<div class="fp-hero-n">' + esc(money(t.still_owed_to_ben)) + '</div>' +
-      (t.still_owed_estimated ? '<p class="fp-note">estimated</p>' : '') +
-      '<div class="fp-kpi-row"><span>Fuel used <b>' + esc(money(t.fuel_used)) + '</b></span>' +
-      '<span>Paid by Ben <b>' + esc(money(t.paid_by_ben_out_of_pocket)) + '</b></span>' +
-      '<span>Paid back <b>' + esc(money(t.paid_back_to_ben)) + '</b></span></div>' +
-      '</section>' +
       owedMathHtml(t) + fuelUsedHtml(t) + companyHtml(t) + cardHtml(t) +
       chartHtml(fp) + historyHtml(fp) + notesHtml(fp) +
       '</div>';
