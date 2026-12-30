@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v361';
+  var APP_VERSION = 'v362';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -10637,6 +10637,7 @@
         if (finRefreshDone(finState.data) || !finBankStaleFlag(finState.data)) finState.refreshMsg = 'Updated';
       }
       if (state.tab === 'fin') renderFinance();
+      if (state.tab === 'fuel' && window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
       renderCallSheetDispatch();
       try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (err) { /* old browser */ }
       if (finState.bvPanelOpen) openBluevinePanel();
@@ -10833,14 +10834,6 @@
     var status = finState.loading ? '<p class="fin-foot">Refreshing...</p>' : (finState.error && finState.error !== 'nopin' ? '<p class="fin-foot">' + esc(finPlainMessage(finState.error, 'Could not load the Bluevine balance.')) + '</p>' : '');
 
     var Fuel = window.BlackRamFuelPay;
-    var fuelOpen = !!(Fuel && Fuel.isOpen && Fuel.isOpen() && Fuel.present && Fuel.present(d));
-    if (Fuel && Fuel.isOpen && Fuel.isOpen() && !(Fuel.present && Fuel.present(d))) Fuel.setOpen(false);
-    root.classList.toggle('fp-open', fuelOpen);
-    if (fuelOpen) {
-      root.innerHTML = Fuel.viewHtml(d);
-      if (Fuel.bind) Fuel.bind(root);
-      return;
-    }
     var fuelKpi = (Fuel && Fuel.kpiHtml) ? Fuel.kpiHtml(d) : '';
     root.innerHTML = bal + fuelKpi + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
@@ -11053,6 +11046,7 @@
       id: 'money', label: 'Money', defaultTab: 'fin',
       groups: [
         { id: 'overview', label: 'Overview', tab: 'fin', btn: 'tab-fin' },
+        { id: 'fuel', label: 'Fuel', tab: 'fuel', btn: 'tab-fuel' },
         { id: 'bills', label: 'Bills & Loans', defaultTab: 'bills', inner: [
           { tab: 'bills', label: 'Bill Waterfall', btn: 'tab-bills' },
           { tab: 'loans', label: 'Loans & Schedules', btn: 'tab-loans' },
@@ -11738,15 +11732,19 @@
     loads: 'gallery',
     money: 'fin',
     finance: 'fin',
-    fuel: 'fin',
-    'fuel-paydown': 'fin',
-    paydown: 'fin',
+    fuel: 'fuel',
+    'fuel-paydown': 'fuel',
+    paydown: 'fuel',
+    'fuel/overview': 'fuel',
+    'fuel/expenses': 'fuel',
+    'fuel/paydowns': 'fuel',
     'action-items': 'actions',
     actionitems: 'actions',
     todo: 'actions'
   };
   function tabAlias(name) {
     var k = String(name || '').replace(/^#/, '').toLowerCase();
+    if (/^fuel\//.test(k)) return 'fuel';
     return TAB_ALIAS[k] || name;
   }
 
@@ -11782,14 +11780,13 @@
     // Do not clobber #load/<id>/render (full-page delivered photo) or #about.
     try {
       var curHash = String(location.hash || '').replace(/^#/, '');
-      var keepHash = isAboutHash(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || /^(fuel|fuel-paydown|paydown)$/i.test(curHash);
+      var keepHash = isAboutHash(curHash) || /^load\/\d+\/render(?:\/\d+)?$/i.test(curHash) || (window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(curHash)) || (name === 'fuel' && /^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(curHash));
       if (!keepHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (err) { /* file:// */ }
     document.querySelector('.app').classList.toggle('tab-stops', name === 'stops');
     closeMoreSheet();
     closeAboutUs(true);
     updateNavActive();
-    if (name !== 'fin' && window.BlackRamFuelPay && window.BlackRamFuelPay.setOpen) window.BlackRamFuelPay.setOpen(false);
     if (name === 'reports') {
       renderReports();
     } else if (name === 'kpis') {
@@ -11803,17 +11800,12 @@
     } else if (name === 'targets') {
       if (window.BlackRamTargets) window.BlackRamTargets.render();
     } else if (name === 'fin') {
-      var fuelHash = /^(fuel|fuel-paydown|paydown)$/i.test(String(location.hash || '').replace(/^#/, ''));
-      var FuelNav = window.BlackRamFuelPay;
-      if (FuelNav) {
-        if (window.__brFuelWanted || (fuelHash && prevTab !== 'fin')) FuelNav.setOpen(true);
-        else FuelNav.setOpen(false);
-        window.__brFuelWanted = false;
-        if (!FuelNav.isOpen()) {
-          try { if (/^(fuel|fuel-paydown|paydown)$/i.test(String(location.hash || '').replace(/^#/, ''))) history.replaceState(null, '', '#fin'); } catch (errFuel) { /* file:// */ }
-        }
-      }
       renderFinance();
+      fetchFinance(true);
+    } else if (name === 'fuel') {
+      var FuelTab = window.BlackRamFuelPay;
+      if (FuelTab && FuelTab.syncFromHash) FuelTab.syncFromHash();
+      if (FuelTab && FuelTab.render) FuelTab.render();
       fetchFinance(true);
     } else if (name === 'stops') {
       var showStops = function () { if (window.BlackRamStops) window.BlackRamStops.show(); };
@@ -11836,7 +11828,7 @@
       var raw = sessionStorage.getItem(FIN_SESSION_KEY);
       if (!raw || finState.error === 'wrongpin') return null;
       var d = JSON.parse(raw);
-      if (d && (d.dispatch || d.account || d.vehicle_ids)) { finState.data = d; return d; }
+      if (d && (d.dispatch || d.account || d.vehicle_ids || d.fuel_paydown)) { finState.data = d; return d; }
     } catch (err) { /* ignore */ }
     return null;
   }
@@ -12515,9 +12507,9 @@
     var deepLoad = /^load\/\d+\/render(?:\/\d+)?$/i.test(startHash);
     var startRender = window.BlackRamGallery && window.BlackRamGallery.parseHash && window.BlackRamGallery.parseHash(startHash);
     var startTeam = window.BlackRamTeam && window.BlackRamTeam.parseHash && window.BlackRamTeam.parseHash(startHash);
-    var startFuel = /^(fuel|fuel-paydown|paydown)$/i.test(startHash);
-    var startTab = (startRender || deepLoad) ? 'gallery' : (startFuel ? 'fin' : tabAlias(startHash));
-    if (startFuel && window.BlackRamFuelPay) window.BlackRamFuelPay.setOpen(true);
+    var startFuel = /^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(startHash);
+    var startTab = (startRender || deepLoad) ? 'gallery' : (startFuel ? 'fuel' : tabAlias(startHash));
+    if (startFuel && window.BlackRamFuelPay && window.BlackRamFuelPay.syncFromHash) window.BlackRamFuelPay.syncFromHash();
     showTab($('panel-' + startTab) ? startTab : 'today');
     if (isAboutHash(startHash)) openAbout();
     if (startRender && window.BlackRamGallery && window.BlackRamGallery.syncFromHash) {
@@ -12543,19 +12535,19 @@
         return;
       }
       if (Tm && Tm.isOpen && Tm.isOpen()) Tm.close({ fromHash: true });
-      if (/^(fuel|fuel-paydown|paydown)$/i.test(raw)) {
+      if (/^(fuel(?:\/(?:overview|expenses|paydowns))?|fuel-paydown|paydown)$/i.test(raw)) {
         closeAboutUs(true);
-        if (window.BlackRamFuelPay) window.BlackRamFuelPay.setOpen(true);
-        if (state.tab !== 'fin') showTab('fin');
-        else renderFinance();
+        if (window.BlackRamFuelPay && window.BlackRamFuelPay.syncFromHash) window.BlackRamFuelPay.syncFromHash();
+        if (state.tab !== 'fuel') showTab('fuel');
+        else if (window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
         return;
       }
       var h = tabAlias(raw);
       closeAboutUs(true);
       if (h === 'team') { openTeamHub(); return; }
-      if (h === 'fin' && window.BlackRamFuelPay) window.BlackRamFuelPay.setOpen(false);
       if (h && h !== state.tab && $('panel-' + h)) showTab(h);
       else if (h === 'fin' && state.tab === 'fin') renderFinance();
+      else if (h === 'fuel' && state.tab === 'fuel' && window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
     });
     window.addEventListener('online', function () { flushDeliveredOutbox(); });
     renderCheck();

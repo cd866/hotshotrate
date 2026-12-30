@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v362: Fuel is its own Money tab. Overview shows what is still owed to Ben, a repayment waterfall, fuel-used and funding flows, and the running owed balance. Expenses and Paydowns sit in the same menu.
+
 v361: Our Rig and Fleet show a masked VIN for the RAM 3500, Big Tex trailer, and International LT. Show VIN uses the app PIN. Unlocked, the full VIN can be copied. VINs stay out of shared images and exports.
 
 v360: International LT shows the Penske build-sheet specs on Our Rig, Fleet, and Maintenance. Headline tiles keep horsepower, GCW, odometer, and purchase, and add torque and empty weight. The engine is listed as A26 12.4L.

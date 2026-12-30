@@ -19,6 +19,7 @@
     pdfs: ['Daily PDFs', 'nightly report pdf daily'],
     targets: ['Targets', 'goal break-even rate per mile loads per week plan bills'],
     fin: ['Finance', 'bank balance bills cash owed income bluevine accounts receivable refunds claims non-load'],
+    fuel: ['Fuel', 'fuel paydown diesel DEF expenses repayments still owed Ben'],
     acct: ['Accounting', 'p&l profit loss waterfall partners capital loans amex ar'],
     ins: ['Insurance', 'coi policy liability cargo progressive tire warranty trailergard claim anti-theft'],
     maint: ['Maintenance', 'service oil tires brakes bearings torque lube schedule mark done log checklists manuals'],

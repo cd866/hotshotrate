@@ -1786,7 +1786,6 @@
     var old = document.getElementById('fin-incoming');
     if (old) { old.outerHTML = html; return; }
     /* Keep Bluevine (or the PIN / loading gate) as the first Finance block. */
-    if (root.classList.contains('fp-open')) return;
     var anchor = root.querySelector('.fin-fuel-kpi') ||
       root.querySelector('.fin-refresh-row') ||
       root.querySelector('.fin-balance') ||
