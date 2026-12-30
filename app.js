@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v360';
+  var APP_VERSION = 'v361';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -11836,7 +11836,7 @@
       var raw = sessionStorage.getItem(FIN_SESSION_KEY);
       if (!raw || finState.error === 'wrongpin') return null;
       var d = JSON.parse(raw);
-      if (d && (d.dispatch || d.account)) { finState.data = d; return d; }
+      if (d && (d.dispatch || d.account || d.vehicle_ids)) { finState.data = d; return d; }
     } catch (err) { /* ignore */ }
     return null;
   }
@@ -12434,7 +12434,9 @@
     cleanPayCopy: cleanPayCopy,
     sanitizeFinancials: sanitizeFinancials,
     financePayload: financePayload,
-    renderFinance: renderFinance
+    renderFinance: renderFinance,
+    setRelayPin: setRelayPin,
+    fetchFinance: fetchFinance
   });
 
   function init() {

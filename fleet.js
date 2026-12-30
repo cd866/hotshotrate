@@ -170,6 +170,7 @@
     paintHero(root, u);
     paintSheet(root, u);
     paintMaint(root, u);
+    if (window.BlackRamVin && window.BlackRamVin.paint) window.BlackRamVin.paint();
     var map = {
       Purchase: specValue(u, 'Purchase'),
       Condition: specValue(u, 'Condition'),
@@ -371,6 +372,7 @@
       heroHtml(u) +
       groupedSpecs(u) +
       specSheetHtml(u, false) +
+      '<div class="fl-vin" id="fleet-vin-' + esc(u.id) + '"></div>' +
       maintHtml(u) +
       '<button type="button" class="fl-focus" data-fleet-set="' + esc(u.id) + '">' + (on ? 'This truck is on' : 'Show this truck') + '</button>' +
       '</div></article>';
@@ -388,6 +390,7 @@
     root.innerHTML = '<header class="page-head"><h1 class="page-h1">Fleet</h1>' +
       '<p class="fl-lead">' + units.length + (units.length === 1 ? ' truck on the roster.' : ' trucks on the roster.') + '</p></header>' +
       '<div class="fl-grid">' + cards + next + '</div>';
+    if (window.BlackRamVin && window.BlackRamVin.paint) window.BlackRamVin.paint();
   }
 
   function onClick(e) {
