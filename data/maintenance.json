@@ -2746,7 +2746,7 @@
     {
      "id": "tractor",
      "name": "International LT",
-     "full": "2019 International LT625 Day Cab, International A26 13L 430 HP, Eaton Fuller Advantage 10-speed automated, 6x4 tandem",
+     "full": "2019 International LT625 Day Cab, International A26 12.4L 430 HP, Eaton Fuller Advantage 10-speed automated, 6x4 tandem",
      "in_service": "2026-12-24",
      "start_odo": 431734,
      "start_note": "Purchase baseline 431,734 mi. Acquiring. Pre-delivery inspection is due before the first commercial load."
@@ -2800,7 +2800,7 @@
      "id": "i-pma",
      "unit": "tractor",
      "group": "Engine",
-     "item": "Engine PM-A / PM-B (A26 13L oil, oil and fuel filters, grease)",
+     "item": "Engine PM-A / PM-B (A26 12.4L oil, oil and fuel filters, grease)",
      "int_mi": 25000,
      "int_mo": 6,
      "baseline": true,
@@ -2808,7 +2808,7 @@
       "a26",
       "g"
      ],
-     "note": "A26 13L PM window is every 25,000-35,000 mi. This plan uses 25,000 mi or 6 months, whichever comes first. Includes engine oil, oil filter, fuel filters, and chassis grease.",
+     "note": "A26 12.4L PM window is every 25,000-35,000 mi. This plan uses 25,000 mi or 6 months, whichever comes first. Includes engine oil, oil filter, fuel filters, and chassis grease.",
      "soon_mi": 2500,
      "soon_d": 21
     },
@@ -2973,7 +2973,7 @@
    },
    "sources": {
     "acq": "Company acquisition rule: no first commercial load until the pre-delivery inspection is logged (fluids, DOT walkaround, tires and brakes, ECM scan)",
-    "a26": "International A26 13L Class 8 practice: PM-A / PM-B oil, filters, and grease on a 25,000-35,000 mi window; aftertreatment inspect about 50,000 mi or yearly",
+    "a26": "International A26 12.4L Class 8 practice: PM-A / PM-B oil, filters, and grease on a 25,000-35,000 mi window; aftertreatment inspect about 50,000 mi or yearly",
     "eaton": "Eaton Fuller Advantage automated: fluid and clutch-actuator check on the PM cycle; use the fill spec on the tractor",
     "merit": "Meritor tandem drive axles: hub oil, seals, and axle lube on the annual / 50,000 mi cycle",
     "fmcsa": "FMCSA driver vehicle inspection: pre-trip walkaround, air brakes, coupling, tires, lights",
@@ -3031,7 +3031,7 @@
      ]
     },
     "i-pma": {
-     "about": "PM-A / PM-B on the International A26 13L: engine oil, oil filter, fuel filters, and chassis grease.",
+     "about": "PM-A / PM-B on the International A26 12.4L: engine oil, oil filter, fuel filters, and chassis grease.",
      "tools": [
       "Drain pan",
       "Filter wrenches",
@@ -3052,7 +3052,7 @@
       ],
       [
        "Engine",
-       "International A26 13L, 430 HP",
+       "International A26 12.4L, 430 HP",
        "g"
       ]
      ],
@@ -3354,8 +3354,18 @@
     "ratings": [
      [
       "Engine",
-      "International A26 13L, 430 HP",
+      "International A26 12.4L, 430 HP",
       "Fleet roster"
+     ],
+     [
+      "Torque",
+      "1,550 lb-ft",
+      "Penske build sheet"
+     ],
+     [
+      "Empty weight",
+      "15,908 lb",
+      "Penske build sheet"
      ],
      [
       "Transmission",

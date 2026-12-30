@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v360: International LT shows the Penske build-sheet specs on Our Rig, Fleet, and Maintenance. Headline tiles keep horsepower, GCW, odometer, and purchase, and add torque and empty weight. The engine is listed as A26 12.4L.
+
 v359: About Us is a company page for brokers and shippers. It introduces the owners, both trucks, what the company hauls, how the work is run, and insurance. Team still opens it, and the footer has an About Us link.
 
 v358: Finance shows a fuel paydown KPI next to the Bluevine balance: still owed to Ben, fuel used, and paid back. Tap it for the full tracker, with diesel and DEF, the owed math, card balance, running owed chart, and dated history. The tracker stays hidden when `fuel_paydown` is missing from the PIN-protected financials payload.

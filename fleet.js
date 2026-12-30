@@ -167,6 +167,8 @@
       img.alt = 'Studio render: white 2019 International LT625 day cab tractor, dark studio.';
     }
     paintGallery(root, u);
+    paintHero(root, u);
+    paintSheet(root, u);
     paintMaint(root, u);
     var map = {
       Purchase: specValue(u, 'Purchase'),
@@ -246,6 +248,39 @@
     return '<div class="fl-hero">' + hero.map(function (s) {
       return '<div class="fl-hero-tile"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
     }).join('') + '</div>';
+  }
+  function heroRigHtml(u) {
+    return (u.hero || []).map(function (s) {
+      var val = String(s[1] || '');
+      var m = val.match(/^(.*?)(?:\s+(HP|lb-ft|lb|mi))$/);
+      var body = m ? esc(m[1]) + ' <small>' + esc(m[2]) + '</small>' : esc(val);
+      return '<div class="rig-hero-tile is-flag"><span>' + esc(s[0]) + '</span><b>' + body + '</b></div>';
+    }).join('');
+  }
+  function paintHero(root, u) {
+    var box = root && root.querySelector('.rig-hero-specs');
+    if (!box || !u || !u.hero || !u.hero.length) return;
+    box.innerHTML = heroRigHtml(u);
+  }
+  function specSheetHtml(u, rig) {
+    var groups = (u && u.spec_sheet) || [];
+    if (!groups.length) return '';
+    var body = groups.map(function (g) {
+      var rows = (g.rows || []).map(function (s) {
+        if (rig) {
+          return '<div class="rig-spec' + (String(s[1] || '').length > 28 ? ' is-wide' : '') + '"><dt>' + esc(s[0]) + '</dt><dd>' + esc(s[1]) + '</dd></div>';
+        }
+        return specTile(s);
+      }).join('');
+      var grid = rig ? '<dl class="rig-spec-grid">' + rows + '</dl>' : '<div class="fl-specs">' + rows + '</div>';
+      return '<details class="fl-sheet-g"><summary>' + esc(g.title) + '</summary>' + grid + '</details>';
+    }).join('');
+    return '<section class="fl-sheet"><h3 class="fl-sheet-h">Full spec sheet</h3>' + body + '</section>';
+  }
+  function paintSheet(root, u) {
+    var box = root && root.querySelector('#rig-unit2-sheet');
+    if (!box) return;
+    box.innerHTML = specSheetHtml(u, true);
   }
 
   var galIndex = {};
@@ -335,6 +370,7 @@
       (u.trailer ? '<p class="fl-trailer">Paired trailer · ' + esc(u.trailer) + '</p>' : '') +
       heroHtml(u) +
       groupedSpecs(u) +
+      specSheetHtml(u, false) +
       maintHtml(u) +
       '<button type="button" class="fl-focus" data-fleet-set="' + esc(u.id) + '">' + (on ? 'This truck is on' : 'Show this truck') + '</button>' +
       '</div></article>';
