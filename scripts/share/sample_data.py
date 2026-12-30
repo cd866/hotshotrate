@@ -1094,6 +1094,29 @@ def attach_private(fin, feed, loads, exps, anchor):
     fin['crm'] = crm
     fin['dispatch'] = {'phone': '555-0100', 'phone_tel': '+15550100', 'email': 'dispatch@example.com',
                        'note': 'Sample dispatch line for the demo. Calling and emailing are turned off.'}
+    fin['team_contacts'] = {
+        'schema': 1,
+        'as_of': iso(anchor)[:10],
+        'contacts': {
+            'penske-taylor-berkey': {
+                'contact_name': 'Jordan Hale',
+                'company': 'Penske',
+                'role': 'Senior Vehicle Sales Coordinator',
+                'phone': '555-0142',
+                'tel': '+15550142',
+                'email': 'jordan.hale@example.com',
+                'alternate_emails': ['sales.demo@example.com'],
+                'hours': '8 AM-5 PM ET',
+                'note': 'Sample Penske contact for the demo. Calling and emailing are turned off.'
+            },
+            'penske-tj': {
+                'contact_name': 'TJ',
+                'company': 'Penske',
+                'role': 'Vehicle Sales Representative',
+                'note': 'Sample: last name, phone and email are not on file.'
+            }
+        }
+    }
     fin['accounting'] = build_accounting(loads, exps, fin, feed, truck_bal, trail_bal, anchor)
     extras = {
         'crm': crm_pub,

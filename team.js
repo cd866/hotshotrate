@@ -4,7 +4,9 @@
    money figures come ONLY from the PIN-gated relay /financials. The company EIN uses
    that same payload (company.ein), the way dispatch phone and email use dispatch.
    It is never stored in this repo. Public chips are roles, MC, lease rate, COI date,
-   and dealer service notes. No phone, email, address, DOB, license, card, or tax id numbers.
+   and dealer service notes. Penske sales phones and emails come ONLY from
+   team_contacts on that same PIN payload. Other roster cards still keep no
+   phone, email, address, DOB, license, card, or tax id numbers in this repo.
    Reuses Driver 360 .d3-* styles when present; does not edit driver360.js.
    Tiles reuse tiles.js (BlackRamTiles). Plain ASCII. */
 (function () {
@@ -105,7 +107,7 @@
       ],
       dutyTitle: 'Role',
       dutySub: 'Totni title, registration and DOT',
-      calls: [{ tone: 'ok', html: 'Totni title work, vehicle and trailer registration, and DOT compliance. No contact details are kept in the app.' }]
+      calls: [{ tone: 'ok', html: 'Totni title work, vehicle and trailer registration, and DOT compliance. No phone or email for this person is stored in the public app.' }]
     },
     {
       id: 'esther',
@@ -124,7 +126,7 @@
       ],
       dutyTitle: 'Role',
       dutySub: 'Totni dispatch',
-      calls: [{ tone: 'ok', html: 'Totni dispatch. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
+      calls: [{ tone: 'ok', html: 'Totni dispatch. This card uses a fictional illustrated character, not a photograph. No phone or email for this person is stored in the public app.' }]
     },
     {
       id: 'mike',
@@ -144,7 +146,7 @@
       ],
       dutyTitle: 'What he did for us',
       dutySub: 'vendor',
-      calls: [{ tone: 'ok', html: 'Trailer dealer at Big Tex who sold us the 25GN gooseneck. Very knowledgeable. No contact details are kept in the app.' }],
+      calls: [{ tone: 'ok', html: 'Trailer dealer at Big Tex who sold us the 25GN gooseneck. Very knowledgeable. No phone or email for this person is stored in the public app.' }],
       tbd: ['Which maker builds the trailer axles (needed for brake and bearing intervals): TBD']
     },
     {
@@ -163,7 +165,7 @@
       ],
       dutyTitle: 'Role',
       dutySub: 'Mark Dodge',
-      calls: [{ tone: 'ok', html: 'Truck sales at Mark Dodge. No contact details are kept in the app.' }]
+      calls: [{ tone: 'ok', html: 'Truck sales at Mark Dodge. No phone or email for this person is stored in the public app.' }]
     },
     {
       id: 'christy',
@@ -182,7 +184,7 @@
       ],
       dutyTitle: 'Role',
       dutySub: 'Mark Dodge',
-      calls: [{ tone: 'ok', html: 'Title and registration at Mark Dodge. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
+      calls: [{ tone: 'ok', html: 'Title and registration at Mark Dodge. This card uses a fictional illustrated character, not a photograph. No phone or email for this person is stored in the public app.' }]
     },
     {
       id: 'cindy',
@@ -203,7 +205,47 @@
       ],
       dutyTitle: 'Role',
       dutySub: 'TAP Insurance Agency',
-      calls: [{ tone: 'ok', html: 'Senior Producer at TAP Insurance Agency. Licensed in Texas and Oklahoma. Handles Sand Lily Pad\'s commercial insurance. Hablo español. Office in Rhome, TX. This card uses a fictional illustrated character, not a photograph. No contact details are kept in the app.' }]
+      calls: [{ tone: 'ok', html: 'Senior Producer at TAP Insurance Agency. Licensed in Texas and Oklahoma. Handles Sand Lily Pad\'s commercial insurance. Hablo español. Office in Rhome, TX. This card uses a fictional illustrated character, not a photograph. No phone or email for this person is stored in the public app.' }]
+    },
+    {
+      id: 'penske-taylor-berkey',
+      name: 'Taylor', full: 'Taylor Berkey',
+      group: 'vendor',
+      tag: 'Penske sales',
+      kick: 'Penske sales 360',
+      role: 'Senior Vehicle Sales Coordinator at Penske',
+      short: 'Penske | International LT purchase',
+      chips: ['Penske', 'International LT', '8 AM-5 PM ET'],
+      contact: true,
+      duties: [
+        { t: 'Role', s: 'Sales coordinator', d: 'Penske vehicle sales' },
+        { t: 'Purchase', s: 'International LT', d: 'main point of contact' },
+        { t: 'Hours', s: '8 AM-5 PM', d: 'Eastern Time' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'Penske',
+      jumpRole: 'Role',
+      calls: [{ tone: 'ok', html: 'Main point of contact for the International LT purchase. Office hours 8 AM-5 PM ET. Phone and email open with the app PIN.' }]
+    },
+    {
+      id: 'penske-tj',
+      name: 'TJ', full: 'TJ',
+      group: 'vendor',
+      tag: 'Penske sales',
+      kick: 'Penske sales 360',
+      role: 'Vehicle Sales Representative at Penske',
+      short: 'Penske | original LT sales rep',
+      chips: ['Penske', 'International LT'],
+      contact: true,
+      duties: [
+        { t: 'Role', s: 'Sales rep', d: 'Penske vehicle sales' },
+        { t: 'Purchase', s: 'International LT', d: 'original sales rep' },
+        { t: 'Handoff', s: 'Taylor Berkey', d: 'case handed over' }
+      ],
+      dutyTitle: 'Role',
+      dutySub: 'Penske',
+      jumpRole: 'Role',
+      calls: [{ tone: 'ok', html: 'Original sales rep for the International LT purchase. Handed the case to Taylor Berkey. Last name is not on file. Phone and email open with the app PIN.' }]
     }
   ];
 
@@ -340,18 +382,20 @@
       .catch(function (e) { st.feedErr = 'Could not load the ledger (' + (e && e.message || 'offline') + ').'; })
       .then(function () { st.feedLoading = false; renderTeam(); renderPerson(); });
   }
-  function finCache() { try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return j && j.accounting ? j : null; } catch (e) { return null; } }
+  function finUsable(j) { return !!(j && (j.accounting || j.team_contacts)); }
+  function finCache() { try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return finUsable(j) ? j : null; } catch (e) { return null; } }
   function loadFin(force) {
     var p = pin();
     if (!p) { st.fin = null; st.finErr = 'nopin'; return; }
     if (!st.fin) { var c = finCache(); if (c) { st.fin = c; st.finErr = ''; } }
-    if (st.finLoading || (!force && st.fin && Date.now() - st.fetchedAt < 60000)) return;
+    var needContacts = !!(st.who && person(st.who) && person(st.who).contact && st.fin && !st.fin.team_contacts);
+    if (st.finLoading || (!force && !needContacts && st.fin && Date.now() - st.fetchedAt < 60000)) return;
     st.finLoading = true;
     fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
       .then(function (resp) {
         return resp.json().catch(function () { return null; }).then(function (j) {
           if (resp.ok && j && j.ok && j.data) {
-            st.fin = j.data.accounting ? j.data : null; st.finErr = st.fin ? '' : 'Pay data is not on the server yet.'; st.fetchedAt = Date.now();
+            st.fin = finUsable(j.data) ? j.data : null; st.finErr = st.fin ? '' : 'Pay data is not on the server yet.'; st.fetchedAt = Date.now();
             try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ }
           } else if (resp.status === 401) { st.fin = null; st.finErr = 'wrongpin'; }
           else st.finErr = st.fin ? '' : 'Server error (' + resp.status + ').';
@@ -531,15 +575,66 @@
     }
     return card('tm-coi', 'Carrier facts', 'Totni', pub + priv);
   }
+  function teamContact(id) {
+    var bag = st.fin && st.fin.team_contacts && st.fin.team_contacts.contacts;
+    var rec = bag && bag[id];
+    return rec && typeof rec === 'object' ? rec : null;
+  }
+  function telHref(c) {
+    var raw = (c && (c.tel || c.phone)) || '';
+    var n = String(raw).replace(/[^\d+]/g, '');
+    return n ? 'tel:' + n : '';
+  }
+  function mailHref(email) {
+    var e = String(email || '').trim();
+    return e ? 'mailto:' + encodeURIComponent(e) : '';
+  }
+  function kvRow(label, valueHtml) {
+    return '<div class="tm-kv"><span>' + esc(label) + '</span><b>' + valueHtml + '</b></div>';
+  }
+  function secContact(p) {
+    if (!p.contact) return '';
+    if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin') {
+      return card('tm-contact', 'Contact', 'PIN', lockBox('Phone and email are private.'));
+    }
+    if (st.finLoading && !st.fin) return card('tm-contact', 'Contact', 'PIN', '<p class="d3-fine">Loading...</p>');
+    if (!st.fin) return card('tm-contact', 'Contact', 'PIN', '<p class="d3-fine">' + esc(st.finErr || 'Loading...') + '</p>');
+    var c = teamContact(p.id);
+    if (!c) return card('tm-contact', 'Contact', 'PIN', '<p class="d3-fine">No private contact on file.</p>');
+    var rows = '';
+    if (c.contact_name) rows += kvRow('Name', esc(c.contact_name));
+    if (c.company) rows += kvRow('Company', esc(c.company));
+    if (c.role) rows += kvRow('Role', esc(c.role));
+    var tel = telHref(c);
+    var phoneLabel = c.phone || c.tel || '';
+    if (tel && phoneLabel) rows += kvRow('Phone', '<a class="tm-link" href="' + esc(tel) + '">' + esc(phoneLabel) + '</a>');
+    var mail = mailHref(c.email);
+    if (mail) rows += kvRow('Email', '<a class="tm-link" href="' + esc(mail) + '">' + esc(c.email) + '</a>');
+    var alts = Array.isArray(c.alternate_emails) ? c.alternate_emails : [];
+    alts.forEach(function (em, i) {
+      var href = mailHref(em);
+      if (!href) return;
+      rows += kvRow(alts.length > 1 ? ('Alt email ' + (i + 1)) : 'Alt email', '<a class="tm-link" href="' + esc(href) + '">' + esc(em) + '</a>');
+    });
+    if (c.hours) rows += kvRow('Hours', esc(c.hours));
+    var none = !(tel && phoneLabel) && !mail;
+    var note = c.note ? '<p class="d3-fine">' + esc(c.note) + '</p>' : '';
+    var missing = none ? '<p class="d3-fine">No phone or email is on file.</p>' : '';
+    return card('tm-contact', 'Contact', 'PIN', (rows || '') + missing + note +
+      '<p class="d3-fine">Email opens a draft only and does not send.</p>');
+  }
   function secHero(p, s) {
     var chips = (p.chips || []).map(function (c) { return '<span class="d3-chip">' + esc(c) + '</span>'; }).join('');
     if (p.group === 'partner' && s && s.loads && (p.id === 'claudio' || p.id === 'meshach')) {
       chips += '<span class="d3-chip">' + s.loads + ' company loads</span><span class="d3-chip">' + n0(s.loaded + s.dead) + ' mi</span>';
     }
+    var front = p.art
+      ? '<div class="d3-flip-front"><img src="' + esc(p.art) + '" width="' + (p.w || 864) + '" height="' + (p.h || 1152) + '" alt="' + esc(p.alt) + '" decoding="async" draggable="false"><span class="d3-initials" aria-hidden="true">' + esc(initials(p)) + '</span>'
+      : '<div class="d3-flip-front is-fallback"><span class="d3-initials" aria-hidden="true">' + esc(initials(p)) + '</span>';
     return '<figure class="d3-hero">' +
       '<div class="d3-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip portrait of ' + esc(fullName(p)) + '">' +
       '<div class="d3-flip-inner">' +
-      '<div class="d3-flip-front"><img src="' + esc(p.art) + '" width="' + (p.w || 864) + '" height="' + (p.h || 1152) + '" alt="' + esc(p.alt) + '" decoding="async" draggable="false"><span class="d3-initials" aria-hidden="true">' + esc(initials(p)) + '</span>' +
+      front +
       '<span class="d3-flip-hint" aria-hidden="true">Tap to flip</span></div>' +
       '<div class="d3-flip-back" aria-hidden="true"><span class="d3-flip-kicker">BLACK RAM</span><span class="d3-flip-sub">LOGISTICS</span><i class="d3-flip-rule"></i>' +
       '<span class="d3-flip-name">' + esc(fullName(p)) + '</span><span class="d3-flip-role">' + esc(p.role) + '</span>' +
@@ -558,13 +653,20 @@
       extra = '<span class="tm-cs"><span><b>13%</b>cut</span><span><b>' + (left >= 0 ? left + 'd' : '--') + '</b>COI left</span></span>';
     } else if (p.id === 'mike') {
       extra = '<span class="tm-cs"><span><b>25GN</b>sold</span><span><b>15k</b>gear oil</span></span>';
+    } else if (p.id === 'penske-taylor-berkey') {
+      extra = '<span class="tm-cs"><span><b>LT</b>purchase</span><span><b>8-5</b>ET</span></span>';
+    } else if (p.id === 'penske-tj') {
+      extra = '<span class="tm-cs"><span><b>LT</b>original</span></span>';
     } else if (p.group === 'partner') {
       extra = '<span class="tm-cs"><span><b>1/3</b>owner</span></span>';
     }
+    var face = p.art
+      ? '<span class="tm-face is-' + p.id + '"><img class="tm-face-img" src="' + esc('brand/face-' + p.id + '.png?v=' + FACE_V) + '" alt="" width="72" height="72" decoding="async" draggable="false"><span class="tm-initials" aria-hidden="true">' + esc(initials(p)) + '</span></span>'
+      : '<span class="tm-face is-' + p.id + ' is-fallback"><span class="tm-initials" aria-hidden="true">' + esc(initials(p)) + '</span></span>';
     return '<button type="button" class="tm-card" data-tm-open="' + p.id + '" aria-label="' + esc(fullName(p)) + ', ' + esc(p.short) + '. Open 360">' +
       '<span class="tm-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip portrait of ' + esc(fullName(p)) + '">' +
       '<span class="tm-flip-inner">' +
-      '<span class="tm-flip-front"><span class="tm-face is-' + p.id + '"><img class="tm-face-img" src="' + esc('brand/face-' + p.id + '.png?v=' + FACE_V) + '" alt="" width="72" height="72" decoding="async" draggable="false"><span class="tm-initials" aria-hidden="true">' + esc(initials(p)) + '</span></span></span>' +
+      '<span class="tm-flip-front">' + face + '</span>' +
       '<span class="tm-flip-back" aria-hidden="true"><b>' + esc(fullName(p)) + '</b><small>' + esc(p.short) + '</small></span>' +
       '</span></span>' +
       '<span class="tm-meta"><b>' + esc(fullName(p)) + '</b></span>' +
@@ -615,14 +717,15 @@
     var h = personHost(), sc = h.querySelector('.d3-scroll'), top = sc ? sc.scrollTop : 0;
     stopOrbit(h);
     var s = st.feed ? stats() : null;
-    var jump = [['tm-role', p.id === 'felix' ? 'Provides' : (p.group === 'vendor' ? 'Trailer' : 'Role')]];
+    var jump = [['tm-role', p.jumpRole || (p.id === 'felix' ? 'Provides' : (p.group === 'vendor' ? 'Trailer' : 'Role'))]];
     if (p.id === 'claudio' || p.id === 'meshach') jump.push(['tm-co', 'Loads']);
     if (p.group === 'partner') { jump.push(['tm-cap', 'Capital']); jump.push(['tm-share', 'Share']); }
     if (p.id === 'felix') jump.push(['tm-coi', 'Carrier']);
+    if (p.contact) jump.push(['tm-contact', 'Contact']);
     var body = secHero(p, s) +
       (p.driver360 ? '<p class="d3-call d3-ok"><button type="button" class="btn primary" data-tm-driver="1">Open Driver 360</button></p>' : '') +
-      '<nav class="d3-jump">' + jump.map(function (j) { return '<a href="#' + j[0] + '" data-tm-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' +
-      secDuties(p) + secCompany(p) + secCap(p) + secShare(p) + secCoi(p);
+      (jump.length ? '<nav class="d3-jump">' + jump.map(function (j) { return '<a href="#' + j[0] + '" data-tm-jump="' + j[0] + '">' + j[1] + '</a>'; }).join('') + '</nav>' : '') +
+      secDuties(p) + secContact(p) + secCompany(p) + secCap(p) + secShare(p) + secCoi(p);
     var list = rosterList();
     var idx = rosterIndex(p.id);
     var pos = (idx >= 0 ? (idx + 1) : 1) + ' / ' + list.length;
@@ -741,7 +844,7 @@
     if (p.driver360 && !(opts && (opts.stay || opts.fromHash))) { openDriver(p.id); return; }
     st.who = p.id;
     if (!(opts && opts.fromHash)) st.personFocus = document.activeElement;
-    loadFeed(); loadFin(false);
+    loadFeed(); loadFin(!!(p.contact && pin() && (!st.fin || !st.fin.team_contacts)));
     var h = personHost(); h.hidden = false; renderPerson();
     document.documentElement.classList.add('tm-noscroll');
     if (!(opts && (opts.fromHash || opts.stay))) {
@@ -837,7 +940,7 @@
       '.tm-card{display:flex;align-items:center;gap:12px;margin:0;padding:10px 10px;border:1px solid var(--c-line);border-radius:14px;background:var(--c-surface-1);color:var(--c-text-1);text-align:left;width:100%;min-height:88px;box-sizing:border-box}' +
       '.tm-face{flex:0 0 72px;width:72px;height:72px;border-radius:50%;overflow:hidden;background-color:#2a1a33;background-repeat:no-repeat;background-clip:padding-box;border:2px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-surface-1);padding:0;outline:0}' +
       '.tm-face{background-size:cover;background-position:50% 50%}' +
-      '.tm-flip{flex:0 0 72px;width:72px;height:72px;position:relative;z-index:1;border-radius:50%;overflow:hidden;perspective:600px;border:2px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-surface-1);background:#2a1a33;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0;outline:0}.tm-flip:focus-visible{box-shadow:0 0 0 2px var(--c-surface-1),0 0 0 4px var(--c-gold)}.tm-flip-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s ease;pointer-events:none}.tm-flip.is-back .tm-flip-inner{transform:rotateY(180deg)}.tm-flip-front,.tm-flip-back{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}.tm-flip-front{transform:rotateY(0deg)}.tm-flip .tm-face{flex:none;display:block;width:100%;height:100%;border:0;box-shadow:none;border-radius:50%;position:relative}.tm-face-img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:50%;pointer-events:none;z-index:1;background:transparent}.tm-initials{display:none;font-size:22px;font-weight:900;color:#F2C94C;letter-spacing:.04em;line-height:1}.tm-face.is-fallback{display:flex;align-items:center;justify-content:center;background:#2a1a33}.tm-face.is-fallback .tm-face-img{display:none}.tm-face.is-fallback .tm-initials{display:block}.d3-initials{display:none}.d3-flip-front.is-fallback{display:flex;align-items:center;justify-content:center;background:#2a1a33}.d3-flip-front.is-fallback img{display:none}.d3-flip-front.is-fallback .d3-initials{display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:900;color:#F2C94C;letter-spacing:.06em}.tm-flip-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 6px;box-sizing:border-box;text-align:center;background:linear-gradient(180deg,#1b1424,#0f0d17);color:#F2C94C;box-shadow:inset 0 0 0 2px #D4A62A}.tm-flip-back b{font-size:9px;font-weight:900;line-height:1.15;letter-spacing:.02em;color:#F2C94C;overflow-wrap:break-word;max-width:100%}.tm-flip-back small{font-size:8px;font-weight:700;color:#c8c4d6;line-height:1.15;max-width:100%}@media (prefers-reduced-motion:reduce){.tm-flip-inner{transition:none;transform:none!important}.tm-flip-front,.tm-flip-back{backface-visibility:visible;-webkit-backface-visibility:visible;transition:opacity .15s ease}.tm-flip-back{transform:none;opacity:0}.tm-flip.is-back .tm-flip-front{opacity:0}.tm-flip.is-back .tm-flip-back{opacity:1}}' +
+      '.tm-flip{flex:0 0 72px;width:72px;height:72px;position:relative;z-index:1;border-radius:50%;overflow:hidden;perspective:600px;border:2px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-surface-1);background:#2a1a33;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0;outline:0}.tm-flip:focus-visible{box-shadow:0 0 0 2px var(--c-surface-1),0 0 0 4px var(--c-gold)}.tm-flip-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s ease;pointer-events:none}.tm-flip.is-back .tm-flip-inner{transform:rotateY(180deg)}.tm-flip-front,.tm-flip-back{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}.tm-flip-front{transform:rotateY(0deg)}.tm-flip .tm-face{flex:none;display:block;width:100%;height:100%;border:0;box-shadow:none;border-radius:50%;position:relative}.tm-face-img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:50%;pointer-events:none;z-index:1;background:transparent}.tm-initials{display:none;font-size:22px;font-weight:900;color:#F2C94C;letter-spacing:.04em;line-height:1}.tm-face.is-fallback{display:flex;align-items:center;justify-content:center;background:#2a1a33}.tm-face.is-fallback .tm-face-img{display:none}.tm-face.is-fallback .tm-initials{display:block}.d3-initials{display:none}.d3-flip-front.is-fallback{display:block;background:#2a1a33}.d3-flip-front.is-fallback img{display:none}.d3-flip-front.is-fallback .d3-initials{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;font-size:96px;font-weight:900;color:#F2C94C;letter-spacing:.06em}.tm-flip-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 6px;box-sizing:border-box;text-align:center;background:linear-gradient(180deg,#1b1424,#0f0d17);color:#F2C94C;box-shadow:inset 0 0 0 2px #D4A62A}.tm-flip-back b{font-size:9px;font-weight:900;line-height:1.15;letter-spacing:.02em;color:#F2C94C;overflow-wrap:break-word;max-width:100%}.tm-flip-back small{font-size:8px;font-weight:700;color:#c8c4d6;line-height:1.15;max-width:100%}@media (prefers-reduced-motion:reduce){.tm-flip-inner{transition:none;transform:none!important}.tm-flip-front,.tm-flip-back{backface-visibility:visible;-webkit-backface-visibility:visible;transition:opacity .15s ease}.tm-flip-back{transform:none;opacity:0}.tm-flip.is-back .tm-flip-front{opacity:0}.tm-flip.is-back .tm-flip-back{opacity:1}}' +
       '.tm-meta{display:flex;flex-direction:column;min-width:0;line-height:1.15;flex:1}' +
       '.tm-meta small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-gold)}' +
       '.tm-meta b{font-size:20px;font-weight:900;overflow-wrap:break-word}' +
@@ -850,6 +953,12 @@
       '.tm-ein>b{font-variant-numeric:tabular-nums;font-size:18px;font-weight:900;letter-spacing:.04em}' +
       '.tm-ein .copy-btn{margin-left:auto;min-height:40px;min-width:72px;padding:0 12px;border-radius:8px;border:1px solid var(--c-line-strong);background:transparent;color:var(--c-text-1);font:700 14px var(--body,system-ui)}' +
       '.tm-ein .copy-btn:disabled{opacity:.45}' +
+      '.tm-kv{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--c-line)}' +
+      '.tm-kv:last-of-type{border-bottom:0}' +
+      '.tm-kv>span{flex:0 0 auto;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--c-text-3)}' +
+      '.tm-kv>b{min-width:0;font-size:15px;font-weight:800;text-align:right;overflow-wrap:anywhere}' +
+      '.tm-link{color:var(--c-gold,#F2C94C);text-decoration:none;font-weight:800}' +
+      '.tm-link:focus-visible{outline:2px solid var(--c-gold,#F2C94C);outline-offset:2px}' +
       '@media (max-width:360px){.tm-cs{display:none}}';
     document.head.appendChild(s);
   }
@@ -862,7 +971,7 @@
       t.on('tmopen', function (id) { if (id) openPerson(id); else openTeam(); });
     }
     document.addEventListener('blackram:tab', function () { closeTeam(); });
-    document.addEventListener('blackram:financials', function () { var c = finCache(); if (c) { st.fin = c; st.finErr = ''; st.fetchedAt = Date.now(); } if (st.teamOpen || st.who) { renderTeam(); renderPerson(); } });
+    document.addEventListener('blackram:financials', function () { var c = finCache(); if (c) { st.fin = c; st.finErr = ''; st.fetchedAt = Date.now(); } if (st.who && person(st.who) && person(st.who).contact && pin() && (!st.fin || !st.fin.team_contacts)) loadFin(true); if (st.teamOpen || st.who) { renderTeam(); renderPerson(); } });
     document.addEventListener('blackram:feed', function () { st.feed = null; loadFeed(); });
     document.addEventListener('keydown', function (e) {
       if (st.who && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

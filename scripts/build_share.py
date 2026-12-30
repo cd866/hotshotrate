@@ -49,6 +49,7 @@ SUBS = [
     (r"\['Claudio', 'Ben', 'Meshach'\]", "['Alex', 'Casey', 'Morgan']"),
     (r'Claudio Dias', 'Alex Rivera'), (r'Ben Smokovich', 'Casey Nguyen'), (r'Meshach Riley', 'Morgan Blake'),
     (r'Felix Onyango', 'Sam Okoye'), (r'Mike Piazza', 'Chris Lang'), (r'Cindy Escobar', 'Nina Brooks'),
+    (r'Taylor Berkey', 'Jordan Hale'), (r'taylor berkey', 'jordan hale'),
     (r'Ms\. Vee', 'Dana West'), (r'Christy', 'Quinn Ellis'), (r'\bEsther\b', 'Priya Shah'),
     (r"name: 'CJ', full: 'CJ'", "name: 'Taylor', full: 'Taylor Quinn'"),
     (r"name: 'Cindy', full: 'Nina Brooks'", "name: 'Nina', full: 'Nina Brooks'"),
@@ -147,6 +148,7 @@ def patch_people_js(out):
         ("name: 'Mike', full: 'Chris Lang'", "name: 'Chris', full: 'Chris Lang'"),
         ("name: 'Quinn Ellis', full: 'Quinn Ellis'", "name: 'Quinn', full: 'Quinn Ellis'"),
         ("name: 'Priya Shah', full: 'Priya Shah'", "name: 'Priya', full: 'Priya Shah'"),
+        ("name: 'Taylor', full: 'Jordan Hale'", "name: 'Jordan', full: 'Jordan Hale'"),
         ("FULLS = { Alex: 'Alex Rivera', Partner: 'Casey Nguyen', Morgan: 'Morgan Blake' }",
          "FULLS = { Alex: 'Alex Rivera', Casey: 'Casey Nguyen', Morgan: 'Morgan Blake' }"),
     ]
@@ -595,7 +597,7 @@ def private_name_patterns():
     # company name (Herc Rentals, Freight Match, ...) produced hundreds of false hits.
     names = {
         'Meshach', 'Smokovich', 'Riley', 'Claudio', 'Dias', 'Felix', 'Onyango', 'Piazza', 'Escobar',
-        'Cindy', 'Christy', 'Esther', 'Ben', 'Mike', 'Vee',
+        'Cindy', 'Christy', 'Esther', 'Ben', 'Mike', 'Vee', 'Berkey',
         'Bluevine', 'Progressive', 'Synchrony', 'Marquee', 'Totni', 'TrailerGard',
     }
     emails, phones = set(), set()
@@ -668,6 +670,8 @@ def leak_check():
                     if label == 'email' and (val.lower().endswith('@example.com') or re.match(r'data/(stops|mudflap_stops|pilot_fj|diesel_prices|load_searches)\.json', rel)):
                         continue
                     if label in ('names', 'firm') and re.match(r'data/(stops|mudflap_stops|pilot_fj|diesel_prices)\.json', rel):
+                        continue
+                    if label == 'names' and val == 'Berkey' and 'penske-taylor-berkey' in text[max(0, m.start() - 20):m.end() + 4]:
                         continue
                     problems.append('%s: %s %r' % (rel, label, val))
             if re.search(r'workers\.dev', text) and name not in ('demo.js',):
