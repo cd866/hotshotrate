@@ -44,7 +44,7 @@
     add('act', 'Pre-trip checklist', 'Maintenance | check off on this phone', 'pretrip pre-trip walkaround inspection', { jump: 'mt-chk', tab: 'maint' });
     add('act', 'Broker call sheet', 'MC, DOT, insurance and equipment facts', 'call sheet broker packet mc dot coi', { call: 1 });
     add('act', 'About Us', 'Who we are: Black Ram Logistics, a Texas City / Houston area hotshot team', 'about us company who we are black ram logistics Summit texas city houston hotshot team rig values no idle on time safety', { about: 1 });
-    add('act', 'Team', 'Alex Rivera, Casey Nguyen, Morgan Blake, Sam Okoye, Dana West, Priya Shah, Chris Lang, CJ, Quinn Ellis, and Nina Brooks', 'team partners Summit felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy cindy escobar tap insurance senior producer commercial rhome spanish 360', { team: 1 });
+    add('act', 'Team', 'Alex Rivera, Casey Nguyen, Morgan Blake, Sam Okoye, Dana West, Priya Shah, Chris Lang, CJ, Quinn Ellis, Nina Brooks, Jordan Hale, and TJ', 'team partners Summit felix onyango ms vee miss v virginia esther dispatch title registration reg dot compliance mike piazza dias smokovich riley big tex dealer cj christy cindy escobar tap insurance senior producer commercial rhome spanish jordan hale penske tj international lt 360', { team: 1 });
     add('act', 'Alex Rivera 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
     add('act', 'Casey Nguyen 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });
     add('act', 'Driver 360', 'Morgan Blake | loads, miles, on-time', 'driver meshach riley 360 profile', { driver: 1 });
@@ -55,6 +55,8 @@
     add('act', 'CJ 360', 'Truck sales - Lakeside Dodge', 'cj Lakeside Dodge truck sales', { team: 'cj' });
     add('act', 'Quinn Ellis 360', 'Title and registration - Lakeside Dodge', 'christy christie Lakeside Dodge title registration titling reg dealership', { team: 'christy' });
     add('act', 'Nina Brooks 360', 'Senior Producer - Harbor Agency', 'cindy escobar tap insurance senior producer commercial texas oklahoma rhome spanish hablo', { team: 'cindy' });
+    add('act', 'Jordan Hale 360', 'Senior Vehicle Sales Coordinator at Penske', 'jordan hale penske vehicle sales coordinator international lt purchase hours', { team: 'penske-taylor-berkey' });
+    add('act', 'TJ 360', 'Vehicle Sales Representative at Penske', 'tj penske vehicle sales representative international lt original sales rep', { team: 'penske-tj' });
     add('act', 'Trailer diagram', 'Big Tex labeled diagram', 'trailer diagram big tex parts', { diagram: 1 });
     var f = A().getFeed ? A().getFeed() : null;
     ((f && f.months) || []).forEach(function (m) {

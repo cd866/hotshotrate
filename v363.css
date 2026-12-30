@@ -1,0 +1,38 @@
+/* Black Ram Logistics v363: Penske sales contacts on Team.
+   Initials cards stay inside the roster tile and the 360 hero.
+   Contact rows wrap on iPhone. Desktop keeps the wide Team grid. */
+
+.tm-face.is-fallback .tm-initials,
+.d3-flip-front.is-fallback .d3-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.d3-hero .d3-flip-front.is-fallback {
+  display: block;
+  min-height: 100%;
+  background: #2a1a33;
+}
+
+.d3-hero .d3-flip-front.is-fallback .d3-initials {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px;
+  font-weight: 900;
+  color: #F2C94C;
+  letter-spacing: 0.06em;
+}
+
+.tm-kv {
+  min-width: 0;
+}
+
+.tm-kv > b,
+.tm-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
