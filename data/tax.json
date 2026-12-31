@@ -6,7 +6,7 @@
   "name": "Sand Lily Pad LLC (dba Black Ram Logistics)",
   "state": "Texas LLC, SOS file 806779991, formed Sep 3, 2026",
   "tax": "Partnership: Form 1065 + K-1s (no S-corp election on file)",
-  "ein": "On file, ends 0564 (IRS letter not on file)",
+  "ein": "Hidden, unlock with PIN",
   "members": "Claudio, Ben, Meshach - 1/3 each (Meshach from Oct 15, 2026)",
   "contact": "Claudio is the tax contact (draft company agreement)",
   "base": "Truck based in Jacksonville, FL; leased on Totni (MC 1122113), 13% fee",
@@ -90,7 +90,7 @@
    "applies": "yes",
    "status": "ns",
    "who": "Totni sends it; Claudio checks it",
-   "what": "Totni should report the 2026 load pay to Sand Lily Pad LLC under the LLC EIN (ends 0564).",
+   "what": "Totni should report the 2026 load pay to Sand Lily Pad LLC under the LLC EIN.",
    "why": "Several settlements were paid to Meshach. If Totni has Meshach's W-9 instead of the LLC's, the 1099 lands on his SSN and must be fixed (or nominee-reported).",
    "docs": [
     "W-9 we gave Totni (name and EIN on it)",
@@ -428,7 +428,7 @@
    "id": "d-ein",
    "t": "EIN letter (CP-575 or 147C)",
    "s": "missing",
-   "n": "EIN on file ends 0564; the IRS letter itself is not on file."
+   "n": "EIN is on file behind the app PIN; the IRS letter itself is not on file."
   },
   {
    "id": "d-oa",
