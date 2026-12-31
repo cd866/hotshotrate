@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v381';
+  var APP_VERSION = 'v382';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -11204,7 +11204,7 @@
 
     var Fuel = window.BlackRamFuelPay;
     var fuelKpi = (Fuel && Fuel.kpiHtml) ? Fuel.kpiHtml(d) : '';
-    var fuelFlowLink = (d && d.fuel_paydown) ? '<a class="fin-fuel-flow-link" id="fin-fuel-flow-link" href="#fuel">Open Fuel flow chart</a>' : '';
+    var fuelFlowLink = (d && d.fuel_paydown) ? '<a class="fin-fuel-flow-link" id="fin-fuel-flow-link" href="#fuel">Open Fuel</a>' : '';
     var Cash = window.BlackRamCashFlow;
     var cashCard = (Cash && Cash.html) ? Cash.html(d) : '';
     var MoneyNow = window.BlackRamMoneyNow;
@@ -11421,7 +11421,6 @@
       id: 'money', label: 'Money', defaultTab: 'fin',
       groups: [
         { id: 'overview', label: 'Overview', tab: 'fin', btn: 'tab-fin' },
-        { id: 'fuel', label: 'Fuel', tab: 'fuel', btn: 'tab-fuel' },
         { id: 'bills', label: 'Bills & Loans', defaultTab: 'bills', inner: [
           { tab: 'bills', label: 'Bill Waterfall', btn: 'tab-bills' },
           { tab: 'loans', label: 'Loans & Schedules', btn: 'tab-loans' },
@@ -11435,6 +11434,7 @@
         ]}
       ]
     },
+    fuel: { id: 'fuel', label: 'Fuel', defaultTab: 'fuel', groups: [] },
     rig: {
       id: 'rig', label: 'Rig', defaultTab: 'rig',
       groups: [
@@ -11455,7 +11455,7 @@
       ]
     }
   };
-  var TAB_HUB = { today: 'today', actions: 'actions', team: 'team' };
+  var TAB_HUB = { today: 'today', actions: 'actions', team: 'team', fuel: 'fuel' };
   Object.keys(HUBS).forEach(function (hubId) {
     (HUBS[hubId].groups || []).forEach(function (g) {
       if (g.tab) TAB_HUB[g.tab] = hubId;

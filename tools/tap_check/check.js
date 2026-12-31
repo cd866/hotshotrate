@@ -369,8 +369,9 @@ function fuelFlowFin() {
           { date: '2026-12-15', desc: 'Unconfirmed transfer', amount: 1 }
         ]
       },
+      receipts_summary: { total_rows: 2, with_receipt: 1, missing: ['c2'] },
       lines: [
-        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel' },
+        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel', receipt_id: 'rcpt-ok', receipt_confidence: 0.9 },
         { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
         { id: 'p0', type: 'repayment', date: '2026-12-18', amount: 2, counts_against_current_owed: false },
         { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
@@ -398,6 +399,21 @@ async function runFuelFlowChart(browser, base, opts) {
   page.on('pageerror', function (err) { errors.push(String(err)); });
   await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
     var url = route.request().url();
+    if (url.indexOf('/receipt') >= 0) {
+      if (/[?&]pin=/.test(url)) throw new Error('receipt request put the PIN in the URL');
+      var pin = route.request().headers()['x-pin'] || '';
+      if (pin !== '2468') {
+        return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
+      }
+      if (url.indexOf('id=rcpt-ok') >= 0) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'image/png',
+          body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+        });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
+    }
     if (url.indexOf('/financials') >= 0) {
       return route.fulfill({
         status: 200,
@@ -416,9 +432,55 @@ async function runFuelFlowChart(browser, base, opts) {
   });
   await page.goto(base + '/#fuel', { waitUntil: 'domcontentloaded', timeout: 20000 });
   await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
-  await page.click('#hub-money');
-  if (await page.locator('#tab-fuel').count()) await page.click('#tab-fuel');
+  await page.click('#tab-fuel');
   await page.waitForSelector('#fuel-flow .ff-svg', { timeout: 10000 });
+  var fuelTab = await page.evaluate(function () {
+    var btn = document.getElementById('tab-fuel');
+    var nav = document.querySelector('nav.tabbar.hubnav');
+    return {
+      tab: document.documentElement.getAttribute('data-tab'),
+      fuelBtn: !!(btn && btn.getBoundingClientRect().width > 8),
+      navCount: nav ? nav.querySelectorAll('button[data-hub]').length : 0,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      hero: !!document.getElementById('fp-fuel-hero'),
+      search: !!document.getElementById('fp-ledger-search'),
+      gap: !!document.getElementById('fp-gap'),
+      quick: !!document.getElementById('fp-quick-form')
+    };
+  });
+  if (fuelTab.tab !== 'fuel') throw new Error(opts.label + ' Fuel tab did not open');
+  if (!fuelTab.fuelBtn) throw new Error(opts.label + ' Fuel bottom tab missing');
+  if (fuelTab.navCount !== 7) throw new Error(opts.label + ' bottom nav has ' + fuelTab.navCount + ' tabs');
+  if (fuelTab.overflow) throw new Error(opts.label + ' Fuel tab caused page overflow');
+  if (!fuelTab.hero || !fuelTab.search || !fuelTab.quick) throw new Error(opts.label + ' Fuel tab upgrades missing');
+  await page.waitForSelector('#fp-ledger .fp-receipt img[src^="blob:"]', { timeout: 8000 });
+  var receiptState = await page.evaluate(function () {
+    return {
+      count: (document.getElementById('fp-receipt-count') || {}).textContent || '',
+      missing: !!document.querySelector('#fp-ledger .fp-receipt-miss'),
+      chip: !!document.querySelector('#fp-ledger .fp-receipt')
+    };
+  });
+  if (receiptState.count !== '1 of 2 receipts attached') throw new Error(opts.label + ' receipt count was ' + receiptState.count);
+  if (!receiptState.missing || !receiptState.chip) throw new Error(opts.label + ' receipt chip or missing badge missing');
+  await page.click('#fp-ledger .fp-receipt');
+  await page.waitForSelector('#fp-receipt-view img', { timeout: 4000 });
+  await page.click('#fp-receipt-view .fp-receipt-close');
+  await page.click('[data-fp-receipt-filter="missing"]');
+  var missingOnly = await page.locator('#fp-ledger .fp-row').count();
+  if (missingOnly !== 1) throw new Error(opts.label + ' missing receipt filter showed ' + missingOnly + ' rows');
+  await page.click('[data-fp-receipt-filter="all"]');
+  if (opts.viewport && opts.viewport.width <= 390) {
+    var navFit = await page.evaluate(function () {
+      var nav = document.querySelector('nav.tabbar.hubnav');
+      if (!nav) return false;
+      return Array.prototype.every.call(nav.querySelectorAll('button[data-hub]'), function (btn) {
+        var r = btn.getBoundingClientRect();
+        return r.width >= 36 && r.right <= window.innerWidth + 1 && r.left >= -1;
+      });
+    });
+    if (!navFit) throw new Error(opts.label + ' Fuel tab does not fit the iPhone bottom nav');
+  }
   var state = await page.evaluate(function () {
     var card = document.getElementById('fuel-flow');
     var svg = card && card.querySelector('.ff-svg');

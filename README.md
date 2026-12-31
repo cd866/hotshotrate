@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v382: Fuel is its own bottom tab. The Fuel screen shows the owed balances, the balance chart, monthly diesel and DEF, cost per gallon and per mile when the data exists, a truck split, a searchable ledger, paydowns to Ben, a fuel-gap warning, a local fuel draft, and PIN-fetched receipt thumbnails.
+
 v381: Owed to Ben is every expense owed to him, including fuel, the truck down payment, and the truck-note deposit. Fuel screens still show the fuel-only balance beside that total.
 
 v380: Bluevine balance cards show Current only when the bank-verified time is within 3 hours. Older stamps show Outdated in the warning color. Opening the app, or returning after more than 10 minutes, asks Plaid for a fresh Bluevine pull when the stamp is older than 3 hours.

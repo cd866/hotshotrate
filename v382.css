@@ -1,0 +1,139 @@
+/* Black Ram Logistics v382: Fuel bottom tab and Fuel dashboard. */
+
+nav.tabbar.bnav.hubnav { gap: 2px; padding-left: 4px; padding-right: 4px; }
+nav.tabbar.bnav.hubnav > button {
+  min-width: 0;
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: 10px;
+}
+nav.tabbar.bnav.hubnav > button .tb-ico,
+nav.tabbar.bnav.hubnav > button .tb-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.fp-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.fp-hero-grid span {
+  display: block;
+  color: #9a93a8;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fp-hero-grid b {
+  display: block;
+  margin-top: 4px;
+  font-family: "Archivo Black", Archivo, sans-serif;
+  font-size: 22px;
+  color: #F5F1E6;
+}
+.fp-gap { border-color: rgba(242, 201, 76, 0.45); }
+.fp-month {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+  font-size: 13px;
+}
+.fp-search { display: block; margin: 8px 0; color: #c4b5fd; font-size: 12px; }
+.fp-search input, .fp-quick input, .fp-quick select {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  background: #0e0e10;
+  color: #f5f1e6;
+  font: inherit;
+}
+.fp-receipt {
+  display: inline-flex;
+  margin-top: 6px;
+  padding: 0;
+  border: 1px solid rgba(242, 201, 76, 0.45);
+  border-radius: 8px;
+  background: #16141c;
+  overflow: hidden;
+  width: 44px;
+  height: 44px;
+}
+.fp-receipt img { width: 44px; height: 44px; object-fit: cover; }
+.fp-receipt-miss {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #FCA5A5;
+  font-size: 11px;
+}
+.fp-receipt-count { margin: 6px 0; color: #F5F1E6; }
+.fp-receipt-view {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 7, 10, 0.94);
+  touch-action: none;
+}
+.fp-receipt-view img {
+  max-width: 94vw;
+  max-height: 86vh;
+  transform-origin: center center;
+}
+.fp-receipt-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 201, 76, 0.5);
+  background: #16141c;
+  color: #F5F1E6;
+  font: inherit;
+}
+.fp-quick { display: grid; gap: 8px; }
+.fp-quick label { color: #c4b5fd; font-size: 12px; }
+
+@media (max-width: 719px) {
+  .fp-month { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 768px) {
+  nav.tabbar.bnav.hubnav > button { font-size: 13px; }
+  .fp-quick { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 1100px) {
+  .fp-view[data-fp-section="overview"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .fp-view[data-fp-section="overview"] > .fp-view-bar,
+  .fp-view[data-fp-section="overview"] > .fp-menu,
+  .fp-view[data-fp-section="overview"] > #fp-fuel-hero,
+  .fp-view[data-fp-section="overview"] > #fp-gap,
+  .fp-view[data-fp-section="overview"] > #fuel-flow {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1800px) {
+  .fp-view[data-fp-section="overview"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .fp-hero-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fp-hero-grid b { font-size: 28px; }
+}
