@@ -751,7 +751,7 @@ article.load,
   #fleet-switch {
     left: var(--shell-left);
   }
-  #fleet-switch { width: var(--side-w); }
+  #fleet-switch { width: auto; }
   main {
     padding-left: var(--shell-pad);
     padding-right: var(--shell-pad);

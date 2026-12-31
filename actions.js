@@ -352,7 +352,7 @@
       '<div class="ai-sumr"><div class="ai-k"><span class="tl-tap"' + ta('sum:open', 'Open items') + '><b class="num-yellow">' + c.open + '</b><small>open</small></span><span class="tl-tap"' + ta('sum:high', 'High priority') + '><b style="color:#F87171">' + c.high + '</b><small>high</small></span><span class="tl-tap"' + ta('sum:done', 'Done') + '><b style="color:#34D399">' + c.done + '</b><small>done</small></span></div>' +
       ownerBars(c) + '</div></div>' +
       (P ? '<button type="button" class="btn primary btn-glow ai-add" data-ai-add="1">+ Add an action item</button>' :
-        '<form class="dr-pin" data-ai-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN to check off or add" aria-label="App PIN" /><button type="submit" class="btn primary btn-glow">Unlock</button></form>') + '</section>';
+        '<form class="dr-pin" data-ai-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN" /><button type="submit" class="btn primary btn-glow">Unlock</button></form>') + '</section>';
     var form = st.adding && P ? addForm() : '';
     var statusFilt = '<div class="ai-filt" role="group" aria-label="Open or completed">' +
       [['open', 'Open'], ['done', 'Completed'], ['all', 'All']].map(function (pair) {

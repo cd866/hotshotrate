@@ -108,7 +108,22 @@ async function runSize(browser, base, opts) {
         innerWidth: window.innerWidth,
         todayOpen: rest ? rest.open : true,
         paidShort: /Paid short|ELD shorts?|short payments?|short pays?/i.test(document.body.innerText || ''),
-        stayOnTotni: /Stay on Totni/i.test(document.body.innerText || '')
+        stayOnTotni: /Stay on Totni/i.test(document.body.innerText || ''),
+        fleetClip: (function () {
+          if (window.innerWidth < 1024) return false;
+          var pills = Array.prototype.slice.call(document.querySelectorAll('#fleet-switch .fleet-pill'));
+          return pills.some(function (p) {
+            var r = p.getBoundingClientRect();
+            return r.width > 2 && (r.right > window.innerWidth + 1 || r.left < -1);
+          });
+        })(),
+        galCols: (function () {
+          var grid = document.querySelector('#gallery-root .gal-grid');
+          if (!grid || window.innerWidth < 1280) return 0;
+          return getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+        })(),
+        fuelQuick: !!document.querySelector('.td-q[data-td-q="fuel"]'),
+        teamQuick: !!document.querySelector('.td-q[data-td-q="team"]')
       };
     }, v);
     if (v.tab === 'rig') {
@@ -129,6 +144,13 @@ async function runSize(browser, base, opts) {
     if (v.tab === 'today' && !state.todayOpen) throw new Error(opts.label + ' Today rest view is collapsed');
     if (state.paidShort) throw new Error(opts.label + ' still shows a short-payment label');
     if (state.stayOnTotni) throw new Error(opts.label + ' still says Stay on Totni');
+    if (state.fleetClip) throw new Error(opts.label + ' fleet pills are clipped');
+    if (v.tab === 'gallery' && opts.viewport.width >= 1280 && state.galCols < 2) {
+      throw new Error(opts.label + ' delivered loads stayed one column (' + state.galCols + ')');
+    }
+    if (v.tab === 'today' && (!state.fuelQuick || !state.teamQuick)) {
+      throw new Error(opts.label + ' Today is missing Fuel or Team quick actions');
+    }
     console.log('  ', v.tab, 'ok');
   }
 

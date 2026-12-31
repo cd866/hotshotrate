@@ -1,0 +1,55 @@
+/* Black Ram Logistics v366: phone shortcuts, unclipped fleet pills,
+   multi-column delivered loads, and wider Team / About on desktop. */
+
+@media (min-width: 1024px) {
+  #fleet-switch,
+  .appbar .fleet-switch {
+    position: static;
+    left: auto;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+  .appbar {
+    overflow: visible;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
+
+@media (min-width: 1800px) {
+  html #gallery-root .gal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 719px) {
+  .hub-subtabs,
+  .hub-inner,
+  .rs-switch {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .appbar-status {
+    min-height: 44px;
+  }
+  .td-strip-bank > button[data-td-q] {
+    min-height: 44px !important;
+  }
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.page-head .ss-bar {
+  margin-left: auto;
+}
+
+form.dr-pin[data-ai-pin] input {
+  min-width: 0;
+  flex: 1 1 8rem;
+}
