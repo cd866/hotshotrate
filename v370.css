@@ -1,0 +1,17 @@
+/* Black Ram Logistics v370: International LT Our Rig view stays visible
+   when Fleet is filtered to RAM 3500 or International LT. */
+
+html.br-ourrig[data-our-rig="intl-lt-2019"] header.top .rig-unit2 {
+  display: block !important;
+}
+html.br-ourrig[data-our-rig="ram-3500"] header.top .rig-unit2,
+html.br-ourrig:not([data-our-rig]) header.top .rig-unit2 {
+  display: none !important;
+}
+html.br-ourrig[data-our-rig="intl-lt-2019"] header.top .rig-card[data-rig-unit="ram-3500"] {
+  display: none !important;
+}
+html.br-ourrig[data-our-rig="ram-3500"] header.top .rig-card[data-rig-unit="ram-3500"],
+html.br-ourrig:not([data-our-rig]) header.top .rig-card[data-rig-unit="ram-3500"] {
+  display: block !important;
+}

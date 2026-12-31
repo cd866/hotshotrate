@@ -90,6 +90,9 @@
     currentId = id;
     try { localStorage.setItem(KEY, id); } catch (e) { /* private mode */ }
     document.documentElement.setAttribute('data-fleet', id);
+    /* A specific truck on Fleet or Maintenance is the rig Our Rig should show.
+       All fleet leaves the Our Rig switcher on the last truck the user picked. */
+    if (id === HOME || id === UNIT2) setOurRig(id);
     paintSwitch();
     paintView();
     paintOurRig();
@@ -435,6 +438,10 @@
   function boot(list) {
     if (list && list.length) units = list;
     if (!known(currentId)) currentId = ALL;
+    if (currentId === HOME || currentId === UNIT2) {
+      ourRigId = currentId;
+      try { localStorage.setItem(OUR_KEY, ourRigId); } catch (e) { /* private mode */ }
+    }
     document.documentElement.setAttribute('data-fleet', current());
     document.documentElement.setAttribute('data-our-rig', ourRigId === UNIT2 ? UNIT2 : HOME);
     paintSwitch();

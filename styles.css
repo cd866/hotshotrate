@@ -4974,8 +4974,9 @@ header.top { padding-top: var(--s-2); }
   cursor: pointer;
 }
 .fl-next { border-style: dashed; }
-html[data-fleet="ram-3500"] header.top .rig-unit2 { display: none; }
-html[data-fleet="intl-lt-2019"] header.top .rig-card[data-rig-unit="ram-3500"] { display: none; }
+/* Our Rig cards follow data-our-rig (see v345.css / v370.css).
+   data-fleet used to hide one card here, which blanked Our Rig when the
+   Fleet filter and the Our Rig switcher disagreed. */
 html:not([data-fleet]) header.top .rig-unit2,
 html[data-fleet=""] header.top .rig-unit2 { display: none; }
 
