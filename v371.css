@@ -1,0 +1,19 @@
+/* Black Ram Logistics v371: fuel flow paid-down includes every repayment.
+   Not yet paid back and owed to Ben stay separate header figures. */
+
+.ff-kpis {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.ff-kpi em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 11px;
+  color: #9a93a8;
+}
+
+@media (max-width: 719px) {
+  .ff-kpis { grid-template-columns: 1fr 1fr; }
+  .ff-kpi:nth-child(5),
+  .ff-kpi:nth-child(6) { grid-column: 1 / -1; }
+}

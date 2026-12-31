@@ -1,19 +1,17 @@
-/* Black Ram Logistics v370: fuel flow paid-down includes every repayment.
-   Not yet paid back and owed to Ben stay separate header figures. */
+/* Black Ram Logistics v370: International LT Our Rig view stays visible
+   when Fleet is filtered to RAM 3500 or International LT. */
 
-.ff-kpis {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+html.br-ourrig[data-our-rig="intl-lt-2019"] header.top .rig-unit2 {
+  display: block !important;
 }
-.ff-kpi em {
-  display: block;
-  margin-top: 2px;
-  font-style: normal;
-  font-size: 11px;
-  color: #9a93a8;
+html.br-ourrig[data-our-rig="ram-3500"] header.top .rig-unit2,
+html.br-ourrig:not([data-our-rig]) header.top .rig-unit2 {
+  display: none !important;
 }
-
-@media (max-width: 719px) {
-  .ff-kpis { grid-template-columns: 1fr 1fr; }
-  .ff-kpi:nth-child(5),
-  .ff-kpi:nth-child(6) { grid-column: 1 / -1; }
+html.br-ourrig[data-our-rig="intl-lt-2019"] header.top .rig-card[data-rig-unit="ram-3500"] {
+  display: none !important;
+}
+html.br-ourrig[data-our-rig="ram-3500"] header.top .rig-card[data-rig-unit="ram-3500"],
+html.br-ourrig:not([data-our-rig]) header.top .rig-card[data-rig-unit="ram-3500"] {
+  display: block !important;
 }
