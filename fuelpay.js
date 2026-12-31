@@ -635,7 +635,8 @@
     var rows = ledgerRows(fp).map(function (line) {
       var who = line.vendor || line.counterparty || line.method || typeLabel(line.type);
       var kind = line.type === 'charge' ? productLabel(line.product) : typeLabel(line.type);
-      return '<li class="fp-row"><div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+      var receiptAttr = line.type === 'charge' && line.receipt_id ? ' data-fp-row-receipt="' + esc(line.receipt_id) + '"' : '';
+      return '<li class="fp-row' + (receiptAttr ? ' fp-row-receipt' : '') + '"' + receiptAttr + '><div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(who) + '</b><span>' + esc(kind) + '</span>' + flagHtml(line) + receiptChip(line) + '</div>' +
         '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
     }).join('');
@@ -732,7 +733,8 @@
       if (line.gallons != null && isNum(line.gallons)) sub.push(Number(line.gallons) + ' gal');
       if (line.load_id) sub.push('Load ' + line.load_id);
       else if (line.load_note) sub.push(line.load_note);
-      return '<li class="fp-row">' +
+      var receiptAttr = line.receipt_id ? ' data-fp-row-receipt="' + esc(line.receipt_id) + '"' : '';
+      return '<li class="fp-row' + (receiptAttr ? ' fp-row-receipt' : '') + '"' + receiptAttr + '>' +
         '<div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(productLabel(line.product) + (line.vendor ? ' | ' + line.vendor : '')) + '</b>' +
         '<span>' + esc(sub.join(' | ')) + '</span>' + flagHtml(line) + receiptChip(line) + '</div>' +
@@ -907,13 +909,16 @@
   function fetchReceipt(id) {
     if (receiptUrls[id]) return Promise.resolve(receiptUrls[id]);
     var pin = savedPin();
-    if (!pin || !id) return Promise.reject(new Error('missing'));
+    if (!id) return Promise.reject(new Error('missing'));
+    if (!pin) return Promise.reject(new Error('pin'));
     return fetch(RELAY + '/receipt?id=' + encodeURIComponent(id), {
       method: 'GET',
-      headers: { 'X-Pin': pin },
+      headers: { 'X-App-Pin': pin },
       cache: 'no-store'
     }).then(function (res) {
-      if (!res || !res.ok) throw new Error('missing');
+      if (!res) throw new Error('missing');
+      if (res.status === 401 || res.status === 403) throw new Error('pin');
+      if (!res.ok) throw new Error('missing');
       return res.blob();
     }).then(function (blob) {
       var url = URL.createObjectURL(blob);
@@ -932,42 +937,140 @@
       });
     });
   }
+  function receiptLine(id) {
+    var fp = trackerOf();
+    var found = null;
+    ((fp && fp.lines) || []).forEach(function (line) {
+      if (line && line.receipt_id === id) found = line;
+    });
+    return found;
+  }
+  function receiptIds() {
+    var fp = trackerOf();
+    return ((fp && fp.lines) || []).filter(function (line) {
+      return line && line.type === 'charge' && line.receipt_id;
+    }).sort(function (a, b) {
+      if (a.date === b.date) return String(a.id || '').localeCompare(String(b.id || ''));
+      return a.date < b.date ? -1 : 1;
+    }).map(function (line) { return line.receipt_id; });
+  }
   function openReceipt(id) {
     if (!id) return;
-    fetchReceipt(id).then(function (url) {
-      var old = document.getElementById('fp-receipt-view');
-      if (old) old.remove();
-      var view = document.createElement('div');
-      view.id = 'fp-receipt-view';
-      view.className = 'fp-receipt-view';
-      view.innerHTML = '<button type="button" class="fp-receipt-close" aria-label="Close receipt">Close</button>' +
-        '<img alt="Fuel receipt" src="' + url + '" />';
-      document.body.appendChild(view);
-      var img = view.querySelector('img');
-      var scale = 1;
-      var startDist = 0;
-      function apply() { img.style.transform = 'scale(' + scale + ')'; }
-      view.querySelector('.fp-receipt-close').addEventListener('click', function () { view.remove(); });
-      view.addEventListener('click', function (ev) { if (ev.target === view) view.remove(); });
-      view.addEventListener('touchstart', function (ev) {
-        if (ev.touches.length === 2) {
-          var a = ev.touches[0], b = ev.touches[1];
-          startDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    var old = document.getElementById('fp-receipt-view');
+    if (old) old.remove();
+    var view = document.createElement('div');
+    view.id = 'fp-receipt-view';
+    view.className = 'fp-receipt-view';
+    view.innerHTML = '<button type="button" class="fp-receipt-close" aria-label="Close receipt">Close</button>' +
+      '<div class="fp-receipt-stage"><div class="fp-receipt-spin" id="fp-receipt-spin">Loading receipt</div>' +
+      '<img alt="Fuel receipt" hidden /></div>' +
+      '<p class="fp-receipt-note" id="fp-receipt-note"></p>' +
+      '<span class="fp-receipt-likely" id="fp-receipt-likely" hidden>likely match</span>' +
+      '<p class="fp-receipt-error" id="fp-receipt-error" hidden></p>' +
+      '<div class="fp-receipt-nav">' +
+      '<button type="button" class="fp-receipt-prev" aria-label="Previous receipt">Prev</button>' +
+      '<button type="button" class="fp-receipt-next" aria-label="Next receipt">Next</button></div>' +
+      '<form class="fp-receipt-pin" id="fp-receipt-pin" hidden>' +
+      '<label>App PIN<input id="fp-receipt-pin-input" type="password" inputmode="numeric" autocomplete="current-password" /></label>' +
+      '<button type="submit">Unlock receipts</button></form>';
+    document.body.appendChild(view);
+    var img = view.querySelector('img');
+    var scale = 1;
+    var startDist = 0;
+    var swipeX = 0;
+    function apply() { img.style.transform = 'scale(' + scale + ')'; }
+    function paintMeta() {
+      var line = receiptLine(id) || {};
+      var note = view.querySelector('#fp-receipt-note');
+      var likely = view.querySelector('#fp-receipt-likely');
+      note.textContent = line.receipt_note || '';
+      note.hidden = !line.receipt_note;
+      likely.hidden = String(line.receipt_confidence || '').toLowerCase() !== 'medium';
+    }
+    function showError(msg) {
+      view.querySelector('#fp-receipt-spin').hidden = true;
+      img.hidden = true;
+      var err = view.querySelector('#fp-receipt-error');
+      err.hidden = false;
+      err.textContent = msg;
+    }
+    function load() {
+      if (!savedPin()) {
+        view.querySelector('#fp-receipt-spin').hidden = true;
+        view.querySelector('#fp-receipt-pin').hidden = false;
+        view.querySelector('#fp-receipt-error').hidden = false;
+        view.querySelector('#fp-receipt-error').textContent = 'Enter the app PIN to see this receipt.';
+        return;
+      }
+      view.querySelector('#fp-receipt-pin').hidden = true;
+      view.querySelector('#fp-receipt-error').hidden = true;
+      view.querySelector('#fp-receipt-spin').hidden = false;
+      img.hidden = true;
+      scale = 1;
+      apply();
+      paintMeta();
+      fetchReceipt(id).then(function (url) {
+        img.src = url;
+        img.hidden = false;
+        view.querySelector('#fp-receipt-spin').hidden = true;
+      }).catch(function (err) {
+        if (err && err.message === 'pin') {
+          view.querySelector('#fp-receipt-spin').hidden = true;
+          view.querySelector('#fp-receipt-pin').hidden = false;
+          view.querySelector('#fp-receipt-error').hidden = false;
+          view.querySelector('#fp-receipt-error').textContent = 'Enter the app PIN to see this receipt.';
+          return;
         }
-      }, { passive: true });
-      view.addEventListener('touchmove', function (ev) {
-        if (ev.touches.length !== 2 || !startDist) return;
-        var a = ev.touches[0], b = ev.touches[1];
-        var dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-        scale = Math.max(1, Math.min(4, scale * (dist / startDist)));
-        startDist = dist;
-        apply();
-      }, { passive: true });
-      img.addEventListener('dblclick', function () {
-        scale = scale > 1 ? 1 : 2;
-        apply();
+        showError('This receipt could not be loaded.');
       });
-    }).catch(function () { /* missing receipt stays closed */ });
+    }
+    function step(dir) {
+      var ids = receiptIds();
+      var i = ids.indexOf(id);
+      if (i < 0 || !ids.length) return;
+      id = ids[(i + dir + ids.length) % ids.length];
+      load();
+    }
+    view.querySelector('.fp-receipt-close').addEventListener('click', function () { view.remove(); });
+    view.querySelector('.fp-receipt-prev').addEventListener('click', function (ev) { ev.stopPropagation(); step(-1); });
+    view.querySelector('.fp-receipt-next').addEventListener('click', function (ev) { ev.stopPropagation(); step(1); });
+    view.addEventListener('click', function (ev) { if (ev.target === view) view.remove(); });
+    view.querySelector('#fp-receipt-pin').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = (document.getElementById('fp-receipt-pin-input') || {}).value || '';
+      v = String(v).trim();
+      if (!v) return;
+      if (window.BlackRamApp && window.BlackRamApp.setRelayPin) window.BlackRamApp.setRelayPin(v);
+      else try { localStorage.setItem(PIN_KEY, v); } catch (e) { /* ignore */ }
+      load();
+    });
+    view.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length === 2) {
+        var a = ev.touches[0], b = ev.touches[1];
+        startDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      } else if (ev.touches.length === 1) {
+        swipeX = ev.touches[0].clientX;
+      }
+    }, { passive: true });
+    view.addEventListener('touchmove', function (ev) {
+      if (ev.touches.length !== 2 || !startDist) return;
+      var a = ev.touches[0], b = ev.touches[1];
+      var dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      scale = Math.max(1, Math.min(4, scale * (dist / startDist)));
+      startDist = dist;
+      apply();
+    }, { passive: true });
+    view.addEventListener('touchend', function (ev) {
+      if (scale > 1.05 || !ev.changedTouches || !ev.changedTouches[0]) return;
+      var dx = ev.changedTouches[0].clientX - swipeX;
+      if (dx > 50) step(-1);
+      else if (dx < -50) step(1);
+    });
+    img.addEventListener('dblclick', function () {
+      scale = scale > 1 ? 1 : 2;
+      apply();
+    });
+    load();
   }
   function bind(root) {
     root = root || document.getElementById('fuel-root') || document.getElementById('fin-root');
@@ -1036,8 +1139,14 @@
       });
     });
     root.querySelectorAll('[data-fp-receipt]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
         openReceipt(btn.getAttribute('data-fp-receipt'));
+      });
+    });
+    root.querySelectorAll('[data-fp-row-receipt]').forEach(function (row) {
+      row.addEventListener('click', function () {
+        openReceipt(row.getAttribute('data-fp-row-receipt'));
       });
     });
     loadReceiptThumbs(root);
@@ -1077,6 +1186,7 @@
     setOpen: function () { /* Fuel is its own tab now. */ },
     syncFromHash: syncFromHash,
     trackerOf: trackerOf,
-    isFuelHash: isFuelHash
+    isFuelHash: isFuelHash,
+    openReceipt: openReceipt
   };
 })();
