@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v371: Fuel flow counts every repayment and company card paydown, including repayments that predate the Ben tie-out. The chart remainder is fuel the company has not yet paid back. Owed to Ben stays the recorded tie-out balance.
+
 v370: International LT opens on Our Rig after Fleet, Maintenance, or the Our Rig switcher. A Fleet filter no longer hides both trucks.
 
 v369: Fuel shows an all-time fuel flow chart after the PIN unlock. Charges, diesel and DEF together, go below zero. Confirmed company card paydowns and repayments to Ben go above zero. The running line is charges minus those paydowns. Pass-through transfers to Ben stay out unless the ledger labels them as repayments. Finance links to the Fuel chart. Figures come from the PIN-gated fuel_paydown payload.

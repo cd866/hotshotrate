@@ -1,10 +1,14 @@
-/* Black Ram Logistics - all-time Fuel flow chart (v369).
+/* Black Ram Logistics - all-time Fuel flow chart (v371).
    PIN-gated: every amount comes from data.fuel_paydown on the relay
    /financials payload the Fuel screen already loads. Nothing financial
    is stored in this repo. The chart stays off the page until unlock.
-   Charges (diesel and DEF) go below zero. Confirmed card paydowns and
-   repayments to Ben go above zero. Pass-through transfers to Ben stay
-   out unless the ledger already labels them as repayments.
+   Charges (diesel and DEF) go below zero. Every repayment and
+   company_card_payment row goes above zero, including repayments that
+   predate the Ben tie-out. The running line is charges minus those
+   paydowns: fuel the company has not yet paid back. Owed to Ben stays
+   totals.still_owed_to_ben and is not reduced a second time by a
+   pre-tie-out repayment. Pass-through transfers stay out unless the
+   ledger labels them as repayments.
    Plain ASCII. */
 (function () {
   'use strict';
@@ -101,15 +105,13 @@
     if (k === 'diesel') return 'Diesel';
     return 'Fuel';
   }
-  function needsConfirm(line) {
-    return !!(line && (line.needs_confirmation || line.unconfirmed));
-  }
   function isPaydown(line) {
-    if (!line || needsConfirm(line)) return false;
+    if (!line) return false;
     if (line.type === 'passthrough') return false;
     if (line.type === 'ben_payment') return false;
-    if (line.type === 'repayment') return line.counts_against_current_owed !== false;
-    if (line.type === 'company_card_payment') return true;
+    /* Chart paid-down counts every repayment, including rows that do not
+       change Ben's current owed balance after the tie-out. */
+    if (line.type === 'repayment' || line.type === 'company_card_payment') return true;
     return false;
   }
   function paydownLabel(line) {
@@ -243,14 +245,16 @@
     var diesel = isNum(t.fuel_used_diesel) ? Number(t.fuel_used_diesel) : sumCharges(items, 'diesel');
     var def = isNum(t.fuel_used_def) ? Number(t.fuel_used_def) : sumCharges(items, 'def');
     var paid = sumPaydowns(items);
-    var owed = isNum(t.still_owed_to_ben) ? Number(t.still_owed_to_ben) : (spent - paid);
+    var unpaid = spent - paid;
+    var owedBen = isNum(t.still_owed_to_ben) ? Number(t.still_owed_to_ben) : null;
     return {
       buckets: keys.map(function (key) { return map[key]; }),
       spent: spent,
       diesel: diesel,
       def: def,
       paid: paid,
-      owed: owed,
+      unpaid: unpaid,
+      owedBen: owedBen,
       owedEstimated: !!t.still_owed_estimated,
       spentEstimated: !!t.fuel_used_estimated,
       first: first,
@@ -341,7 +345,7 @@
         (it.amount >= 0 ? '+' : '') + money(it.amount) + '</b></li>';
     }).join('');
     return '<div class="ff-detail" id="ff-detail"><div class="ff-detail-h"><b>' + esc(title) + '</b><span>Paydowns ' +
-      money(b.inAmt) + ' | Charges ' + money(b.outAmt) + ' | Still unpaid ' + money(b.owed) + '</span></div>' +
+      money(b.inAmt) + ' | Charges ' + money(b.outAmt) + ' | Not yet paid back ' + money(b.owed) + '</span></div>' +
       (rows ? '<ul class="ff-items">' + rows + '</ul>' : '<p class="ff-fine">No fuel items on this date.</p>') + '</div>';
   }
 
@@ -363,9 +367,12 @@
       '<div class="ff-kpi"><span>Diesel</span><b id="ff-tot-diesel">' + money(S.diesel) + '</b></div>' +
       '<div class="ff-kpi"><span>DEF</span><b id="ff-tot-def">' + money(S.def) + '</b></div>' +
       '<div class="ff-kpi"><span>Paid down</span><b class="pos" id="ff-tot-paid">' + money(S.paid) + '</b></div>' +
-      '<div class="ff-kpi"><span>Still owed</span><b class="' + (S.owed > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-owed">' + money(S.owed) + '</b>' +
-      (S.owedEstimated ? '<em>estimated</em>' : '') + '</div></div>' +
-      '<div class="ff-legend"><span><i class="ff-lg-in"></i>Paydowns</span><span><i class="ff-lg-out"></i>Diesel / fuel</span><span><i class="ff-lg-def"></i>DEF</span><span><i class="ff-lg-owed"></i>Still unpaid</span></div>' +
+      '<div class="ff-kpi"><span>Not yet paid back</span><b class="' + (S.unpaid > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-unpaid">' + money(S.unpaid) + '</b>' +
+      '<em>Card balance plus owed to Ben</em></div>' +
+      '<div class="ff-kpi"><span>Owed to Ben</span><b class="' + (S.owedBen != null && S.owedBen > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-owed-ben">' +
+      (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
+      (S.owedEstimated ? '<em>estimated</em>' : '<em>Tie-out balance</em>') + '</div></div>' +
+      '<div class="ff-legend"><span><i class="ff-lg-in"></i>Paydowns</span><span><i class="ff-lg-out"></i>Diesel / fuel</span><span><i class="ff-lg-def"></i>DEF</span><span><i class="ff-lg-owed"></i>Not yet paid back</span></div>' +
       '<div class="ff-scroll" id="ff-chart">' + chart.html + '</div>' +
       detailHtml(S, st.group) +
       '</section>';

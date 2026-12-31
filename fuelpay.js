@@ -165,6 +165,9 @@
     var rows = [];
     (fp.lines || []).forEach(function (line) {
       if (!line || line.type !== 'repayment') return;
+      /* Ben's owed balance keeps the tie-out. A repayment that predates
+         the tie-out stays on the fuel flow chart, but it is not subtracted
+         again from still_owed_to_ben. */
       if (line.counts_against_current_owed === false) return;
       if (!isNum(line.amount)) return;
       rows.push(line);
