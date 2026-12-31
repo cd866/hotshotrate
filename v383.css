@@ -1,0 +1,123 @@
+/* Black Ram Logistics v383: tap a fuel purchase to open its receipt. */
+
+.fp-row-receipt { cursor: pointer; }
+.fp-receipt-view { z-index: 9100; }
+.fp-receipt-view img {
+  max-width: 94vw;
+  max-height: 72vh;
+  transform-origin: center center;
+}
+.fp-receipt-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+}
+.fp-receipt-spin {
+  color: #F2C94C;
+  font-size: 14px;
+}
+.fp-receipt-spin::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid rgba(242, 201, 76, 0.25);
+  border-top-color: #F2C94C;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: fp-spin 0.8s linear infinite;
+}
+@keyframes fp-spin {
+  to { transform: rotate(360deg); }
+}
+.fp-receipt-note,
+.fp-receipt-error,
+.fp-receipt-likely {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  text-align: center;
+  color: #F5F1E6;
+}
+.fp-receipt-note { bottom: 78px; }
+.fp-receipt-likely {
+  bottom: 54px;
+  display: inline-block;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 201, 76, 0.55);
+  color: #F2C94C;
+  font-size: 11px;
+}
+.fp-receipt-likely[hidden],
+.fp-receipt-note[hidden],
+.fp-receipt-error[hidden],
+.fp-receipt-pin[hidden],
+.fp-receipt-spin[hidden],
+.fp-receipt-view img[hidden] { display: none; }
+.fp-receipt-error {
+  bottom: 110px;
+  color: #FCA5A5;
+}
+.fp-receipt-nav {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fp-receipt-nav button,
+.fp-receipt-pin button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 201, 76, 0.5);
+  background: #16141c;
+  color: #F5F1E6;
+  font: inherit;
+}
+.fp-receipt-pin {
+  position: absolute;
+  left: 50%;
+  bottom: 140px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  width: min(280px, calc(100vw - 32px));
+}
+.fp-receipt-pin label {
+  display: grid;
+  gap: 6px;
+  color: #c4b5fd;
+  font-size: 12px;
+}
+.fp-receipt-pin input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background: #16141c;
+  color: #F5F1E6;
+  font: inherit;
+}
+.ff-tip.is-pinned { max-width: 220px; }
+.ff-tip-receipt {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #F2C94C;
+  color: #0E0E10;
+  font: inherit;
+  pointer-events: auto;
+}

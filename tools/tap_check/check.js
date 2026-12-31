@@ -371,7 +371,7 @@ function fuelFlowFin() {
       },
       receipts_summary: { total_rows: 2, with_receipt: 1, missing: ['c2'] },
       lines: [
-        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel', receipt_id: 'rcpt-ok', receipt_confidence: 0.9 },
+        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel', receipt_id: 'rcpt-ok', receipt_confidence: 'medium', receipt_note: 'Sample receipt' },
         { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
         { id: 'p0', type: 'repayment', date: '2026-12-18', amount: 2, counts_against_current_owed: false },
         { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
@@ -401,7 +401,9 @@ async function runFuelFlowChart(browser, base, opts) {
     var url = route.request().url();
     if (url.indexOf('/receipt') >= 0) {
       if (/[?&]pin=/.test(url)) throw new Error('receipt request put the PIN in the URL');
-      var pin = route.request().headers()['x-pin'] || '';
+      var headers = route.request().headers();
+      if (headers['x-pin']) throw new Error('receipt request used X-Pin instead of X-App-Pin');
+      var pin = headers['x-app-pin'] || '';
       if (pin !== '2468') {
         return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
       }
@@ -463,8 +465,12 @@ async function runFuelFlowChart(browser, base, opts) {
   });
   if (receiptState.count !== '1 of 2 receipts attached') throw new Error(opts.label + ' receipt count was ' + receiptState.count);
   if (!receiptState.missing || !receiptState.chip) throw new Error(opts.label + ' receipt chip or missing badge missing');
-  await page.click('#fp-ledger .fp-receipt');
-  await page.waitForSelector('#fp-receipt-view img', { timeout: 4000 });
+  await page.click('#fp-ledger .fp-row-receipt');
+  await page.waitForSelector('#fp-receipt-view img:not([hidden])', { timeout: 4000 });
+  var note = await page.locator('#fp-receipt-note').innerText();
+  var likely = await page.locator('#fp-receipt-likely').innerText();
+  if (!/Sample receipt/.test(note)) throw new Error(opts.label + ' receipt note missing');
+  if (!/likely match/.test(likely)) throw new Error(opts.label + ' likely match tag missing');
   await page.click('#fp-receipt-view .fp-receipt-close');
   await page.click('[data-fp-receipt-filter="missing"]');
   var missingOnly = await page.locator('#fp-ledger .fp-row').count();
@@ -580,6 +586,11 @@ async function runFuelFlowChart(browser, base, opts) {
   var pinned = await page.locator('#ff-chart #ff-tip.is-pinned').count();
   if (!pinned) throw new Error(opts.label + ' tapping a dot did not pin the tooltip');
   if (/Pass-through/i.test(detail)) throw new Error(opts.label + ' pass-through counted as a paydown');
+  await page.locator('#fuel-flow .ff-fuel-dot[data-ff-key="2026-12-20"]').click({ force: true });
+  await page.waitForSelector('#ff-chart #ff-tip .ff-tip-receipt', { timeout: 4000 });
+  await page.click('#ff-chart #ff-tip .ff-tip-receipt');
+  await page.waitForSelector('#fp-receipt-view img:not([hidden])', { timeout: 4000 });
+  await page.click('#fp-receipt-view .fp-receipt-close');
   await page.click('#fuel-flow .ff-pay-dot[data-ff-key="2026-12-22"]');
   var payDetail = await page.locator('#ff-chart #ff-tip').innerText();
   if (!/Paydown/i.test(payDetail)) throw new Error(opts.label + ' payment tooltip missing Paydown');

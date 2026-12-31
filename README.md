@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v383: Fuel purchase rows open the receipt viewer. Receipts load with the X-App-Pin header, the viewer shows the receipt note and a likely-match tag, and a pinned fuel chart tooltip can open the same receipt.
+
 v382: Fuel is its own bottom tab. The Fuel screen shows the owed balances, the balance chart, monthly diesel and DEF, cost per gallon and per mile when the data exists, a truck split, a searchable ledger, paydowns to Ben, a fuel-gap warning, a local fuel draft, and PIN-fetched receipt thumbnails.
 
 v381: Owed to Ben is every expense owed to him, including fuel, the truck down payment, and the truck-note deposit. Fuel screens still show the fuel-only balance beside that total.

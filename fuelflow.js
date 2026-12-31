@@ -146,6 +146,7 @@
           product: productKey(line.product),
           kind: productKey(line.product) === 'def' ? 'DEF' : 'Fuel',
           label: line.vendor || line.note || line.memo || prod,
+          receiptId: line.receipt_id || '',
           estimated: !!line.estimated
         });
         return;
@@ -264,6 +265,7 @@
         label: it.label || it.desc,
         owed: eventRun,
         estimated: !!it.estimated,
+        receiptId: it.receiptId || '',
         side: it.side
       });
     });
@@ -404,7 +406,9 @@
       '<span>' + esc(ev.kind) + (ev.estimated ? ' estimated' : '') + '</span>' +
       '<span>' + money(ev.amount) + '</span>' +
       '<span>' + esc(ev.label || '') + '</span>' +
-      '<span>Balance ' + money(ev.owed) + '</span></div>';
+      '<span>Balance ' + money(ev.owed) + '</span>' +
+      (pinned && ev.receiptId ? '<button type="button" class="ff-tip-receipt" data-ff-receipt="' + esc(ev.receiptId) + '">View receipt</button>' : '') +
+      '</div>';
   }
   function detailHtml() {
     return '<div class="ff-tip-slot" id="ff-detail"><p class="ff-fine">Drag across the chart or tap a dot to see that fuel purchase or paydown.</p></div>';
@@ -547,13 +551,18 @@
       if (!dot) return;
       showEvent(Number(dot.getAttribute('data-ff-ev')), pinned);
     }
+    function fromTip(e) {
+      return !!(e.target.closest && e.target.closest('.ff-tip'));
+    }
     if (host) {
       host.addEventListener('pointerdown', function (e) {
+        if (fromTip(e)) return;
         st.scrub = true;
         try { host.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         scrubTo(e, false);
       });
       host.addEventListener('pointermove', function (e) {
+        if (fromTip(e)) return;
         if (!st.scrub && e.pointerType !== 'mouse') return;
         if (st.pin && !st.scrub && e.pointerType === 'mouse') {
           scrubTo(e, false);
@@ -562,6 +571,7 @@
         if (st.scrub || e.pointerType === 'mouse') scrubTo(e, false);
       });
       host.addEventListener('pointerup', function (e) {
+        if (fromTip(e)) { st.scrub = false; return; }
         st.scrub = false;
         var hit = e.target.closest && e.target.closest('.ff-dot');
         if (hit) showEvent(Number(hit.getAttribute('data-ff-ev')), true);
@@ -574,6 +584,15 @@
         if (st.scrub) e.preventDefault();
       }, { passive: false });
     }
+    card.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('[data-ff-receipt]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.BlackRamFuelPay && window.BlackRamFuelPay.openReceipt) {
+        window.BlackRamFuelPay.openReceipt(btn.getAttribute('data-ff-receipt'));
+      }
+    });
     if (st.pin) showEvent(Number(st.pin), true);
   }
 
