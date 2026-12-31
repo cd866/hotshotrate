@@ -151,7 +151,48 @@
   function whenTxt(d) { return d < 0 ? (-d) + ' d late' : (d === 0 ? 'due today' : (d === 1 ? 'tomorrow' : d + ' d left')); }
 
   /* ---------- financials (PIN) ---------- */
-  function finFromSession() { try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return j && j.accounting ? j : null; } catch (e) { return null; } }
+  function finFromSession() { try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return j && (j.accounting || (j.company && j.company.ein)) ? j : null; } catch (e) { return null; } }
+  var EIN_MASK = '\u2022\u2022-\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+  function unlockedEin() {
+    if (!pin() || st.finErr === 'wrongpin' || !st.fin) return '';
+    var c = st.fin.company;
+    var ein = c && String(c.ein || '').trim();
+    if (!/^\d{2}-\d{7}$/.test(ein || '')) return '';
+    return ein;
+  }
+  function einRowHtml() {
+    var ein = unlockedEin();
+    var locked = !ein;
+    var shown = locked ? 'EIN: hidden, unlock with PIN' : 'From the PIN-gated company record';
+    return '<div class="tx-ein"><small>EIN</small><b>' + esc(locked ? EIN_MASK : ein) + '</b>' +
+      '<span class="tx-ein-note">' + esc(shown) + '</span>' +
+      '<button type="button" class="copy-btn" data-tx-ein-copy="1"' + (locked ? ' disabled' : '') + ' aria-label="Copy EIN">Copy</button></div>';
+  }
+  function copyEin(btn) {
+    var ein = unlockedEin();
+    if (!ein) return;
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? 'Copied' : 'Copy';
+      setTimeout(function () { if (btn && btn.isConnected) btn.textContent = 'Copy'; }, 1200);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = ein;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ein).then(function () { done(true); }, fallback);
+    } else fallback();
+  }
   function fetchFin() {
     var p = pin(); if (!p || st.finLoading) return;
     var c = finFromSession(); if (c) { st.fin = c; return; }
@@ -161,7 +202,7 @@
     fetch(RELAY + '/financials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }), cache: 'no-store' })
       .then(function (resp) {
         return resp.json().catch(function () { return null; }).then(function (j) {
-          if (resp.ok && j && j.ok && j.data) { st.fin = j.data.accounting ? j.data : null; st.finErr = st.fin ? '' : 'Accounting data is not on the server yet.'; try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ } }
+          if (resp.ok && j && j.ok && j.data) { st.fin = (j.data.accounting || (j.data.company && j.data.company.ein)) ? j.data : null; st.finErr = st.fin ? '' : 'Accounting data is not on the server yet.'; try { sessionStorage.setItem(FIN_KEY, JSON.stringify(j.data)); } catch (e) { /* ignore */ } }
           else if (resp.status === 401) { st.finErr = 'wrongpin'; st.fin = null; }
           else st.finErr = (j && j.error) || ('Could not load (' + resp.status + ')');
         });
@@ -317,9 +358,10 @@
   }
   function secEntity() {
     var E = (st.pub && st.pub.entity) || {};
-    var kv = [['Entity', E.state], ['Taxed as', E.tax], ['EIN', E.ein], ['Members', E.members], ['Tax contact', E.contact], ['First year', E.first_year], ['Truck', E.in_service]];
+    var kv = [['Entity', E.state], ['Taxed as', E.tax], ['Members', E.members], ['Tax contact', E.contact], ['First year', E.first_year], ['Truck', E.in_service]];
+    if (pin() && !st.fin && !st.finLoading) fetchFin();
     return '<section class="dr-card" aria-label="Entity"><div class="dr-h"><h3>The LLC for tax</h3><span>from our records</span></div><div class="tx-kv">' +
-      kv.map(function (r) { return r[1] ? '<div><small>' + esc(r[0]) + '</small><b>' + esc(r[1]) + '</b></div>' : ''; }).join('') + '</div></section>';
+      kv.map(function (r) { return r[1] ? '<div><small>' + esc(r[0]) + '</small><b>' + esc(r[1]) + '</b></div>' : ''; }).join('') + einRowHtml() + '</div></section>';
   }
   function secDocs() {
     if (!pin()) return '';
@@ -462,6 +504,7 @@
       '.tx-sub{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c-text-3);margin-top:6px}' +
       '.tx-nd-list{display:flex;flex-direction:column;gap:6px}.tx-ndr{display:flex;flex-direction:column;gap:3px;background:var(--c-surface-2);border-radius:var(--radius-md);padding:10px 12px;cursor:pointer}.tx-ndr b{font-size:var(--fs-sm);color:var(--c-text-1);font-weight:800}.tx-ndr small{font-size:12px;color:var(--c-text-3);font-weight:600;line-height:1.35}.tx-ndr em{color:var(--c-maybe);font-style:normal;font-weight:800}' +
       '.tx-kv{display:grid;grid-template-columns:1fr;gap:8px}.tx-kv div{display:flex;flex-direction:column;gap:2px}.tx-kv small{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--c-text-3)}.tx-kv b{font-size:var(--fs-sm);color:var(--c-text-1);font-weight:700;line-height:1.35}' +
+      '.tx-ein{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tx-ein small{width:100%}.tx-ein-note{font-size:12px;color:var(--c-text-3);font-weight:700}.tx-ein .copy-btn{margin-left:auto;min-height:40px;min-width:72px;padding:0 12px;border-radius:8px;border:1px solid var(--c-line-strong);background:transparent;color:var(--c-text-1);font:700 14px var(--body,system-ui)}.tx-ein .copy-btn:disabled{opacity:.45}' +
       '.tx-docs{display:flex;flex-direction:column;gap:8px}.tx-doc{display:flex;gap:10px;align-items:flex-start}.tx-doc .dr-pill{min-width:70px;text-align:center;margin-top:2px}.tx-doc div{display:flex;flex-direction:column;gap:2px;min-width:0}.tx-doc b{font-size:var(--fs-sm);color:var(--c-text-1);font-weight:800;line-height:1.3}.tx-doc small{font-size:12px;color:var(--c-text-3);font-weight:600;line-height:1.35}' +
       '.tx-qs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}.tx-qs li{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.45}' +
       '.tx-ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}.tx-ul li{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.4}' +
@@ -476,6 +519,8 @@
     el.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
       if (t.closest('[data-tx-done]')) { st.showDone = !st.showDone; render(); return; }
+      var einCopy = t.closest('[data-tx-ein-copy]');
+      if (einCopy) { copyEin(einCopy); return; }
       if (t.closest('[data-tx-sync]')) { if (!pin()) { st.syncMsg = 'Enter the PIN first.'; render(); return; } flush(); fetchSrv(); }
     });
     el.addEventListener('submit', function (e) {

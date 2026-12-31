@@ -438,7 +438,7 @@
     return '<div class="d3-lock"><p' + (bad ? ' class="d3-err"' : '') + '>' + (bad ? 'Wrong PIN. Try again.' : esc(what) + ' Enter the app PIN.') + '</p>' +
       '<form class="d3-pin" data-tm-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN"><button type="submit" class="btn primary">Unlock</button></form></div>';
   }
-  var EIN_MASK = '**-***0564';
+  var EIN_MASK = '\u2022\u2022-\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
   function unlockedEin() {
     if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin' || !st.fin) return '';
     var c = st.fin.company;

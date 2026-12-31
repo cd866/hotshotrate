@@ -944,6 +944,86 @@ async function runBluevineVerifiedDate(browser, base, opts) {
   await context.close();
 }
 
+async function runTaxEin(browser, base, opts) {
+  console.log('tax ein', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            schema: 1,
+            as_of: '2026-12-31T08:00:00-06:00',
+            account: { bank: 'Demo', name: 'Checking', last4: '0000', available: 10, available_balance: 10, posted_balance: 10 },
+            accounting: { revenue: [], expenses: [] },
+            company: { ein: '12-3456789' }
+          }
+        })
+      });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { entries: [] } }) });
+  });
+  await page.addInitScript(function () { localStorage.setItem('blackram_splash_seen', '1'); });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await page.click('#hub-money');
+  await page.waitForTimeout(200);
+  if (await page.locator('#hub-group-money-books').count()) await page.click('#hub-group-money-books');
+  if (await page.locator('#tab-tax').count()) await page.click('#tab-tax');
+  await page.waitForSelector('#tx-root .tx-more', { timeout: 8000 });
+  await page.evaluate(function () {
+    var more = document.querySelector('#tx-root .tx-more');
+    if (more) more.open = true;
+    var card = document.querySelector('#tx-root [aria-label="Entity"]');
+    if (card && window.BlackRamFold && card.getAttribute('data-fold-key')) {
+      card.classList.remove('fold-closed');
+    }
+    var head = card && card.querySelector('.fold-h');
+    if (head) head.click();
+  });
+  await page.waitForSelector('#tx-root .tx-ein', { state: 'attached', timeout: 4000 });
+  var locked = await page.locator('#tx-root .tx-ein').textContent();
+  if (!/EIN: hidden, unlock with PIN/.test(locked)) throw new Error(opts.label + ' locked Tax EIN text was ' + locked);
+  if (/\d{2}-\d{7}|\b\d{4}\b/.test(locked)) throw new Error(opts.label + ' locked Tax EIN showed digits: ' + locked);
+  if (await page.locator('#tx-root [data-tx-ein-copy][disabled]').count() !== 1) throw new Error(opts.label + ' locked Tax EIN copy stayed enabled');
+
+  await page.evaluate(function () {
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+    sessionStorage.setItem('blackram_fin_session_v1', JSON.stringify({
+      schema: 1,
+      accounting: { revenue: [], expenses: [] },
+      company: { ein: '12-3456789' }
+    }));
+  });
+  await page.evaluate(function () {
+    document.dispatchEvent(new CustomEvent('blackram:financials'));
+    if (window.BlackRamTax && window.BlackRamTax.render) window.BlackRamTax.render();
+  });
+  await page.waitForTimeout(300);
+  await page.evaluate(function () {
+    var more = document.querySelector('#tx-root .tx-more');
+    if (more) more.open = true;
+  });
+  var open = await page.locator('#tx-root .tx-ein').textContent();
+  if (!/12-3456789/.test(open)) throw new Error(opts.label + ' unlocked Tax EIN missing: ' + open);
+  if (await page.locator('#tx-root [data-tx-ein-copy]:not([disabled])').count() !== 1) throw new Error(opts.label + ' unlocked Tax EIN copy stayed disabled');
+  if (errors.length) throw new Error(opts.label + ' tax ein page errors: ' + errors.join(' | '));
+  console.log('  Tax EIN hidden until PIN');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -980,6 +1060,17 @@ async function main() {
       ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
     });
     await runBluevineVerifiedDate(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
+    await runTaxEin(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runTaxEin(browser, base, {
       label: '1440x900',
       touch: false,
       viewport: { width: 1440, height: 900 }
