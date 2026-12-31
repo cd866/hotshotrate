@@ -81,8 +81,11 @@ atomic: if the leak check fails, the committed share/ is published unchanged.
 Builds a token list of real figures from the repo's own data/feed.json (loads,
 expenses, fixed costs) and, when run on the box, from the private files
 /workspace/bigtex/bluevine/financials.json and /workspace/bigtex/dashboard/data.json
-(read only, never copied), plus a fixed list (3290.41, 1767.91, 652.50, 870.00, 4.85,
-1573.04, 434.84, 1221.62, 14250, 11339.78, 10994.57). Any amount with cents is searched
+(read only, never copied). Extra private amounts that are not in the public feed
+come from `SHARE_SCRUB_AMOUNTS` (comma-separated), `SHARE_SCRUB_FILE`, or an
+untracked local file (`scripts/share/scrub-amounts.local.json`,
+`.share-scrub-amounts.json`, or `.share-scrub-amounts.txt`). Those amounts stay
+off this public repo. Any amount with cents is searched
 in $1,234.56 / 1234.56 / 1234.5 forms in every share text file (public stop lists, map
 geometry, vendor and 3D files excluded). Also flags phones, emails, VIN-shaped strings,
 card endings, and a curated list of real partner, driver, broker, insurer and lender names plus contacts found in those private files. The sample generator avoids every real figure.

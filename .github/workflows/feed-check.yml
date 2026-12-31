@@ -52,3 +52,15 @@ jobs:
               raise SystemExit("tax id shape in public files: " + ", ".join(p.split(":")[0] for p in bad))
           print("no full tax id in public files")
           PY
+      - name: Keep share scrub amounts out of public files
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+          text = Path("scripts/build_share.py").read_text(encoding="utf-8")
+          if "nums |= {" in text:
+              raise SystemExit("build_share.py still hardcodes a scrub amount set")
+          readme = Path("scripts/SHARE_README.md").read_text(encoding="utf-8")
+          if "fixed list" in readme.lower() and "SHARE_SCRUB" not in readme:
+              raise SystemExit("SHARE_README.md still documents a hardcoded amount list")
+          print("share scrub amounts stay off the public tree")
+          PY

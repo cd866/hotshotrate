@@ -24,9 +24,9 @@
    ],
    "odometer": {
     "unit": "truck",
-    "value": 7935,
-    "as_of": "2026-12-01",
-    "source": "Claudio 12/1: 7,935 on truck after delivering load 397556 in Cutler Bay, FL.",
+    "value": 9757,
+    "as_of": "2026-12-29",
+    "source": "Dealer visit 12/29: 9,757 on the RAM 3500.",
     "update_how": "Edit odometer.value / as_of / source in maintenance.json, or tap Update odometer in the app (saved on that phone only)."
    },
    "ledger_miles": {
