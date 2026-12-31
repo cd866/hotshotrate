@@ -1002,8 +1002,9 @@
     var S = A().getScored ? A().getScored() : null, stamp = S && (S.scanned_at || S.as_of), sd = stamp ? parseStamp(String(stamp)) : null;
     if (sd) { var hs = (Date.now() - sd.getTime()) / 3600000; chips.push({ k: 'Boards', v: ageTxt(Math.max(0, hs)) + ' old', tone: hs <= 8 ? 'ok' : (hs <= 36 ? 'warn' : 'bad'), go: 'searches' }); }
     var bank = null;
-    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = fs && ((fs.account && (fs.account.as_of || fs.account.verified_at)) || fs.bank_as_of || fs.bank_verified_at); } catch (e) { bank = null; }
-    var bt = bank ? new Date(bank).getTime() : NaN;
+    try { var fs = JSON.parse(sessionStorage.getItem('blackram_fin_session_v1') || 'null'); bank = (window.BlackRamApp && window.BlackRamApp.bankAsOf) ? window.BlackRamApp.bankAsOf(fs) : (fs && ((fs.account && (fs.account.verified_at || fs.account.as_of || fs.account.plaid_last_successful_update)) || fs.bank_verified_at || fs.bank_as_of || (fs.bv_refresh && fs.bv_refresh.verified_ct))); } catch (e) { bank = null; }
+    var bt = bank && window.BlackRamApp && window.BlackRamApp.parseBankTime ? window.BlackRamApp.parseBankTime(bank) : (bank ? Date.parse(bank) : NaN);
+    if (bt == null) bt = NaN;
     if (!isNaN(bt)) { var hb = (Date.now() - bt) / 3600000; chips.push({ k: 'Bank', v: ageTxt(Math.max(0, hb)) + ' old', tone: hb <= 24 ? 'ok' : (hb <= 48 ? 'warn' : 'bad'), go: 'fin' }); }
     else chips.push({ k: 'Bank', v: 'PIN to check', tone: 'idle', go: 'fin' });
     return '<div class="td-fresh" role="group" aria-label="How fresh the data is">' + chips.map(function (c) {

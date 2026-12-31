@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v372: Bluevine last-verified time is the bank-verified stamp in Central, shown as Verified Dec 30, 11:41 PM CT with Current or Outdated. Sync time is never used as the verified time.
+
 v371: Fuel flow counts every repayment and company card paydown, including repayments that predate the Ben tie-out. The chart remainder is fuel the company has not yet paid back. Owed to Ben stays the recorded tie-out balance.
 
 v370: International LT opens on Our Rig after Fleet, Maintenance, or the Our Rig switcher. A Fleet filter no longer hides both trucks.
