@@ -1,0 +1,35 @@
+/* Black Ram Logistics v377: fuel balance line chart. */
+
+.ff-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ff-owed-ben {
+  margin: 0 0 10px;
+  color: #c8c2b4;
+  font-size: 13px;
+}
+.ff-owed-ben b {
+  color: #F5F1E6;
+  font-family: "Archivo Black", Archivo, sans-serif;
+  font-weight: 400;
+}
+.ff-scroll {
+  overflow-x: hidden;
+  min-height: 248px;
+}
+.ff-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.ff-pay-dot { cursor: pointer; }
+.ff-now { font-family: "Archivo Black", Archivo, sans-serif; }
+
+@media (max-width: 719px) {
+  .ff-kpis { grid-template-columns: 1fr; }
+  .ff-kpi:nth-child(5),
+  .ff-kpi:nth-child(6) { grid-column: auto; }
+}
+
+@media (min-width: 1800px) {
+  .ff-scroll { min-height: 380px; }
+}

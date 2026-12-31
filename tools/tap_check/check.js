@@ -405,46 +405,52 @@ async function runFuelFlowChart(browser, base, opts) {
     var text = card ? card.innerText : '';
     return {
       hidden: !card || (card.offsetParent === null && card.getClientRects().length === 0),
-      svg: !!(svg && svg.getBoundingClientRect().width > 40 && svg.querySelectorAll('.ff-bar').length >= 2),
+      svg: !!(svg && svg.getBoundingClientRect().width > 40 && svg.querySelector('.ff-owed')),
       owedLine: !!(svg && svg.querySelector('.ff-owed')),
+      bars: svg ? svg.querySelectorAll('.ff-bar, .ff-in, .ff-out').length : 0,
       spent: (document.getElementById('ff-tot-spent') || {}).textContent || '',
-      diesel: (document.getElementById('ff-tot-diesel') || {}).textContent || '',
-      def: (document.getElementById('ff-tot-def') || {}).textContent || '',
       paid: (document.getElementById('ff-tot-paid') || {}).textContent || '',
       unpaid: (document.getElementById('ff-tot-unpaid') || {}).textContent || '',
       owedBen: (document.getElementById('ff-tot-owed-ben') || {}).textContent || '',
-      unpaidLabel: /Not yet paid back/i.test(text),
+      spentLabel: /Fuel spent/i.test(text),
+      paidLabel: /Paid down/i.test(text),
+      unpaidLabel: /Still owed/i.test(text),
       owedBenLabel: /Owed to Ben/i.test(text),
-      dayBtn: !!card.querySelector('[data-ff-group="day"]'),
-      weekBtn: !!card.querySelector('[data-ff-group="week"]'),
-      monthBtn: !!card.querySelector('[data-ff-group="month"]'),
-      hatch: !!(svg && svg.querySelector('pattern#ff-est')),
-      payBars: svg ? svg.querySelectorAll('.ff-in').length : 0,
-      payLabels: svg ? svg.querySelectorAll('.ff-pay-lbl').length : 0,
+      kpiCount: card ? card.querySelectorAll('.ff-kpi').length : 0,
+      groupToggle: !!card.querySelector('[data-ff-group]'),
+      dashed: !!(svg && svg.querySelector('.ff-owed-est')),
       payDots: svg ? svg.querySelectorAll('.ff-pay-dot').length : 0,
-      step: !!(svg && svg.querySelector('.ff-owed[data-ff-step="1"]')),
-      dayDefault: !!(card.querySelector('[data-ff-group="day"][aria-pressed="true"]')),
+      yTicks: svg ? svg.querySelectorAll('.ff-ytick').length : 0,
+      monthTicks: svg ? svg.querySelectorAll('.ff-xtick').length : 0,
+      nowLabel: !!(svg && svg.querySelector('.ff-now')),
+      area: !!(svg && svg.querySelector('.ff-area')),
+      fits: !!(svg && card && svg.getBoundingClientRect().width <= card.getBoundingClientRect().width + 1),
+      chartScroll: (function () {
+        var host = document.getElementById('ff-chart');
+        return !!(host && host.scrollWidth > host.clientWidth + 1);
+      })(),
       paidShort: /Paid short/i.test(text),
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1
     };
   });
   if (state.hidden) throw new Error(opts.label + ' fuel flow chart stayed hidden after unlock');
-  if (!state.svg) throw new Error(opts.label + ' fuel flow chart did not render bars');
-  if (!state.owedLine) throw new Error(opts.label + ' fuel flow chart missing still-unpaid line');
-  if (!state.dayBtn || !state.weekBtn || !state.monthBtn) throw new Error(opts.label + ' fuel flow grouping toggle missing');
+  if (!state.svg) throw new Error(opts.label + ' fuel flow chart did not render the balance line');
+  if (!state.owedLine) throw new Error(opts.label + ' fuel flow chart missing still-owed line');
+  if (state.bars) throw new Error(opts.label + ' fuel flow chart still rendered bars');
   if (state.spent !== '$10.00') throw new Error(opts.label + ' fuel spent was ' + state.spent);
-  if (state.diesel !== '$8.00') throw new Error(opts.label + ' diesel was ' + state.diesel);
-  if (state.def !== '$2.00') throw new Error(opts.label + ' DEF was ' + state.def);
   if (state.paid !== '$8.00') throw new Error(opts.label + ' paid down was ' + state.paid);
-  if (state.unpaid !== '$2.00') throw new Error(opts.label + ' not yet paid back was ' + state.unpaid);
+  if (state.unpaid !== '$2.00') throw new Error(opts.label + ' still owed was ' + state.unpaid);
   if (state.owedBen !== '$4.00') throw new Error(opts.label + ' owed to Ben was ' + state.owedBen);
-  if (!state.unpaidLabel || !state.owedBenLabel) throw new Error(opts.label + ' fuel flow header labels are missing');
-  if (!state.hatch) throw new Error(opts.label + ' estimated hatch pattern missing');
-  if (state.payBars < 1) throw new Error(opts.label + ' payment bars did not render');
-  if (state.payLabels < 1) throw new Error(opts.label + ' payment bars are missing amount labels');
+  if (!state.spentLabel || !state.paidLabel || !state.unpaidLabel || !state.owedBenLabel) throw new Error(opts.label + ' fuel flow header labels are missing');
+  if (state.kpiCount !== 3) throw new Error(opts.label + ' fuel flow header should keep 3 numbers');
+  if (state.groupToggle) throw new Error(opts.label + ' fuel flow still shows a grouping toggle');
+  if (!state.dashed) throw new Error(opts.label + ' estimated segment is not dashed');
   if (state.payDots < 1) throw new Error(opts.label + ' payment drop markers missing');
-  if (!state.step) throw new Error(opts.label + ' running balance is not a step line');
-  if (!state.dayDefault) throw new Error(opts.label + ' fuel flow did not open on Day view');
+  if (state.yTicks < 4 || state.yTicks > 6) throw new Error(opts.label + ' fuel flow y gridlines were ' + state.yTicks);
+  if (state.monthTicks < 1) throw new Error(opts.label + ' fuel flow month labels missing');
+  if (!state.nowLabel) throw new Error(opts.label + ' current balance label missing');
+  if (!state.area) throw new Error(opts.label + ' fuel flow area fill missing');
+  if (!state.fits || state.chartScroll) throw new Error(opts.label + ' fuel flow chart needs horizontal scroll');
   var drop = await page.evaluate(function () {
     var S = window.BlackRamFuelFlow.series(null, 'day');
     var buckets = S.buckets || [];
@@ -458,13 +464,16 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!drop.ok) throw new Error(opts.label + ' running line did not decrease on a payment date');
   if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
   if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
-  await page.click('#fuel-flow [data-ff-group="month"]');
-  await page.waitForSelector('#fuel-flow [data-ff-group="month"][aria-pressed="true"]', { timeout: 4000 });
-  await page.click('#fuel-flow .ff-hit');
+  await page.click('#fuel-flow .ff-hit[data-ff-key="2026-12-21"]');
   var detail = await page.locator('#ff-detail').innerText();
+  if (!/Balance/i.test(detail)) throw new Error(opts.label + ' tap detail missing the balance');
   if (!/DEF/i.test(detail)) throw new Error(opts.label + ' tap detail missing DEF line');
   if (!/estimated/i.test(detail)) throw new Error(opts.label + ' estimated charge not marked in tap detail');
   if (/Pass-through/i.test(detail)) throw new Error(opts.label + ' pass-through counted as a paydown');
+  await page.click('#fuel-flow .ff-pay-dot[data-ff-key="2026-12-22"]');
+  var payDetail = await page.locator('#ff-detail').innerText();
+  if (!/Payment/i.test(payDetail)) throw new Error(opts.label + ' payment dot detail missing the payment');
+  if (!/Paid by/i.test(payDetail)) throw new Error(opts.label + ' payment dot detail missing who paid');
   await page.click('#hub-money');
   if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
   await page.waitForSelector('#fin-fuel-flow-link', { timeout: 8000 });
