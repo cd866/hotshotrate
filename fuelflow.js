@@ -1,4 +1,6 @@
-/* Black Ram Logistics - all-time Fuel flow chart (v371).
+/* Black Ram Logistics - all-time Fuel flow chart (v373).
+   Payment bars stay separate from charges. The running line is a step
+   that drops on each payment date. Day view is the default.
    PIN-gated: every amount comes from data.fuel_paydown on the relay
    /financials payload the Fuel screen already loads. Nothing financial
    is stored in this repo. The chart stays off the page until unlock.
@@ -17,7 +19,7 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var GROUP_KEY = 'blackram_fuelflow_group_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { group: 'day', sel: '', hover: '' };
+  var st = { group: 'day', sel: '', hover: '', scrolled: false };
   var lastHostW = 0;
 
   function esc(v) {
@@ -120,10 +122,8 @@
     return 'Paydown';
   }
   function loadSavedGroup() {
-    try {
-      var g = localStorage.getItem(GROUP_KEY);
-      if (g === 'day' || g === 'week' || g === 'month') st.group = g;
-    } catch (e) { /* ignore */ }
+    /* Day view on every load so payment ups and downs stay visible. */
+    st.group = 'day';
   }
   loadSavedGroup();
 
@@ -267,66 +267,80 @@
     var buckets = S.buckets;
     var n = Math.max(buckets.length, 1);
     var phone = window.innerWidth < 768;
-    var minBar = group === 'month' ? 36 : (group === 'week' ? 22 : 12);
+    var minBar = group === 'month' ? 48 : (group === 'week' ? 32 : 22);
     var host = document.getElementById('ff-chart');
     var hostW = host ? Math.round(host.clientWidth) : 0;
-    var contentW = n * minBar + 56;
+    var contentW = n * minBar + 72;
     var W = phone ? Math.max(hostW || 360, contentW) : Math.max(hostW || 720, 640);
-    var H = phone ? 220 : (window.innerWidth >= 1800 ? 340 : 280);
-    var L = 44, R = 12, T = 16, B = 36;
-    var hi = 1, lo = -1;
+    var H = phone ? 260 : (window.innerWidth >= 1800 ? 360 : 300);
+    var L = 48, R = 48, T = 22, B = 40;
+    var barMax = 1;
+    var runHi = 1, runLo = 0;
     buckets.forEach(function (b) {
-      hi = Math.max(hi, b.inAmt, b.owed);
-      lo = Math.min(lo, -b.outAmt, b.owed);
+      barMax = Math.max(barMax, b.inAmt, b.outAmt);
+      runHi = Math.max(runHi, b.owed);
+      runLo = Math.min(runLo, b.owed);
     });
-    if (hi < 1) hi = 1;
-    if (lo > -1) lo = -1;
-    var span = hi - lo;
-    function Y(v) { return T + (hi - v) / span * (H - T - B); }
+    function Ybar(v) { return T + (barMax - v) / (barMax * 2) * (H - T - B); }
+    function Yrun(v) { return T + (runHi - v) / Math.max(runHi - runLo, 1) * (H - T - B); }
+    function barH(amount) {
+      var raw = Math.abs(Ybar(0) - Ybar(amount));
+      return Math.max(raw, amount > 0.004 ? 10 : 0);
+    }
     var inner = W - L - R;
     var gap = inner / n;
-    var bw = Math.max(3, Math.min(group === 'month' ? 22 : 14, gap * 0.38));
+    var bw = Math.max(6, Math.min(group === 'month' ? 22 : 10, gap * 0.38));
     var o = ['<svg class="ff-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="All-time fuel charges and paydowns by date">'];
     o.push('<defs><pattern id="ff-est" patternUnits="userSpaceOnUse" width="6" height="6"><path d="M0 6 L6 0" stroke="#F5F1E6" stroke-width="1.2"/></pattern></defs>');
-    o.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="rgba(245,241,230,.28)"/>');
-    o.push('<text x="4" y="' + (Y(hi) + 10) + '" font-size="10" fill="#9a93a8">' + esc(money0(hi)) + '</text>');
-    o.push('<text x="4" y="' + (Y(lo) - 2) + '" font-size="10" fill="#9a93a8">' + esc(money0(lo)) + '</text>');
-    var line = [];
+    o.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Ybar(0) + '" y2="' + Ybar(0) + '" stroke="rgba(245,241,230,.28)"/>');
+    o.push('<text x="4" y="' + (Ybar(barMax) + 10) + '" font-size="10" fill="#9a93a8">' + esc(money0(barMax)) + '</text>');
+    o.push('<text x="4" y="' + (Ybar(-barMax) - 2) + '" font-size="10" fill="#9a93a8">' + esc(money0(-barMax)) + '</text>');
+    o.push('<text x="' + (W - 4) + '" y="' + (Yrun(runHi) + 10) + '" text-anchor="end" font-size="10" fill="#F2C94C">' + esc(money0(runHi)) + '</text>');
+    var step = '';
     buckets.forEach(function (b, i) {
       var cx = L + gap * i + gap / 2;
       var xIn = cx - bw - 1;
       var xOut = cx + 1;
-      var y0 = Y(0);
+      var y0 = Ybar(0);
       if (b.inAmt > 0.004) {
-        var yIn = Y(b.inAmt);
-        o.push('<rect class="ff-bar ff-in" data-ff-key="' + esc(b.key) + '" x="' + xIn.toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(y0 - yIn, 1).toFixed(1) + '" rx="2" fill="#34D399"/>');
+        var hIn = barH(b.inAmt);
+        var yIn = y0 - hIn;
+        o.push('<rect class="ff-bar ff-in" data-ff-key="' + esc(b.key) + '" data-ff-pay="' + b.inAmt.toFixed(2) + '" x="' + xIn.toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hIn.toFixed(1) + '" rx="2" fill="#34D399"/>');
+        o.push('<text class="ff-pay-lbl" x="' + (xIn + bw / 2).toFixed(1) + '" y="' + Math.max(12, yIn - 3).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#34D399">' + esc(money0(b.inAmt)) + '</text>');
         if (b.estimated) {
-          o.push('<rect data-ff-key="' + esc(b.key) + '" x="' + xIn.toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(y0 - yIn, 1).toFixed(1) + '" rx="2" fill="url(#ff-est)" opacity=".55"/>');
+          o.push('<rect data-ff-key="' + esc(b.key) + '" x="' + xIn.toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hIn.toFixed(1) + '" rx="2" fill="url(#ff-est)" opacity=".55"/>');
         }
       }
       if (b.outAmt > 0.004) {
         var dieselH = b.diesel + b.other;
-        var yDiesel = Y(-dieselH);
-        var yOut = Y(-b.outAmt);
+        var hOut = barH(b.outAmt);
+        var hDiesel = dieselH > 0.004 ? Math.max(barH(dieselH) * (dieselH / b.outAmt), dieselH > 0.004 ? 4 : 0) : 0;
+        if (hDiesel > hOut) hDiesel = hOut;
         if (dieselH > 0.004) {
-          o.push('<rect class="ff-bar ff-out" data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(yDiesel - y0, 1).toFixed(1) + '" rx="2" fill="#F87171"/>');
+          o.push('<rect class="ff-bar ff-out" data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(hDiesel, 1).toFixed(1) + '" rx="2" fill="#F87171"/>');
         }
         if (b.def > 0.004) {
-          o.push('<rect class="ff-bar ff-def" data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + yDiesel.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(yOut - yDiesel, 1).toFixed(1) + '" rx="2" fill="#E879F9"/>');
+          var hDef = Math.max(hOut - hDiesel, 4);
+          o.push('<rect class="ff-bar ff-def" data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + (y0 + hDiesel).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hDef.toFixed(1) + '" rx="2" fill="#E879F9"/>');
         }
         if (b.estimated) {
-          o.push('<rect data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(yOut - y0, 1).toFixed(1) + '" rx="2" fill="url(#ff-est)" opacity=".55"/>');
+          o.push('<rect data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hOut.toFixed(1) + '" rx="2" fill="url(#ff-est)" opacity=".55"/>');
         }
       }
       o.push('<rect class="ff-hit" data-ff-key="' + esc(b.key) + '" x="' + (L + gap * i).toFixed(1) + '" y="' + T + '" width="' + gap.toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent"/>');
-      line.push(cx.toFixed(1) + ',' + Y(b.owed).toFixed(1));
+      var yRun = Yrun(b.owed);
+      if (i === 0) step += 'M' + cx.toFixed(1) + ' ' + yRun.toFixed(1);
+      else step += 'H' + cx.toFixed(1) + 'V' + yRun.toFixed(1);
+      if (b.inAmt > 0.004) {
+        o.push('<circle class="ff-pay-dot" data-ff-key="' + esc(b.key) + '" data-ff-owed="' + b.owed.toFixed(2) + '" cx="' + cx.toFixed(1) + '" cy="' + yRun.toFixed(1) + '" r="3.4" fill="#F2C94C" stroke="#0b0a0e" stroke-width="1"/>');
+      }
       var show = group === 'month' || n <= 16 || i === 0 || i === n - 1 || i % Math.ceil(n / 8) === 0;
       if (show) {
         o.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10" fill="#9a93a8">' + esc(bucketLabel(b.key, group)) + '</text>');
       }
     });
-    if (line.length) {
-      o.push('<polyline class="ff-owed" fill="none" stroke="#F2C94C" stroke-width="2.2" points="' + line.join(' ') + '"/>');
+    if (step) {
+      o.push('<path class="ff-owed" data-ff-step="1" fill="none" stroke="#F2C94C" stroke-width="2.2" d="' + step + '"/>');
     }
     o.push('</svg>');
     return { html: o.join(''), width: W };
@@ -373,6 +387,7 @@
       (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
       (S.owedEstimated ? '<em>estimated</em>' : '<em>Tie-out balance</em>') + '</div></div>' +
       '<div class="ff-legend"><span><i class="ff-lg-in"></i>Paydowns</span><span><i class="ff-lg-out"></i>Diesel / fuel</span><span><i class="ff-lg-def"></i>DEF</span><span><i class="ff-lg-owed"></i>Not yet paid back</span></div>' +
+      '<p class="ff-fine">Bars show that period. The gold step line is the running balance and drops on each payment.</p>' +
       '<div class="ff-scroll" id="ff-chart">' + chart.html + '</div>' +
       detailHtml(S, st.group) +
       '</section>';
@@ -401,6 +416,12 @@
       else root.insertBefore(next, root.firstChild);
     }
     bind(root);
+    requestAnimationFrame(function () {
+      var host = document.getElementById('ff-chart');
+      if (host && host.scrollWidth > host.clientWidth + 4) {
+        host.scrollLeft = host.scrollWidth;
+      }
+    });
   }
 
   function bind(root) {
