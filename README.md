@@ -111,7 +111,11 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v380: Bluevine balance cards show Current only when the bank-verified time is within 3 hours. Older stamps show Outdated in the warning color. Opening the app, or returning after more than 10 minutes, asks Plaid for a fresh Bluevine pull when the stamp is older than 3 hours.
+
 v379: Fuel balance chart marks each fuel purchase and paydown with a dot. Drag or tap to pin the date, type, amount, label, and balance.
+
+v378: Bluevine balance cards show Current only when the bank-verified time is within 3 hours. Older stamps show Outdated in the warning color. Opening the app, or returning after more than 10 minutes, asks Plaid for a fresh Bluevine pull when the stamp is older than 3 hours.
 
 v377: Fuel flow is one balance line over time. It rises with fuel purchases and drops on each repayment or company card paydown. Owed to Ben stays the tie-out balance.
 

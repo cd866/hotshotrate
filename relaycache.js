@@ -10,7 +10,7 @@
   var HOST = 'blackram-relay.sandlilypad.workers.dev', TTL = 20000, FEED_TTL = 8000;
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
   if (!realFetch) return;
-  var inflight = {}, cache = {};
+  var inflight = {}, cache = {}, gen = 0;
   function feedKey(url, init) {
     var m = String(url).split('?')[0];
     if (/(^|\/)data\/feed\.json$/.test(m) && (!init || !init.method || String(init.method).toUpperCase() === 'GET')) return 'GET|' + m;
@@ -27,7 +27,11 @@
     }
     return null;
   }
-  function bust() { cache = {}; }
+  function bust() {
+    cache = {};
+    inflight = {};
+    gen += 1;
+  }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function go(url, init, tries) {
     return realFetch(url, init).then(function (res) {
@@ -45,11 +49,17 @@
     var hit = cache[key];
     if (hit && Date.now() - hit.t < (key.indexOf('GET|') === 0 ? FEED_TTL : TTL)) return Promise.resolve(hit.res.clone());
     if (inflight[key]) return inflight[key].then(function (res) { return res.clone(); });
+    var started = gen;
     var p = go(url, init, 0).then(function (res) {
-      delete inflight[key];
-      if (res.ok) cache[key] = { t: Date.now(), res: res.clone() };
+      if (inflight[key] === p) delete inflight[key];
+      // A refresh can bust the cache while this read is still in flight.
+      // Do not put that older answer back, or the forced refetch reuses it.
+      if (res.ok && started === gen) cache[key] = { t: Date.now(), res: res.clone() };
       return res;
-    }, function (e) { delete inflight[key]; throw e; });
+    }, function (e) {
+      if (inflight[key] === p) delete inflight[key];
+      throw e;
+    });
     inflight[key] = p;
     return p.then(function (res) { return res.clone(); });
   };

@@ -1,0 +1,55 @@
+/* Black Ram Logistics v378: Bluevine Current lasts 3 hours, then Outdated
+   stays on one line in the warning color. */
+
+.fin-bv-acc,
+.td-bank-verified .fin-bv-acc,
+.td-strip-bank .fin-bv-acc,
+.td-strip-bank small.fin-bv-acc,
+.bv-panel-status .fin-bv-acc,
+.fin-balance .fin-bv-acc,
+.mn-bank .fin-bv-acc,
+.mn-tile .fin-bv-acc {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  overflow-wrap: normal;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.fin-bv-acc-ok,
+html #today-root .td-strip button span.fin-bv-acc-ok,
+.mn-bank .fin-bv-acc-ok {
+  color: #2FBF7A !important;
+}
+.fin-bv-acc-warn,
+html #today-root .td-strip button span.fin-bv-acc-warn,
+.mn-bank .fin-bv-acc-warn {
+  color: #E8A317 !important;
+}
+
+/* Quiet refresh keeps the logo spinner. The verified stamp stays one line,
+   and a short Refreshing mark sits under the Bluevine amount while it runs. */
+html.bv-auto-refreshing .fin-bv-acc::after,
+html.bv-auto-refreshing .td-strip-bank .fin-bv-acc::after {
+  content: none;
+}
+html.bv-auto-refreshing .td-strip-bank .brm-amt::after,
+html.bv-auto-refreshing .fin-balance .fin-big::after {
+  content: "Refreshing";
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted, #b7b1a4);
+}
+
+.td-bank-verified {
+  margin: -4px 0 0;
+  padding: 0 2px;
+}
+.td-bank-verified .fin-bv-acc {
+  font-size: 12px;
+}

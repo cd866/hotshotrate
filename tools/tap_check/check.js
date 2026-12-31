@@ -520,8 +520,8 @@ async function runBluevineAutoRefresh(browser, base) {
     var req = route.request();
     var url = req.url();
     var method = String(req.method() || 'GET').toUpperCase();
-    if (url.indexOf('/bluevine-refresh') >= 0) {
-      refreshHits.push({ t: Date.now(), body: req.postData() || '' });
+    if (url.indexOf('/plaid/sync') >= 0 || url.indexOf('/bluevine-refresh') >= 0) {
+      refreshHits.push({ t: Date.now(), body: req.postData() || '', url: url });
       return new Promise(function (resolve) {
         setTimeout(function () {
           refreshDone += 1;
@@ -564,6 +564,7 @@ async function runBluevineAutoRefresh(browser, base) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
   });
   await page.addInitScript(function () {
+    window.__BR_BV_FOREGROUND_MS = 400;
     localStorage.setItem('blackram_splash_seen', '1');
     localStorage.setItem('blackram_relay_pin_v1', '2468');
     sessionStorage.setItem('blackram_fin_session_v1', JSON.stringify({
@@ -603,7 +604,9 @@ async function runBluevineAutoRefresh(browser, base) {
     return !!Number(localStorage.getItem('blackram_bv_auto_ok_v1') || 0);
   }, null, { timeout: 4000 });
   if (refreshHits.length !== 1) throw new Error('auto-refresh on load fired ' + refreshHits.length + ' times');
+  if (refreshHits[0].url.indexOf('/plaid/sync') < 0) throw new Error('auto-refresh did not POST /plaid/sync');
   if (!/"pin"\s*:\s*"2468"/.test(refreshHits[0].body || '')) throw new Error('auto-refresh did not POST the stored PIN');
+  if (!/"force_refresh"\s*:\s*true/.test(refreshHits[0].body || '')) throw new Error('stale auto-refresh did not send force_refresh');
   var toastText = await page.evaluate(function () {
     var t = document.querySelector('.br-toast');
     return t && !t.hidden ? (t.textContent || '') : '';
@@ -631,13 +634,27 @@ async function runBluevineAutoRefresh(browser, base) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return false; } });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForFunction(function () { return true; });
+  await page.waitForTimeout(800);
+  if (refreshHits.length !== 1) throw new Error('auto-refresh fired after only a short foreground return (' + refreshHits.length + ')');
+
+  await page.evaluate(function () {
+    localStorage.setItem('blackram_bv_auto_ok_v1', String(Date.now() - 11 * 60 * 1000));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return 'hidden'; } });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return true; } });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(500);
+  await page.evaluate(function () {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return 'visible'; } });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return false; } });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   var waited = 0;
   while (refreshHits.length < 2 && waited < 8000) {
     await page.waitForTimeout(200);
     waited += 200;
   }
-  if (refreshHits.length !== 2) throw new Error('auto-refresh did not fire after the throttle window on visibility (' + refreshHits.length + ')');
+  if (refreshHits.length !== 2) throw new Error('auto-refresh did not fire after more than 10 minutes in the background (' + refreshHits.length + ')');
   if (pullHits.length) throw new Error('auto-refresh triggered a load pull: ' + pullHits.join(' | '));
   if (errors.length) throw new Error('bluevine auto-refresh page errors: ' + errors.join(' | '));
   console.log('  auto-refresh load/throttle/visibility ok');
@@ -839,7 +856,7 @@ async function runBluevineVerifiedDate(browser, base, opts) {
   page.on('pageerror', function (err) { errors.push(String(err)); });
   await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
     var url = route.request().url();
-    if (url.indexOf('/bluevine-refresh') >= 0) {
+    if (url.indexOf('/plaid/sync') >= 0 || url.indexOf('/bluevine-refresh') >= 0) {
       refreshHits += 1;
       return new Promise(function (resolve) {
         setTimeout(function () {
@@ -911,9 +928,9 @@ async function runBluevineVerifiedDate(browser, base, opts) {
   if (parsed.safariOffsetMs !== Date.parse('2026-12-31T05:41:35.000Z')) throw new Error(opts.label + ' offset ms mismatch');
   if (parsed.safariFracMs !== Date.parse('2026-12-31T05:41:35.659Z')) throw new Error(opts.label + ' fractional ms mismatch');
 
-  await page.waitForSelector('.td-strip-bank .fin-bv-acc', { timeout: 8000 });
+  await page.waitForSelector('.td-bank-verified .fin-bv-acc, .td-strip-bank .fin-bv-acc', { timeout: 8000 });
   await page.waitForFunction(function () {
-    var el = document.querySelector('.td-strip-bank .fin-bv-acc');
+    var el = document.querySelector('.td-bank-verified .fin-bv-acc, .td-strip-bank .fin-bv-acc');
     return el && /Verified Dec 30, 11:41 PM CT/.test(el.textContent || '');
   }, null, { timeout: 8000 });
 
@@ -937,11 +954,28 @@ async function runBluevineVerifiedDate(browser, base, opts) {
       if (/Invalid Date|NaN|Dec 31|5:41|3:27 AM|just now|Estimate|\bEST\b|Pending|Last verified Wed/i.test(text)) {
         throw new Error(opts.label + ' ' + where + ' glitched caption: ' + text);
       }
-      if (!/Current|Outdated/.test(text)) throw new Error(opts.label + ' ' + where + ' missing current/outdated status');
+      if (!/Outdated/.test(text)) throw new Error(opts.label + ' ' + where + ' five-hour stamp was not Outdated: ' + text);
+      if (/Current/.test(text)) throw new Error(opts.label + ' ' + where + ' old stamp still labeled Current: ' + text);
       var hits = text.match(/Verified Dec 30, 11:41 PM CT/g) || [];
       if (hits.length !== 1) throw new Error(opts.label + ' ' + where + ' doubled verified stamp: ' + text);
     });
     if (state.overflow) throw new Error(opts.label + ' ' + where + ' verified caption overflowed');
+    var line = await page.evaluate(function () {
+      var el = document.querySelector('.td-bank-verified .fin-bv-acc, .td-strip-bank .fin-bv-acc') || document.querySelector('.fin-bv-acc');
+      if (!el) return null;
+      var cs = getComputedStyle(el);
+      return {
+        wrap: cs.whiteSpace,
+        tone: el.className,
+        color: cs.color,
+        height: Math.round(el.getBoundingClientRect().height)
+      };
+    });
+    if (!line) throw new Error(opts.label + ' ' + where + ' missing caption node');
+    if (line.wrap !== 'nowrap') throw new Error(opts.label + ' ' + where + ' caption wrapped: ' + line.wrap);
+    if (line.tone.indexOf('fin-bv-acc-warn') < 0) throw new Error(opts.label + ' ' + where + ' Outdated was not warning color: ' + line.tone);
+    if (line.color !== 'rgb(232, 163, 23)') throw new Error(opts.label + ' ' + where + ' Outdated color was ' + line.color);
+    if (line.height > 22) throw new Error(opts.label + ' ' + where + ' caption was not one line, height ' + line.height);
     return state;
   }
 
@@ -968,6 +1002,218 @@ async function runBluevineVerifiedDate(browser, base, opts) {
   if (errors.length) throw new Error(opts.label + ' verified date page errors: ' + errors.join(' | '));
   console.log('  Verified Dec 30, 11:41 PM CT');
   await context.close();
+}
+
+function freshFin(iso, balance) {
+  return {
+    schema: 1,
+    as_of: iso,
+    bank_as_of: iso,
+    awaiting_bank_update: false,
+    account: {
+      bank: 'Bluevine',
+      name: 'Checking',
+      last4: '0000',
+      available: balance,
+      available_balance: balance,
+      posted_balance: balance,
+      as_of: iso,
+      verified_at: iso,
+      plaid_last_successful_update: iso
+    },
+    projection: {
+      base: [[String(iso).slice(0, 10), balance]],
+      if_paid: [],
+      low30: { balance: balance, date: String(iso).slice(0, 10) },
+      low60: { balance: balance, date: String(iso).slice(0, 10) },
+      events: []
+    },
+    bills: [],
+    transactions: [],
+    accounting: { revenue: [], expenses: [] },
+    income_pending_total: 0,
+    callouts: [],
+    bv_refresh: { status: 'done', synced_at: iso }
+  };
+}
+
+async function runBluevineFreshness(browser, base) {
+  console.log('bluevine 3-hour freshness');
+  var context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    timezoneId: 'America/Chicago'
+  });
+  var page = await context.newPage();
+  var errors = [];
+  var syncBodies = [];
+  var statusHits = 0;
+  var syncSeen = false;
+  var advanced = false;
+  var recentIso = new Date(Date.now() - 40 * 60 * 1000).toISOString();
+  var oldIso = '2026-12-30T23:41:35-06:00';
+  var advancedIso = new Date().toISOString();
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var req = route.request();
+    var url = req.url();
+    if (url.indexOf('/plaid/sync') >= 0 || url.indexOf('/bluevine-refresh') >= 0) {
+      syncSeen = true;
+      syncBodies.push(req.postData() || '');
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, refresh_requested: true, refresh: { status: 'done' } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      statusHits += 1;
+      if (syncSeen && statusHits >= 2) advanced = true;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          needs_reconnect: false,
+          verified_at: advanced ? advancedIso : oldIso
+        })
+      });
+    }
+    if (url.indexOf('/financials') >= 0) {
+      var iso = advanced ? advancedIso : oldIso;
+      var bal = advanced ? 88.5 : 50;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: freshFin(iso, bal), refresh: { status: 'done', synced_at: iso } })
+      });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.addInitScript(function (payload) {
+    window.__BR_PLAID_POLL_MS = 250;
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+    sessionStorage.setItem('blackram_fin_session_v1', JSON.stringify(payload));
+  }, freshFin(oldIso, 50));
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRamApp && window.BlackRamApp.bankAccuracy', null, { timeout: 8000 });
+
+  var rule = await page.evaluate(function (recent) {
+    var A = window.BlackRamApp;
+    var current = A.bankAccuracy({
+      account: { verified_at: recent, as_of: recent },
+      bank_as_of: recent
+    });
+    var old = A.bankAccuracy({
+      account: { verified_at: '2026-12-31T05:41:35Z', as_of: '2026-12-30T23:41:35-06:00' },
+      bank_as_of: '2026-12-30T23:41:35-06:00',
+      bank_stale: false
+    });
+    var exact = A.bankAccuracy({
+      account: { verified_at: new Date(Date.now() - (3 * 60 * 60 * 1000 - 2000)).toISOString() }
+    });
+    var past = A.bankAccuracy({
+      account: { verified_at: new Date(Date.now() - (3 * 60 * 60 * 1000 + 2000)).toISOString() }
+    });
+    return {
+      current: current.caption,
+      currentTone: current.tone,
+      old: old.caption,
+      oldTone: old.tone,
+      exactOutdated: exact.outdated,
+      pastOutdated: past.outdated
+    };
+  }, recentIso);
+  if (!/Current/.test(rule.current) || rule.currentTone !== 'ok') {
+    throw new Error('stamp within 3 hours was not Current: ' + rule.current + ' ' + rule.currentTone);
+  }
+  if (rule.old !== 'Verified Dec 30, 11:41 PM CT · Outdated' || rule.oldTone !== 'warn') {
+    throw new Error('5-hour stamp was not Outdated in warning tone: ' + rule.old + ' ' + rule.oldTone);
+  }
+  if (rule.exactOutdated) throw new Error('a stamp just inside 3 hours was marked Outdated');
+  if (!rule.pastOutdated) throw new Error('a stamp just past 3 hours stayed Current');
+  if (/Estimate|\bEST\b|Pending/.test(rule.current + rule.old)) throw new Error('freshness caption used Estimate, EST, or Pending');
+
+  await page.waitForFunction(function () {
+    var el = document.querySelector('.td-strip-bank .brm-amt');
+    return el && /\$88\.50/.test(el.textContent || '');
+  }, null, { timeout: 8000 });
+  if (!syncBodies.length) throw new Error('freshness refresh never called /plaid/sync');
+  if (!/"force_refresh"\s*:\s*true/.test(syncBodies[0])) throw new Error('old verification did not send force_refresh');
+  if (statusHits < 1) throw new Error('refresh_requested did not poll /plaid/status');
+  var caption = await page.locator('.td-bank-verified .fin-bv-acc, .td-strip-bank .fin-bv-acc').first().textContent();
+  if (!/Current/.test(caption || '')) throw new Error('card did not update to Current after verified_at advanced: ' + caption);
+  if (errors.length) throw new Error('freshness page errors: ' + errors.join(' | '));
+
+  await page.evaluate(function () {
+    localStorage.setItem('blackram_bv_auto_ok_v1', String(Date.now()));
+  });
+  await context.close();
+
+  var cancelCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+  });
+  var cancelPage = await cancelCtx.newPage();
+  var cancelStatus = 0;
+  var cancelErrors = [];
+  cancelPage.on('pageerror', function (err) { cancelErrors.push(String(err)); });
+  await cancelPage.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/plaid/sync') >= 0 || url.indexOf('/bluevine-refresh') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, refresh_requested: true, refresh: { status: 'requested' } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      cancelStatus += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, needs_reconnect: false, verified_at: oldIso })
+      });
+    }
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: freshFin(oldIso, 50), refresh: { status: 'done', synced_at: oldIso } })
+      });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await cancelPage.addInitScript(function (payload) {
+    window.__BR_PLAID_POLL_MS = 1200;
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+    localStorage.setItem('blackram_bv_auto_ok_v1', String(Date.now()));
+    sessionStorage.setItem('blackram_fin_session_v1', JSON.stringify(payload));
+  }, freshFin(oldIso, 50));
+  await cancelPage.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await cancelPage.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await cancelPage.click('#hub-money');
+  await cancelPage.waitForTimeout(200);
+  if (await cancelPage.locator('#tab-fin').count()) await cancelPage.click('#tab-fin');
+  await cancelPage.waitForSelector('#fin-bv-refresh', { timeout: 8000 });
+  await cancelPage.click('#fin-bv-refresh');
+  await cancelPage.waitForFunction(function () {
+    var btn = document.getElementById('fin-bv-refresh');
+    return btn && /Tap again to cancel/.test(btn.textContent || '');
+  }, null, { timeout: 4000 });
+  await cancelPage.click('#fin-bv-refresh');
+  var before = cancelStatus;
+  await cancelPage.waitForTimeout(1600);
+  if (cancelStatus !== before) throw new Error('tap cancel did not stop /plaid/status polling');
+  if (cancelErrors.length) throw new Error('cancel freshness page errors: ' + cancelErrors.join(' | '));
+  console.log('  3-hour Current/Outdated, force refresh, and quiet poll ok');
+  await cancelCtx.close();
 }
 
 async function runTaxEin(browser, base, opts) {
@@ -1292,6 +1538,7 @@ async function main() {
       touch: false,
       viewport: { width: 1440, height: 900 }
     });
+    await runBluevineFreshness(browser, base);
     await runTaxEin(browser, base, {
       label: '390x844 touch',
       touch: true,
