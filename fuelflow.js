@@ -274,6 +274,8 @@
     var paid = sumPaydowns(items);
     var unpaid = spent - paid;
     var owedBen = isNum(t.still_owed_to_ben) ? Number(t.still_owed_to_ben) : null;
+    var all = fp && fp.owed_to_ben_all;
+    var owedAll = all && isNum(all.owed_to_ben) ? Number(all.owed_to_ben) : null;
     return {
       buckets: keys.map(function (key) { return map[key]; }),
       spent: spent,
@@ -282,6 +284,7 @@
       paid: paid,
       unpaid: unpaid,
       owedBen: owedBen,
+      owedAll: owedAll,
       owedEstimated: !!t.still_owed_estimated,
       spentEstimated: !!t.fuel_used_estimated,
       first: first,
@@ -420,8 +423,9 @@
       '<div class="ff-kpi"><span>Fuel spent</span><b class="neg" id="ff-tot-spent">' + money(S.spent) + '</b>' + (S.spentEstimated ? '<em>estimated</em>' : '') + '</div>' +
       '<div class="ff-kpi"><span>Paid down</span><b class="pos" id="ff-tot-paid">' + money(S.paid) + '</b></div>' +
       '<div class="ff-kpi"><span>Still owed</span><b class="' + (S.unpaid > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-unpaid">' + money(S.unpaid) + '</b></div></div>' +
-      '<p class="ff-owed-ben">Owed to Ben <b id="ff-tot-owed-ben">' + (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
-      (S.owedEstimated ? ' <i class="ff-est">estimated</i>' : '') + '</p>' +
+      '<p class="ff-owed-ben">Fuel owed to Ben <b id="ff-tot-owed-ben">' + (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
+      (S.owedEstimated ? ' <i class="ff-est">estimated</i>' : '') +
+      ' <span class="ff-owed-all">All owed to Ben <b id="ff-tot-owed-all">' + (S.owedAll != null ? money(S.owedAll) : 'Unknown') + '</b></span></p>' +
       '<div class="ff-legend"><span><i class="ff-lg-fuel"></i>Fuel purchase</span><span><i class="ff-lg-pay"></i>Paydown</span></div>' +
       '<div class="ff-scroll" id="ff-chart">' + chart.html + '<div class="ff-tip" id="ff-tip" hidden></div></div>' +
       '<p class="ff-fine">Drag across the chart or tap a dot to pin that fuel purchase or paydown.</p>' +
