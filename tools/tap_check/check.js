@@ -161,11 +161,146 @@ function fakeFin(available, asOf) {
       events: []
     },
     bills: [],
-    transactions: [{ date: asOf.slice(0, 10), desc: 'Demo deposit', amount: 10, balance: available }],
+    transactions: [
+      { date: asOf.slice(0, 10), desc: 'Demo deposit', amount: 10, balance: available, category: 'load pay', kind: 'deposit' },
+      { date: asOf.slice(0, 10), desc: 'Demo fuel', amount: -4, balance: available, category: 'fuel', kind: 'card' }
+    ],
+    accounting: {
+      revenue: [{ load: 'T1', broker: 'Demo Broker', dep_date: asOf.slice(0, 10), dep_amount: 10, status: 'Paid' }],
+      expenses: [
+        { date: asOf.slice(0, 10), vendor: 'Demo fuel', cat: 'fuel', amount: 3 },
+        { date: asOf.slice(0, 10), vendor: 'Demo DEF', cat: 'def', amount: 1 }
+      ]
+    },
     income_pending_total: 0,
     callouts: [],
     bv_refresh: { status: 'done', synced_at: asOf }
   };
+}
+
+function cashFlowFin() {
+  return {
+    schema: 1,
+    as_of: '2026-12-31T08:00:00-06:00',
+    bank_as_of: '2026-12-31T08:00:00-06:00',
+    account: {
+      bank: 'Demo',
+      name: 'Checking',
+      last4: '0000',
+      available: 50,
+      available_balance: 50,
+      posted_balance: 50
+    },
+    projection: {
+      base: [['2026-12-31', 50], ['2026-12-31', 50]],
+      if_paid: [],
+      low30: { balance: 50, date: '2026-12-31' },
+      low60: { balance: 50, date: '2026-12-31' },
+      events: []
+    },
+    bills: [],
+    transactions: [
+      { date: '2026-12-20', desc: 'Weekly settlement T1', amount: 25, category: 'load pay', kind: 'deposit' },
+      { date: '2026-12-21', desc: 'Demo fuel stop', amount: -8, category: 'fuel', kind: 'card' },
+      { date: '2026-12-22', desc: 'Bulk Environmental claim settlement', amount: 12, category: 'deposit', kind: 'deposit' },
+      { date: '2026-12-23', desc: 'Ram mirror repair', amount: -5, category: 'repairs', kind: 'card' },
+      { date: '2026-12-24', desc: 'Internal transfer to savings', amount: -3, category: 'transfer', kind: 'ach' }
+    ],
+    accounting: {
+      revenue: [
+        { load: 'T1', broker: 'Demo Broker', dep_date: '2026-12-20', dep_amount: 25, status: 'Paid' }
+      ],
+      expenses: [
+        { date: '2026-12-21', vendor: 'Demo fuel stop', cat: 'fuel', amount: 6 },
+        { date: '2026-12-21', vendor: 'Demo DEF', cat: 'def', amount: 2 },
+        { date: '2026-12-23', vendor: 'Ram mirror repair', cat: 'repairs', amount: 5 }
+      ]
+    },
+    income_pending_total: 0,
+    callouts: [],
+    bv_refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' }
+  };
+}
+
+async function runCashFlowChart(browser, base, opts) {
+  console.log('cash flow', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: cashFlowFin(), refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, needs_reconnect: false }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+  });
+  await page.goto(base + '/#fin', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await page.click('#hub-money');
+  if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
+  await page.waitForSelector('#fin-cashflow .cf-svg', { timeout: 10000 });
+  var state = await page.evaluate(function () {
+    var card = document.getElementById('fin-cashflow');
+    var svg = card && card.querySelector('.cf-svg');
+    var inn = document.getElementById('cf-tot-in');
+    var out = document.getElementById('cf-tot-out');
+    var net = document.getElementById('cf-tot-net');
+    var text = card ? card.innerText : '';
+    return {
+      hidden: !card || card.offsetParent === null && card.getClientRects().length === 0,
+      svg: !!(svg && svg.getBoundingClientRect().width > 40 && svg.querySelectorAll('.cf-bar').length >= 2),
+      barsIn: svg ? svg.querySelectorAll('.cf-in').length : 0,
+      barsOut: svg ? svg.querySelectorAll('.cf-out').length : 0,
+      netLine: !!(svg && svg.querySelector('.cf-net')),
+      inText: inn ? inn.textContent : '',
+      outText: out ? out.textContent : '',
+      netText: net ? net.textContent : '',
+      paidShort: /Paid short/i.test(text),
+      estimate: /\bEST\b|Estimate/i.test(text),
+      settlementOnChart: /Bulk Environmental claim settlement/i.test(text) && !document.getElementById('cf-settle'),
+      settleCard: !!document.getElementById('cf-settle'),
+      dayBtn: !!card.querySelector('[data-cf-group="day"]'),
+      weekBtn: !!card.querySelector('[data-cf-group="week"]'),
+      monthBtn: !!card.querySelector('[data-cf-group="month"]'),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  });
+  if (state.hidden) throw new Error(opts.label + ' cash flow chart stayed hidden after unlock');
+  if (!state.svg) throw new Error(opts.label + ' cash flow chart did not render bars');
+  if (!state.netLine) throw new Error(opts.label + ' cash flow chart missing running net line');
+  if (!state.dayBtn || !state.weekBtn || !state.monthBtn) throw new Error(opts.label + ' cash flow grouping toggle missing');
+  if (state.inText !== '$25.00') throw new Error(opts.label + ' all-time in was ' + state.inText);
+  if (state.outText !== '$8.00') throw new Error(opts.label + ' all-time out was ' + state.outText);
+  if (state.netText !== '$17.00') throw new Error(opts.label + ' all-time net was ' + state.netText);
+  if (state.paidShort) throw new Error(opts.label + ' cash flow labeled Paid short');
+  if (state.estimate) throw new Error(opts.label + ' cash flow labeled Estimate/EST');
+  if (!state.settleCard) throw new Error(opts.label + ' settlement pair card missing');
+  if (state.overflow) throw new Error(opts.label + ' cash flow caused page overflow');
+  await page.click('#fin-cashflow [data-cf-group="month"]');
+  await page.waitForSelector('#fin-cashflow [data-cf-group="month"][aria-pressed="true"]', { timeout: 4000 });
+  await page.click('#fin-cashflow .cf-hit');
+  var detail = await page.locator('#cf-detail').count();
+  if (!detail) throw new Error(opts.label + ' tapping a bar did not show that date items');
+  if (errors.length) throw new Error(opts.label + ' cash flow page errors: ' + errors.join(' | '));
+  console.log('  chart rendered', state.inText, state.outText, state.netText);
+  await context.close();
 }
 
 async function runBluevineAutoRefresh(browser, base) {
@@ -331,6 +466,22 @@ async function main() {
       viewport: { width: 1440, height: 900 }
     });
     await runBluevineAutoRefresh(browser, base);
+    await runCashFlowChart(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runCashFlowChart(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
+    await runCashFlowChart(browser, base, {
+      label: '2560x1080',
+      touch: false,
+      viewport: { width: 2560, height: 1080 }
+    });
   } finally {
     await browser.close();
     server.close();

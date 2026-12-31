@@ -467,6 +467,7 @@ nav.tabbar.bnav > button.tb-side { display: none; }
   html #fin-root > .fin-lock,
   html #fin-root > .fin-balance,
   html #fin-root > .fin-fuel-kpi,
+  html #fin-root > #fin-cashflow,
   html #fin-root > .fin-callouts,
   html #fin-root > .fin-refresh-row,
   html #fin-root > .fin-card:has(.fin-seg),
