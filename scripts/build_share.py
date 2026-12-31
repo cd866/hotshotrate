@@ -587,7 +587,60 @@ def real_figures():
                 _walk_numbers(json.load(open(p)), nums)
             except Exception:
                 pass
-    nums |= {3290.41, 1767.91, 652.50, 870.00, 4.85, 1573.04, 434.84, 1221.62, 14250.00, 11339.78, 10994.57}
+    nums |= extra_scrub_amounts()
+    return nums
+
+
+def extra_scrub_amounts():
+    """Private amounts that are not in the public feed.
+
+    Loaded from SHARE_SCRUB_AMOUNTS (comma-separated) and/or an untracked
+    local file. Never commit the amounts themselves.
+    """
+    nums = set()
+
+    def eat_text(text):
+        for part in re.split(r'[,;\s]+', str(text or '')):
+            part = part.strip().replace('$', '').replace(',', '')
+            if not part:
+                continue
+            try:
+                nums.add(round(float(part), 2))
+            except ValueError:
+                pass
+
+    eat_text(os.environ.get('SHARE_SCRUB_AMOUNTS', ''))
+    paths = []
+    env_file = (os.environ.get('SHARE_SCRUB_FILE') or '').strip()
+    if env_file:
+        paths.append(env_file)
+    paths.extend([
+        os.path.join(ROOT, 'scripts', 'share', 'scrub-amounts.local.json'),
+        os.path.join(ROOT, '.share-scrub-amounts.json'),
+        os.path.join(ROOT, '.share-scrub-amounts.txt'),
+    ])
+    for path in paths:
+        if not path or not os.path.exists(path):
+            continue
+        try:
+            raw = open(path, encoding='utf-8').read()
+        except Exception:
+            continue
+        try:
+            data = json.loads(raw)
+        except Exception:
+            eat_text(raw)
+            continue
+        if isinstance(data, dict):
+            data = data.get('amounts') or data.get('figures') or list(data.values())
+        if isinstance(data, list):
+            for item in data:
+                try:
+                    nums.add(round(float(item), 2))
+                except (TypeError, ValueError):
+                    eat_text(item)
+        else:
+            eat_text(data)
     return nums
 
 

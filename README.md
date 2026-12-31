@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v367: RAM 3500 odometer is 9,757 miles as of the Dec 29 dealer visit. Share leak-check amounts that are not in the public feed now come from a local file or env var, not hardcoded public figures.
+
 v366: Desktop fleet pills stay fully visible, delivered loads use a multi-column grid, and Today adds Fuel and Team shortcuts.
 
 v365: Totni wording is historical. Targets, Today, Scoreboard, load waterfalls, Team carrier cards, and Finance owed-to-us copy no longer say the company is currently leased onto Totni. Past Totni fees stay labeled as history.

@@ -2,3 +2,6 @@ DEPLOY.json
 .DS_Store
 node_modules/
 tools/render_check/out/
+scripts/share/scrub-amounts.local.json
+.share-scrub-amounts.json
+.share-scrub-amounts.txt

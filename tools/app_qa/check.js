@@ -158,6 +158,15 @@ async function runSize(browser, base, opts) {
   if (pills < 1 && opts.viewport.width >= 390) {
     /* Team hub paints its own pills after the last view. */
   }
+  var odo = await page.evaluate(async function () {
+    var res = await fetch('data/maintenance.json', { cache: 'no-store' });
+    var data = await res.json();
+    var ram = data && data.fleet && data.fleet['ram-3500'] && data.fleet['ram-3500'].odometer;
+    return ram || null;
+  });
+  if (!odo || odo.value !== 9757 || odo.as_of !== '2026-12-29') {
+    throw new Error(opts.label + ' RAM 3500 odometer is not 9757 as of 2026-12-29');
+  }
   if (errors.length) throw new Error(opts.label + ' page errors: ' + errors.join(' | '));
   await context.close();
 }
