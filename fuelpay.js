@@ -155,7 +155,8 @@
       '<div class="fp-kpi-row">' +
       '<span>Fuel used <b>' + esc(used) + '</b></span>' +
       '<span>Paid back <b>' + esc(back) + '</b></span>' +
-      '</div></button>';
+      '</div>' +
+      '<span class="fp-kpi-go">Fuel flow chart on the Fuel tab</span></button>';
   }
   function mathRow(label, value, extra) {
     return '<div class="fp-math-row"><span>' + label + (extra || '') + '</span><b>' + esc(value) + '</b></div>';
@@ -613,11 +614,12 @@
     }
     var body = st.section === 'expenses' ? expensesHtml(fp) :
       st.section === 'paydowns' ? paydownsHtml(fp) : overviewHtml(fp);
+    var flow = (window.BlackRamFuelFlow && window.BlackRamFuelFlow.html) ? window.BlackRamFuelFlow.html(src) : '';
     return '<div class="fp-view" data-fp-section="' + esc(st.section) + '">' +
       '<div class="fp-view-bar">' +
       '<div><div class="fin-kicker">' + esc(fp.title || 'Fuel') + '</div>' +
       '<p class="fp-note">Read-only. As of ' + esc(fp.as_of ? day(fp.as_of) : 'Unknown') + '.</p></div></div>' +
-      menuHtml() + body + '</div>';
+      menuHtml() + flow + body + '</div>';
   }
   function setHash(section) {
     try {
@@ -631,6 +633,7 @@
     if (isFuelHash()) st.section = sectionFromHash();
     root.innerHTML = viewHtml(d);
     bind(root);
+    if (window.BlackRamFuelFlow && window.BlackRamFuelFlow.bind) window.BlackRamFuelFlow.bind(root);
   }
   function rerender() { render(); }
   function goFuel(section) {
