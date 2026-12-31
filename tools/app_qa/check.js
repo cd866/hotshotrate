@@ -32,7 +32,7 @@ var VIEWS = [
   { hub: '#hub-loads', group: '#hub-group-loads-tools', sub: '#tab-crm', tab: 'crm', panel: 'panel-crm' },
   { hub: '#tab-actions', tab: 'actions', panel: 'panel-actions' },
   { hub: '#hub-money', sub: '#tab-fin', tab: 'fin', panel: 'panel-fin' },
-  { hub: '#hub-money', sub: '#tab-fuel', tab: 'fuel', panel: 'panel-fuel' },
+  { hub: '#tab-fuel', tab: 'fuel', panel: 'panel-fuel' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-bills', tab: 'bills', panel: 'panel-bills' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-loans', tab: 'loans', panel: 'panel-loans' },
   { hub: '#hub-money', group: '#hub-group-money-bills', sub: '#tab-equity', tab: 'equity', panel: 'panel-equity' },

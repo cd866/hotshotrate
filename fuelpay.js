@@ -19,8 +19,13 @@
     section: 'overview',
     expTruck: 'all',
     expType: 'all',
-    payFilter: 'all'
+    payFilter: 'all',
+    q: '',
+    receiptFilter: 'all'
   };
+  var RELAY = 'https://blackram-relay.sandlilypad.workers.dev';
+  var receiptUrls = {};
+  var DRAFT_KEY = 'blackram_fuel_drafts_v1';
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -472,16 +477,211 @@
       (qHtml ? '<p class="fp-note">Not counted, needs confirmation</p><ul class="fp-all-lines">' + qHtml + '</ul>' : '') +
       '</details></section>';
   }
-  function overviewHtml(fp) {
+  function paidDownOf(fp) {
+    var n = 0, any = false;
+    (fp.lines || []).forEach(function (line) {
+      if (!line || !isNum(line.amount)) return;
+      if (line.type === 'repayment' || line.type === 'company_card_payment') {
+        n += Math.abs(Number(line.amount));
+        any = true;
+      }
+    });
+    return any ? n : null;
+  }
+  function feedLoads() {
+    var feed = window.BlackRamApp && window.BlackRamApp.getFeed && window.BlackRamApp.getFeed();
+    var months = feed && feed.months;
+    var out = [];
+    if (!Array.isArray(months)) return out;
+    months.forEach(function (m) {
+      (m && m.loads || []).forEach(function (l) { if (l) out.push(l); });
+    });
+    return out;
+  }
+  function loadDay(l) {
+    return String((l && (l.delivered_date || l.delivery_date || l.date)) || '').slice(0, 10);
+  }
+  function heroHtml(fp) {
     var t = totalsOf(fp);
-    return '<section class="fin-card fp-card fp-hero">' +
-      '<div class="fin-kicker">Fuel owed to Ben</div>' +
-      '<div class="fp-hero-n" id="fp-fuel-owed-n">' + esc(money(t.still_owed_to_ben)) + '</div>' +
-      (t.still_owed_estimated ? '<p class="fp-note">estimated</p>' : '') +
-      '<p class="fp-note">As of ' + esc(fp.as_of ? day(fp.as_of) : 'Unknown') + '.</p>' +
-      '</section>' +
-      allOwedHtml(fp) +
-      owedWaterfallHtml(fp) + fuelUsedFlowHtml(fp) + fundingFlowHtml(fp) +
+    var all = fp.owed_to_ben_all;
+    var spent = isNum(t.fuel_used) ? t.fuel_used : null;
+    var paid = paidDownOf(fp);
+    return '<section class="fin-card fp-card fp-hero-grid" id="fp-fuel-hero">' +
+      '<div><span>Fuel owed to Ben</span><b id="fp-fuel-owed-n">' + esc(money(t.still_owed_to_ben)) + '</b></div>' +
+      '<div><span>All owed to Ben</span><b id="fp-hero-all">' + esc(all && isNum(all.owed_to_ben) ? money(all.owed_to_ben) : 'Unknown') + '</b></div>' +
+      '<div><span>Fuel spent</span><b>' + esc(money(spent)) + '</b></div>' +
+      '<div><span>Paid down</span><b>' + esc(paid != null ? money(paid) : 'Unknown') + '</b></div>' +
+      '</section>';
+  }
+  function gapHtml(fp) {
+    var last = '';
+    chargeLines(fp).forEach(function (line) {
+      var d = String(line.date || '').slice(0, 10);
+      if (d && d > last) last = d;
+    });
+    if (!last) return '';
+    var later = feedLoads().filter(function (l) { return loadDay(l) > last; });
+    if (!later.length) return '';
+    return '<section class="fin-card fp-card fp-gap" id="fp-gap"><div class="fin-kicker">Fuel gap</div>' +
+      '<p class="fp-note">No fuel has been booked since ' + esc(day(last)) + ' while loads ran.</p></section>';
+  }
+  function monthSummaryHtml(fp) {
+    var months = {};
+    chargeLines(fp).forEach(function (line) {
+      if (!isNum(line.amount) || !line.date) return;
+      var ym = String(line.date).slice(0, 7);
+      if (!months[ym]) months[ym] = { diesel: 0, def: 0 };
+      if (productKey(line.product) === 'def') months[ym].def += Number(line.amount);
+      else months[ym].diesel += Number(line.amount);
+    });
+    var keys = Object.keys(months).sort().reverse();
+    var rows = keys.map(function (ym) {
+      var m = months[ym];
+      return '<div class="fp-month"><b>' + esc(monthLabel(ym)) + '</b>' +
+        '<span>Diesel ' + esc(money(m.diesel)) + '</span>' +
+        '<span>DEF ' + esc(money(m.def)) + '</span>' +
+        '<span>Fuel ' + esc(money(m.diesel + m.def)) + '</span></div>';
+    }).join('');
+    return '<section class="fin-card fp-card" id="fp-months"><div class="fin-kicker">Month by month</div>' +
+      (rows || '<p class="fp-note">No monthly fuel charges are on file.</p>') + '</section>';
+  }
+  function costHtml(fp) {
+    var gal = 0, galAmt = 0, galAny = false;
+    chargeLines(fp).forEach(function (line) {
+      if (productKey(line.product) === 'def') return;
+      if (!isNum(line.gallons) || Number(line.gallons) <= 0 || !isNum(line.amount)) return;
+      gal += Number(line.gallons);
+      galAmt += Number(line.amount);
+      galAny = true;
+    });
+    var first = '', last = '';
+    chargeLines(fp).forEach(function (line) {
+      var d = String(line.date || '').slice(0, 10);
+      if (!d) return;
+      if (!first || d < first) first = d;
+      if (!last || d > last) last = d;
+    });
+    var miles = 0, mileAny = false;
+    feedLoads().forEach(function (l) {
+      var d = loadDay(l);
+      if (!d || (first && d < first) || (last && d > last)) return;
+      if (!isNum(l.loaded_mi)) return;
+      miles += Number(l.loaded_mi);
+      if (isNum(l.empty_mi_est)) miles += Number(l.empty_mi_est);
+      else if (isNum(l.deadhead_mi)) miles += Number(l.deadhead_mi);
+      mileAny = true;
+    });
+    var spent = totalsOf(fp).fuel_used;
+    var perGal = galAny && gal > 0 ? galAmt / gal : null;
+    var perMi = mileAny && miles > 0 && isNum(spent) ? Number(spent) / miles : null;
+    return '<section class="fin-card fp-card" id="fp-cost"><div class="fin-kicker">Cost</div>' +
+      '<div class="fp-math-list">' +
+      mathRow('Per gallon', perGal != null ? money(perGal) : 'not enough data') +
+      mathRow('Per mile', perMi != null ? money(perMi) : 'not enough data') +
+      '</div></section>';
+  }
+  function truckSplitHtml(fp) {
+    var ram = 0, lt = 0, ramN = 0, ltN = 0;
+    chargeLines(fp).forEach(function (line) {
+      if (!isNum(line.amount)) return;
+      var key = truckKey(line.truck);
+      if (key === 'ram') { ram += Number(line.amount); ramN++; }
+      else if (key === 'lt') { lt += Number(line.amount); ltN++; }
+    });
+    return '<section class="fin-card fp-card" id="fp-trucks"><div class="fin-kicker">By truck</div>' +
+      '<div class="fp-split"><div><span>RAM 3500</span><b>' + esc(ramN ? money(ram) : 'not enough data') + '</b></div>' +
+      '<div><span>International LT</span><b>' + esc(ltN ? money(lt) : 'not enough data') + '</b></div></div></section>';
+  }
+  function receiptSummary(fp) {
+    var charges = chargeLines(fp);
+    var summary = fp && fp.receipts_summary;
+    var total = summary && isNum(summary.total_rows) ? Number(summary.total_rows) : charges.length;
+    var withReceipt = summary && isNum(summary.with_receipt) ? Number(summary.with_receipt) : charges.filter(function (line) { return !!line.receipt_id; }).length;
+    return { total: total, withReceipt: withReceipt };
+  }
+  function receiptChip(line) {
+    if (!line || line.type !== 'charge') return '';
+    if (line.receipt_id) {
+      return '<button type="button" class="fp-receipt" data-fp-receipt="' + esc(line.receipt_id) + '" aria-label="Open receipt">' +
+        '<img alt="" data-fp-receipt-img="' + esc(line.receipt_id) + '" /></button>';
+    }
+    return '<span class="fp-receipt-miss">Receipt missing</span>';
+  }
+  function receiptBarHtml(fp) {
+    var s = receiptSummary(fp);
+    return '<section class="fin-card fp-card" id="fp-receipts">' +
+      '<div class="fin-kicker">Receipts</div>' +
+      '<p class="fp-receipt-count" id="fp-receipt-count">' + esc(String(s.withReceipt) + ' of ' + String(s.total) + ' receipts attached') + '</p>' +
+      '<div class="fp-filters" role="group" aria-label="Receipt filter">' +
+      '<button type="button" class="fp-filter" data-fp-receipt-filter="all" aria-pressed="' + (st.receiptFilter === 'all' ? 'true' : 'false') + '">All</button>' +
+      '<button type="button" class="fp-filter" data-fp-receipt-filter="missing" aria-pressed="' + (st.receiptFilter === 'missing' ? 'true' : 'false') + '">Missing receipts</button>' +
+      '</div></section>';
+  }
+  function ledgerRows(fp) {
+    var q = String(st.q || '').toLowerCase();
+    return (fp.lines || []).filter(function (line) {
+      if (!line) return false;
+      if (line.type !== 'charge' && line.type !== 'repayment' && line.type !== 'company_card_payment' && line.type !== 'ben_payment') return false;
+      if (st.receiptFilter === 'missing' && !(line.type === 'charge' && !line.receipt_id)) return false;
+      if (!q) return true;
+      var blob = [line.date, line.vendor, line.counterparty, line.method, line.product, line.type, line.amount, line.note].join(' ').toLowerCase();
+      return blob.indexOf(q) >= 0;
+    }).sort(function (a, b) {
+      if (a.date === b.date) return String(b.id || '').localeCompare(String(a.id || ''));
+      return a.date < b.date ? 1 : -1;
+    });
+  }
+  function ledgerHtml(fp) {
+    var rows = ledgerRows(fp).map(function (line) {
+      var who = line.vendor || line.counterparty || line.method || typeLabel(line.type);
+      var kind = line.type === 'charge' ? productLabel(line.product) : typeLabel(line.type);
+      return '<li class="fp-row"><div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+        '<div class="fp-row-main"><b>' + esc(who) + '</b><span>' + esc(kind) + '</span>' + flagHtml(line) + receiptChip(line) + '</div>' +
+        '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
+    }).join('');
+    return '<section class="fin-card fp-card" id="fp-ledger"><div class="fin-kicker">Fuel purchases and paydowns</div>' +
+      '<label class="fp-search">Search<input id="fp-ledger-search" type="search" value="' + esc(st.q || '') + '" placeholder="Date, station, payee, amount" /></label>' +
+      '<ul class="fp-list">' + (rows || '<li class="fp-row"><div class="fp-row-main"><b>No matching rows.</b></div></li>') + '</ul></section>';
+  }
+  function achHtml(fp) {
+    var rows = (fp.lines || []).filter(function (line) {
+      return line && line.type === 'repayment';
+    }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (line) {
+      return '<li class="fp-row"><div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+        '<div class="fp-row-main"><b>' + esc(line.method || 'ACH') + '</b><span>' + esc(line.counterparty || 'Ben') + '</span>' + flagHtml(line) + '</div>' +
+        '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
+    }).join('');
+    return '<section class="fin-card fp-card" id="fp-ach"><div class="fin-kicker">Paydowns to Ben</div>' +
+      '<ul class="fp-list">' + (rows || '<li class="fp-row"><div class="fp-row-main"><b>No repayments on file.</b></div></li>') + '</ul></section>';
+  }
+  function drafts() {
+    try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function quickHtml() {
+    var locked = !savedPin();
+    var list = drafts();
+    var form = locked
+      ? '<p class="fp-note">Enter the app PIN to save a fuel draft on this phone.</p>'
+      : '<form id="fp-quick-form" class="fp-quick" autocomplete="off">' +
+        '<label>Date<input id="fp-q-date" type="date" /></label>' +
+        '<label>Truck<select id="fp-q-truck"><option>RAM 3500</option><option>International LT</option></select></label>' +
+        '<label>Station<input id="fp-q-station" type="text" maxlength="60" /></label>' +
+        '<label>Type<select id="fp-q-type"><option>Diesel</option><option>DEF</option></select></label>' +
+        '<label>Amount<input id="fp-q-amt" type="number" inputmode="decimal" min="0" step="0.01" /></label>' +
+        '<label>Gallons<input id="fp-q-gal" type="number" inputmode="decimal" min="0" step="0.01" /></label>' +
+        '<button type="submit" class="btn primary">Save draft on this phone</button>' +
+        '<p class="fp-note">Draft only. Nothing is posted to the books from here.</p></form>';
+    var rows = list.length ? '<ul class="fp-list">' + list.slice(0, 6).map(function (d) {
+      return '<li class="fp-row"><div class="fp-row-main"><b>' + esc(d.station || d.type) + '</b><span>' + esc((d.date || '') + ' | ' + (d.truck || '')) + '</span></div>' +
+        '<div class="fp-row-amt">' + esc(d.amount || '') + '</div></li>';
+    }).join('') + '</ul>' : '';
+    return '<section class="fin-card fp-card" id="fp-quick"><div class="fin-kicker">Quick add fuel</div>' + form + rows + '</section>';
+  }
+  function overviewHtml(fp) {
+    return heroHtml(fp) + gapHtml(fp) + monthSummaryHtml(fp) + costHtml(fp) + truckSplitHtml(fp) +
+      ledgerHtml(fp) + achHtml(fp) + quickHtml() +
+      allOwedHtml(fp) + owedWaterfallHtml(fp) + fuelUsedFlowHtml(fp) + fundingFlowHtml(fp) +
       chartHtml(fp) + notesHtml(fp);
   }
   function chargeLines(fp) {
@@ -535,7 +735,7 @@
       return '<li class="fp-row">' +
         '<div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(productLabel(line.product) + (line.vendor ? ' | ' + line.vendor : '')) + '</b>' +
-        '<span>' + esc(sub.join(' | ')) + '</span>' + flagHtml(line) + '</div>' +
+        '<span>' + esc(sub.join(' | ')) + '</span>' + flagHtml(line) + receiptChip(line) + '</div>' +
         '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
     }).join('');
     return '<section class="fin-card fp-card">' +
@@ -658,11 +858,16 @@
     var body = st.section === 'expenses' ? expensesHtml(fp) :
       st.section === 'paydowns' ? paydownsHtml(fp) : overviewHtml(fp);
     var flow = (window.BlackRamFuelFlow && window.BlackRamFuelFlow.html) ? window.BlackRamFuelFlow.html(src) : '';
+    var lead = st.section === 'overview' ? heroHtml(fp) + gapHtml(fp) + receiptBarHtml(fp) : receiptBarHtml(fp);
+    if (st.section === 'overview') body = monthSummaryHtml(fp) + costHtml(fp) + truckSplitHtml(fp) +
+      ledgerHtml(fp) + achHtml(fp) + quickHtml() +
+      allOwedHtml(fp) + owedWaterfallHtml(fp) + fuelUsedFlowHtml(fp) + fundingFlowHtml(fp) +
+      chartHtml(fp) + notesHtml(fp);
     return '<div class="fp-view" data-fp-section="' + esc(st.section) + '">' +
       '<div class="fp-view-bar">' +
       '<div><div class="fin-kicker">' + esc(fp.title || 'Fuel') + '</div>' +
       '<p class="fp-note">Read-only. As of ' + esc(fp.as_of ? day(fp.as_of) : 'Unknown') + '.</p></div></div>' +
-      menuHtml() + flow + body + '</div>';
+      menuHtml() + lead + flow + body + '</div>';
   }
   function setHash(section) {
     try {
@@ -699,6 +904,71 @@
     st.section = sectionFromHash();
     return true;
   }
+  function fetchReceipt(id) {
+    if (receiptUrls[id]) return Promise.resolve(receiptUrls[id]);
+    var pin = savedPin();
+    if (!pin || !id) return Promise.reject(new Error('missing'));
+    return fetch(RELAY + '/receipt?id=' + encodeURIComponent(id), {
+      method: 'GET',
+      headers: { 'X-Pin': pin },
+      cache: 'no-store'
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error('missing');
+      return res.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      receiptUrls[id] = url;
+      return url;
+    });
+  }
+  function loadReceiptThumbs(root) {
+    (root || document).querySelectorAll('img[data-fp-receipt-img]').forEach(function (img) {
+      var id = img.getAttribute('data-fp-receipt-img');
+      fetchReceipt(id).then(function (url) {
+        img.src = url;
+      }).catch(function () {
+        var chip = img.closest('.fp-receipt');
+        if (chip) chip.outerHTML = '<span class="fp-receipt-miss">Receipt missing</span>';
+      });
+    });
+  }
+  function openReceipt(id) {
+    if (!id) return;
+    fetchReceipt(id).then(function (url) {
+      var old = document.getElementById('fp-receipt-view');
+      if (old) old.remove();
+      var view = document.createElement('div');
+      view.id = 'fp-receipt-view';
+      view.className = 'fp-receipt-view';
+      view.innerHTML = '<button type="button" class="fp-receipt-close" aria-label="Close receipt">Close</button>' +
+        '<img alt="Fuel receipt" src="' + url + '" />';
+      document.body.appendChild(view);
+      var img = view.querySelector('img');
+      var scale = 1;
+      var startDist = 0;
+      function apply() { img.style.transform = 'scale(' + scale + ')'; }
+      view.querySelector('.fp-receipt-close').addEventListener('click', function () { view.remove(); });
+      view.addEventListener('click', function (ev) { if (ev.target === view) view.remove(); });
+      view.addEventListener('touchstart', function (ev) {
+        if (ev.touches.length === 2) {
+          var a = ev.touches[0], b = ev.touches[1];
+          startDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        }
+      }, { passive: true });
+      view.addEventListener('touchmove', function (ev) {
+        if (ev.touches.length !== 2 || !startDist) return;
+        var a = ev.touches[0], b = ev.touches[1];
+        var dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        scale = Math.max(1, Math.min(4, scale * (dist / startDist)));
+        startDist = dist;
+        apply();
+      }, { passive: true });
+      img.addEventListener('dblclick', function () {
+        scale = scale > 1 ? 1 : 2;
+        apply();
+      });
+    }).catch(function () { /* missing receipt stays closed */ });
+  }
   function bind(root) {
     root = root || document.getElementById('fuel-root') || document.getElementById('fin-root');
     if (!root) return;
@@ -734,6 +1004,43 @@
         rerender();
       });
     });
+    var search = root.querySelector('#fp-ledger-search');
+    if (search) search.addEventListener('input', function () {
+      st.q = search.value || '';
+      rerender();
+      var again = document.getElementById('fp-ledger-search');
+      if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+    });
+    var quick = root.querySelector('#fp-quick-form');
+    if (quick) quick.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!savedPin()) return;
+      var amount = (document.getElementById('fp-q-amt') || {}).value || '';
+      if (!amount) return;
+      var list = drafts();
+      list.unshift({
+        date: (document.getElementById('fp-q-date') || {}).value || '',
+        truck: (document.getElementById('fp-q-truck') || {}).value || 'RAM 3500',
+        station: (document.getElementById('fp-q-station') || {}).value || '',
+        type: (document.getElementById('fp-q-type') || {}).value || 'Diesel',
+        amount: amount,
+        gallons: (document.getElementById('fp-q-gal') || {}).value || ''
+      });
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) { /* ignore */ }
+      rerender();
+    });
+    root.querySelectorAll('[data-fp-receipt-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        st.receiptFilter = btn.getAttribute('data-fp-receipt-filter') || 'all';
+        rerender();
+      });
+    });
+    root.querySelectorAll('[data-fp-receipt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openReceipt(btn.getAttribute('data-fp-receipt'));
+      });
+    });
+    loadReceiptThumbs(root);
     var form = root.querySelector('#fuel-pin-form');
     if (form) form.addEventListener('submit', function (ev) {
       ev.preventDefault();
