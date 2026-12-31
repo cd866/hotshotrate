@@ -154,6 +154,50 @@ async function runSize(browser, base, opts) {
     console.log('  ', v.tab, 'ok');
   }
 
+  await page.click('#hub-rig');
+  await page.waitForTimeout(200);
+  if (await page.locator('#tab-rig').count()) await page.click('#tab-rig');
+  await page.waitForTimeout(400);
+  var intlPill = page.locator('#rig-fleet-picks [data-our-rig-set="intl-lt-2019"]');
+  if (!(await intlPill.count())) throw new Error(opts.label + ' Our Rig is missing the International LT switcher');
+  await intlPill.click();
+  await page.waitForFunction(function () {
+    var img = document.querySelector('#rig-unit2 img.fl-gal-img.is-on, #rig-unit2 img');
+    return img && img.naturalWidth > 0;
+  }, null, { timeout: 8000 });
+  var intl = await page.evaluate(function () {
+    var unit2 = document.getElementById('rig-unit2');
+    var img = document.querySelector('#rig-unit2 img.fl-gal-img.is-on, #rig-unit2 img');
+    var r = unit2 ? unit2.getBoundingClientRect() : { width: 0, height: 0 };
+    var cs = unit2 ? getComputedStyle(unit2) : { display: 'missing' };
+    return {
+      our: document.documentElement.getAttribute('data-our-rig'),
+      display: cs.display,
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+      imgW: img ? img.naturalWidth : 0,
+      text: unit2 ? unit2.innerText : ''
+    };
+  });
+  if (intl.our !== 'intl-lt-2019' || intl.display === 'none' || intl.w < 40 || intl.h < 40) {
+    throw new Error(opts.label + ' International LT Our Rig view did not render');
+  }
+  if (!/International LT/.test(intl.text) || !intl.imgW) {
+    throw new Error(opts.label + ' International LT hero or studio image missing');
+  }
+  await page.evaluate(function () { window.BlackRamFleet.set('ram-3500'); });
+  await intlPill.click();
+  await page.waitForTimeout(300);
+  var intlAfterRam = await page.evaluate(function () {
+    var unit2 = document.getElementById('rig-unit2');
+    var r = unit2 ? unit2.getBoundingClientRect() : { width: 0, height: 0 };
+    return { display: unit2 ? getComputedStyle(unit2).display : 'missing', w: Math.round(r.width) };
+  });
+  if (intlAfterRam.display === 'none' || intlAfterRam.w < 40) {
+    throw new Error(opts.label + ' International LT stayed hidden after the RAM 3500 fleet filter');
+  }
+  console.log('   international lt ok');
+
   var pills = await page.locator('.hub-pill, .hub-subtabs button').count();
   if (pills < 1 && opts.viewport.width >= 390) {
     /* Team hub paints its own pills after the last view. */

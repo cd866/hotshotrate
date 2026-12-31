@@ -579,6 +579,148 @@ async function runBluevineAutoRefresh(browser, base) {
   await context.close();
 }
 
+async function openRigTab(page) {
+  await page.click('#hub-rig');
+  await page.waitForTimeout(200);
+  if (await page.locator('#tab-rig').count()) await page.click('#tab-rig');
+  await page.waitForFunction(function () {
+    return document.documentElement.classList.contains('br-ourrig');
+  }, null, { timeout: 4000 });
+}
+
+async function assertInternationalLt(page, label, where) {
+  var state = await page.evaluate(function () {
+    var unit2 = document.getElementById('rig-unit2');
+    var ram = document.querySelector('header.top .rig-card[data-rig-unit="ram-3500"]');
+    var img = document.querySelector('#rig-unit2 img.fl-gal-img.is-on, #rig-unit2 img');
+    var title = document.getElementById('rig-unit2-title');
+    function box(el) {
+      if (!el) return { display: 'missing', w: 0, h: 0 };
+      var cs = getComputedStyle(el);
+      var r = el.getBoundingClientRect();
+      return { display: cs.display, w: Math.round(r.width), h: Math.round(r.height) };
+    }
+    return {
+      our: document.documentElement.getAttribute('data-our-rig'),
+      fleet: document.documentElement.getAttribute('data-fleet'),
+      unit2: box(unit2),
+      ram: box(ram),
+      title: title ? title.textContent : '',
+      imgSrc: img ? (img.currentSrc || img.src) : '',
+      imgW: img ? img.naturalWidth : 0,
+      hero: /International LT/.test((unit2 && unit2.innerText) || '')
+    };
+  });
+  if (state.our !== 'intl-lt-2019') throw new Error(label + ' ' + where + ' our-rig is ' + state.our);
+  if (state.unit2.display === 'none' || state.unit2.w < 40 || state.unit2.h < 40) {
+    throw new Error(label + ' ' + where + ' International LT card stayed hidden ' + JSON.stringify(state.unit2) + ' fleet=' + state.fleet);
+  }
+  if (state.ram.display !== 'none' && state.ram.w > 2) {
+    throw new Error(label + ' ' + where + ' RAM 3500 card stayed visible beside International LT');
+  }
+  if (!/International LT/.test(state.title) || !state.hero) {
+    throw new Error(label + ' ' + where + ' International LT hero text missing');
+  }
+  if (!state.imgW) throw new Error(label + ' ' + where + ' International LT studio image did not load: ' + state.imgSrc);
+  return state;
+}
+
+async function runInternationalLt(browser, base, opts) {
+  console.log('international lt', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  page.on('console', function (msg) {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await page.addInitScript(function () { localStorage.setItem('blackram_splash_seen', '1'); });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab && window.BlackRamFleet', null, { timeout: 8000 });
+
+  await openRigTab(page);
+  await page.waitForSelector('#rig-fleet-picks [data-our-rig-set="intl-lt-2019"]', { timeout: 4000 });
+  await page.click('#rig-fleet-picks [data-our-rig-set="intl-lt-2019"]');
+  await page.waitForFunction(function () {
+    var img = document.querySelector('#rig-unit2 img.fl-gal-img.is-on, #rig-unit2 img');
+    return img && img.naturalWidth > 0;
+  }, null, { timeout: 8000 });
+  await assertInternationalLt(page, opts.label, 'Our Rig switcher');
+
+  await page.evaluate(function () { window.BlackRamFleet.set('ram-3500'); });
+  await page.waitForTimeout(200);
+  await page.click('#rig-fleet-picks [data-our-rig-set="intl-lt-2019"]');
+  await page.waitForTimeout(300);
+  await assertInternationalLt(page, opts.label, 'Our Rig switcher after RAM 3500 fleet filter');
+
+  if (await page.locator('#tab-fleet').count()) await page.click('#tab-fleet');
+  await page.waitForSelector('#fleet-intl-lt-2019 .fl-focus', { timeout: 4000 });
+  await page.locator('#fleet-intl-lt-2019 .fl-focus').scrollIntoViewIfNeeded();
+  await page.click('#fleet-intl-lt-2019 .fl-focus');
+  await page.waitForTimeout(200);
+  var fleetCard = await page.evaluate(function () {
+    var card = document.getElementById('fleet-intl-lt-2019');
+    var img = card && card.querySelector('img');
+    return {
+      fleet: document.documentElement.getAttribute('data-fleet'),
+      text: card ? card.innerText : '',
+      imgW: img ? img.naturalWidth : 0
+    };
+  });
+  if (fleetCard.fleet !== 'intl-lt-2019') throw new Error(opts.label + ' Fleet tab did not select International LT');
+  if (!/International LT/.test(fleetCard.text)) throw new Error(opts.label + ' Fleet card missing International LT');
+  if (!fleetCard.imgW) throw new Error(opts.label + ' Fleet International LT image did not load');
+
+  await openRigTab(page);
+  await assertInternationalLt(page, opts.label, 'Our Rig after Fleet International LT');
+
+  if (await page.locator('#tab-maint').count()) await page.click('#tab-maint');
+  await page.waitForSelector('#panel-maint [data-fleet-set="intl-lt-2019"]', { timeout: 4000 });
+  await page.click('#panel-maint [data-fleet-set="intl-lt-2019"]');
+  await page.waitForTimeout(300);
+  var maintText = await page.locator('#panel-maint').innerText();
+  if (!/International LT/.test(maintText)) throw new Error(opts.label + ' Maintenance did not show International LT');
+
+  await openRigTab(page);
+  await assertInternationalLt(page, opts.label, 'Our Rig after Maintenance International LT');
+
+  var pill = page.locator('#fleet-switch [data-fleet-set="intl-lt-2019"]');
+  if (await pill.count() && await pill.isVisible()) {
+    await page.evaluate(function () { window.BlackRamFleet.set('all'); });
+    await pill.click();
+    await openRigTab(page);
+    await assertInternationalLt(page, opts.label, 'Our Rig after fleet pill International LT');
+  }
+
+  await page.click('#rig-fleet-picks [data-our-rig-set="ram-3500"]');
+  await page.waitForTimeout(800);
+  var ram3d = await page.evaluate(function () {
+    var ram = document.querySelector('header.top .rig-card[data-rig-unit="ram-3500"]');
+    var stage = document.querySelector('header.top .rig-stage');
+    var canvas = stage && stage.querySelector('canvas');
+    var r = ram ? ram.getBoundingClientRect() : { width: 0, height: 0 };
+    return {
+      our: document.documentElement.getAttribute('data-our-rig'),
+      ramW: Math.round(r.width),
+      ready: stage && stage.getAttribute('data-r360-ready'),
+      canvas: !!canvas
+    };
+  });
+  if (ram3d.our !== 'ram-3500' || ram3d.ramW < 40) throw new Error(opts.label + ' RAM 3500 did not return on Our Rig');
+
+  var realErrors = errors.filter(function (e) {
+    return !/429|open-meteo|Failed to load resource/i.test(e);
+  });
+  if (realErrors.length) throw new Error(opts.label + ' International LT console errors: ' + realErrors.join(' | '));
+  console.log('  International LT rendered');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -592,6 +734,17 @@ async function main() {
       ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
     });
     await runSize(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
+    await runInternationalLt(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runInternationalLt(browser, base, {
       label: '1440x900',
       touch: false,
       viewport: { width: 1440, height: 900 }
