@@ -115,7 +115,7 @@
     if (data) {
       var t = data.totni || {};
       html += '<details class="bk-all"><summary>All brokers on the list (' + data.brokers.length + ')</summary>' +
-        '<p class="fine">Totni: $' + Number(t.liability_filed_usd || 0).toLocaleString('en-US') + ' liability filed, vehicle out-of-service ' + esc(t.vehicle_oos_pct) + '%, driver ' + esc(t.driver_oos_pct) + '%.</p>' +
+        '<p class="fine">Past Totni lease MC: $' + Number(t.liability_filed_usd || 0).toLocaleString('en-US') + ' liability filed, vehicle out-of-service ' + esc(t.vehicle_oos_pct) + '%, driver ' + esc(t.driver_oos_pct) + '%. Sand Lily Pad is no longer leased onto Totni.</p>' +
         data.brokers.map(function (b) {
           return '<div class="bk-sheet-one"><span class="bk-sheet-n">' + esc(b.name) + '</span>' +
             '<div class="bk-row bk-open" data-bk-n="' + esc(b.name) + '" data-bk-mc="' + esc((b.mc || [])[0] || '') + '" data-bk-dot="' + esc((b.dot || [])[0] || '') + '"></div></div>';

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v364';
+  var APP_VERSION = 'v365';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -2917,11 +2917,11 @@
       '</div>';
     var formula = '<p class="fine">' + (entries.length && entries.every(function (e) { return scoreLedgerLoad(e.load, e.pct).wf; })
       ? 'Per-load net is the money waterfall, the same figure as Delivered loads and Finance. Net kept takes out every ledger expense, including costs not tied to one load.'
-      : 'Load net shows EST after fuel alongside gross after the Totni fee.') + ' ' + esc(span) + '.</p>';
+      : 'Load net shows EST after fuel alongside gross after the historical Totni fee.') + ' ' + esc(span) + '.</p>';
     var breakdown = '<details class="rp-fold"><summary>Breakdown</summary>' +
       renderAvgBanner(avgs) +
       '<div class="stats">' +
-      metric(money0(fig.fees), 'Totni fees', feeSub, false, ['rp', 'fees']) +
+      metric(money0(fig.fees), 'Totni fees (historical)', feeSub, false, ['rp', 'fees']) +
       metric(money0(fig.fuel), 'Fuel', 'DEF and non-fuel costs are separate', false, ['rp', 'fuel']) +
       metric(money0(fig.other), 'Non-fuel costs', breakout || 'None logged', false, ['rp', 'other']) +
       metric(fig.perLoaded == null ? '--' : rpm(fig.perLoaded), '$ / loaded mile', plainNum(fig.loadedMi, 2) + ' loaded mi', false, loadCount ? ['rp', 'rpm'] : null) +
@@ -3798,7 +3798,7 @@
       metric(days ? Math.round(used / days * 100) + '%' : '--', 'Truck utilization', used + ' days with a load of ' + days, false, days ? ['kp', 'util'] : null) +
       metric(margin == null ? '--' : (margin * 100).toFixed(1) + '%', 'Net margin', money(fig.net) + ' of ' + money(fig.gross), false, margin == null ? null : ['kp', 'margin']) +
       metric(fuelPer == null ? '--' : rpm(fuelPer), 'Fuel per loaded mile', fig.deadMi == null ? 'All-miles fuel rate needs deadhead' : 'Loaded miles only in this label', false, fuelPer == null ? null : ['kp', 'fuelmi']) +
-      metric(money0(fig.fees), 'Totni fees paid', (fig.feePct == null ? 'Mixed rates' : plainNum(fig.feePct, 2).replace(/\.00$/, '') + '%') + ' | through ' + formatDay(asOf), false, hasL ? ['kp', 'fees'] : null) +
+      metric(money0(fig.fees), 'Totni fees paid (historical)', (fig.feePct == null ? 'Mixed rates' : plainNum(fig.feePct, 2).replace(/\.00$/, '') + '%') + ' | through ' + formatDay(asOf), false, hasL ? ['kp', 'fees'] : null) +
       (all && fig.pay ? metric(money(fig.pay.received), 'Collected', 'Settlements received', false, ['kp', 'collected']) : '') +
       (all && fig.pay ? metric((fig.pay.owedEst ? '<span class="est">EST</span> ' : '') + money(fig.pay.owed), 'Still owed', fig.pay.detail, false, ['kp', 'owed']) : '');
 
@@ -12304,7 +12304,7 @@
       body = T.hero(money0(tot), entries.length + (entries.length === 1 ? ' load' : ' loads') + ' | gross') + T.rows(list, 'No loads in this period.');
     } else if (mode === 'fees') {
       list = entries.map(function (e) { var r = base(e); var f = loadFee(e.load, e.pct); tot += f; r.v = money(f); r.vs = (e.pct != null ? plainNum(e.pct, 2).replace(/\.00$/, '') + '% of ' : 'of ') + money0(e.load.gross); return r; });
-      body = T.hero(money0(tot), 'Totni fees on ' + entries.length + ' loads') + T.rows(list, 'No loads in this period.') + T.fine('Fee = gross x the month fee %. ELD fees withheld by Totni are logged as expenses.');
+      body = T.hero(money0(tot), 'Historical Totni fees on ' + entries.length + ' loads') + T.rows(list, 'No loads in this period.') + T.fine('Fee = gross x the month fee %. ELD fees withheld by Totni are logged as expenses. Sand Lily Pad is no longer leased onto Totni.');
     } else if (mode === 'fuel' || mode === 'fuelmi') {
       var fl = exps.filter(function (x) { return catKey(x.category) === 'fuel'; });
       fl.forEach(function (x) { tot += Number(x.amount) || 0; });
@@ -12325,7 +12325,7 @@
       body = T.hero(money0(n), mode === 'margin' && g ? (n / g * 100).toFixed(1) + '% of ' + money0(g) + ' gross' : 'Net kept, before truck, trailer and insurance bills', n < 0 ? 'bad' : 'good') +
         T.rows([
           { t: 'Gross', s: entries.length + ' loads', v: money(g), vc: 'pos' },
-          { t: 'Totni fees', v: '-' + money(f).replace('-', ''), vc: 'neg' },
+          { t: 'Totni fees (historical)', v: '-' + money(f).replace('-', ''), vc: 'neg' },
           { t: 'Fuel', s: exps.filter(function (x) { return catKey(x.category) === 'fuel'; }).length + ' lines', v: '-' + money(fu).replace('-', ''), vc: 'neg' },
           { t: 'Non-fuel costs', s: exps.filter(function (x) { return catKey(x.category) !== 'fuel'; }).length + ' lines', v: '-' + money(ot).replace('-', ''), vc: 'neg' },
           { t: 'Net kept', v: money(n), cls: 'tl-tot', vc: n < 0 ? 'neg' : 'pos' }
@@ -12411,7 +12411,7 @@
     var c = tileCtx[scope]; if (!c) return;
     openLoadsSheet({ title: title, sub: c.label, entries: c.entries, expenses: c.expenses, mode: mode, from: c.from, to: c.to, headline: c.headline && c.headline[mode], headSub: c.headSub && c.headSub[mode] });
   }
-  var LD_TITLES = { gross: 'Gross', fees: 'Totni fees', fuel: 'Fuel', other: 'Non-fuel costs', net: 'Net kept', rpm: '$ / loaded mile', loads: 'Loads hauled', collected: 'Collected', owed: 'Still owed', allmi: 'Revenue / all-miles', dead: 'Deadhead', lpw: 'Loads per week', util: 'Truck utilization', margin: 'Net margin', fuelmi: 'Fuel per loaded mile' };
+  var LD_TITLES = { gross: 'Gross', fees: 'Totni fees (historical)', fuel: 'Fuel', other: 'Non-fuel costs', net: 'Net kept', rpm: '$ / loaded mile', loads: 'Loads hauled', collected: 'Collected', owed: 'Still owed', allmi: 'Revenue / all-miles', dead: 'Deadhead', lpw: 'Loads per week', util: 'Truck utilization', margin: 'Net margin', fuelmi: 'Fuel per loaded mile' };
   function initTiles() {
     var T = tl(); if (!T) return;
     T.on('rp', function (mode) { ctxOpen('reports', mode, LD_TITLES[mode] || 'Details'); });
@@ -12436,7 +12436,7 @@
       T.open({ title: 'Owed to us', sub: finMoney(d.income_pending_total, true) + ' not counted until it lands',
         body: T.hero(finMoney(d.income_pending_total, true), unpaid.length + ' unpaid item' + (unpaid.length === 1 ? '' : 's'), 'good') +
           (rows ? '<div class="tl-rows">' + rows + '</div>' : T.fine('Nothing owed right now.')) +
-          T.fine('Load nets are after the Totni 13% fee and land via Totni. The Bulk settlement is a direct check to Sand Lily Pad LLC, not through Totni.') });
+          T.fine('Past load nets were after the Totni 13% fee and landed via Totni. Sand Lily Pad is no longer leased onto Totni. The Bulk settlement is a direct check to Sand Lily Pad LLC, not through Totni.') });
     } else if (k === 'bills') {
       T.jump('fin-bills');
     } else if (k === 'proj') {
@@ -12476,7 +12476,7 @@
       }
       var fine = received
         ? ('Received ' + (i.received ? finDay(i.received, '') : '') + ' via ' + esc(i.via) + '.')
-        : (i.detail ? esc(i.detail) : ('Owed via Totni after the 13% fee. Lands in Bluevine through ' + esc(i.via || 'Totni') + '.'));
+        : (i.detail ? esc(i.detail) : ('Unpaid load amount after the historical Totni 13% fee. Lands in Bluevine through ' + esc(i.via || 'the paying broker') + '.'));
       T.open({ title: i.payer, sub: (settlement ? '' : 'Net via ') + esc(i.via), body: T.hero('+' + finMoney(i.amount, true), esc(String(i.status || '').toUpperCase()), 'good') +
         T.kv(kv) + T.fine(fine) });
     }

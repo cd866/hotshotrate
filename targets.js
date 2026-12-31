@@ -265,7 +265,7 @@
     var xs = [1, 2, 3, 4, 5, 6, 7];
     var s = costs();
     var lines = [
-      { name: 'Totni 13%', color: '#F2C94C', f: function (x) { return model({ feePct: 13, loadsWk: x }).net; } },
+      { name: 'Past Totni 13%', color: '#F2C94C', f: function (x) { return model({ feePct: 13, loadsWk: x }).net; } },
       { name: 'Lease-on ' + LEASE_PCT + '%', color: '#a78bfa', f: function (x) { return model({ feePct: LEASE_PCT, loadsWk: x }).net; } },
       { name: 'Own MC', color: '#34D399', dash: '5 4', f: function (x) { return model({ feePct: OWN.factoringPct, insurance: OWN.insuranceMo, extraFixed: OWN.complianceMo, loadsWk: x }).net; } }
     ];
@@ -338,7 +338,7 @@
       callouts.push('To hit a <b>20% cash-on-cash</b> return (after Meshach is paid from profit): <b>' + num(plan.loadsWk, 1) + ' loads/wk</b> at <b>' + rpm(+tgt.rpm) + '</b>, or <b>' + rpm(plan.minRpm) + '</b> at ' + num(+tgt.loadsWk, 1) + ' loads/wk. Plan at your inputs: <b>' + pctCoc(plan.coc_after) + '</b> after Meshach (' + pctCoc(plan.coc_before) + ' before).');
     }
 
-    var headline = '<section class="big tg-head"><div class="tg-be1 tl-tap tl-chev tl-chev-top"' + TA('be', 'Break-even') + '><div class="kicker">Break-even PLAN at your inputs (Totni ' + tgt.fee + '%)</div>' +
+    var headline = '<section class="big tg-head"><div class="tg-be1 tl-tap tl-chev tl-chev-top"' + TA('be', 'Break-even') + '><div class="kicker">Break-even PLAN at your inputs (carrier fee ' + tgt.fee + '%)</div>' +
       '<span class="n phrase">' + (m.beGross != null ? money(m.beGross) + '/mo gross' : 'Not reachable') + '</span>' +
       '<p class="sub">' + (m.beLoadsWk != null ? num(m.beLoadsWk, 1) + ' loads/wk | ' + num(m.beMi / WEEKS, 0) + ' loaded mi/wk | bills ' + money(m.fixed) + '/mo' : 'Contribution per mile is negative') + '</p></div>' +
       (m.beGrossDriver != null ? '<div class="tg-be2 tl-tap tl-chev tl-chev-top"' + TA('bed', 'Break-even including Meshach') + '><div class="kicker">Break-even incl. Meshach ' + money(tgt.driverMo) + '</div><span class="n phrase">' + money(m.beGrossDriver) + '/mo gross</span><p class="sub">' + num(m.beLoadsWkDriver, 1) + ' loads/wk | ' + num(m.beMiDriver / WEEKS, 0) + ' loaded mi/wk | expenses + his pay ' + money(m.fixedDriver) + '/mo</p></div>' : '') +
@@ -387,7 +387,7 @@
         '/mo. The Truckstop $42 is in Other monthly for the plan; in the Scoreboard and bottom line it is counted once, from the ledger. Meshach ' + money(tgt.driverMo) + '/mo is paid first from profit after these bills; leftover is split in thirds (his third on top of his pay). Saved on this phone. <button type="button" class="tg-reset" id="tg-reset">Reset</button></p></details>';
 
     var cmpRows = [
-      ['Stay on Totni (13%)', st.totni, 'Cheap fee, but brokers score Totni low (see below).'],
+      ['Past Totni lease (13%)', st.totni, 'Historical 13% lease-on. Sand Lily Pad is no longer leased onto Totni.'],
       ['Lease-on, strong carrier (' + LEASE_PCT + '% EST)', st.lease, 'Typical hotshot split 20-30%. Their authority, often their freight.'],
       ['Own MC, after month 6', st.own, 'No carrier fee; ' + OWN.factoringPct + '% factoring; insurance ' + money(OWN.insuranceMo) + '/mo (real quote).'],
       ['Own MC, months 1-6', st.ownRamp, 'EST ' + Math.round(OWN.rampShare * 100) + '% of loads while many brokers block new MCs.']
@@ -399,8 +399,8 @@
         return '<div class="tg-cmp-row' + bestCls + '"><div><b>' + esc(r[0]) + '</b><span>' + esc(r[2]) + '</span></div>' +
           '<div class="tg-cmp-n"><b>' + money(r[1].net) + '</b><span>net/mo | BE ' + (r[1].beGross != null ? money(r[1].beGross) : '-') + '</span></div></div>';
       }).join('') +
-      '<p class="tg-call">Own MC only beats Totni once gross is over about <b>' + money(st.crossGross) + '/mo</b>, because own-authority insurance runs about ' + money(OWN.insuranceMo - s.insurance) + '/mo more than today. Startup cash about ' + money(OWN.startup) + ' (EST).</p>' +
-      '<p class="fine">Sources: Progressive own-authority quote via TAP 10/26/2026 ($39,394/yr); Landstar hotshot BCO 70% and Bennett/American Eagle hotshot 70% (keep), Adams Freight 75%, Kings of Hotshots and OnTime Logistics 75-80%; factoring 2.5-4%. Lease-on insurance kept the same as today (EST). Totni ELD fee ($50 seen once) not included. Full write-up: MC options PDF.</p></section>';
+      '<p class="tg-call">Own MC only beats a 13% lease once gross is over about <b>' + money(st.crossGross) + '/mo</b>, because own-authority insurance runs about ' + money(OWN.insuranceMo - s.insurance) + '/mo more than today. Startup cash about ' + money(OWN.startup) + ' (EST).</p>' +
+      '<p class="fine">Sources: Progressive own-authority quote via TAP 10/26/2026 ($39,394/yr); Landstar hotshot BCO 70% and Bennett/American Eagle hotshot 70% (keep), Adams Freight 75%, Kings of Hotshots and OnTime Logistics 75-80%; factoring 2.5-4%. Lease-on insurance kept the same as today (EST). Historical Totni ELD fee ($50 seen once) not included. Full write-up: MC options PDF.</p></section>';
 
     if (!$('tg-top') || !$('tg-in') || !$('tg-out')) {
       root.innerHTML =

@@ -53,7 +53,7 @@
     add('act', 'Claudio Dias 360', 'Partner / owner | dispatch and back office', 'claudio dias partner owner dispatch finances', { team: 'claudio' });
     add('act', 'Ben Smokovich 360', 'Partner | trailer capital', 'ben smokovich benjamin partner capital trailer', { team: 'ben' });
     add('act', 'Driver 360', 'Meshach Riley | loads, miles, on-time', 'driver meshach riley 360 profile', { driver: 1 });
-    add('act', 'Felix Onyango 360', 'Totni owner | MC 1122113, 13% cut', 'felix onyango totni carrier mc lease', { team: 'felix' });
+    add('act', 'Felix Onyango 360', 'Past Totni owner | MC 1122113, historical 13% cut', 'felix onyango totni carrier mc lease', { team: 'felix' });
     add('act', 'Ms. Vee 360', 'Title, Registration and DOT Compliance - Totni', 'ms vee miss v virginia totni title registration reg dot compliance filings permits records', { team: 'vee' });
     add('act', 'Esther 360', 'Dispatch - Totni', 'esther totni dispatch load board', { team: 'esther' });
     add('act', 'Mike Piazza 360', 'Trailer dealer | Big Tex, 25GN', 'mike piazza big tex trailer dealer gooseneck 25GN gear oil', { team: 'mike' });

@@ -170,7 +170,7 @@
       .then(function () { st.finLoading = false; st.finFailAt = st.fin ? 0 : Date.now(); render(); });
   }
   var BUCKETS = [
-    ['fee', 'Totni 13% fee', 1], ['fuel', 'Fuel', 1], ['insurance', 'Insurance', 1], ['def', 'DEF', 1], ['eld', 'ELD (Totni)', 1],
+    ['fee', 'Totni 13% (historical)', 1], ['fuel', 'Fuel', 1], ['insurance', 'Insurance', 1], ['def', 'DEF', 1], ['eld', 'ELD (Totni, historical)', 1],
     ['tolls', 'Tolls, scales, parking', 1], ['repairs', 'Repairs', 1], ['legal', 'Formation and legal', 1], ['travel', 'Travel (flight)', 1],
     ['equip', 'Small equipment, supplies', 1], ['admin', 'Load board, dispatch, bank', 1], ['software', 'Software (incl. Grok Bot AI)', 1], ['meals', 'Meals (50%)', 0.5]
   ];

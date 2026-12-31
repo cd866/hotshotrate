@@ -128,11 +128,11 @@
     return '<section class="bl-card" id="bl-card" aria-label="' + esc(mon) + ' bottom line">' +
       '<div class="bl-head"><div><span class="bl-kick">' + esc(mon) + ' bottom line' + esc(asOf) + '</span>' +
       '<b class="bl-big' + (neg ? ' bl-neg-t' : ' bl-pos-t') + '">' + esc(money(d.bottom)) + '</b></div>' +
-      '<span class="bl-sub">after Totni, fuel, costs and bills</span></div>' +
+      '<span class="bl-sub">after historical Totni fee, fuel, costs and bills</span></div>' +
       waterfall(steps, mon + ' waterfall: gross to bottom line') + need +
       '<button type="button" class="tl-go bl-go" data-ec-go="1">See every cost line (Economics)</button>' +
       '<details class="bl-how"><summary>How this adds up</summary>' +
-      '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - Totni 13% - fuel - DEF and trips - overhead - one-time costs. Every line is listed once, in the Economics card.</p>' +
+      '<p><b>Net kept</b> ' + esc(money(d.net)) + ' = gross - historical Totni 13% - fuel - DEF and trips - overhead - one-time costs. Every line is listed once, in the Economics card.</p>' +
       (d.bills != null ? '<p><b>Bottom line</b> ' + esc(money(d.bottom)) + ' = net kept - ' + esc(money(d.bills)) + ' monthly bills (Chase note, Synchrony note, Progressive insurance' + (overlap(m) ? '' : ', Truckstop') + '). Same number as the Scoreboard break-even.</p>' : '') +
       '<p>The Accounting P&amp;L (PIN) is cash basis: it counts only notes actually paid this month plus ELD fees, so its net is different. Accounting shows the bridge.</p>' +
       (overlap(m) ? '<p>The $' + Math.round(overlap(m)) + ' Truckstop charge is counted once, as an overhead line. It is not repeated in monthly bills.</p>' : '') + '</details></section>';
