@@ -29,11 +29,21 @@ html #today-root .td-strip button span.fin-bv-acc-warn,
   color: #E8A317 !important;
 }
 
-/* The logo spinner already marks a quiet refresh. Keep the verified
-   stamp on one line instead of appending Refreshing to it. */
+/* Quiet refresh keeps the logo spinner. The verified stamp stays one line,
+   and a short Refreshing mark sits under the Bluevine amount while it runs. */
 html.bv-auto-refreshing .fin-bv-acc::after,
 html.bv-auto-refreshing .td-strip-bank .fin-bv-acc::after {
   content: none;
+}
+html.bv-auto-refreshing .td-strip-bank .brm-amt::after,
+html.bv-auto-refreshing .fin-balance .fin-big::after {
+  content: "Refreshing";
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted, #b7b1a4);
 }
 
 .td-bank-verified {

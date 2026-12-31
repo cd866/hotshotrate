@@ -10432,6 +10432,7 @@
     if (finState.pollTimer || finState.bvCancelled) return;
     finState.plaidQuietPoll = true;
     finState.pollLeft = BV_PLAID_POLL_TRIES;
+    paintBvAutoRefreshing(true);
     function finishQuietPoll() {
       stopBluevinePoll();
       if (finState.bvQuiet || finState.bvAutoBusy) finishBvAutoUi();
@@ -10909,6 +10910,7 @@
       if (finState.bvCancelled) return;
       var polling = !!finState.pollTimer;
       if (finState.bvQuiet && !polling) finishBvAutoUi();
+      else if (finState.bvAutoBusy || finState.bvQuiet || polling) paintBvAutoRefreshing(true);
       if (!finState.bvQuiet) {
         if (polling) {
           finState.refreshBusy = true;
@@ -10939,6 +10941,9 @@
     }
     finState.loading = true;
     finState.finCancelled = false;
+    if (force) {
+      try { if (window.BlackRamRelayCache && BlackRamRelayCache.bust) BlackRamRelayCache.bust(); } catch (eForceBust) { /* ignore */ }
+    }
     if (!finState.data) renderFinance();
     var finCtrl = newAbort('fin');
     finState.fetchPromise = fetch(RELAY_URL + '/financials', {
