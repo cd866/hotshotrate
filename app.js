@@ -9857,9 +9857,15 @@
 
   // ---- Finance tab (v41): PIN-gated via relay /financials. Nothing is stored in the repo. ----
   var FIN_SESSION_KEY = 'blackram_fin_session_v1';
-  var finState = { data: null, loading: false, error: '', range: 30, fetchedAt: 0, refresh: null, refreshBusy: false, refreshMsg: '', pollTimer: null, pollLeft: 0, plaidStatus: null, awaitingReconnect: false, refetchQueued: false, bvCancelled: false, bvAutoBusy: false, bvQuiet: false };
+  var finState = { data: null, loading: false, error: '', range: 30, fetchedAt: 0, refresh: null, refreshBusy: false, refreshMsg: '', pollTimer: null, pollLeft: 0, plaidStatus: null, awaitingReconnect: false, refetchQueued: false, bvCancelled: false, bvAutoBusy: false, bvQuiet: false, plaidQuietPoll: false };
   var BV_AUTO_OK_KEY = 'blackram_bv_auto_ok_v1';
   var BV_AUTO_THROTTLE_MS = 5 * 60 * 1000;
+  var BV_FOREGROUND_MS = 10 * 60 * 1000;
+  var BV_FRESH_MS = 3 * 60 * 60 * 1000;
+  var BV_PLAID_POLL_TRIES = 4;
+  var BV_PLAID_POLL_MS = 30000;
+  var bvHiddenAt = 0;
+  var bvFreshTimer = null;
 
   function finMoney(n, cents) {
     if (n == null || !isFinite(n)) return '--';
@@ -10168,8 +10174,13 @@
     var label = stamp ? ('Verified ' + stamp) : '';
     var hours = finBankAgeHours(iso);
     var pending = finHasPending(d);
-    var outdated = finNeedsReconnect(d) || finBankStaleFlag(d) || hours == null || hours > 26;
-    var tone = outdated ? 'bad' : 'ok';
+    var verifiedMs = finParseBankMs(iso);
+    var ageMs = verifiedMs == null ? null : Math.max(0, Date.now() - verifiedMs);
+    // Current only while the bank-verified time is within 3 hours. The relay
+    // stale flag can still mark it outdated, but a missing flag never keeps
+    // an older verified_at labeled Current.
+    var outdated = finNeedsReconnect(d) || finBankStaleFlag(d) || ageMs == null || ageMs > BV_FRESH_MS;
+    var tone = outdated ? 'warn' : 'ok';
     var caption = stamp
       ? ('Verified ' + stamp + ' · ' + (outdated ? 'Outdated' : 'Current'))
       : 'Verified · Outdated';
@@ -10197,6 +10208,49 @@
   // Opening Finance always refetches, so a completed sync shows up immediately.
   var BV_POLL_MS = 4000, BV_POLL_TRIES = 20;
   var BV_STALE_MS = 3 * 60 * 1000;
+  function bvPlaidPollMs() {
+    try {
+      var n = Number(window.__BR_PLAID_POLL_MS);
+      if (n > 0) return n;
+    } catch (e) { /* ignore */ }
+    return BV_PLAID_POLL_MS;
+  }
+  function finBankNeedsForce(d) {
+    var ms = finParseBankMs(finBankAsOf(d));
+    if (ms == null) return true;
+    return (Date.now() - ms) > BV_FRESH_MS;
+  }
+  function finVerifiedAdvanced(beforeIso, afterIso) {
+    var before = finParseBankMs(beforeIso);
+    var after = finParseBankMs(afterIso);
+    if (after == null) return false;
+    if (before == null) return true;
+    return after > before + 500;
+  }
+  function stopBluevinePoll() {
+    if (!finState.pollTimer) return;
+    clearTimeout(finState.pollTimer);
+    clearInterval(finState.pollTimer);
+    finState.pollTimer = null;
+    finState.plaidQuietPoll = false;
+  }
+  function repaintBankFreshness() {
+    if (!finState.data && !restoreFinCache()) return;
+    try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (e) { /* old browser */ }
+    if (window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
+    if (state.tab === 'fin') renderFinance();
+    if (finState.bvPanelOpen) openBluevinePanel();
+  }
+  function startBankFreshnessWatch() {
+    if (bvFreshTimer) return;
+    bvFreshTimer = setInterval(function () {
+      try {
+        if (document.visibilityState === 'hidden') return;
+      } catch (e) { /* ignore */ }
+      if (!getRelayPin()) return;
+      repaintBankFreshness();
+    }, 60000);
+  }
   function finNeedsLogin() { return finNeedsReconnect(finState.data); }
   function finBvToast(text, kind, retry, ms) {
     try {
@@ -10330,10 +10384,11 @@
   }
   function startBluevinePoll() {
     if (finState.pollTimer || finState.bvCancelled) return;
+    finState.plaidQuietPoll = false;
     finState.pollLeft = BV_POLL_TRIES;
     finState.pollTimer = setInterval(function () {
       if (finState.bvCancelled) {
-        clearInterval(finState.pollTimer); finState.pollTimer = null;
+        stopBluevinePoll();
         return;
       }
       finState.pollLeft -= 1;
@@ -10343,7 +10398,7 @@
         var inFlight = finRefreshInFlight(finState.data);
         var done = !inFlight || finNeedsReconnect(finState.data) || finRefreshDone(finState.data) || finState.pollLeft <= 0;
         if (!done) return;
-        clearInterval(finState.pollTimer); finState.pollTimer = null;
+        stopBluevinePoll();
         if (finNeedsReconnect(finState.data)) {
           finState.refreshMsg = '';
           if (!finState.bvQuiet) finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
@@ -10373,6 +10428,88 @@
       });
     }, BV_POLL_MS);
   }
+  function startPlaidStatusPoll(prevIso) {
+    if (finState.pollTimer || finState.bvCancelled) return;
+    finState.plaidQuietPoll = true;
+    finState.pollLeft = BV_PLAID_POLL_TRIES;
+    function finishQuietPoll() {
+      stopBluevinePoll();
+      if (finState.bvQuiet || finState.bvAutoBusy) finishBvAutoUi();
+      if (finState.refreshBusy) {
+        finState.refreshBusy = false;
+        markBluevineChecking(false);
+      }
+      if (state.tab === 'fin') renderFinance();
+      if (finState.bvPanelOpen) openBluevinePanel();
+      try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (eFin) { /* old browser */ }
+      if (window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
+    }
+    function tick() {
+      finState.pollTimer = null;
+      if (finState.bvCancelled) {
+        finishQuietPoll();
+        return;
+      }
+      finState.pollLeft -= 1;
+      var pin = getRelayPin();
+      if (!pin) {
+        finishQuietPoll();
+        return;
+      }
+      try { if (window.BlackRamRelayCache && BlackRamRelayCache.bust) BlackRamRelayCache.bust(); } catch (eBust) { /* ignore */ }
+      fetch(RELAY_URL + '/plaid/status', {
+        method: 'GET',
+        headers: { 'X-App-Pin': pin },
+        cache: 'no-store'
+      }).then(function (stResp) {
+        return stResp.json().catch(function () { return null; }).then(function (st) {
+          if (finState.bvCancelled) return;
+          if (stResp.ok && st && st.ok !== false) {
+            finState.plaidStatus = st;
+            if (finState.data) finState.refresh = finAttachRefresh(finState.data, finState.refresh, st);
+          }
+          var statusIso = (st && (st.verified_at || st.bank_as_of || (st.account && (st.account.verified_at || st.account.as_of)))) || '';
+          if (finVerifiedAdvanced(prevIso, statusIso) || finVerifiedAdvanced(prevIso, finBankAsOf(finState.data))) {
+            return fetchFinance(true).then(function () {
+              if (finState.bvCancelled) return;
+              markBvAutoOk();
+              if (!finState.bvQuiet) {
+                finState.refreshMsg = 'Updated';
+                finBvToast('Updated', 'ok', null, 3200);
+              }
+              finishQuietPoll();
+            });
+          }
+          return fetchFinance(true).then(function () {
+            if (finState.bvCancelled) return;
+            if (finVerifiedAdvanced(prevIso, finBankAsOf(finState.data))) {
+              markBvAutoOk();
+              if (!finState.bvQuiet) {
+                finState.refreshMsg = 'Updated';
+                finBvToast('Updated', 'ok', null, 3200);
+              }
+              finishQuietPoll();
+              return;
+            }
+            if (finState.pollLeft <= 0) {
+              markBvAutoOk();
+              finishQuietPoll();
+              return;
+            }
+            finState.pollTimer = setTimeout(tick, bvPlaidPollMs());
+          });
+        });
+      }).catch(function () {
+        if (finState.bvCancelled) return;
+        if (finState.pollLeft <= 0) {
+          finishQuietPoll();
+          return;
+        }
+        finState.pollTimer = setTimeout(tick, bvPlaidPollMs());
+      });
+    }
+    finState.pollTimer = setTimeout(tick, bvPlaidPollMs());
+  }
   function finAsOfLine(d) {
     return '<div class="fin-bv-status">' + finBankAccuracyHtml(d) + '</div>';
   }
@@ -10390,7 +10527,7 @@
       (msg ? '<span class="fin-refresh-msg' + (errish ? ' fin-refresh-login' : '') + '" role="status">' + esc(msg) + '</span>' : '') + '</div>';
   }
   function finBvBusy() {
-    return !!(finState.refreshBusy || finRefreshInFlight(finState.data));
+    return !!(finState.refreshBusy || finState.plaidQuietPoll || finRefreshInFlight(finState.data));
   }
   function finBvLogoHtml(extraClass) {
     return '<button type="button" class="fin-bv-logo' + (extraClass ? ' ' + extraClass : '') +
@@ -10436,10 +10573,11 @@
   function cancelBluevineRefresh() {
     abortOp('bv');
     abortOp('fin');
-    if (finState.pollTimer) { clearInterval(finState.pollTimer); finState.pollTimer = null; }
+    stopBluevinePoll();
     finState.refreshBusy = false;
     finState.bvAutoBusy = false;
     finState.bvQuiet = false;
+    finState.plaidQuietPoll = false;
     paintBvAutoRefreshing(false);
     finState.loading = false;
     finState.bvCancelled = true;
@@ -10590,6 +10728,17 @@
     var t = bvAutoOkAt();
     return !!(t && Date.now() - t < BV_AUTO_THROTTLE_MS);
   }
+  function bvForegroundMs() {
+    try {
+      var n = Number(window.__BR_BV_FOREGROUND_MS);
+      if (n > 0) return n;
+    } catch (e) { /* ignore */ }
+    return BV_FOREGROUND_MS;
+  }
+  function bvForegroundDue() {
+    if (!bvHiddenAt) return false;
+    return Date.now() - bvHiddenAt > bvForegroundMs();
+  }
   function paintBvAutoRefreshing(on) {
     try { document.documentElement.classList.toggle('bv-auto-refreshing', !!on); } catch (e) { /* ignore */ }
   }
@@ -10617,15 +10766,35 @@
     finState.bvQuiet = false;
     paintBvAutoRefreshing(false);
   }
-  function maybeAutoBluevineRefresh() {
+  function maybeAutoBluevineRefresh(opts) {
     try {
       if (document.visibilityState === 'hidden') return;
     } catch (e) { /* ignore */ }
     var pin = getRelayPin();
     if (!pin) return;
+    if (opts && opts.foreground && !bvForegroundDue()) {
+      repaintBankFreshness();
+      return;
+    }
     showCachedBluevine();
     if (!finState.data) fetchFinance(true);
     requestBluevineRefresh({ auto: true });
+  }
+  function postBankSync(pin, force, signal) {
+    var body = { pin: pin };
+    if (force) body.force_refresh = true;
+    return fetch(RELAY_URL + '/plaid/sync', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), cache: 'no-store',
+      signal: signal
+    }).then(function (resp) {
+      if (resp.status !== 404 && resp.status !== 405) return resp;
+      return fetch(RELAY_URL + '/bluevine-refresh', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), cache: 'no-store',
+        signal: signal
+      });
+    });
   }
   function requestBluevineRefresh(opts) {
     var auto = !!(opts && opts.auto);
@@ -10647,7 +10816,7 @@
         if (finState.bvPanelOpen) openBluevinePanel();
         return;
       }
-      if (finState.refreshBusy || (finRefreshInFlight(finState.data) && !(opts && opts.checking))) {
+      if (finState.refreshBusy || finState.plaidQuietPoll || (finRefreshInFlight(finState.data) && !(opts && opts.checking))) {
         cancelBluevineRefresh();
         return;
       }
@@ -10666,11 +10835,9 @@
     if (!auto && state.tab === 'fin') renderFinance();
     if (!auto && finState.bvPanelOpen) openBluevinePanel();
     var bvCtrl = newAbort('bv');
-    fetch(RELAY_URL + '/bluevine-refresh', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: pin }), cache: 'no-store',
-      signal: bvCtrl ? bvCtrl.signal : undefined
-    }).then(function (resp) {
+    var beforeIso = finBankAsOf(finState.data);
+    var force = finBankNeedsForce(finState.data);
+    postBankSync(pin, force, bvCtrl ? bvCtrl.signal : undefined).then(function (resp) {
       return resp.json().catch(function () { return null; }).then(function (j) {
         if (finState.bvCancelled) return;
         var refresh = finPickRefresh(j);
@@ -10693,6 +10860,9 @@
             if (finNeedsReconnect(finState.data)) {
               finState.refreshMsg = '';
               if (!finState.bvQuiet) finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
+            } else if (j.refresh_requested === true && !finVerifiedAdvanced(beforeIso, finBankAsOf(finState.data))) {
+              if (!finState.bvQuiet) finState.refreshMsg = 'Checking Bluevine...';
+              startPlaidStatusPoll(beforeIso);
             } else if (finRefreshInFlight(finState.data) && !finRefreshDone(finState.data)) {
               if (!finState.bvQuiet) finState.refreshMsg = 'Checking Bluevine...';
               startBluevinePoll();
@@ -10740,8 +10910,13 @@
       var polling = !!finState.pollTimer;
       if (finState.bvQuiet && !polling) finishBvAutoUi();
       if (!finState.bvQuiet) {
-        finState.refreshBusy = false;
-        markBluevineChecking(finBvBusy());
+        if (polling) {
+          finState.refreshBusy = true;
+          markBluevineChecking(true);
+        } else {
+          finState.refreshBusy = false;
+          markBluevineChecking(finBvBusy());
+        }
       }
       if (state.tab === 'fin') renderFinance();
       if (finState.bvPanelOpen) openBluevinePanel();
@@ -12753,16 +12928,23 @@
     flushDeliveredOutbox();
     fetchPullStatus();
     document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        bvHiddenAt = Date.now();
+        return;
+      }
       if (document.visibilityState === 'visible') {
         flushDeliveredOutbox();
         pickupFinancialsAfterReturn();
-        maybeAutoBluevineRefresh();
+        repaintBankFreshness();
+        maybeAutoBluevineRefresh({ foreground: true });
+        bvHiddenAt = 0;
       }
     });
     window.addEventListener('pageshow', function () {
       pickupFinancialsAfterReturn();
       maybeAutoBluevineRefresh();
     });
+    startBankFreshnessWatch();
     maybeAutoBluevineRefresh();
   }
 

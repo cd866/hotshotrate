@@ -104,6 +104,8 @@ var ASSETS = [
   './ops.js?v=379',
   './v377.css',
   './v377.css?v=379',
+  './v378.css',
+  './v378.css?v=379',
   './v379.css',
   './v379.css?v=379',
   './receivables.js',

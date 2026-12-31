@@ -1231,17 +1231,18 @@
       return '<button type="button" data-td-q="' + go + '" aria-label="' + esc(label + ' ' + big + '. Open') + '"><span>' + esc(label) + '</span><b class="brm-amt">' + big + '</b><small>' + esc(sub) + '</small></button>';
     }
     var bvLogo = (A().bluevineLogoHtml) ? A().bluevineLogoHtml('fin-bv-logo-sm') : '';
-    var bankSubHtml = bankUnlocked ? bankAccuracyHtml() : '<small>' + esc(bankSub) + '</small>';
+    var bankSubHtml = bankUnlocked ? '' : '<small>' + esc(bankSub) + '</small>';
     var afterHtml = bankUnlocked ? bankAfterAchHtml() : '';
     var reconHtml = (bankUnlocked && A().reconnectHtml) ? A().reconnectHtml(finSession(), 'fin-bv-reconnect-sm') : '';
     var bankAria = 'Bluevine ' + bankBig + (afterNote ? '. ' + afterNote : '') + (bankSub ? '. ' + bankSub : '') + '. Open balance and transactions';
     var bankCell = '<div class="td-strip-bank">' + bvLogo +
       '<button type="button" data-td-q="bluevine" aria-label="' + esc(bankAria) + '">' + (bvLogo ? '' : '<span>Bluevine</span>') + '<b class="brm-amt">' + bankBig + '</b>' + afterHtml + bankSubHtml + '</button>' + reconHtml + '</div>';
+    var verifiedLine = bankUnlocked ? '<div class="td-bank-verified">' + bankAccuracyHtml() + '</div>' : '';
     return '<section class="td-strip" aria-label="Now">' +
       bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
       cell('Next bill', billBig, billSub, billGo) +
-      '</section>';
+      '</section>' + verifiedLine;
   }
 
   function secMessages(f) {

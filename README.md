@@ -113,6 +113,8 @@ Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, crea
 
 v379: Fuel balance chart marks each fuel purchase and paydown with a dot. Drag or tap to pin the date, type, amount, label, and balance.
 
+v378: Bluevine balance cards show Current only when the bank-verified time is within 3 hours. Older stamps show Outdated in the warning color. Opening the app, or returning after more than 10 minutes, asks Plaid for a fresh Bluevine pull when the stamp is older than 3 hours.
+
 v377: Fuel flow is one balance line over time. It rises with fuel purchases and drops on each repayment or company card paydown. Owed to Ben stays the tie-out balance.
 
 v376: Today lists actions from maintenance, insurance dates, DOT items, unpaid loads, and PIN bills. RAM 3500 and International LT each have a status card with mileage, next service, and last load. Quick add saves an expense, receipt, or odometer draft on the phone after the PIN. RAM 3500 public mileage is 9,757 as of Dec 29. Totni wording on DOT Ready and Tax is historical.
