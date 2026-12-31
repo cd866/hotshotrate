@@ -1,0 +1,29 @@
+/* Black Ram Logistics v381: all expenses owed to Ben. */
+
+.mn-subs {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+}
+.mn-subs .mn-sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 2px 0;
+  color: #c8c2b4;
+  font-size: 12px;
+}
+.mn-lists li { flex-wrap: wrap; }
+.fp-all-owed { margin-top: 10px; }
+.fp-all-break { margin-top: 8px; }
+.fp-all-break summary { cursor: pointer; color: #F2C94C; }
+.fp-all-lines { list-style: none; margin: 8px 0; padding: 0; }
+.fp-all-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+}
+.ff-owed-all { display: inline-block; margin-left: 10px; }

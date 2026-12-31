@@ -349,6 +349,26 @@ function fuelFlowFin() {
         still_owed_to_ben: 4,
         paid_by_ben_out_of_pocket: 4
       },
+      owed_to_ben_all: {
+        owed_to_ben: 9,
+        estimated: true,
+        fuel_subline: { owed_to_ben_fuel: 4 },
+        lines: [
+          { date: '2026-11-26', desc: 'Fuel', amount: 4 },
+          { date: '2026-12-01', desc: 'Truck down', amount: 3 },
+          { date: '2026-12-31', desc: 'Truck note', amount: 2 }
+        ],
+        repayments: [
+          { date: '2026-12-18', desc: 'Repaid', amount: 2, counts_against_current_owed: false }
+        ],
+        paid_by_ben: 11,
+        repaid: 2,
+        owed: 9,
+        tie_out_date: '2026-11-26',
+        open_questions: [
+          { date: '2026-12-15', desc: 'Unconfirmed transfer', amount: 1 }
+        ]
+      },
       lines: [
         { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel' },
         { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
@@ -412,6 +432,11 @@ async function runFuelFlowChart(browser, base, opts) {
       paid: (document.getElementById('ff-tot-paid') || {}).textContent || '',
       unpaid: (document.getElementById('ff-tot-unpaid') || {}).textContent || '',
       owedBen: (document.getElementById('ff-tot-owed-ben') || {}).textContent || '',
+      owedAll: (document.getElementById('ff-tot-owed-all') || {}).textContent || '',
+      fuelOwedLabel: /Fuel owed to Ben/i.test(text),
+      allOwedLabel: /All owed to Ben/i.test(text),
+      fuelHero: (document.getElementById('fp-fuel-owed-n') || {}).textContent || '',
+      allHero: (document.getElementById('fp-all-owed-n') || {}).textContent || '',
       spentLabel: /Fuel spent/i.test(text),
       paidLabel: /Paid down/i.test(text),
       unpaidLabel: /Still owed/i.test(text),
@@ -446,7 +471,18 @@ async function runFuelFlowChart(browser, base, opts) {
   if (state.spent !== '$10.00') throw new Error(opts.label + ' fuel spent was ' + state.spent);
   if (state.paid !== '$8.00') throw new Error(opts.label + ' paid down was ' + state.paid);
   if (state.unpaid !== '$2.00') throw new Error(opts.label + ' still owed was ' + state.unpaid);
-  if (state.owedBen !== '$4.00') throw new Error(opts.label + ' owed to Ben was ' + state.owedBen);
+  if (state.owedBen !== '$4.00') throw new Error(opts.label + ' fuel owed to Ben was ' + state.owedBen);
+  if (state.owedAll !== '$9.00') throw new Error(opts.label + ' all owed to Ben was ' + state.owedAll);
+  if (state.fuelHero !== '$4.00') throw new Error(opts.label + ' fuel overview fuel owed was ' + state.fuelHero);
+  if (state.allHero !== '$9.00') throw new Error(opts.label + ' fuel overview all owed was ' + state.allHero);
+  if (!state.fuelOwedLabel || !state.allOwedLabel) throw new Error(opts.label + ' fuel owed labels are missing');
+  await page.click('#fp-all-owed summary');
+  var breakdown = await page.locator('#fp-all-owed').innerText();
+  if (!/Not counted, needs confirmation/i.test(breakdown)) throw new Error(opts.label + ' open questions heading missing');
+  if (!/Unconfirmed transfer/i.test(breakdown)) throw new Error(opts.label + ' open question missing from breakdown');
+  if (!/already reflected/i.test(breakdown)) throw new Error(opts.label + ' tie-out repayment was not marked');
+  var allAfter = await page.locator('#fp-all-owed-n').innerText();
+  if (allAfter !== '$9.00') throw new Error(opts.label + ' open question changed the owed total');
   if (!state.spentLabel || !state.paidLabel || !state.unpaidLabel || !state.owedBenLabel) throw new Error(opts.label + ' fuel flow header labels are missing');
   if (state.kpiCount !== 3) throw new Error(opts.label + ' fuel flow header should keep 3 numbers');
   if (state.groupToggle) throw new Error(opts.label + ' fuel flow still shows a grouping toggle');
@@ -1339,7 +1375,16 @@ function moneyNowFin() {
       ]
     },
     fuel_paydown: {
-      totals: { still_owed_to_ben: 25, card_balance: 40, fuel_used: 8, paid_back_to_ben: 3 }
+      totals: { still_owed_to_ben: 25, card_balance: 40, fuel_used: 8, paid_back_to_ben: 3 },
+      owed_to_ben_all: {
+        owed_to_ben: 40,
+        fuel_subline: { owed_to_ben_fuel: 25 },
+        lines: [
+          { date: '2026-11-26', desc: 'Fuel', amount: 25 },
+          { date: '2026-12-01', desc: 'Truck down', amount: 10 },
+          { date: '2026-12-31', desc: 'Truck note', amount: 5 }
+        ]
+      }
     },
     lt_deposit: { amount: 15, due: '2027-01-15' },
     callouts: [],
@@ -1394,13 +1439,13 @@ async function runMoneyNow(browser, base, opts) {
       pendingPill: !!(now && now.querySelector('.td-gl-pend, .fin-chip-pending')),
       afterAch: /After ACH/i.test(text),
       card: /Card owed/i.test(text) && /\$40\.00/.test(text),
-      ben: /Owed to Ben/i.test(text) && /\$25\.00/.test(text),
+      ben: /Owed to Ben/i.test(text) && /\$40\.00/.test(text) && /Fuel, truck down, truck note/i.test(text) && /Fuel \$25\.00/.test(text),
       lt: /LT deposit/i.test(text) && /\$15\.00/.test(text),
       loads: /Loads due/i.test(text),
       runway: /Cash runway/i.test(text),
       bill: /Insurance installment/i.test(text) && /Jan 30/.test(text),
       forecast: !!(forecast && /Next 30 days/i.test(forecast.innerText) && /Low point/i.test(forecast.innerText)),
-      payables: !!(lists && /Payables/i.test(lists.innerText) && /Ben, fuel/i.test(lists.innerText)),
+      payables: !!(lists && /Payables/i.test(lists.innerText) && /Ben, owed/i.test(lists.innerText) && /Truck down/i.test(lists.innerText) && !/Ben, fuel/i.test(lists.innerText) && !/Ben, LT deposit/i.test(lists.innerText)),
       receivables: !!(lists && /Receivables/i.test(lists.innerText) && /Demo Broker/i.test(lists.innerText)),
       recon: !!(recon && /looks like Demo Broker/i.test(recon.innerText)),
       def: !!(exp && /\bDEF\b/.test(exp.innerText)),
@@ -1416,8 +1461,8 @@ async function runMoneyNow(browser, base, opts) {
   if (state.pendingPill) throw new Error(opts.label + ' Money now showed a Pending pill');
   if (!state.afterAch) throw new Error(opts.label + ' Money now missing after-ACH tile');
   if (!state.card) throw new Error(opts.label + ' Money now missing card owed');
-  if (!state.ben) throw new Error(opts.label + ' Money now missing owed to Ben');
-  if (!state.lt) throw new Error(opts.label + ' Money now missing LT deposit');
+  if (!state.ben) throw new Error(opts.label + ' Money now missing the full owed to Ben total');
+  if (state.lt) throw new Error(opts.label + ' Money now still shows LT deposit as a separate amount owed');
   if (!state.loads) throw new Error(opts.label + ' Money now missing loads due');
   if (!state.runway) throw new Error(opts.label + ' Money now missing cash runway');
   if (!state.bill) throw new Error(opts.label + ' Money now missing upcoming bill date');

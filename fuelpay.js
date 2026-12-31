@@ -146,11 +146,11 @@
     var owed = money(t.still_owed_to_ben);
     var used = money(t.fuel_used);
     var back = money(t.paid_back_to_ben);
-    var aria = 'Fuel. Still owed to Ben ' + owed +
+    var aria = 'Fuel. Fuel owed to Ben ' + owed +
       '. Fuel used ' + used + '. Paid back ' + back + '. Open the Fuel tab';
     return '<button type="button" class="fin-card fin-fuel-kpi tl-tap" data-fp-open="1" aria-label="' + esc(aria) + '">' +
       '<div class="fp-kpi-top"><span class="fin-kicker">Fuel</span><span class="fp-kpi-go">Open Fuel</span></div>' +
-      '<div class="fp-kpi-owed"><span>Still owed to Ben</span><b>' + esc(owed) + '</b>' +
+      '<div class="fp-kpi-owed"><span>Fuel owed to Ben</span><b>' + esc(owed) + '</b>' +
       (t.still_owed_estimated ? '<em class="fp-est">estimated</em>' : '') + '</div>' +
       '<div class="fp-kpi-row">' +
       '<span>Fuel used <b>' + esc(used) + '</b></span>' +
@@ -433,14 +433,54 @@
     html += '</div></details>';
     return html;
   }
+  function allOwedHtml(fp) {
+    var all = fp && fp.owed_to_ben_all;
+    if (!all || !isNum(all.owed_to_ben)) return '';
+    function row(line, extra) {
+      var desc = line.desc || line.description || line.label || line.note || 'Line';
+      return '<li><span>' + esc((line.date ? day(line.date).replace(/, \d{4}$/, '') + ' ' : '') + desc) +
+        (extra ? ' <i class="fp-est">' + esc(extra) + '</i>' : '') +
+        (line.estimated ? ' <i class="fp-est">estimated</i>' : '') +
+        '</span><b>' + esc(money(line.amount)) + '</b></li>';
+    }
+    var lines = all.lines || all.breakdown || all.items || [];
+    var reps = all.repayments || [];
+    var questions = all.open_questions || [];
+    var tie = all.tie_out_date || all.tie_out || '';
+    var lineHtml = lines.map(function (line) { return row(line); }).join('');
+    var repHtml = reps.map(function (line) {
+      var reflected = line.counts_against_current_owed === false || line.reflected_in_tie_out || line.already_reflected;
+      var mark = reflected ? ('already reflected in the ' + (tie ? day(tie).replace(/, \d{4}$/, '') + ' ' : '') + 'tie-out') : '';
+      return row(line, mark);
+    }).join('');
+    var qHtml = questions.map(function (line) { return row(line); }).join('');
+    var paid = all.paid_by_ben != null ? all.paid_by_ben : all.total_paid_by_ben;
+    var repaid = all.repaid != null ? all.repaid : all.total_repaid;
+    var owed = all.owed != null ? all.owed : all.owed_to_ben;
+    return '<section class="fin-card fp-card fp-all-owed" id="fp-all-owed">' +
+      '<div class="fin-kicker">All owed to Ben</div>' +
+      '<div class="fp-hero-n" id="fp-all-owed-n">' + esc(money(all.owed_to_ben)) + '</div>' +
+      (all.estimated || all.owed_estimated ? '<p class="fp-note">estimated</p>' : '') +
+      '<details class="fp-all-break"><summary>Breakdown</summary>' +
+      (lineHtml ? '<ul class="fp-all-lines">' + lineHtml + '</ul>' : '') +
+      (repHtml ? '<p class="fp-note">Repayments</p><ul class="fp-all-lines">' + repHtml + '</ul>' : '') +
+      '<div class="fp-math-list">' +
+      mathRow('Total paid by Ben', money(paid)) +
+      mathRow('Total repaid', money(repaid)) +
+      mathRow('Owed', money(owed)) +
+      '</div>' +
+      (qHtml ? '<p class="fp-note">Not counted, needs confirmation</p><ul class="fp-all-lines">' + qHtml + '</ul>' : '') +
+      '</details></section>';
+  }
   function overviewHtml(fp) {
     var t = totalsOf(fp);
     return '<section class="fin-card fp-card fp-hero">' +
-      '<div class="fin-kicker">Still owed to Ben</div>' +
-      '<div class="fp-hero-n">' + esc(money(t.still_owed_to_ben)) + '</div>' +
+      '<div class="fin-kicker">Fuel owed to Ben</div>' +
+      '<div class="fp-hero-n" id="fp-fuel-owed-n">' + esc(money(t.still_owed_to_ben)) + '</div>' +
       (t.still_owed_estimated ? '<p class="fp-note">estimated</p>' : '') +
       '<p class="fp-note">As of ' + esc(fp.as_of ? day(fp.as_of) : 'Unknown') + '.</p>' +
       '</section>' +
+      allOwedHtml(fp) +
       owedWaterfallHtml(fp) + fuelUsedFlowHtml(fp) + fundingFlowHtml(fp) +
       chartHtml(fp) + notesHtml(fp);
   }

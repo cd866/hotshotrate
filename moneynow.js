@@ -129,10 +129,29 @@
     if (t && num(t.card_balance) != null) return { amount: num(t.card_balance), asOf: t.card_balance_as_of || '', src: 'Fuel card' };
     return null;
   }
+  function owedAll(d) {
+    var all = d && d.fuel_paydown && d.fuel_paydown.owed_to_ben_all;
+    return all && typeof all === 'object' ? all : null;
+  }
   function owedBen(d) {
+    var all = owedAll(d);
+    if (all && num(all.owed_to_ben) != null) return num(all.owed_to_ben);
     var t = d && d.fuel_paydown && d.fuel_paydown.totals;
     if (t && num(t.still_owed_to_ben) != null) return num(t.still_owed_to_ben);
     return null;
+  }
+  function fuelOwedBen(d) {
+    var all = owedAll(d);
+    var sub = all && (all.fuel_subline || (d.fuel_paydown && d.fuel_paydown.fuel_subline));
+    if (sub && num(sub.owed_to_ben_fuel) != null) return num(sub.owed_to_ben_fuel);
+    var t = d && d.fuel_paydown && d.fuel_paydown.totals;
+    if (t && num(t.still_owed_to_ben) != null) return num(t.still_owed_to_ben);
+    return null;
+  }
+  function benLines(d) {
+    var all = owedAll(d);
+    var lines = all && (all.lines || all.breakdown || all.items);
+    return Array.isArray(lines) ? lines : [];
   }
   function ltDeposit(d) {
     if (!d) return null;
@@ -225,9 +244,19 @@
       return { who: b.who, amount: b.amount, date: b.date, overdue: b.overdue, kind: 'bill' };
     });
     var ben = owedBen(d);
-    if (ben != null && ben > 0.004) rows.push({ who: 'Ben, fuel', amount: ben, date: '', overdue: false, kind: 'fuel' });
+    var all = owedAll(d);
+    if (ben != null && ben > 0.004) {
+      rows.push({
+        who: all ? 'Ben, owed' : 'Ben, fuel',
+        amount: ben,
+        date: '',
+        overdue: false,
+        kind: 'fuel',
+        lines: all ? benLines(d) : []
+      });
+    }
     var lt = ltDeposit(d);
-    if (lt) rows.push({ who: 'Ben, LT deposit', amount: lt.amount, date: lt.due, overdue: lt.due && lt.due < todayIso(), kind: 'lt' });
+    if (lt && !all) rows.push({ who: 'Ben, LT deposit', amount: lt.amount, date: lt.due, overdue: lt.due && lt.due < todayIso(), kind: 'lt' });
     var card = cardOwed(d);
     if (card && card.amount > 0.004) rows.push({ who: card.src, amount: card.amount, date: '', overdue: false, kind: 'card' });
     return rows;
@@ -383,7 +412,9 @@
     var after = afterAchHtml(d);
     var card = cardOwed(d);
     var ben = owedBen(d);
-    var lt = ltDeposit(d);
+    var fuelBen = fuelOwedBen(d);
+    var all = owedAll(d);
+    var lt = all ? null : ltDeposit(d);
     var rec = receivablesOf(d, f);
     var recTot = 0;
     rec.forEach(function (r) { if (r.amount != null) recTot += r.amount; });
@@ -397,8 +428,8 @@
       '<button type="button" class="mn-bank-hit" data-mn-go="bluevine"><span>Bluevine</span><b>' + money(avail) + '</b><small>' + bankSub + '</small></button></div>' +
       tile('After ACH', ach && ach.after != null ? money(ach.after) : money(avail), ach && ach.total > 0.004 ? money(ach.total) + ' ACH out' : 'No ACH waiting', 'bluevine', '') +
       tile('Card owed', card ? money(card.amount) : 'Not on file', card && card.asOf ? 'As of ' + md(card.asOf) : 'AmEx or fuel card', 'acct', card && card.amount > 0 ? 'warn' : '') +
-      tile('Owed to Ben', ben != null ? money(ben) : 'Not on file', 'Fuel paydown', 'fuel', ben > 0 ? 'warn' : '') +
-      tile('LT deposit', lt ? money(lt.amount) : 'Not on file', lt && lt.due ? 'Due ' + md(lt.due) : 'Separate from fuel', 'fin', lt ? 'warn' : '') +
+      tile('Owed to Ben', ben != null ? money(ben) : 'Not on file', all ? ('Fuel, truck down, truck note' + (fuelBen != null ? '<br>Fuel ' + money(fuelBen) : '')) : 'Fuel paydown', 'fuel', ben > 0 ? 'warn' : '') +
+      (all ? '' : tile('LT deposit', lt ? money(lt.amount) : 'Not on file', lt && lt.due ? 'Due ' + md(lt.due) : 'Separate from fuel', 'fin', lt ? 'warn' : '')) +
       tile('Loads due', rec.length ? money(recTot) : '$0.00', rec.length + (rec.length === 1 ? ' open' : ' open'), 'incoming', rec.length ? 'warn' : 'good') +
       tile('Cash runway', rw.days != null ? ((rw.plus ? '90+' : rw.days) + ' days') : 'Not on file', rw.days != null ? (Math.max(1, Math.round(rw.days / 7)) + ' weeks against dated bills') : 'Needs bank and bills', 'bills', rw.days != null && rw.days < 21 ? 'bad' : '') +
       '</div>';
@@ -474,8 +505,14 @@
     var pay = payablesOf(d);
     var rec = receivablesOf(d, f);
     var payRows = pay.length ? pay.map(function (p) {
+      var subs = (p.lines || []).map(function (line) {
+        var desc = line.desc || line.description || line.label || 'Line';
+        var when = line.date ? md(String(line.date).slice(0, 10)) + ' ' : '';
+        return '<li class="mn-sub"><span>' + esc(when + desc) + '</span><b>' + money(line.amount) + '</b></li>';
+      }).join('');
       return '<li><span>' + esc(p.who) + '</span><b>' + money(p.amount) + '</b><small>' +
-        esc(p.date ? ((p.overdue ? 'Overdue ' : 'Due ') + md(p.date)) : 'No date on file') + '</small></li>';
+        esc(p.date ? ((p.overdue ? 'Overdue ' : 'Due ') + md(p.date)) : (p.lines && p.lines.length ? 'Fuel, truck down, truck note' : 'No date on file')) + '</small>' +
+        (subs ? '<ul class="mn-subs">' + subs + '</ul>' : '') + '</li>';
     }).join('') : '<li class="mn-empty">Nothing owed on file.</li>';
     var recRows = rec.length ? rec.map(function (r) {
       var age = r.age != null ? r.age + ' d' : (r.expected ? 'due ' + md(r.expected) : 'age not on file');
