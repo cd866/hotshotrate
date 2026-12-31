@@ -420,6 +420,12 @@ async function runFuelFlowChart(browser, base, opts) {
       groupToggle: !!card.querySelector('[data-ff-group]'),
       dashed: !!(svg && svg.querySelector('.ff-owed-est')),
       payDots: svg ? svg.querySelectorAll('.ff-pay-dot').length : 0,
+      fuelDots: svg ? svg.querySelectorAll('.ff-fuel-dot').length : 0,
+      legend: /Fuel purchase/i.test(text) && /Paydown/i.test(text),
+      touchAction: (function () {
+        var host = document.getElementById('ff-chart');
+        return host ? getComputedStyle(host).touchAction : '';
+      })(),
       yTicks: svg ? svg.querySelectorAll('.ff-ytick').length : 0,
       monthTicks: svg ? svg.querySelectorAll('.ff-xtick').length : 0,
       nowLabel: !!(svg && svg.querySelector('.ff-now')),
@@ -446,6 +452,9 @@ async function runFuelFlowChart(browser, base, opts) {
   if (state.groupToggle) throw new Error(opts.label + ' fuel flow still shows a grouping toggle');
   if (!state.dashed) throw new Error(opts.label + ' estimated segment is not dashed');
   if (state.payDots < 1) throw new Error(opts.label + ' payment drop markers missing');
+  if (state.fuelDots < 1) throw new Error(opts.label + ' fuel purchase dots missing');
+  if (!state.legend) throw new Error(opts.label + ' fuel flow dot legend missing');
+  if (state.touchAction !== 'none') throw new Error(opts.label + ' fuel chart touch-action was ' + state.touchAction);
   if (state.yTicks < 4 || state.yTicks > 6) throw new Error(opts.label + ' fuel flow y gridlines were ' + state.yTicks);
   if (state.monthTicks < 1) throw new Error(opts.label + ' fuel flow month labels missing');
   if (!state.nowLabel) throw new Error(opts.label + ' current balance label missing');
@@ -464,16 +473,24 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!drop.ok) throw new Error(opts.label + ' running line did not decrease on a payment date');
   if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
   if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
-  await page.click('#fuel-flow .ff-hit[data-ff-key="2026-12-21"]');
-  var detail = await page.locator('#ff-detail').innerText();
-  if (!/Balance/i.test(detail)) throw new Error(opts.label + ' tap detail missing the balance');
-  if (!/DEF/i.test(detail)) throw new Error(opts.label + ' tap detail missing DEF line');
-  if (!/estimated/i.test(detail)) throw new Error(opts.label + ' estimated charge not marked in tap detail');
+  await page.click('#fuel-flow .ff-fuel-dot[data-ff-key="2026-12-21"]');
+  var detail = await page.locator('#ff-chart #ff-tip').innerText();
+  if (!/DEF/i.test(detail)) throw new Error(opts.label + ' pinned tooltip missing DEF');
+  if (!/estimated/i.test(detail)) throw new Error(opts.label + ' estimated charge not marked in tooltip');
+  if (!/Balance/i.test(detail)) throw new Error(opts.label + ' tooltip missing the balance');
+  if (!/\$2\.00/.test(detail)) throw new Error(opts.label + ' DEF tooltip amount missing');
+  var pinned = await page.locator('#ff-chart #ff-tip.is-pinned').count();
+  if (!pinned) throw new Error(opts.label + ' tapping a dot did not pin the tooltip');
   if (/Pass-through/i.test(detail)) throw new Error(opts.label + ' pass-through counted as a paydown');
   await page.click('#fuel-flow .ff-pay-dot[data-ff-key="2026-12-22"]');
-  var payDetail = await page.locator('#ff-detail').innerText();
-  if (!/Payment/i.test(payDetail)) throw new Error(opts.label + ' payment dot detail missing the payment');
-  if (!/Paid by/i.test(payDetail)) throw new Error(opts.label + ' payment dot detail missing who paid');
+  var payDetail = await page.locator('#ff-chart #ff-tip').innerText();
+  if (!/Paydown/i.test(payDetail)) throw new Error(opts.label + ' payment tooltip missing Paydown');
+  if (!/Balance/i.test(payDetail)) throw new Error(opts.label + ' payment tooltip missing the balance');
+  var locked = await page.evaluate(function () {
+    var before = document.getElementById('fuel-flow');
+    return !!(before && before.innerText.indexOf('$') >= 0);
+  });
+  if (!locked) throw new Error(opts.label + ' unlocked fuel chart lost its amounts');
   await page.click('#hub-money');
   if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
   await page.waitForSelector('#fin-fuel-flow-link', { timeout: 8000 });

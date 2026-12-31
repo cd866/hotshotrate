@@ -9,6 +9,8 @@
    not reduced a second time by a pre-tie-out repayment. Pass-through
    transfers stay out unless the ledger labels them as repayments.
    DEF stays inside Fuel. Estimated rows draw as a dashed segment.
+   Every charge and paydown is a dot on the line. The chart scrubs to
+   the nearest dot and a tap pins that event.
    Plain ASCII. */
 (function () {
   'use strict';
@@ -17,7 +19,7 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var GROUP_KEY = 'blackram_fuelflow_group_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { group: 'day', sel: '', hover: '', pay: false };
+  var st = { group: 'day', sel: '', hover: '', pay: false, pin: '', scrub: false };
   var lastHostW = 0;
 
   function esc(v) {
@@ -142,23 +144,32 @@
           amount: -amt,
           side: 'out',
           product: productKey(line.product),
+          kind: productKey(line.product) === 'def' ? 'DEF' : 'Fuel',
+          label: line.vendor || line.note || line.memo || prod,
           estimated: !!line.estimated
         });
         return;
       }
-      if (isPaydown(line)) {
+      if (isPaydown(line) || line.type === 'ben_payment') {
+        var benOut = line.type === 'ben_payment';
         items.push({
           date: when,
-          desc: paydownLabel(line) + (line.counterparty ? ' | ' + line.counterparty : ''),
-          category: paydownLabel(line),
+          desc: (benOut ? 'Ben out of pocket' : paydownLabel(line)) + (line.counterparty ? ' | ' + line.counterparty : ''),
+          category: benOut ? 'Ben out of pocket' : paydownLabel(line),
           amount: amt,
-          side: 'in',
+          side: benOut ? 'ben' : 'in',
+          kind: 'Paydown',
           who: line.counterparty || (line.type === 'company_card_payment' ? 'Company' : 'Ben'),
+          label: line.counterparty || line.note || line.memo || line.method || (benOut ? 'Ben out of pocket' : paydownLabel(line)),
           estimated: !!line.estimated
         });
       }
     });
-    items.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    items.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      var rank = { out: 0, ben: 1, in: 2 };
+      return (rank[a.side] || 0) - (rank[b.side] || 0);
+    });
     return items;
   }
 
@@ -224,6 +235,7 @@
         keys.push(key);
       }
       if (it.side === 'in') map[key].inAmt += it.amount;
+      else if (it.side === 'ben') { /* marker only: Ben fronting fuel does not change still-owed */ }
       else {
         map[key].outAmt += Math.abs(it.amount);
         if (it.product === 'def') map[key].def += Math.abs(it.amount);
@@ -239,6 +251,21 @@
       var b = map[key];
       run += b.outAmt - b.inAmt;
       b.owed = run;
+    });
+    var eventRun = 0;
+    var events = [];
+    items.forEach(function (it) {
+      if (it.side === 'out') eventRun += Math.abs(it.amount);
+      else if (it.side === 'in') eventRun -= it.amount;
+      events.push({
+        date: it.date,
+        kind: it.kind || (it.side === 'out' ? 'Fuel' : 'Paydown'),
+        amount: Math.abs(it.amount),
+        label: it.label || it.desc,
+        owed: eventRun,
+        estimated: !!it.estimated,
+        side: it.side
+      });
     });
     var t = (fp && fp.totals) || {};
     var spent = isNum(t.fuel_used) ? Number(t.fuel_used) : sumCharges(items);
@@ -259,7 +286,8 @@
       spentEstimated: !!t.fuel_used_estimated,
       first: first,
       today: today,
-      items: items
+      items: items,
+      events: events
     };
   }
 
@@ -281,6 +309,7 @@
 
   function chartSvg(S) {
     var buckets = S.buckets;
+    var events = S.events || [];
     var n = Math.max(buckets.length, 1);
     var phone = window.innerWidth < 768;
     var host = document.getElementById('ff-chart');
@@ -295,15 +324,30 @@
       hi = Math.max(hi, b.owed);
       lo = Math.min(lo, b.owed);
     });
+    events.forEach(function (ev) {
+      hi = Math.max(hi, ev.owed);
+      lo = Math.min(lo, ev.owed);
+    });
     var top = niceCeil(hi);
     var bot = lo < -0.004 ? -niceCeil(-lo) : 0;
     var span = Math.max(top - bot, 1);
     function Y(v) { return T + (top - v) / span * (H - T - B); }
     var inner = Math.max(W - L - R, 40);
     function X(i) { return n === 1 ? L + inner / 2 : L + inner * i / (n - 1); }
-    var points = buckets.map(function (b, i) {
-      return { x: X(i), y: Y(b.owed), b: b, i: i };
+    var dayIndex = {};
+    buckets.forEach(function (b, i) { dayIndex[b.key] = i; });
+    var points = [{ x: X(0), y: Y(0), estimated: false }];
+    var plotted = events.map(function (ev, idx) {
+      var i = dayIndex[ev.date];
+      if (i == null) i = 0;
+      var pt = { x: X(i), y: Y(ev.owed), estimated: !!ev.estimated, ev: ev, idx: idx };
+      points.push(pt);
+      return pt;
     });
+    if (buckets.length) {
+      var lastB = buckets[buckets.length - 1];
+      points.push({ x: X(buckets.length - 1), y: Y(lastB.owed), estimated: false });
+    }
     var o = ['<svg class="ff-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Fuel balance still owed over time">'];
     o.push('<defs><linearGradient id="ff-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F2C94C" stop-opacity=".28"/><stop offset="100%" stop-color="#F2C94C" stop-opacity=".02"/></linearGradient></defs>');
     var ticks = 4;
@@ -328,56 +372,39 @@
       var dashed = '';
       for (var s = 1; s < points.length; s++) {
         var seg = 'M' + points[s - 1].x.toFixed(1) + ' ' + points[s - 1].y.toFixed(1) + 'H' + points[s].x.toFixed(1) + 'V' + points[s].y.toFixed(1);
-        if (points[s].b.estimated || points[s - 1].b.estimated) dashed += seg;
+        if (points[s].estimated || points[s - 1].estimated) dashed += seg;
         else solid += seg;
       }
       if (solid) o.push('<path class="ff-owed" data-ff-step="1" fill="none" stroke="#F2C94C" stroke-width="2.2" stroke-linejoin="round" d="' + solid + '"/>');
       if (dashed) o.push('<path class="ff-owed ff-owed-est" data-ff-step="1" data-ff-est="1" fill="none" stroke="#F2C94C" stroke-width="2.2" stroke-dasharray="5 4" stroke-linejoin="round" d="' + dashed + '"/>');
       if (!solid && !dashed) o.push('<path class="ff-owed" data-ff-step="1" fill="none" stroke="#F2C94C" stroke-width="2.2" d="' + stepPath(points) + '"/>');
     }
-    buckets.forEach(function (b, i) {
-      var x0 = i === 0 ? L : (X(i - 1) + X(i)) / 2;
-      var x1 = i === n - 1 ? W - R : (X(i) + X(i + 1)) / 2;
-      o.push('<rect class="ff-hit" data-ff-key="' + esc(b.key) + '" x="' + x0.toFixed(1) + '" y="' + T + '" width="' + Math.max(x1 - x0, 1).toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent"/>');
+    o.push('<line class="ff-cross" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" stroke="rgba(245,241,230,.55)" stroke-width="1" visibility="hidden"/>');
+    plotted.forEach(function (p) {
+      var pay = p.ev.side !== 'out';
+      var fill = pay ? '#34D399' : '#F2C94C';
+      var cls = pay ? 'ff-dot ff-pay-dot' : 'ff-dot ff-fuel-dot';
+      o.push('<circle class="' + cls + '" data-ff-ev="' + p.idx + '" data-ff-key="' + esc(p.ev.date) + '" data-ff-x="' + p.x.toFixed(1) + '" data-ff-y="' + p.y.toFixed(1) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (phone ? 4.2 : 4.6) + '" fill="' + fill + '" stroke="' + (p.ev.estimated ? '#F5F1E6' : '#0E0E10') + '" stroke-width="1.4"' + (p.ev.estimated ? ' stroke-dasharray="2 1.5"' : '') + '/>');
     });
-    points.forEach(function (p) {
-      if (p.b.inAmt > 0.004) {
-        o.push('<circle class="ff-pay-dot" data-ff-key="' + esc(p.b.key) + '" data-ff-pay="1" data-ff-owed="' + p.b.owed.toFixed(2) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#F2C94C" stroke="#0E0E10" stroke-width="1.4"/>');
-      }
-    });
-    if (points.length) {
-      var last = points[points.length - 1];
-      o.push('<text class="ff-now" x="' + (W - 6) + '" y="' + Math.max(T + 16, Math.min(H - B - 4, last.y + 5)).toFixed(1) + '" text-anchor="end" font-size="' + (phone ? 15 : 20) + '" font-weight="700" fill="#F2C94C">' + esc(money(last.b.owed)) + '</text>');
+    if (buckets.length) {
+      var last = buckets[buckets.length - 1];
+      o.push('<text class="ff-now" x="' + (W - 6) + '" y="' + Math.max(T + 16, Math.min(H - B - 4, Y(last.owed) + 5)).toFixed(1) + '" text-anchor="end" font-size="' + (phone ? 15 : 20) + '" font-weight="700" fill="#F2C94C">' + esc(money(last.owed)) + '</text>');
     }
     o.push('</svg>');
     return { html: o.join(''), width: W };
   }
 
-  function detailHtml(S) {
-    var key = st.sel || st.hover;
-    if (!key) return '<p class="ff-fine">Tap a payment dot for who paid, or tap the line for that day\'s balance and items.</p>';
-    var b = null;
-    S.buckets.forEach(function (row) { if (row.key === key) b = row; });
-    if (!b) return '<p class="ff-fine">Tap a payment dot for who paid, or tap the line for that day\'s balance and items.</p>';
-    var title = dayLbl(b.key);
-    if (st.pay && b.inAmt > 0.004) {
-      var pays = b.items.filter(function (it) { return it.side === 'in'; });
-      var rowsPay = pays.map(function (it) {
-        return '<li class="ff-item"><span class="ff-item-d">Paid by ' + esc(it.who || 'Unknown') +
-          (it.estimated ? ' <i class="ff-est">estimated</i>' : '') +
-          '</span><span class="ff-item-c">' + esc(it.category) + '</span><b class="pos">+' + money(it.amount) + '</b></li>';
-      }).join('');
-      return '<div class="ff-detail" id="ff-detail"><div class="ff-detail-h"><b>' + esc(title) + '</b><span>Payment ' +
-        money(b.inAmt) + '</span></div><ul class="ff-items">' + rowsPay + '</ul></div>';
-    }
-    var rows = b.items.slice().sort(function (a, c) { return Math.abs(c.amount) - Math.abs(a.amount); }).map(function (it) {
-      return '<li class="ff-item"><span class="ff-item-d">' + esc(it.desc) + (it.estimated ? ' <i class="ff-est">estimated</i>' : '') +
-        '</span><span class="ff-item-c">' + esc(it.category) + '</span><b class="' + (it.amount >= 0 ? 'pos' : 'neg') + '">' +
-        (it.amount >= 0 ? '+' : '') + money(it.amount) + '</b></li>';
-    }).join('');
-    return '<div class="ff-detail" id="ff-detail"><div class="ff-detail-h"><b>' + esc(title) + '</b><span>Balance ' +
-      money(b.owed) + '</span></div>' +
-      (rows ? '<ul class="ff-items">' + rows + '</ul>' : '<p class="ff-fine">No fuel items on this date.</p>') + '</div>';
+  function tipHtml(ev, pinned) {
+    if (!ev) return '';
+    return '<div class="ff-tip' + (pinned ? ' is-pinned' : '') + '" id="ff-tip">' +
+      '<b>' + esc(dayLbl(ev.date)) + '</b>' +
+      '<span>' + esc(ev.kind) + (ev.estimated ? ' estimated' : '') + '</span>' +
+      '<span>' + money(ev.amount) + '</span>' +
+      '<span>' + esc(ev.label || '') + '</span>' +
+      '<span>Balance ' + money(ev.owed) + '</span></div>';
+  }
+  function detailHtml() {
+    return '<div class="ff-tip-slot" id="ff-detail"><p class="ff-fine">Drag across the chart or tap a dot to see that fuel purchase or paydown.</p></div>';
   }
 
   function html(d) {
@@ -395,8 +422,9 @@
       '<div class="ff-kpi"><span>Still owed</span><b class="' + (S.unpaid > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-unpaid">' + money(S.unpaid) + '</b></div></div>' +
       '<p class="ff-owed-ben">Owed to Ben <b id="ff-tot-owed-ben">' + (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
       (S.owedEstimated ? ' <i class="ff-est">estimated</i>' : '') + '</p>' +
-      '<div class="ff-scroll" id="ff-chart">' + chart.html + '</div>' +
-      detailHtml(S) +
+      '<div class="ff-legend"><span><i class="ff-lg-fuel"></i>Fuel purchase</span><span><i class="ff-lg-pay"></i>Paydown</span></div>' +
+      '<div class="ff-scroll" id="ff-chart">' + chart.html + '<div class="ff-tip" id="ff-tip" hidden></div></div>' +
+      '<p class="ff-fine">Drag across the chart or tap a dot to pin that fuel purchase or paydown.</p>' +
       '</section>';
   }
 
@@ -438,38 +466,111 @@
         redraw();
       }
     });
-    function pick(key, pay) {
-      if (!key) return;
-      st.sel = key;
-      st.pay = !!pay;
+    var host = card.querySelector('#ff-chart');
+    function eventsNow() {
       var d = payload();
-      if (!d) return;
-      var S = seriesOf(d, 'day');
-      var tmp = document.createElement('div');
-      tmp.innerHTML = detailHtml(S);
-      var next = tmp.firstChild;
-      var old = card.querySelector('#ff-detail') || card.querySelector('.ff-scroll + .ff-fine');
-      if (old && next) old.replaceWith(next);
+      if (!d) return [];
+      return seriesOf(d, 'day').events || [];
     }
-    card.addEventListener('click', function (e) {
-      var dot = e.target.closest('[data-ff-pay]');
-      if (dot) {
-        pick(dot.getAttribute('data-ff-key'), true);
-        return;
+    function nearest(svgX, svgY) {
+      var dots = card.querySelectorAll('.ff-dot');
+      var best = null, bestDist = Infinity;
+      dots.forEach(function (dot) {
+        var dx = Number(dot.getAttribute('data-ff-x')) - svgX;
+        var dy = svgY == null ? 0 : Number(dot.getAttribute('data-ff-y')) - svgY;
+        var dist = dx * dx + dy * dy * 0.15;
+        if (dist < bestDist) { bestDist = dist; best = dot; }
+      });
+      return best;
+    }
+    function svgXFromEvent(e) {
+      var svg = card.querySelector('.ff-svg');
+      if (!svg) return 0;
+      var rect = svg.getBoundingClientRect();
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      var width = vb && vb.width ? vb.width : rect.width;
+      var clientX = e.clientX;
+      if (e.touches && e.touches[0]) clientX = e.touches[0].clientX;
+      if (e.changedTouches && e.changedTouches[0] && clientX == null) clientX = e.changedTouches[0].clientX;
+      return (clientX - rect.left) / Math.max(rect.width, 1) * width;
+    }
+    function showEvent(idx, pinned) {
+      var events = eventsNow();
+      var ev = events[idx];
+      var tip = card.querySelector('#ff-tip');
+      var slot = card.querySelector('#ff-detail');
+      var cross = card.querySelector('.ff-cross');
+      var dot = card.querySelector('.ff-dot[data-ff-ev="' + idx + '"]');
+      if (!ev || !tip || !dot) return;
+      st.hover = String(idx);
+      if (pinned) st.pin = String(idx);
+      if (cross) {
+        cross.setAttribute('x1', dot.getAttribute('data-ff-x'));
+        cross.setAttribute('x2', dot.getAttribute('data-ff-x'));
+        cross.setAttribute('visibility', 'visible');
       }
-      var hit = e.target.closest('[data-ff-key]');
-      if (hit) pick(hit.getAttribute('data-ff-key'), false);
-    });
-    card.addEventListener('mousemove', function (e) {
-      var dot = e.target.closest('[data-ff-pay]');
-      var hit = dot || e.target.closest('[data-ff-key]');
-      if (!hit) return;
-      var key = hit.getAttribute('data-ff-key');
-      var pay = !!dot;
-      if (st.hover === key && st.pay === pay) return;
-      st.hover = key;
-      if (!st.sel) pick(key, pay);
-    });
+      card.querySelectorAll('.ff-dot').forEach(function (node) { node.classList.remove('is-on'); });
+      dot.classList.add('is-on');
+      var htmlTip = tipHtml(ev, !!st.pin && st.pin === String(idx));
+      tip.hidden = false;
+      tip.outerHTML = htmlTip;
+      if (slot) slot.textContent = '';
+      var live = card.querySelector('#ff-chart #ff-tip');
+      var hostBox = host.getBoundingClientRect();
+      var svg = card.querySelector('.ff-svg');
+      var svgBox = svg.getBoundingClientRect();
+      var x = svgBox.left - hostBox.left + Number(dot.getAttribute('data-ff-x')) / Number(svg.viewBox.baseVal.width) * svgBox.width;
+      var y = svgBox.top - hostBox.top + Number(dot.getAttribute('data-ff-y')) / Number(svg.viewBox.baseVal.height) * svgBox.height;
+      if (live) {
+        var left = Math.max(8, Math.min(hostBox.width - live.offsetWidth - 8, x + 10));
+        var top = Math.max(8, y - live.offsetHeight - 8);
+        live.style.left = left + 'px';
+        live.style.top = top + 'px';
+      }
+    }
+    function svgYFromEvent(e) {
+      var svg = card.querySelector('.ff-svg');
+      if (!svg) return 0;
+      var rect = svg.getBoundingClientRect();
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      var height = vb && vb.height ? vb.height : rect.height;
+      var clientY = e.clientY;
+      if (e.touches && e.touches[0]) clientY = e.touches[0].clientY;
+      return (clientY - rect.top) / Math.max(rect.height, 1) * height;
+    }
+    function scrubTo(e, pinned) {
+      var dot = nearest(svgXFromEvent(e), svgYFromEvent(e));
+      if (!dot) return;
+      showEvent(Number(dot.getAttribute('data-ff-ev')), pinned);
+    }
+    if (host) {
+      host.addEventListener('pointerdown', function (e) {
+        st.scrub = true;
+        try { host.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        scrubTo(e, false);
+      });
+      host.addEventListener('pointermove', function (e) {
+        if (!st.scrub && e.pointerType !== 'mouse') return;
+        if (st.pin && !st.scrub && e.pointerType === 'mouse') {
+          scrubTo(e, false);
+          return;
+        }
+        if (st.scrub || e.pointerType === 'mouse') scrubTo(e, false);
+      });
+      host.addEventListener('pointerup', function (e) {
+        st.scrub = false;
+        var hit = e.target.closest && e.target.closest('.ff-dot');
+        if (hit) showEvent(Number(hit.getAttribute('data-ff-ev')), true);
+        else scrubTo(e, true);
+      });
+      host.addEventListener('pointerleave', function () {
+        if (st.pin) showEvent(Number(st.pin), true);
+      });
+      host.addEventListener('touchmove', function (e) {
+        if (st.scrub) e.preventDefault();
+      }, { passive: false });
+    }
+    if (st.pin) showEvent(Number(st.pin), true);
   }
 
   function mount() {
