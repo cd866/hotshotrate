@@ -303,6 +303,137 @@ async function runCashFlowChart(browser, base, opts) {
   await context.close();
 }
 
+function fuelFlowFin() {
+  return {
+    schema: 1,
+    as_of: '2026-12-31T08:00:00-06:00',
+    bank_as_of: '2026-12-31T08:00:00-06:00',
+    account: {
+      bank: 'Demo',
+      name: 'Checking',
+      last4: '0000',
+      available: 50,
+      available_balance: 50,
+      posted_balance: 50
+    },
+    projection: {
+      base: [['2026-12-31', 50], ['2026-12-31', 50]],
+      if_paid: [],
+      low30: { balance: 50, date: '2026-12-31' },
+      low60: { balance: 50, date: '2026-12-31' },
+      events: []
+    },
+    bills: [],
+    transactions: [],
+    fuel_paydown: {
+      as_of: '2026-12-31',
+      title: 'Fuel',
+      totals: {
+        fuel_used: 10,
+        fuel_used_diesel: 8,
+        fuel_used_def: 2,
+        paid_back_to_ben: 3,
+        company_funded_card_payments: 3,
+        still_owed_to_ben: 4,
+        paid_by_ben_out_of_pocket: 4
+      },
+      lines: [
+        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel' },
+        { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
+        { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
+        { id: 'p2', type: 'company_card_payment', date: '2026-12-23', amount: 3 },
+        { id: 'p3', type: 'passthrough', date: '2026-12-24', amount: 5 },
+        { id: 'p4', type: 'ben_payment', date: '2026-12-20', amount: 4 }
+      ]
+    },
+    income_pending_total: 0,
+    callouts: [],
+    bv_refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' }
+  };
+}
+
+async function runFuelFlowChart(browser, base, opts) {
+  console.log('fuel flow', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: fuelFlowFin(), refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, needs_reconnect: false }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+  });
+  await page.goto(base + '/#fuel', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await page.click('#hub-money');
+  if (await page.locator('#tab-fuel').count()) await page.click('#tab-fuel');
+  await page.waitForSelector('#fuel-flow .ff-svg', { timeout: 10000 });
+  var state = await page.evaluate(function () {
+    var card = document.getElementById('fuel-flow');
+    var svg = card && card.querySelector('.ff-svg');
+    var text = card ? card.innerText : '';
+    return {
+      hidden: !card || (card.offsetParent === null && card.getClientRects().length === 0),
+      svg: !!(svg && svg.getBoundingClientRect().width > 40 && svg.querySelectorAll('.ff-bar').length >= 2),
+      owedLine: !!(svg && svg.querySelector('.ff-owed')),
+      spent: (document.getElementById('ff-tot-spent') || {}).textContent || '',
+      diesel: (document.getElementById('ff-tot-diesel') || {}).textContent || '',
+      def: (document.getElementById('ff-tot-def') || {}).textContent || '',
+      paid: (document.getElementById('ff-tot-paid') || {}).textContent || '',
+      owed: (document.getElementById('ff-tot-owed') || {}).textContent || '',
+      dayBtn: !!card.querySelector('[data-ff-group="day"]'),
+      weekBtn: !!card.querySelector('[data-ff-group="week"]'),
+      monthBtn: !!card.querySelector('[data-ff-group="month"]'),
+      hatch: !!(svg && svg.querySelector('pattern#ff-est')),
+      paidShort: /Paid short/i.test(text),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  });
+  if (state.hidden) throw new Error(opts.label + ' fuel flow chart stayed hidden after unlock');
+  if (!state.svg) throw new Error(opts.label + ' fuel flow chart did not render bars');
+  if (!state.owedLine) throw new Error(opts.label + ' fuel flow chart missing still-unpaid line');
+  if (!state.dayBtn || !state.weekBtn || !state.monthBtn) throw new Error(opts.label + ' fuel flow grouping toggle missing');
+  if (state.spent !== '$10.00') throw new Error(opts.label + ' fuel spent was ' + state.spent);
+  if (state.diesel !== '$8.00') throw new Error(opts.label + ' diesel was ' + state.diesel);
+  if (state.def !== '$2.00') throw new Error(opts.label + ' DEF was ' + state.def);
+  if (state.paid !== '$6.00') throw new Error(opts.label + ' paid down was ' + state.paid);
+  if (state.owed !== '$4.00') throw new Error(opts.label + ' still owed was ' + state.owed);
+  if (!state.hatch) throw new Error(opts.label + ' estimated hatch pattern missing');
+  if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
+  if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
+  await page.click('#fuel-flow [data-ff-group="month"]');
+  await page.waitForSelector('#fuel-flow [data-ff-group="month"][aria-pressed="true"]', { timeout: 4000 });
+  await page.click('#fuel-flow .ff-hit');
+  var detail = await page.locator('#ff-detail').innerText();
+  if (!/DEF/i.test(detail)) throw new Error(opts.label + ' tap detail missing DEF line');
+  if (!/estimated/i.test(detail)) throw new Error(opts.label + ' estimated charge not marked in tap detail');
+  if (/Pass-through/i.test(detail)) throw new Error(opts.label + ' pass-through counted as a paydown');
+  await page.click('#hub-money');
+  if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
+  await page.waitForSelector('#fin-fuel-flow-link', { timeout: 8000 });
+  if (errors.length) throw new Error(opts.label + ' fuel flow page errors: ' + errors.join(' | '));
+  console.log('  chart rendered', state.spent, state.paid, state.owed);
+  await context.close();
+}
+
 async function runBluevineAutoRefresh(browser, base) {
   console.log('bluevine auto-refresh');
   var context = await browser.newContext({
@@ -478,6 +609,22 @@ async function main() {
       viewport: { width: 1440, height: 900 }
     });
     await runCashFlowChart(browser, base, {
+      label: '2560x1080',
+      touch: false,
+      viewport: { width: 2560, height: 1080 }
+    });
+    await runFuelFlowChart(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runFuelFlowChart(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
+    await runFuelFlowChart(browser, base, {
       label: '2560x1080',
       touch: false,
       viewport: { width: 2560, height: 1080 }

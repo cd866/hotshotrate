@@ -1,0 +1,139 @@
+/* Black Ram Logistics v369: all-time Fuel flow chart. */
+
+.ff-card { grid-column: 1 / -1; }
+.ff-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.ff-head .ff-fine { margin: 6px 0 0; max-width: 56rem; }
+.ff-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.ff-kpi {
+  background: #16141c;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.ff-kpi span {
+  display: block;
+  font-family: Archivo, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9a93a8;
+}
+.ff-kpi b {
+  display: block;
+  margin-top: 4px;
+  font-family: "Archivo Black", Archivo, sans-serif;
+  font-size: 20px;
+  line-height: 1.15;
+  color: #F5F1E6;
+}
+.ff-kpi em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 11px;
+  color: #F2C94C;
+}
+.ff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #c8c2b4;
+}
+.ff-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.ff-lg-in { background: #34D399; }
+.ff-lg-out { background: #F87171; }
+.ff-lg-def { background: #E879F9; }
+.ff-lg-owed { background: #F2C94C; height: 3px; width: 16px; border-radius: 2px; }
+.ff-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #0b0a0e;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.14);
+}
+.ff-svg { display: block; max-width: none; }
+.ff-hit { cursor: pointer; }
+.ff-fine { color: #9a93a8; font-size: 13px; line-height: 1.4; }
+.ff-detail { margin-top: 12px; }
+.ff-detail-h {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+.ff-detail-h b { font-family: "Archivo Black", Archivo, sans-serif; }
+.ff-detail-h span { color: #c8c2b4; font-size: 13px; }
+.ff-items { list-style: none; margin: 0; padding: 0; }
+.ff-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+  align-items: baseline;
+}
+.ff-item-d { color: #F5F1E6; }
+.ff-item-c { color: #9a93a8; font-size: 12px; }
+.ff-est {
+  font-style: normal;
+  font-size: 11px;
+  color: #F2C94C;
+  border-bottom: 1px dashed #F2C94C;
+}
+.ff-card .pos { color: #34D399; }
+.ff-card .neg { color: #FCA5A5; }
+.fin-fuel-flow-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 4px;
+  color: #F2C94C;
+  font: 700 13px Archivo, sans-serif;
+  text-decoration: none;
+}
+
+@media (max-width: 719px) {
+  .ff-kpis { grid-template-columns: 1fr 1fr; }
+  .ff-kpi:last-child { grid-column: 1 / -1; }
+  .ff-kpi b { font-size: 18px; white-space: nowrap; }
+  .ff-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .ff-item-c { grid-column: 1 / -1; }
+}
+
+@media (min-width: 768px) {
+  .fp-view > #fuel-flow { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1024px) {
+  html #fin-root > .fin-fuel-flow-link { grid-column: 1 / -1; }
+  .ff-card { padding: 18px 20px 16px; }
+  .ff-kpi b { font-size: 22px; }
+}
+
+@media (min-width: 1800px) {
+  .ff-kpi b { font-size: 26px; }
+  .ff-scroll { min-height: 340px; }
+}
