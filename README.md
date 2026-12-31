@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v375: Today shows a Money now panel after the PIN unlock: Bluevine with the verified time, the after-ACH balance, card owed, fuel owed to Ben, the LT deposit when the books have it, loads due, upcoming bills, and cash runway. A Next 30 days forecast starts from bank cash, adds expected load pay, and subtracts scheduled bills, with a low-point warning. Finance lists payables, receivables by broker with age, deposit-match prompts, and expense categories by month. DEF stays its own line. Other costs stay on separate rows.
+
 v374: The LLC EIN stays hidden until the app PIN. Tax and Team show a mask while locked, then the relay company EIN with Copy. Public tax files no longer include any EIN digits.
 
 v373: Fuel flow and Finance cash flow charts keep payment bars separate from charges, label each payment, and draw a stepped running line that drops on payment dates. Day view is the default.
