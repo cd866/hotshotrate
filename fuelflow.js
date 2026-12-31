@@ -1,16 +1,14 @@
-/* Black Ram Logistics - all-time Fuel flow chart (v373).
-   Payment bars stay separate from charges. The running line is a step
-   that drops on each payment date. Day view is the default.
+/* Black Ram Logistics - all-time Fuel balance chart.
    PIN-gated: every amount comes from data.fuel_paydown on the relay
    /financials payload the Fuel screen already loads. Nothing financial
    is stored in this repo. The chart stays off the page until unlock.
-   Charges (diesel and DEF) go below zero. Every repayment and
-   company_card_payment row goes above zero, including repayments that
-   predate the Ben tie-out. The running line is charges minus those
-   paydowns: fuel the company has not yet paid back. Owed to Ben stays
-   totals.still_owed_to_ben and is not reduced a second time by a
-   pre-tie-out repayment. Pass-through transfers stay out unless the
-   ledger labels them as repayments.
+   One line shows fuel still owed over time: cumulative charges minus
+   every repayment and company_card_payment, including repayments that
+   predate the Ben tie-out. The line rises with fuel purchases and drops
+   on each payment. Owed to Ben stays totals.still_owed_to_ben and is
+   not reduced a second time by a pre-tie-out repayment. Pass-through
+   transfers stay out unless the ledger labels them as repayments.
+   DEF stays inside Fuel. Estimated rows draw as a dashed segment.
    Plain ASCII. */
 (function () {
   'use strict';
@@ -19,7 +17,7 @@
   var PIN_KEY = 'blackram_relay_pin_v1';
   var GROUP_KEY = 'blackram_fuelflow_group_v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { group: 'day', sel: '', hover: '', scrolled: false };
+  var st = { group: 'day', sel: '', hover: '', pay: false };
   var lastHostW = 0;
 
   function esc(v) {
@@ -155,6 +153,7 @@
           category: paydownLabel(line),
           amount: amt,
           side: 'in',
+          who: line.counterparty || (line.type === 'company_card_payment' ? 'Company' : 'Ben'),
           estimated: !!line.estimated
         });
       }
@@ -205,6 +204,7 @@
     var first = items.length ? items[0].date : today;
     items.forEach(function (it) { if (it.date < first) first = it.date; });
     if (first > today) first = today;
+    group = 'day';
     var start = bucketKey(first, group);
     var end = bucketKey(today, group);
     var map = {};
@@ -263,133 +263,140 @@
     };
   }
 
-  function chartSvg(S, group) {
+  function niceCeil(v) {
+    if (!(v > 0)) return 1;
+    var exp = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var n = v / exp;
+    var nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+    return nice * exp;
+  }
+  function stepPath(points) {
+    if (!points.length) return '';
+    var d = 'M' + points[0].x.toFixed(1) + ' ' + points[0].y.toFixed(1);
+    for (var i = 1; i < points.length; i++) {
+      d += 'H' + points[i].x.toFixed(1) + 'V' + points[i].y.toFixed(1);
+    }
+    return d;
+  }
+
+  function chartSvg(S) {
     var buckets = S.buckets;
     var n = Math.max(buckets.length, 1);
     var phone = window.innerWidth < 768;
-    var minBar = group === 'month' ? 48 : (group === 'week' ? 32 : 22);
     var host = document.getElementById('ff-chart');
     var hostW = host ? Math.round(host.clientWidth) : 0;
-    var contentW = n * minBar + 72;
-    var W = phone ? Math.max(hostW || 360, contentW) : Math.max(hostW || 720, 640);
-    var H = phone ? 260 : (window.innerWidth >= 1800 ? 360 : 300);
-    var L = 48, R = 48, T = 22, B = 40;
-    var barMax = 1;
-    var runHi = 1, runLo = 0;
+    var W = hostW > 40 ? hostW : (phone ? 358 : 720);
+    var H = phone ? 248 : (window.innerWidth >= 1800 ? 380 : 320);
+    var L = phone ? 44 : 56;
+    var R = phone ? 78 : 108;
+    var T = 16, B = 34;
+    var hi = 1, lo = 0;
     buckets.forEach(function (b) {
-      barMax = Math.max(barMax, b.inAmt, b.outAmt);
-      runHi = Math.max(runHi, b.owed);
-      runLo = Math.min(runLo, b.owed);
+      hi = Math.max(hi, b.owed);
+      lo = Math.min(lo, b.owed);
     });
-    function Ybar(v) { return T + (barMax - v) / (barMax * 2) * (H - T - B); }
-    function Yrun(v) { return T + (runHi - v) / Math.max(runHi - runLo, 1) * (H - T - B); }
-    function barH(amount) {
-      var raw = Math.abs(Ybar(0) - Ybar(amount));
-      return Math.max(raw, amount > 0.004 ? 10 : 0);
+    var top = niceCeil(hi);
+    var bot = lo < -0.004 ? -niceCeil(-lo) : 0;
+    var span = Math.max(top - bot, 1);
+    function Y(v) { return T + (top - v) / span * (H - T - B); }
+    var inner = Math.max(W - L - R, 40);
+    function X(i) { return n === 1 ? L + inner / 2 : L + inner * i / (n - 1); }
+    var points = buckets.map(function (b, i) {
+      return { x: X(i), y: Y(b.owed), b: b, i: i };
+    });
+    var o = ['<svg class="ff-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Fuel balance still owed over time">'];
+    o.push('<defs><linearGradient id="ff-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F2C94C" stop-opacity=".28"/><stop offset="100%" stop-color="#F2C94C" stop-opacity=".02"/></linearGradient></defs>');
+    var ticks = 4;
+    for (var t = 0; t <= ticks; t++) {
+      var val = bot + span * t / ticks;
+      var y = Y(val);
+      o.push('<line class="ff-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="rgba(245,241,230,.12)"/>');
+      o.push('<text class="ff-ytick" x="' + (L - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#9a93a8">' + esc(money0(val)) + '</text>');
     }
-    var inner = W - L - R;
-    var gap = inner / n;
-    var bw = Math.max(6, Math.min(group === 'month' ? 22 : 10, gap * 0.38));
-    var o = ['<svg class="ff-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="All-time fuel charges and paydowns by date">'];
-    o.push('<defs><pattern id="ff-est" patternUnits="userSpaceOnUse" width="6" height="6"><path d="M0 6 L6 0" stroke="#F5F1E6" stroke-width="1.2"/></pattern></defs>');
-    o.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Ybar(0) + '" y2="' + Ybar(0) + '" stroke="rgba(245,241,230,.28)"/>');
-    o.push('<text x="4" y="' + (Ybar(barMax) + 10) + '" font-size="10" fill="#9a93a8">' + esc(money0(barMax)) + '</text>');
-    o.push('<text x="4" y="' + (Ybar(-barMax) - 2) + '" font-size="10" fill="#9a93a8">' + esc(money0(-barMax)) + '</text>');
-    o.push('<text x="' + (W - 4) + '" y="' + (Yrun(runHi) + 10) + '" text-anchor="end" font-size="10" fill="#F2C94C">' + esc(money0(runHi)) + '</text>');
-    var step = '';
+    var seenMonth = {};
     buckets.forEach(function (b, i) {
-      var cx = L + gap * i + gap / 2;
-      var xIn = cx - bw - 1;
-      var xOut = cx + 1;
-      var y0 = Ybar(0);
-      if (b.inAmt > 0.004) {
-        var hIn = barH(b.inAmt);
-        var yIn = y0 - hIn;
-        o.push('<rect class="ff-bar ff-in" data-ff-key="' + esc(b.key) + '" data-ff-pay="' + b.inAmt.toFixed(2) + '" x="' + xIn.toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hIn.toFixed(1) + '" rx="2" fill="#34D399"/>');
-        o.push('<text class="ff-pay-lbl" x="' + (xIn + bw / 2).toFixed(1) + '" y="' + Math.max(12, yIn - 3).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#34D399">' + esc(money0(b.inAmt)) + '</text>');
-        if (b.estimated) {
-          o.push('<rect data-ff-key="' + esc(b.key) + '" x="' + xIn.toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hIn.toFixed(1) + '" rx="2" fill="url(#ff-est)" opacity=".55"/>');
-        }
+      var ym = b.key.slice(0, 7);
+      if (seenMonth[ym]) return;
+      seenMonth[ym] = true;
+      o.push('<text class="ff-xtick" x="' + X(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#9a93a8">' + esc(MON[Number(b.key.slice(5, 7)) - 1] || '') + '</text>');
+    });
+    if (points.length) {
+      var baseY = Y(Math.max(bot, 0));
+      var area = stepPath(points) + 'L' + points[points.length - 1].x.toFixed(1) + ' ' + baseY.toFixed(1) + 'L' + points[0].x.toFixed(1) + ' ' + baseY.toFixed(1) + 'Z';
+      o.push('<path class="ff-area" d="' + area + '" fill="url(#ff-fill)"/>');
+      var solid = '';
+      var dashed = '';
+      for (var s = 1; s < points.length; s++) {
+        var seg = 'M' + points[s - 1].x.toFixed(1) + ' ' + points[s - 1].y.toFixed(1) + 'H' + points[s].x.toFixed(1) + 'V' + points[s].y.toFixed(1);
+        if (points[s].b.estimated || points[s - 1].b.estimated) dashed += seg;
+        else solid += seg;
       }
-      if (b.outAmt > 0.004) {
-        var dieselH = b.diesel + b.other;
-        var hOut = barH(b.outAmt);
-        var hDiesel = dieselH > 0.004 ? Math.max(barH(dieselH) * (dieselH / b.outAmt), dieselH > 0.004 ? 4 : 0) : 0;
-        if (hDiesel > hOut) hDiesel = hOut;
-        if (dieselH > 0.004) {
-          o.push('<rect class="ff-bar ff-out" data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(hDiesel, 1).toFixed(1) + '" rx="2" fill="#F87171"/>');
-        }
-        if (b.def > 0.004) {
-          var hDef = Math.max(hOut - hDiesel, 4);
-          o.push('<rect class="ff-bar ff-def" data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + (y0 + hDiesel).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hDef.toFixed(1) + '" rx="2" fill="#E879F9"/>');
-        }
-        if (b.estimated) {
-          o.push('<rect data-ff-key="' + esc(b.key) + '" x="' + xOut.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hOut.toFixed(1) + '" rx="2" fill="url(#ff-est)" opacity=".55"/>');
-        }
-      }
-      o.push('<rect class="ff-hit" data-ff-key="' + esc(b.key) + '" x="' + (L + gap * i).toFixed(1) + '" y="' + T + '" width="' + gap.toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent"/>');
-      var yRun = Yrun(b.owed);
-      if (i === 0) step += 'M' + cx.toFixed(1) + ' ' + yRun.toFixed(1);
-      else step += 'H' + cx.toFixed(1) + 'V' + yRun.toFixed(1);
-      if (b.inAmt > 0.004) {
-        o.push('<circle class="ff-pay-dot" data-ff-key="' + esc(b.key) + '" data-ff-owed="' + b.owed.toFixed(2) + '" cx="' + cx.toFixed(1) + '" cy="' + yRun.toFixed(1) + '" r="3.4" fill="#F2C94C" stroke="#0b0a0e" stroke-width="1"/>');
-      }
-      var show = group === 'month' || n <= 16 || i === 0 || i === n - 1 || i % Math.ceil(n / 8) === 0;
-      if (show) {
-        o.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10" fill="#9a93a8">' + esc(bucketLabel(b.key, group)) + '</text>');
+      if (solid) o.push('<path class="ff-owed" data-ff-step="1" fill="none" stroke="#F2C94C" stroke-width="2.2" stroke-linejoin="round" d="' + solid + '"/>');
+      if (dashed) o.push('<path class="ff-owed ff-owed-est" data-ff-step="1" data-ff-est="1" fill="none" stroke="#F2C94C" stroke-width="2.2" stroke-dasharray="5 4" stroke-linejoin="round" d="' + dashed + '"/>');
+      if (!solid && !dashed) o.push('<path class="ff-owed" data-ff-step="1" fill="none" stroke="#F2C94C" stroke-width="2.2" d="' + stepPath(points) + '"/>');
+    }
+    buckets.forEach(function (b, i) {
+      var x0 = i === 0 ? L : (X(i - 1) + X(i)) / 2;
+      var x1 = i === n - 1 ? W - R : (X(i) + X(i + 1)) / 2;
+      o.push('<rect class="ff-hit" data-ff-key="' + esc(b.key) + '" x="' + x0.toFixed(1) + '" y="' + T + '" width="' + Math.max(x1 - x0, 1).toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent"/>');
+    });
+    points.forEach(function (p) {
+      if (p.b.inAmt > 0.004) {
+        o.push('<circle class="ff-pay-dot" data-ff-key="' + esc(p.b.key) + '" data-ff-pay="1" data-ff-owed="' + p.b.owed.toFixed(2) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#F2C94C" stroke="#0E0E10" stroke-width="1.4"/>');
       }
     });
-    if (step) {
-      o.push('<path class="ff-owed" data-ff-step="1" fill="none" stroke="#F2C94C" stroke-width="2.2" d="' + step + '"/>');
+    if (points.length) {
+      var last = points[points.length - 1];
+      o.push('<text class="ff-now" x="' + (W - 6) + '" y="' + Math.max(T + 16, Math.min(H - B - 4, last.y + 5)).toFixed(1) + '" text-anchor="end" font-size="' + (phone ? 15 : 20) + '" font-weight="700" fill="#F2C94C">' + esc(money(last.b.owed)) + '</text>');
     }
     o.push('</svg>');
     return { html: o.join(''), width: W };
   }
 
-  function detailHtml(S, group) {
+  function detailHtml(S) {
     var key = st.sel || st.hover;
-    if (!key) return '<p class="ff-fine">Tap or hover a bar to see that date\'s items.</p>';
+    if (!key) return '<p class="ff-fine">Tap a payment dot for who paid, or tap the line for that day\'s balance and items.</p>';
     var b = null;
     S.buckets.forEach(function (row) { if (row.key === key) b = row; });
-    if (!b) return '<p class="ff-fine">Tap or hover a bar to see that date\'s items.</p>';
-    var title = group === 'month' ? monLbl(b.key) : (group === 'week' ? ('Week of ' + dayLbl(b.key)) : dayLbl(b.key));
+    if (!b) return '<p class="ff-fine">Tap a payment dot for who paid, or tap the line for that day\'s balance and items.</p>';
+    var title = dayLbl(b.key);
+    if (st.pay && b.inAmt > 0.004) {
+      var pays = b.items.filter(function (it) { return it.side === 'in'; });
+      var rowsPay = pays.map(function (it) {
+        return '<li class="ff-item"><span class="ff-item-d">Paid by ' + esc(it.who || 'Unknown') +
+          (it.estimated ? ' <i class="ff-est">estimated</i>' : '') +
+          '</span><span class="ff-item-c">' + esc(it.category) + '</span><b class="pos">+' + money(it.amount) + '</b></li>';
+      }).join('');
+      return '<div class="ff-detail" id="ff-detail"><div class="ff-detail-h"><b>' + esc(title) + '</b><span>Payment ' +
+        money(b.inAmt) + '</span></div><ul class="ff-items">' + rowsPay + '</ul></div>';
+    }
     var rows = b.items.slice().sort(function (a, c) { return Math.abs(c.amount) - Math.abs(a.amount); }).map(function (it) {
       return '<li class="ff-item"><span class="ff-item-d">' + esc(it.desc) + (it.estimated ? ' <i class="ff-est">estimated</i>' : '') +
         '</span><span class="ff-item-c">' + esc(it.category) + '</span><b class="' + (it.amount >= 0 ? 'pos' : 'neg') + '">' +
         (it.amount >= 0 ? '+' : '') + money(it.amount) + '</b></li>';
     }).join('');
-    return '<div class="ff-detail" id="ff-detail"><div class="ff-detail-h"><b>' + esc(title) + '</b><span>Paydowns ' +
-      money(b.inAmt) + ' | Charges ' + money(b.outAmt) + ' | Not yet paid back ' + money(b.owed) + '</span></div>' +
+    return '<div class="ff-detail" id="ff-detail"><div class="ff-detail-h"><b>' + esc(title) + '</b><span>Balance ' +
+      money(b.owed) + '</span></div>' +
       (rows ? '<ul class="ff-items">' + rows + '</ul>' : '<p class="ff-fine">No fuel items on this date.</p>') + '</div>';
   }
 
   function html(d) {
     d = d || payload();
     if (!unlocked(d)) return '';
-    var S = seriesOf(d, st.group);
-    var chart = chartSvg(S, st.group);
+    var S = seriesOf(d, 'day');
+    var chart = chartSvg(S);
     return '<section class="fin-card ff-card" id="fuel-flow">' +
-      '<div class="ff-head"><div><div class="fin-kicker">All-time fuel flow</div>' +
-      '<p class="ff-fine">Fuel charges and paydowns from ' + esc(dayLbl(S.first)) + ' to ' + esc(dayLbl(S.today)) +
-      '. Diesel and DEF both count as Fuel. DEF stays its own line in the tap detail. Pass-through transfers to Ben stay out unless the ledger labels them as repayments.</p></div>' +
-      '<div class="fin-seg ff-seg" role="group" aria-label="Group fuel flow">' +
-      '<button type="button" data-ff-group="day" aria-pressed="' + (st.group === 'day') + '">Day</button>' +
-      '<button type="button" data-ff-group="week" aria-pressed="' + (st.group === 'week') + '">Week</button>' +
-      '<button type="button" data-ff-group="month" aria-pressed="' + (st.group === 'month') + '">Month</button></div></div>' +
+      '<div class="ff-head"><div><div class="fin-kicker">Fuel balance</div>' +
+      '<p class="ff-fine">Fuel still owed from ' + esc(dayLbl(S.first)) + ' to ' + esc(dayLbl(S.today)) +
+      '. The line rises with fuel purchases and drops when a payment lands. Diesel and DEF both count as Fuel.</p></div></div>' +
       '<div class="ff-kpis" id="ff-kpis">' +
       '<div class="ff-kpi"><span>Fuel spent</span><b class="neg" id="ff-tot-spent">' + money(S.spent) + '</b>' + (S.spentEstimated ? '<em>estimated</em>' : '') + '</div>' +
-      '<div class="ff-kpi"><span>Diesel</span><b id="ff-tot-diesel">' + money(S.diesel) + '</b></div>' +
-      '<div class="ff-kpi"><span>DEF</span><b id="ff-tot-def">' + money(S.def) + '</b></div>' +
       '<div class="ff-kpi"><span>Paid down</span><b class="pos" id="ff-tot-paid">' + money(S.paid) + '</b></div>' +
-      '<div class="ff-kpi"><span>Not yet paid back</span><b class="' + (S.unpaid > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-unpaid">' + money(S.unpaid) + '</b>' +
-      '<em>Card balance plus owed to Ben</em></div>' +
-      '<div class="ff-kpi"><span>Owed to Ben</span><b class="' + (S.owedBen != null && S.owedBen > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-owed-ben">' +
-      (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
-      (S.owedEstimated ? '<em>estimated</em>' : '<em>Tie-out balance</em>') + '</div></div>' +
-      '<div class="ff-legend"><span><i class="ff-lg-in"></i>Paydowns</span><span><i class="ff-lg-out"></i>Diesel / fuel</span><span><i class="ff-lg-def"></i>DEF</span><span><i class="ff-lg-owed"></i>Not yet paid back</span></div>' +
-      '<p class="ff-fine">Bars show that period. The gold step line is the running balance and drops on each payment.</p>' +
+      '<div class="ff-kpi"><span>Still owed</span><b class="' + (S.unpaid > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-unpaid">' + money(S.unpaid) + '</b></div></div>' +
+      '<p class="ff-owed-ben">Owed to Ben <b id="ff-tot-owed-ben">' + (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +
+      (S.owedEstimated ? ' <i class="ff-est">estimated</i>' : '') + '</p>' +
       '<div class="ff-scroll" id="ff-chart">' + chart.html + '</div>' +
-      detailHtml(S, st.group) +
+      detailHtml(S) +
       '</section>';
   }
 
@@ -416,12 +423,6 @@
       else root.insertBefore(next, root.firstChild);
     }
     bind(root);
-    requestAnimationFrame(function () {
-      var host = document.getElementById('ff-chart');
-      if (host && host.scrollWidth > host.clientWidth + 4) {
-        host.scrollLeft = host.scrollWidth;
-      }
-    });
   }
 
   function bind(root) {
@@ -437,37 +438,37 @@
         redraw();
       }
     });
-    card.querySelectorAll('[data-ff-group]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        st.group = btn.getAttribute('data-ff-group') || 'day';
-        st.sel = '';
-        try { localStorage.setItem(GROUP_KEY, st.group); } catch (e) { /* ignore */ }
-        redraw();
-      });
-    });
-    function pick(key) {
+    function pick(key, pay) {
       if (!key) return;
       st.sel = key;
+      st.pay = !!pay;
       var d = payload();
       if (!d) return;
-      var S = seriesOf(d, st.group);
+      var S = seriesOf(d, 'day');
       var tmp = document.createElement('div');
-      tmp.innerHTML = detailHtml(S, st.group);
+      tmp.innerHTML = detailHtml(S);
       var next = tmp.firstChild;
       var old = card.querySelector('#ff-detail') || card.querySelector('.ff-scroll + .ff-fine');
       if (old && next) old.replaceWith(next);
     }
     card.addEventListener('click', function (e) {
+      var dot = e.target.closest('[data-ff-pay]');
+      if (dot) {
+        pick(dot.getAttribute('data-ff-key'), true);
+        return;
+      }
       var hit = e.target.closest('[data-ff-key]');
-      if (hit) pick(hit.getAttribute('data-ff-key'));
+      if (hit) pick(hit.getAttribute('data-ff-key'), false);
     });
     card.addEventListener('mousemove', function (e) {
-      var hit = e.target.closest('[data-ff-key]');
+      var dot = e.target.closest('[data-ff-pay]');
+      var hit = dot || e.target.closest('[data-ff-key]');
       if (!hit) return;
       var key = hit.getAttribute('data-ff-key');
-      if (st.hover === key) return;
+      var pay = !!dot;
+      if (st.hover === key && st.pay === pay) return;
       st.hover = key;
-      if (!st.sel) pick(key);
+      if (!st.sel) pick(key, pay);
     });
   }
 
