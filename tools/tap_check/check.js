@@ -1170,6 +1170,62 @@ async function runMoneyNow(browser, base, opts) {
   await context.close();
 }
 
+async function runOpsToday(browser, base, opts) {
+  console.log('ops today', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+  });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab && window.BlackRamOps', null, { timeout: 8000 });
+  await page.waitForSelector('#op-trucks .op-truck', { timeout: 10000 });
+  await page.waitForTimeout(800);
+  var state = await page.evaluate(function () {
+    var actions = document.getElementById('op-actions');
+    var trucks = document.getElementById('op-trucks');
+    var quick = document.getElementById('op-quick');
+    var tText = trucks ? trucks.innerText : '';
+    return {
+      actions: !!(actions && /Today actions/i.test(actions.innerText) && /Progressive installment/i.test(actions.innerText) && /Jan 30/i.test(actions.innerText)),
+      ram: /RAM 3500/.test(tText) && /9,757/.test(tText),
+      lt: /International LT/.test(tText),
+      quick: !!(quick && document.getElementById('op-quick-form')),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  });
+  if (!state.actions) throw new Error(opts.label + ' Today actions missing insurance due date');
+  if (!state.ram) throw new Error(opts.label + ' RAM 3500 card missing 9,757 mi');
+  if (!state.lt) throw new Error(opts.label + ' International LT card missing');
+  if (!state.quick) throw new Error(opts.label + ' PIN quick-add form missing');
+  await page.selectOption('#op-kind', 'odometer');
+  await page.fill('#op-amt', '9800');
+  await page.fill('#op-note', 'Dash reading');
+  await page.click('#op-quick-form button[type="submit"]');
+  await page.waitForTimeout(400);
+  var saved = await page.evaluate(function () {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem('blackram_ops_drafts_v1') || '[]'); } catch (e) { list = []; }
+    var odo = null;
+    try { odo = JSON.parse(localStorage.getItem('blackram_maint_odo_v1:ram-3500') || 'null'); } catch (e2) { odo = null; }
+    return { draft: list[0] && list[0].kind === 'odometer' && String(list[0].amount) === '9800', odo: odo && odo.value === 9800 };
+  });
+  if (!saved.draft) throw new Error(opts.label + ' odometer draft was not saved on the phone');
+  if (!saved.odo) throw new Error(opts.label + ' odometer draft did not update the local maintenance reading');
+  if (state.overflow) throw new Error(opts.label + ' operations cards caused page overflow');
+  if (errors.length) throw new Error(opts.label + ' ops page errors: ' + errors.join(' | '));
+  console.log('  ops today rendered');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -1260,6 +1316,17 @@ async function main() {
       ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
     });
     await runMoneyNow(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
+    await runOpsToday(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runOpsToday(browser, base, {
       label: '1440x900',
       touch: false,
       viewport: { width: 1440, height: 900 }
