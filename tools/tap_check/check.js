@@ -340,6 +340,7 @@ function fuelFlowFin() {
       lines: [
         { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel' },
         { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
+        { id: 'p0', type: 'repayment', date: '2026-12-18', amount: 2, counts_against_current_owed: false },
         { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
         { id: 'p2', type: 'company_card_payment', date: '2026-12-23', amount: 3 },
         { id: 'p3', type: 'passthrough', date: '2026-12-24', amount: 5 },
@@ -398,7 +399,10 @@ async function runFuelFlowChart(browser, base, opts) {
       diesel: (document.getElementById('ff-tot-diesel') || {}).textContent || '',
       def: (document.getElementById('ff-tot-def') || {}).textContent || '',
       paid: (document.getElementById('ff-tot-paid') || {}).textContent || '',
-      owed: (document.getElementById('ff-tot-owed') || {}).textContent || '',
+      unpaid: (document.getElementById('ff-tot-unpaid') || {}).textContent || '',
+      owedBen: (document.getElementById('ff-tot-owed-ben') || {}).textContent || '',
+      unpaidLabel: /Not yet paid back/i.test(text),
+      owedBenLabel: /Owed to Ben/i.test(text),
       dayBtn: !!card.querySelector('[data-ff-group="day"]'),
       weekBtn: !!card.querySelector('[data-ff-group="week"]'),
       monthBtn: !!card.querySelector('[data-ff-group="month"]'),
@@ -414,8 +418,10 @@ async function runFuelFlowChart(browser, base, opts) {
   if (state.spent !== '$10.00') throw new Error(opts.label + ' fuel spent was ' + state.spent);
   if (state.diesel !== '$8.00') throw new Error(opts.label + ' diesel was ' + state.diesel);
   if (state.def !== '$2.00') throw new Error(opts.label + ' DEF was ' + state.def);
-  if (state.paid !== '$6.00') throw new Error(opts.label + ' paid down was ' + state.paid);
-  if (state.owed !== '$4.00') throw new Error(opts.label + ' still owed was ' + state.owed);
+  if (state.paid !== '$8.00') throw new Error(opts.label + ' paid down was ' + state.paid);
+  if (state.unpaid !== '$2.00') throw new Error(opts.label + ' not yet paid back was ' + state.unpaid);
+  if (state.owedBen !== '$4.00') throw new Error(opts.label + ' owed to Ben was ' + state.owedBen);
+  if (!state.unpaidLabel || !state.owedBenLabel) throw new Error(opts.label + ' fuel flow header labels are missing');
   if (!state.hatch) throw new Error(opts.label + ' estimated hatch pattern missing');
   if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
   if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
@@ -430,7 +436,7 @@ async function runFuelFlowChart(browser, base, opts) {
   if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
   await page.waitForSelector('#fin-fuel-flow-link', { timeout: 8000 });
   if (errors.length) throw new Error(opts.label + ' fuel flow page errors: ' + errors.join(' | '));
-  console.log('  chart rendered', state.spent, state.paid, state.owed);
+  console.log('  chart rendered', state.spent, state.paid, state.unpaid, state.owedBen);
   await context.close();
 }
 
