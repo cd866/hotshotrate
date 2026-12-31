@@ -1337,7 +1337,8 @@
     }
     var moneyNow = (window.BlackRamMoneyNow && window.BlackRamMoneyNow.todayHtml) ? window.BlackRamMoneyNow.todayHtml(f) : '';
     var moneyRest = (window.BlackRamMoneyNow && window.BlackRamMoneyNow.todayRestHtml) ? window.BlackRamMoneyNow.todayRestHtml(f) : '';
-    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secQuick() + moneyNow + secHome(f) + secNow(f) + secMessages(f) + moneyRest +
+    var ops = (window.BlackRamOps && window.BlackRamOps.todayHtml) ? window.BlackRamOps.todayHtml(f) : '';
+    el.innerHTML = hdr + secOffline(f) + secStrip(f) + secQuick() + moneyNow + ops + secHome(f) + secNow(f) + secMessages(f) + moneyRest +
       '<details class="td-rest" id="td-rest" open><summary><span>More on today</span><span class="td-rest-sub">' + esc(restSummary(f)) + '</span></summary><div class="td-rest-body">' +
       secFresh(f) + secPeek(f) + secBook(f) + secActions() + secAlerts(f) + secReady() +
       '</div></details>';

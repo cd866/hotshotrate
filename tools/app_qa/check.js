@@ -126,7 +126,13 @@ async function runSize(browser, base, opts) {
         teamQuick: !!document.querySelector('.td-q[data-td-q="team"]'),
         moneyNow: !!document.getElementById('mn-now'),
         forecast: !!document.getElementById('mn-forecast'),
-        expenses: !!document.getElementById('mn-exp')
+        expenses: !!document.getElementById('mn-exp'),
+        opsActions: !!document.getElementById('op-actions'),
+        opsTrucks: !!document.getElementById('op-trucks'),
+        opsQuick: !!document.getElementById('op-quick'),
+        ramLabel: /RAM 3500/.test((document.getElementById('op-trucks') || {}).innerText || ''),
+        ltLabel: /International LT/.test((document.getElementById('op-trucks') || {}).innerText || ''),
+        ramMiles: /9,757/.test((document.getElementById('op-trucks') || {}).innerText || '')
       };
     }, v);
     if (v.tab === 'rig') {
@@ -156,6 +162,9 @@ async function runSize(browser, base, opts) {
     }
     if (v.tab === 'today' && (!state.moneyNow || !state.forecast || !state.expenses)) {
       throw new Error(opts.label + ' Today is missing Money now, the 30-day forecast, or expense categories');
+    }
+    if (v.tab === 'today' && (!state.opsActions || !state.opsTrucks || !state.opsQuick || !state.ramLabel || !state.ltLabel || !state.ramMiles)) {
+      throw new Error(opts.label + ' Today is missing actions, truck cards, quick add, or the RAM 3500 mileage');
     }
     console.log('  ', v.tab, 'ok');
   }

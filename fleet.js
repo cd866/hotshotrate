@@ -20,7 +20,7 @@
       { src: 'assets/fleet-ram3500.webp', label: 'Truck', alt: 'Studio render: Diamond Black 2026 Ram 3500 dually, dark studio.' },
       { src: 'assets/fleet-ram3500-trailer.webp', label: 'Full Trailer', alt: 'Studio render: Diamond Black 2026 Ram 3500 dually hooked to the 2027 Big Tex 25GN 40 ft gooseneck, dark studio.' }
     ],
-    hero: [['GVWR', '14,000 lb'], ['Payload', '5,380 lb'], ['GCW', '41,950 lb'], ['Horsepower', '430 hp'], ['Deck Length', '40 ft'], ['Odometer', '7,935 mi']],
+    hero: [['GVWR', '14,000 lb'], ['Payload', '5,380 lb'], ['GCW', '41,950 lb'], ['Horsepower', '430 hp'], ['Deck Length', '40 ft'], ['Odometer', '9,757 mi']],
     specs: [['Deck', '40 ft'], ['Width', '8.5 ft'], ['Max cargo', '15,300 lb'], ['Cab', 'Mega Cab 4x4 DRW'], ['Color', 'Diamond Black']]
   }];
   var units = FALLBACK.slice();
