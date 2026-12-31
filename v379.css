@@ -1,0 +1,56 @@
+/* Black Ram Logistics v379: fuel event dots, scrub, and pinned tooltip. */
+
+.ff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #c8c2b4;
+}
+.ff-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.ff-lg-fuel { background: #F2C94C; }
+.ff-lg-pay { background: #34D399; }
+.ff-scroll {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  min-height: 248px;
+}
+.ff-dot { cursor: pointer; }
+.ff-dot.is-on { stroke: #F5F1E6; stroke-width: 2; }
+.ff-tip {
+  position: absolute;
+  z-index: 2;
+  min-width: 132px;
+  max-width: 210px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background: rgba(14, 14, 16, 0.94);
+  color: #F5F1E6;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.ff-tip[hidden] { display: none; }
+.ff-tip b,
+.ff-tip span { display: block; }
+.ff-tip span { color: #c8c2b4; }
+.ff-tip.is-pinned { border-color: #F2C94C; }
+.ff-tip-slot { margin-top: 10px; }
+.ff-tip-slot .ff-tip {
+  position: static;
+  max-width: none;
+}
+
+@media (min-width: 1800px) {
+  .ff-scroll { min-height: 380px; }
+}

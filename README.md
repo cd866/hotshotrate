@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v379: Fuel balance chart marks each fuel purchase and paydown with a dot. Drag or tap to pin the date, type, amount, label, and balance.
+
 v377: Fuel flow is one balance line over time. It rises with fuel purchases and drops on each repayment or company card paydown. Owed to Ben stays the tie-out balance.
 
 v376: Today lists actions from maintenance, insurance dates, DOT items, unpaid loads, and PIN bills. RAM 3500 and International LT each have a status card with mileage, next service, and last load. Quick add saves an expense, receipt, or odometer draft on the phone after the PIN. RAM 3500 public mileage is 9,757 as of Dec 29. Totni wording on DOT Ready and Tax is historical.
