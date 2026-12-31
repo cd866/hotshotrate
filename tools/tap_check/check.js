@@ -1024,6 +1024,152 @@ async function runTaxEin(browser, base, opts) {
   await context.close();
 }
 
+function moneyNowFin() {
+  return {
+    schema: 1,
+    as_of: '2026-12-31T08:00:00-06:00',
+    bank_as_of: '2026-12-31T08:00:00-06:00',
+    bank_verified_at: '2026-12-31T08:00:00-06:00',
+    account: {
+      bank: 'Demo',
+      name: 'Checking',
+      last4: '0000',
+      available: 1200,
+      available_balance: 1200,
+      posted_balance: 1200,
+      verified_at: '2026-12-31T08:00:00-06:00'
+    },
+    projection: {
+      start: 1200,
+      base: [['2026-12-31', 1200], ['2027-01-30', 900]],
+      if_paid: [],
+      low30: { balance: 900, date: '2027-01-30' },
+      low60: { balance: 900, date: '2027-01-30' },
+      events: []
+    },
+    bills: [
+      { id: 'ins', payee: 'Insurance installment', amount: 50, freq: 'Monthly', next: '2027-01-30', status: 'due', from: 'Checking' }
+    ],
+    income: [
+      { id: 'L9', payer: 'Demo Broker L9', amount: 80, delivered: '2026-12-20', expected: '2027-01-05', status: 'due' }
+    ],
+    income_pending_total: 80,
+    transactions: [
+      { date: '2026-12-30', desc: 'Demo Broker deposit', amount: 80, balance: 1200, category: 'load pay', kind: 'deposit' }
+    ],
+    accounting: {
+      bills: { amex: { due: 20, min: 20, total: 40, as_of: '2026-12-30' } },
+      expenses: [
+        { date: '2026-12-21', vendor: 'Demo fuel stop', cat: 'fuel', amount: 6 },
+        { date: '2026-12-21', vendor: 'Demo DEF', cat: 'def', amount: 2 },
+        { date: '2026-12-22', vendor: 'Washer fluid', cat: 'other', amount: 3 },
+        { date: '2026-12-23', vendor: 'Shop towels', cat: 'other', amount: 4 }
+      ]
+    },
+    fuel_paydown: {
+      totals: { still_owed_to_ben: 25, card_balance: 40, fuel_used: 8, paid_back_to_ben: 3 }
+    },
+    lt_deposit: { amount: 15, due: '2027-01-15' },
+    callouts: [],
+    bv_refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' }
+  };
+}
+
+async function runMoneyNow(browser, base, opts) {
+  console.log('money now', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: moneyNowFin(), refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, needs_reconnect: false }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+  });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab && window.BlackRamMoneyNow', null, { timeout: 8000 });
+  await page.waitForSelector('#mn-now .mn-tile', { timeout: 10000 });
+  var state = await page.evaluate(function () {
+    var now = document.getElementById('mn-now');
+    var text = now ? now.innerText : '';
+    var forecast = document.getElementById('mn-forecast');
+    var lists = document.getElementById('mn-lists');
+    var recon = document.getElementById('mn-recon');
+    var exp = document.getElementById('mn-exp');
+    return {
+      moneyNow: !!now,
+      bluevine: /Bluevine/i.test(text) && /\$1,200\.00/.test(text),
+      verified: /Verified /i.test(text) && /Current|Outdated/i.test(text),
+      estimate: /\bEST\b|Estimate/i.test(text),
+      pendingPill: !!(now && now.querySelector('.td-gl-pend, .fin-chip-pending')),
+      afterAch: /After ACH/i.test(text),
+      card: /Card owed/i.test(text) && /\$40\.00/.test(text),
+      ben: /Owed to Ben/i.test(text) && /\$25\.00/.test(text),
+      lt: /LT deposit/i.test(text) && /\$15\.00/.test(text),
+      loads: /Loads due/i.test(text),
+      runway: /Cash runway/i.test(text),
+      bill: /Insurance installment/i.test(text) && /Jan 30/.test(text),
+      forecast: !!(forecast && /Next 30 days/i.test(forecast.innerText) && /Low point/i.test(forecast.innerText)),
+      payables: !!(lists && /Payables/i.test(lists.innerText) && /Ben, fuel/i.test(lists.innerText)),
+      receivables: !!(lists && /Receivables/i.test(lists.innerText) && /Demo Broker/i.test(lists.innerText)),
+      recon: !!(recon && /looks like Demo Broker/i.test(recon.innerText)),
+      def: !!(exp && /\bDEF\b/.test(exp.innerText)),
+      otherSplit: !!(exp && /Washer fluid/i.test(exp.innerText) && /Shop towels/i.test(exp.innerText) && !/Other costs/i.test(exp.innerText)),
+      paidShort: /Paid short/i.test(document.body.innerText),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  });
+  if (!state.moneyNow) throw new Error(opts.label + ' Money now panel missing');
+  if (!state.bluevine) throw new Error(opts.label + ' Money now missing Bluevine balance');
+  if (!state.verified) throw new Error(opts.label + ' Money now missing verified stamp');
+  if (state.estimate) throw new Error(opts.label + ' Money now labeled Estimate/EST');
+  if (state.pendingPill) throw new Error(opts.label + ' Money now showed a Pending pill');
+  if (!state.afterAch) throw new Error(opts.label + ' Money now missing after-ACH tile');
+  if (!state.card) throw new Error(opts.label + ' Money now missing card owed');
+  if (!state.ben) throw new Error(opts.label + ' Money now missing owed to Ben');
+  if (!state.lt) throw new Error(opts.label + ' Money now missing LT deposit');
+  if (!state.loads) throw new Error(opts.label + ' Money now missing loads due');
+  if (!state.runway) throw new Error(opts.label + ' Money now missing cash runway');
+  if (!state.bill) throw new Error(opts.label + ' Money now missing upcoming bill date');
+  if (!state.forecast) throw new Error(opts.label + ' Next 30 days forecast missing');
+  if (!state.payables) throw new Error(opts.label + ' payables list missing');
+  if (!state.receivables) throw new Error(opts.label + ' receivables list missing');
+  if (!state.recon) throw new Error(opts.label + ' deposit match prompt missing');
+  if (!state.def) throw new Error(opts.label + ' DEF missing from expense categories');
+  if (!state.otherSplit) throw new Error(opts.label + ' other costs were lumped together');
+  if (state.paidShort) throw new Error(opts.label + ' labeled Paid short');
+  if (state.overflow) throw new Error(opts.label + ' Money now caused page overflow');
+  await page.click('#hub-money');
+  if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
+  await page.waitForSelector('#mn-fin #mn-fin-lists', { timeout: 10000 });
+  var finOk = await page.evaluate(function () {
+    var root = document.getElementById('mn-fin');
+    return !!(root && /Payables/i.test(root.innerText) && /Receivables/i.test(root.innerText));
+  });
+  if (!finOk) throw new Error(opts.label + ' Finance missing payables and receivables');
+  if (errors.length) throw new Error(opts.label + ' money now page errors: ' + errors.join(' | '));
+  console.log('  money now rendered');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -1106,6 +1252,17 @@ async function main() {
       label: '2560x1080',
       touch: false,
       viewport: { width: 2560, height: 1080 }
+    });
+    await runMoneyNow(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runMoneyNow(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
     });
   } finally {
     await browser.close();

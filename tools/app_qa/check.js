@@ -123,7 +123,10 @@ async function runSize(browser, base, opts) {
           return getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
         })(),
         fuelQuick: !!document.querySelector('.td-q[data-td-q="fuel"]'),
-        teamQuick: !!document.querySelector('.td-q[data-td-q="team"]')
+        teamQuick: !!document.querySelector('.td-q[data-td-q="team"]'),
+        moneyNow: !!document.getElementById('mn-now'),
+        forecast: !!document.getElementById('mn-forecast'),
+        expenses: !!document.getElementById('mn-exp')
       };
     }, v);
     if (v.tab === 'rig') {
@@ -150,6 +153,9 @@ async function runSize(browser, base, opts) {
     }
     if (v.tab === 'today' && (!state.fuelQuick || !state.teamQuick)) {
       throw new Error(opts.label + ' Today is missing Fuel or Team quick actions');
+    }
+    if (v.tab === 'today' && (!state.moneyNow || !state.forecast || !state.expenses)) {
+      throw new Error(opts.label + ' Today is missing Money now, the 30-day forecast, or expense categories');
     }
     console.log('  ', v.tab, 'ok');
   }
