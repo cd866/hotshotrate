@@ -68,7 +68,7 @@
     var steps = [], flags = [];
     var eldEst = !!(c.eld && c.eld.known && c.eld.a > 0.004 && c.eld.est);
     steps.push({ k: 'gross', label: 'Gross rate', sub: 'rate con total, incl. accessorials', a: c.gross });
-    steps.push({ k: 'fee', label: 'Totni ' + c.pct + '% fee', sub: 'lease-on fee', a: c.fee });
+    steps.push({ k: 'fee', label: 'Totni ' + c.pct + '% fee', sub: 'historical lease-on fee', a: c.fee });
     var fuelEst = !!c.fuel.est, defEst = !!c.def.est, fdSub;
     if (fuelEst && defEst) fdSub = 'no receipts tied to this load: ' + Math.round(c.mi).toLocaleString('en-US') + ' mi at 8 mpg x EIA diesel, DEF $0.034/mi';
     else if (!fuelEst && !defEst) fdSub = c.fuel.n + ' fuel + ' + c.def.n + ' DEF receipt' + (c.fuel.n + c.def.n === 1 ? '' : 's');

@@ -437,7 +437,7 @@
       (w.net < 0 ? call('bad', 'Net after ALL expenses is <b>' + m0(w.net) + '</b> in ' + esc(lab) + '. Nothing is left to pay Meshach or the partners.') :
         call('good', 'Net after all expenses <b>' + m0(w.net) + '</b>')) +
       (tgt ? call('ok', 'Driver pay this month: <b>' + m0(w.driver_pay) + '</b> of ' + m0(tgt) + ' covered from profit. An unpaid remainder is not a debt.') : '') +
-      (needD ? call('ok', 'Needs about <b>' + m0(needD) + '</b> more gross (after Totni 13%) to cover expenses AND Meshach\'s ' + m0(tgt) + ' target') : '') +
+      (needD ? call('ok', 'Needs about <b>' + m0(needD) + '</b> more gross (after historical Totni 13%) to cover expenses AND Meshach\'s ' + m0(tgt) + ' target') : '') +
       call(w.left > 0 ? 'good' : 'ok', 'Left to split three ways: <b>' + m0(w.left) + '</b> (' + m0(w.third || 0) + ' each)') + '</div>' +
       '<div class="ac-tot' + (w.left > 0 ? '' : ' ac-dim') + '">' + thirds + '</div>' +
       '<p class="ac-fine">Order: all bills and expenses first (historical Totni 13%, ELD, fuel, DEF, tolls, repairs, insurance, software, meals, overhead and the truck and trailer notes) = net after expenses. Meshach\'s $' + D.monthly.toLocaleString('en-US') + '/mo comes ONLY from actual profit left after that. An unpaid remainder is not accrued and is not a debt. The remainder is split in thirds among Claudio, Ben and Meshach. Meshach\'s third is on top of his pay.</p>';

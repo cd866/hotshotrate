@@ -198,7 +198,7 @@
       '<b class="ec-big ' + (below ? 'ec-neg' : 'ec-pos') + '">' + pr(d.rpmL) + ' <small>vs ' + pr(d.beRpm) + ' break-even</small></b>' +
       '<span class="ec-sub">per loaded mile at ' + num(d.deadPct * 100, 0) + '% empty miles' + (d.deadEst ? ' (assumed)' : '') + '</span></div>';
     var call = below
-      ? '<p class="ec-call ec-bad">Rate is <b>' + pr(d.beRpm - d.rpmL) + '</b> under break-even. A loaded mile keeps <b>' + pr(d.contribL) + '</b> after Totni, fuel, DEF, trips and reserve.</p>'
+      ? '<p class="ec-call ec-bad">Rate is <b>' + pr(d.beRpm - d.rpmL) + '</b> under break-even. A loaded mile keeps <b>' + pr(d.contribL) + '</b> after the historical Totni fee, fuel, DEF, trips and reserve.</p>'
       : '<p class="ec-call ec-good">Rate is <b>' + pr(d.rpmL - d.beRpm) + '</b> over break-even. A loaded mile keeps <b>' + pr(d.contribL) + '</b> toward fixed costs.</p>';
     var gapCall = d.gap > 0
       ? '<p class="ec-call ec-bad">This month needs <b>' + m0(d.gap) + '</b> more to break even: <b>+' + pr(d.gapPerLoaded) + '</b> per loaded mi' + (d.gapLoaded != null ? ' or <b>' + num(d.gapLoaded) + '</b> more loaded mi at today\'s margin' : '') + '.</p>'

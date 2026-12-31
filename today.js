@@ -369,12 +369,12 @@
     var fuelSub = m.unlocked ? (m.fuelEst ? 'estimate until receipts land' : 'receipts on delivered loads') : 'public fuel receipts';
     var defSub = m.unlocked ? (m.defEst ? 'estimate until receipts land' : 'DEF receipts, own line inside Fuel') : 'DEF receipts, own line inside Fuel';
     var rows = wfBar('g', 'Gross', m.label, m.gross, 0, m.gross, hi, afterFee) +
-      wfBar('d', 'Totni ' + m.pct + '% fee', 'lease-on fee', m.fee, afterFee, m.gross, hi, afterFuel) +
+      wfBar('d', 'Totni ' + m.pct + '% fee', 'historical lease-on fee', m.fee, afterFee, m.gross, hi, afterFuel) +
       wfBar('f', fuelLab, fuelSub, m.fuel, afterFuel, afterFee, hi, afterDef) +
       wfBar('f', defLab, defSub, m.def, afterDef, afterFuel, hi, m.eld > 0.004 ? afterEld : (m.other > 0.004 ? afterOther : m.net));
     if (m.eld > 0.004) rows += wfBar('d', 'ELD / settlement fees', 'withheld from delivered pay', m.eld, afterEld, afterDef, hi, m.other > 0.004 ? afterOther : m.net);
     if (m.other > 0.004) rows += wfBar('d', 'Other load costs', 'tied to delivered loads', m.other, afterOther, afterEld, hi, m.net);
-    rows += wfBar('n', 'Net', 'after Totni fee, fuel, DEF' + (m.eld > 0.004 ? ', ELD' : '') + (m.other > 0.004 ? ', other' : ''), m.net, 0, m.net, hi);
+    rows += wfBar('n', 'Net', 'after historical Totni fee, fuel, DEF' + (m.eld > 0.004 ? ', ELD' : '') + (m.other > 0.004 ? ', other' : ''), m.net, 0, m.net, hi);
     var keys = deliveredMonthKeys(f);
     var scopeBtns = '<div class="td-wf-scope" role="group" aria-label="Money waterfall range">' +
       '<button type="button" class="td-wf-tog' + (st.wfScope !== 'month' ? ' on' : '') + '" data-td-wf-scope="all" aria-pressed="' + (st.wfScope !== 'month' ? 'true' : 'false') + '">All-Time</button>' +
@@ -389,7 +389,7 @@
     }
     var items = '<div class="td-wf-items" role="list">' +
       '<div class="td-wf-item"><span>Gross</span><b>' + esc(m2(m.gross)) + '</b></div>' +
-      '<div class="td-wf-item"><span>Totni ' + m.pct + '% fee</span><b>-' + esc(m2(m.fee)) + '</b></div>' +
+      '<div class="td-wf-item"><span>Totni ' + m.pct + '% (historical)</span><b>-' + esc(m2(m.fee)) + '</b></div>' +
       '<div class="td-wf-item td-wf-item-fuel"><span>Fuel</span><b>-' + esc(m2(m.fuel)) + '</b></div>' +
       '<div class="td-wf-item td-wf-item-def"><span>DEF</span><b>-' + esc(m2(m.def)) + '</b></div>' +
       (m.eld > 0.004 ? '<div class="td-wf-item"><span>ELD / settlement fees</span><b>-' + esc(m2(m.eld)) + '</b></div>' : '') +

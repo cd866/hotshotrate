@@ -78,14 +78,14 @@
       kick: 'Carrier 360',
       role: 'Former carrier owner | Totni, past lease-on',
       short: 'Totni owner | past lease',
-      chips: ['MC 1122113', '13% cut', 'COI 12/10/26'],
+      chips: ['MC 1122113', 'past 13% cut', 'COI expired 12/10/26'],
       art: 'brand/felix-360.png?v=' + ART_V, w: 846, h: 1131,
       alt: 'Illustration of Felix in a dark suit, in front of a Ram and freight trucks at sunset.',
       duties: [
         { t: 'MC authority', s: '1122113', d: 'Totni MC' },
         { t: 'ELD', s: 'Included', d: 'under Totni' },
-        { t: 'COI', s: '12/10/26', d: 'expires' },
-        { t: 'Lease cut', s: '13%', d: 'of gross' }
+        { t: 'COI', s: '12/10/26', d: 'expired' },
+        { t: 'Lease cut', s: '13%', d: 'historical' }
       ],
       calls: [{ tone: 'warn', html: 'Sand Lily Pad is no longer leased onto Totni. Past loads ran under that lease. Dispatch has been in-house since Nov 1, 2026.' }],
     },
@@ -95,8 +95,8 @@
       group: 'carrier',
       tag: 'Compliance',
       kick: 'Compliance 360',
-      role: 'Title, Registration and DOT Compliance - Totni',
-      short: 'Title, Reg and DOT Compliance - Totni',
+      role: 'Past Totni title, registration and DOT compliance',
+      short: 'Past Totni title and DOT',
       chips: ['Totni', 'Title work', 'DOT compliance'],
       art: 'brand/vee-360.png?v=' + ART_V, w: 768, h: 1024,
       alt: 'Illustration of Ms. Vee, glasses and locs, smiling, at a title and compliance office desk.',
@@ -106,8 +106,8 @@
         { t: 'DOT compliance', s: 'Filings', d: 'permits and records' }
       ],
       dutyTitle: 'Role',
-      dutySub: 'Totni title, registration and DOT',
-      calls: [{ tone: 'ok', html: 'Totni title work, vehicle and trailer registration, and DOT compliance. No phone or email for this person is stored in the public app.' }]
+      dutySub: 'past Totni title, registration and DOT',
+      calls: [{ tone: 'ok', html: 'Past Totni title work, vehicle and trailer registration, and DOT compliance. Sand Lily Pad is no longer leased onto Totni. No phone or email for this person is stored in the public app.' }]
     },
     {
       id: 'esther',
@@ -115,18 +115,18 @@
       group: 'carrier',
       tag: 'Dispatch',
       kick: 'Dispatch 360',
-      role: 'Dispatch - Totni',
-      short: 'Dispatch - Totni',
+      role: 'Past Totni dispatch',
+      short: 'Past Totni dispatch',
       chips: ['Totni'],
       art: 'brand/esther-360.png?v=' + ART_V, w: 768, h: 1024,
       alt: 'Illustrated character of Esther, a dispatcher with a headset at a desk with load board screens.',
       duties: [
-        { t: 'Dispatch', s: 'Totni', d: 'load board' },
-        { t: 'Carrier', s: 'Totni', d: 'lease-on team' }
+        { t: 'Dispatch', s: 'Totni', d: 'past load board' },
+        { t: 'Carrier', s: 'Totni', d: 'past lease-on team' }
       ],
       dutyTitle: 'Role',
-      dutySub: 'Totni dispatch',
-      calls: [{ tone: 'ok', html: 'Totni dispatch. This card uses a fictional illustrated character, not a photograph. No phone or email for this person is stored in the public app.' }]
+      dutySub: 'past Totni dispatch',
+      calls: [{ tone: 'ok', html: 'Past Totni dispatch. Dispatch has been in-house since Nov 1, 2026. This card uses a fictional illustrated character, not a photograph. No phone or email for this person is stored in the public app.' }]
     },
     {
       id: 'mike',
@@ -542,8 +542,8 @@
   }
   function secDuties(p) {
     if (!p.duties || !p.duties.length) return '';
-    var title = p.dutyTitle || (p.group === 'carrier' ? 'What Totni provides' : 'Role');
-    var sub = p.dutySub || (p.group === 'carrier' ? 'lease-on' : p.group === 'vendor' ? 'Big Tex' : '1/3 owner');
+    var title = p.dutyTitle || (p.group === 'carrier' ? 'What Totni provided' : 'Role');
+    var sub = p.dutySub || (p.group === 'carrier' ? 'past lease-on' : p.group === 'vendor' ? 'Big Tex' : '1/3 owner');
     var body = '<div class="d3-grid d3-g2">' + p.duties.map(function (d) {
       return tile(d.t, esc(d.s || 'TBD'), d.d ? esc(d.d) : '');
     }).join('') + '</div>';
@@ -556,8 +556,8 @@
     var left = daysBetween(todayIso(), '2026-12-10');
     var soon = left <= 14;
     var pub = '<div class="d3-grid d3-g2">' + tile('MC', '1122113', 'Totni authority') +
-      tile('Lease cut', '13%', 'of gross') +
-      tile('COI expires', '12/10/26', left >= 0 ? (left + ' days left') : 'expired', soon ? 'bad' : '') +
+      tile('Lease cut', '13%', 'historical') +
+      tile('COI expired', '12/10/26', left >= 0 ? (left + ' days left') : 'expired', soon ? 'bad' : '') +
       tile('Dispatch', 'In-house', 'since Nov 1') + '</div>';
     var priv;
     if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin') priv = lockBox('Coverage dollar amounts are private.');
@@ -650,7 +650,7 @@
       extra = '<span class="tm-cs"><span><b>' + s.loads + '</b>loads</span><span><b>' + n0(s.loaded) + '</b>loaded mi</span></span>';
     } else if (p.id === 'felix') {
       var left = daysBetween(todayIso(), '2026-12-10');
-      extra = '<span class="tm-cs"><span><b>13%</b>cut</span><span><b>' + (left >= 0 ? left + 'd' : '--') + '</b>COI left</span></span>';
+      extra = '<span class="tm-cs"><span><b>past</b>lease</span><span><b>' + (left >= 0 ? left + 'd' : 'exp') + '</b>COI</span></span>';
     } else if (p.id === 'mike') {
       extra = '<span class="tm-cs"><span><b>25GN</b>sold</span><span><b>15k</b>gear oil</span></span>';
     } else if (p.id === 'penske-taylor-berkey') {

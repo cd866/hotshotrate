@@ -107,7 +107,8 @@ async function runSize(browser, base, opts) {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
         todayOpen: rest ? rest.open : true,
-        paidShort: /Paid short|ELD shorts?|short payments?|short pays?/i.test(document.body.innerText || '')
+        paidShort: /Paid short|ELD shorts?|short payments?|short pays?/i.test(document.body.innerText || ''),
+        stayOnTotni: /Stay on Totni/i.test(document.body.innerText || '')
       };
     }, v);
     if (v.tab === 'rig') {
@@ -127,6 +128,7 @@ async function runSize(browser, base, opts) {
     }
     if (v.tab === 'today' && !state.todayOpen) throw new Error(opts.label + ' Today rest view is collapsed');
     if (state.paidShort) throw new Error(opts.label + ' still shows a short-payment label');
+    if (state.stayOnTotni) throw new Error(opts.label + ' still says Stay on Totni');
     console.log('  ', v.tab, 'ok');
   }
 
@@ -159,6 +161,11 @@ async function main() {
       label: '1280x800',
       touch: false,
       viewport: { width: 1280, height: 800 }
+    });
+    await runSize(browser, base, {
+      label: '2560x1080',
+      touch: false,
+      viewport: { width: 2560, height: 1080 }
     });
   } finally {
     await browser.close();

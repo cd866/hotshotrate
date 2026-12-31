@@ -82,8 +82,8 @@
       '<div><span>Net / day</span><b>' + m2(c.netPerDay) + '</b><small>' + c.days + (c.days === 1 ? ' day' : ' days') + '</small></div></div>';
     h += '<div class="lm-sec">Money</div><div class="lm-rows">';
     h += line('Posted rate', m2(c.gross), l.rate_per_mi ? '' : '');
-    h += line('Totni ' + c.pct + '% fee', '-' + m2(c.fee));
-    h += line('Net after Totni', m2(afterFee), '', 'lm-sub');
+    h += line('Totni ' + c.pct + '% (historical)', '-' + m2(c.fee));
+    h += line('Net after Totni fee', m2(afterFee), '', 'lm-sub');
     var fuelSub = c.fuel.est ? ('8 mpg x ' + m2(c.price) + '/gal, ' + Math.round(c.mi) + ' mi') : (c.fuel.n + ' receipt' + (c.fuel.n === 1 ? '' : 's'));
     h += line('Fuel' + (c.fuel.est ? tag('EST', 'est') : tag('ACTUAL', 'act')), '-' + m2(c.fuel.a), fuelSub);
     h += line('DEF' + (c.def.est ? tag('EST', 'est') : tag('ACTUAL', 'act')), '-' + m2(c.def.a), c.def.est ? '$0.034/mi' : (c.def.n + ' receipt' + (c.def.n === 1 ? '' : 's')));
