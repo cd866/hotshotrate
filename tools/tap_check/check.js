@@ -139,6 +139,180 @@ async function runSize(browser, base, opts) {
   await context.close();
 }
 
+function fakeFin(available, asOf) {
+  return {
+    schema: 1,
+    as_of: asOf,
+    bank_as_of: asOf,
+    account: {
+      bank: 'Demo',
+      name: 'Checking',
+      last4: '0000',
+      available: available,
+      available_balance: available,
+      posted_balance: available,
+      as_of: asOf
+    },
+    projection: {
+      base: [[asOf.slice(0, 10), available], [asOf.slice(0, 10), available]],
+      if_paid: [],
+      low30: { balance: available, date: asOf.slice(0, 10) },
+      low60: { balance: available, date: asOf.slice(0, 10) },
+      events: []
+    },
+    bills: [],
+    transactions: [{ date: asOf.slice(0, 10), desc: 'Demo deposit', amount: 10, balance: available }],
+    income_pending_total: 0,
+    callouts: [],
+    bv_refresh: { status: 'done', synced_at: asOf }
+  };
+}
+
+async function runBluevineAutoRefresh(browser, base) {
+  console.log('bluevine auto-refresh');
+  var context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+  });
+  var page = await context.newPage();
+  var errors = [];
+  var refreshHits = [];
+  var pullHits = [];
+  var cachedAsOf = '2026-12-30T08:00:00-06:00';
+  var liveAsOf = '2026-12-31T08:15:00-06:00';
+  var liveBalance = 2222.22;
+  var refreshDone = 0;
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var req = route.request();
+    var url = req.url();
+    var method = String(req.method() || 'GET').toUpperCase();
+    if (url.indexOf('/bluevine-refresh') >= 0) {
+      refreshHits.push({ t: Date.now(), body: req.postData() || '' });
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          refreshDone += 1;
+          resolve(route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              ok: true,
+              source: 'plaid',
+              balance: liveBalance,
+              posted: liveBalance,
+              as_of: liveAsOf,
+              pending_count: 0,
+              tx_count: 1,
+              refresh: { status: 'done', synced_at: liveAsOf }
+            })
+          }));
+        }, 900);
+      });
+    }
+    if (url.indexOf('/financials') >= 0) {
+      var bal = refreshDone ? liveBalance : 1111.11;
+      var asOf = refreshDone ? liveAsOf : cachedAsOf;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: fakeFin(bal, asOf), refresh: { status: 'done', synced_at: asOf } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, needs_reconnect: false }) });
+    }
+    if (url.indexOf('/request') >= 0 || url.indexOf('/df/search') >= 0 || url.indexOf('/pull-live') >= 0) {
+      pullHits.push(method + ' ' + url);
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.route('https://blackram-df.sandlilypad.workers.dev/**', function (route) {
+    pullHits.push(String(route.request().method() || 'GET').toUpperCase() + ' ' + route.request().url());
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+    sessionStorage.setItem('blackram_fin_session_v1', JSON.stringify({
+      schema: 1,
+      as_of: '2026-12-30T08:00:00-06:00',
+      bank_as_of: '2026-12-30T08:00:00-06:00',
+      account: {
+        bank: 'Demo',
+        name: 'Checking',
+        last4: '0000',
+        available: 1111.11,
+        available_balance: 1111.11,
+        posted_balance: 1111.11,
+        as_of: '2026-12-30T08:00:00-06:00'
+      },
+      transactions: [],
+      bills: [],
+      income_pending_total: 0
+    }));
+  });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await page.waitForSelector('.td-strip-bank .brm-amt', { timeout: 4000 });
+  var cachedText = await page.locator('.td-strip-bank .brm-amt').first().textContent();
+  if (!/\$1,111\.11/.test(cachedText || '')) {
+    throw new Error('cached Bluevine balance missing on launch: ' + cachedText);
+  }
+  var refreshing = await page.evaluate(function () {
+    return document.documentElement.classList.contains('bv-auto-refreshing');
+  });
+  if (!refreshing) throw new Error('quiet refreshing indicator missing while auto-refresh is in flight');
+  await page.waitForFunction(function () {
+    var el = document.querySelector('.td-strip-bank .brm-amt');
+    return el && /\$2,222\.22/.test(el.textContent || '');
+  }, null, { timeout: 8000 });
+  await page.waitForFunction(function () {
+    return !!Number(localStorage.getItem('blackram_bv_auto_ok_v1') || 0);
+  }, null, { timeout: 4000 });
+  if (refreshHits.length !== 1) throw new Error('auto-refresh on load fired ' + refreshHits.length + ' times');
+  if (!/"pin"\s*:\s*"2468"/.test(refreshHits[0].body || '')) throw new Error('auto-refresh did not POST the stored PIN');
+  var toastText = await page.evaluate(function () {
+    var t = document.querySelector('.br-toast');
+    return t && !t.hidden ? (t.textContent || '') : '';
+  });
+  if (/Checking Bluevine|Updated|Bluevine balance/i.test(toastText)) {
+    throw new Error('auto-refresh showed a toast: ' + toastText);
+  }
+  var pendingPill = await page.evaluate(function () {
+    var bank = document.querySelector('.td-strip-bank');
+    return bank ? /\bPending\b|\bEST\b|Estimate/i.test(bank.textContent || '') : false;
+  });
+  if (pendingPill) throw new Error('balance card showed Pending, EST, or Estimate');
+
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await page.waitForTimeout(1200);
+  if (refreshHits.length !== 1) throw new Error('auto-refresh was not throttled within 5 minutes (' + refreshHits.length + ')');
+
+  await page.evaluate(function () {
+    localStorage.setItem('blackram_bv_auto_ok_v1', String(Date.now() - 6 * 60 * 1000));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return 'hidden'; } });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return true; } });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return 'visible'; } });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return false; } });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForFunction(function () { return true; });
+  var waited = 0;
+  while (refreshHits.length < 2 && waited < 8000) {
+    await page.waitForTimeout(200);
+    waited += 200;
+  }
+  if (refreshHits.length !== 2) throw new Error('auto-refresh did not fire after the throttle window on visibility (' + refreshHits.length + ')');
+  if (pullHits.length) throw new Error('auto-refresh triggered a load pull: ' + pullHits.join(' | '));
+  if (errors.length) throw new Error('bluevine auto-refresh page errors: ' + errors.join(' | '));
+  console.log('  auto-refresh load/throttle/visibility ok');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -156,6 +330,7 @@ async function main() {
       touch: false,
       viewport: { width: 1440, height: 900 }
     });
+    await runBluevineAutoRefresh(browser, base);
   } finally {
     await browser.close();
     server.close();

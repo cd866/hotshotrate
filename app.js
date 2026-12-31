@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v363';
+  var APP_VERSION = 'v364';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -1306,6 +1306,9 @@
       }
     } catch (err) { /* private mode */ }
     syncSettingsRelayUI();
+    if (clean) {
+      try { maybeAutoBluevineRefresh(); } catch (errAuto) { /* ignore */ }
+    }
   }
 
   function postRelayRequest(type, payload) {
@@ -9854,7 +9857,9 @@
 
   // ---- Finance tab (v41): PIN-gated via relay /financials. Nothing is stored in the repo. ----
   var FIN_SESSION_KEY = 'blackram_fin_session_v1';
-  var finState = { data: null, loading: false, error: '', range: 30, fetchedAt: 0, refresh: null, refreshBusy: false, refreshMsg: '', pollTimer: null, pollLeft: 0, plaidStatus: null, awaitingReconnect: false, refetchQueued: false, bvCancelled: false };
+  var finState = { data: null, loading: false, error: '', range: 30, fetchedAt: 0, refresh: null, refreshBusy: false, refreshMsg: '', pollTimer: null, pollLeft: 0, plaidStatus: null, awaitingReconnect: false, refetchQueued: false, bvCancelled: false, bvAutoBusy: false, bvQuiet: false };
+  var BV_AUTO_OK_KEY = 'blackram_bv_auto_ok_v1';
+  var BV_AUTO_THROTTLE_MS = 5 * 60 * 1000;
 
   function finMoney(n, cents) {
     if (n == null || !isFinite(n)) return '--';
@@ -10261,6 +10266,7 @@
         return;
       }
       finState.pollLeft -= 1;
+      try { if (window.BlackRamRelayCache && BlackRamRelayCache.bust) BlackRamRelayCache.bust(); } catch (eBust) { /* ignore */ }
       fetchFinance(true).then(function () {
         if (finState.bvCancelled) return;
         var inFlight = finRefreshInFlight(finState.data);
@@ -10269,19 +10275,30 @@
         clearInterval(finState.pollTimer); finState.pollTimer = null;
         if (finNeedsReconnect(finState.data)) {
           finState.refreshMsg = '';
-          finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
+          if (!finState.bvQuiet) finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
         } else if (finRefreshError(finRefreshOf(finState.data))) {
-          finState.refreshMsg = finRefreshError(finRefreshOf(finState.data));
-          finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
+          finState.refreshMsg = finState.bvQuiet ? '' : finRefreshError(finRefreshOf(finState.data));
+          if (!finState.bvQuiet) finBvToast(finRefreshError(finRefreshOf(finState.data)), 'err', 'fin-bv-refresh', 9000);
         } else if (finRefreshDone(finState.data) || !inFlight) {
-          finState.refreshMsg = 'Updated';
-          finBvToast('Updated', 'ok', null, 3200);
-        } else {
+          if (finState.bvQuiet) markBvAutoOk();
+          else {
+            markBvAutoOk();
+            finState.refreshMsg = 'Updated';
+            finBvToast('Updated', 'ok', null, 3200);
+          }
+        } else if (!finState.bvQuiet) {
           finState.refreshMsg = 'Could not refresh the Bluevine balance. Tap Refresh to try again.';
           finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
         }
+        if (finState.bvQuiet || finState.bvAutoBusy) finishBvAutoUi();
+        if (finState.refreshBusy) {
+          finState.refreshBusy = false;
+          markBluevineChecking(false);
+        }
         if (state.tab === 'fin') renderFinance();
         if (finState.bvPanelOpen) openBluevinePanel();
+        try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (eFin) { /* old browser */ }
+        if (window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
       });
     }, BV_POLL_MS);
   }
@@ -10350,6 +10367,9 @@
     abortOp('fin');
     if (finState.pollTimer) { clearInterval(finState.pollTimer); finState.pollTimer = null; }
     finState.refreshBusy = false;
+    finState.bvAutoBusy = false;
+    finState.bvQuiet = false;
+    paintBvAutoRefreshing(false);
     finState.loading = false;
     finState.bvCancelled = true;
     finState.refreshMsg = 'Cancelled';
@@ -10489,19 +10509,91 @@
       finPlainMessage(r && r.error, '') ||
       'Could not refresh the Bluevine balance.';
   }
-  function requestBluevineRefresh(opts) {
-    var pin = getRelayPin();
-    if (finState.refreshBusy || (finRefreshInFlight(finState.data) && !(opts && opts.checking))) {
-      cancelBluevineRefresh();
-      return;
-    }
-    if (!pin) { promptFinancePin(); return; }
-    finState.bvCancelled = false;
-    finState.refreshBusy = true; finState.refreshMsg = 'Checking Bluevine...';
-    finBvToast('Checking Bluevine balance...', 'busy');
-    markBluevineChecking(true);
+  function bvAutoOkAt() {
+    try { return Number(localStorage.getItem(BV_AUTO_OK_KEY) || 0) || 0; } catch (e) { return 0; }
+  }
+  function markBvAutoOk() {
+    try { localStorage.setItem(BV_AUTO_OK_KEY, String(Date.now())); } catch (e) { /* private mode */ }
+  }
+  function bvAutoThrottled() {
+    var t = bvAutoOkAt();
+    return !!(t && Date.now() - t < BV_AUTO_THROTTLE_MS);
+  }
+  function paintBvAutoRefreshing(on) {
+    try { document.documentElement.classList.toggle('bv-auto-refreshing', !!on); } catch (e) { /* ignore */ }
+  }
+  function restoreFinCache() {
+    if (finState.data) return finState.data;
+    try {
+      var c = sessionStorage.getItem(FIN_SESSION_KEY);
+      if (!c || finState.error === 'wrongpin') return null;
+      var d = sanitizeFinancials(JSON.parse(c));
+      if (window.BlackRamBillWaterfall && window.BlackRamBillWaterfall.applyPublicDue) d = window.BlackRamBillWaterfall.applyPublicDue(d);
+      finState.data = d;
+      if (d && d.bv_refresh) finState.refresh = d.bv_refresh;
+      return d;
+    } catch (e) { return null; }
+  }
+  function showCachedBluevine() {
+    restoreFinCache();
+    if (!finState.data) return;
+    try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (e) { /* old browser */ }
+    if (window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
     if (state.tab === 'fin') renderFinance();
-    if (finState.bvPanelOpen) openBluevinePanel();
+  }
+  function finishBvAutoUi() {
+    finState.bvAutoBusy = false;
+    finState.bvQuiet = false;
+    paintBvAutoRefreshing(false);
+  }
+  function maybeAutoBluevineRefresh() {
+    try {
+      if (document.visibilityState === 'hidden') return;
+    } catch (e) { /* ignore */ }
+    var pin = getRelayPin();
+    if (!pin) return;
+    showCachedBluevine();
+    if (!finState.data) fetchFinance(true);
+    requestBluevineRefresh({ auto: true });
+  }
+  function requestBluevineRefresh(opts) {
+    var auto = !!(opts && opts.auto);
+    var pin = getRelayPin();
+    if (auto) {
+      if (!pin) return;
+      if (finState.refreshBusy || finState.bvAutoBusy) return;
+      if (finRefreshInFlight(finState.data) && finState.refreshBusy) return;
+      if (bvAutoThrottled()) return;
+    } else {
+      if (finState.bvAutoBusy && !finState.refreshBusy) {
+        finState.bvQuiet = false;
+        finState.refreshBusy = true;
+        finState.refreshMsg = 'Checking Bluevine...';
+        finBvToast('Checking Bluevine balance...', 'busy');
+        markBluevineChecking(true);
+        paintBvAutoRefreshing(true);
+        if (state.tab === 'fin') renderFinance();
+        if (finState.bvPanelOpen) openBluevinePanel();
+        return;
+      }
+      if (finState.refreshBusy || (finRefreshInFlight(finState.data) && !(opts && opts.checking))) {
+        cancelBluevineRefresh();
+        return;
+      }
+      if (!pin) { promptFinancePin(); return; }
+    }
+    finState.bvCancelled = false;
+    if (auto) {
+      finState.bvAutoBusy = true;
+      finState.bvQuiet = true;
+      paintBvAutoRefreshing(true);
+    } else {
+      finState.refreshBusy = true; finState.refreshMsg = 'Checking Bluevine...';
+      finBvToast('Checking Bluevine balance...', 'busy');
+      markBluevineChecking(true);
+    }
+    if (!auto && state.tab === 'fin') renderFinance();
+    if (!auto && finState.bvPanelOpen) openBluevinePanel();
     var bvCtrl = newAbort('bv');
     fetch(RELAY_URL + '/bluevine-refresh', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -10524,22 +10616,38 @@
           }), finState.plaidStatus);
         }
         if (resp.ok && j && j.ok) {
+          try { if (window.BlackRamRelayCache && BlackRamRelayCache.bust) BlackRamRelayCache.bust(); } catch (eBust) { /* ignore */ }
           return fetchFinance(true).then(function () {
             if (finState.bvCancelled) return;
             if (finNeedsReconnect(finState.data)) {
               finState.refreshMsg = '';
-              finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
+              if (!finState.bvQuiet) finBvToast('Bluevine needs reconnecting', 'err', null, 9000);
             } else if (finRefreshInFlight(finState.data) && !finRefreshDone(finState.data)) {
-              finState.refreshMsg = 'Checking Bluevine...';
+              if (!finState.bvQuiet) finState.refreshMsg = 'Checking Bluevine...';
               startBluevinePoll();
             } else {
-              finMarkUpdatedIfDone(finState.data, finState.refresh);
-              finState.refreshMsg = 'Updated';
-              finBvToast('Updated', 'ok', null, 3200);
+              markBvAutoOk();
+              if (!finState.bvQuiet) {
+                finMarkUpdatedIfDone(finState.data, finState.refresh);
+                finState.refreshMsg = 'Updated';
+                finBvToast('Updated', 'ok', null, 3200);
+              }
             }
           });
         }
         var err = finRefreshFailMessage(j, resp.status);
+        if (finState.bvQuiet) {
+          if (err === 'Bluevine needs reconnecting' && finState.data) {
+            finAttachRefresh(finState.data, Object.assign({}, finState.refresh || {}, {
+              needs_reconnect: true,
+              status: 'needs_login',
+              reconnect_url: (j && j.reconnect_url) || '',
+              user_message: 'Bluevine needs reconnecting'
+            }), finState.plaidStatus);
+          }
+          finState.refreshMsg = '';
+          return;
+        }
         if (err === 'Bluevine needs reconnecting') {
           finState.refreshMsg = '';
           finBvToast(err, 'err', null, 9000);
@@ -10550,14 +10658,24 @@
       });
     }).catch(function (err) {
       if (finState.bvCancelled || isAbortErr(err)) return;
+      if (finState.bvQuiet) {
+        finState.refreshMsg = '';
+        return;
+      }
       finState.refreshMsg = 'Offline. Could not refresh the Bluevine balance.';
       finBvToast(finState.refreshMsg, 'err', 'fin-bv-refresh', 9000);
     }).then(function () {
       if (finState.bvCancelled) return;
-      finState.refreshBusy = false;
-      markBluevineChecking(finBvBusy());
+      var polling = !!finState.pollTimer;
+      if (finState.bvQuiet && !polling) finishBvAutoUi();
+      if (!finState.bvQuiet) {
+        finState.refreshBusy = false;
+        markBluevineChecking(finBvBusy());
+      }
       if (state.tab === 'fin') renderFinance();
       if (finState.bvPanelOpen) openBluevinePanel();
+      try { document.dispatchEvent(new CustomEvent('blackram:financials')); } catch (e) { /* old browser */ }
+      if (window.BlackRamToday && window.BlackRamToday.render) window.BlackRamToday.render();
     });
   }
 
@@ -10604,7 +10722,7 @@
                 finState.plaidStatus = st;
                 finState.refresh = finAttachRefresh(finState.data, finState.refresh, st);
               }
-              if (finRefreshInFlight(finState.data) && !finState.bvCancelled && finState.refreshBusy) startBluevinePoll();
+              if (finRefreshInFlight(finState.data) && !finState.bvCancelled && (finState.refreshBusy || finState.bvAutoBusy)) startBluevinePoll();
               try { sessionStorage.setItem(FIN_SESSION_KEY, JSON.stringify(finState.data)); } catch (e) { /* ignore */ }
             });
           }).catch(function () {
@@ -12559,11 +12677,14 @@
       if (document.visibilityState === 'visible') {
         flushDeliveredOutbox();
         pickupFinancialsAfterReturn();
+        maybeAutoBluevineRefresh();
       }
     });
     window.addEventListener('pageshow', function () {
       pickupFinancialsAfterReturn();
+      maybeAutoBluevineRefresh();
     });
+    maybeAutoBluevineRefresh();
   }
 
   document.addEventListener('blackram:fleet', function () {
