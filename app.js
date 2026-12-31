@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v367';
+  var APP_VERSION = 'v368';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -10953,10 +10953,13 @@
 
     var Fuel = window.BlackRamFuelPay;
     var fuelKpi = (Fuel && Fuel.kpiHtml) ? Fuel.kpiHtml(d) : '';
-    root.innerHTML = bal + fuelKpi + financeIncoming() + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
+    var Cash = window.BlackRamCashFlow;
+    var cashCard = (Cash && Cash.html) ? Cash.html(d) : '';
+    root.innerHTML = bal + fuelKpi + financeIncoming() + cashCard + calls + chart + billsCard + incCard + arCard + txCard + unk + status +
       '<p class="fin-foot"><button type="button" class="linkish" id="fin-refresh">Refresh</button></p>';
     bindFinance();
     if (Fuel && Fuel.bind) Fuel.bind(root);
+    if (Cash && Cash.bind) Cash.bind(root);
     syncMeasuredChart('fin', '#fin-root .fin-svg', 0, renderFinance);
   }
 
