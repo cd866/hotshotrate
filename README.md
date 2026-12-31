@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v364: Opening the app, or bringing it back to the foreground, quietly refreshes the Bluevine balance when the PIN is already on this phone. The cached figure stays on screen, a small Refreshing cue shows on the balance, and a successful check is reused for 5 minutes. The Refresh button still works and still cancels on a second tap. Load pulls stay off.
+
 v363: Team lists Taylor Berkey and TJ at Penske for the International LT purchase. Their cards use initials. Phone and email open with the app PIN.
 
 v362: Fuel is its own Money tab. Overview shows what is still owed to Ben, a repayment waterfall, fuel-used and funding flows, and the running owed balance. Expenses and Paydowns sit in the same menu.

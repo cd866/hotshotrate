@@ -1,0 +1,27 @@
+/* Black Ram Logistics v364: quiet Bluevine auto-refresh on open.
+   Cached balance stays on screen. A small spinner marks the refresh.
+   Mobile and the wide desktop layout stay the same. */
+
+html.bv-auto-refreshing .fin-bv-logo .fin-bv-spin {
+  display: inline-block;
+  animation: fin-bv-spin .7s linear infinite;
+}
+
+html.bv-auto-refreshing .fin-big,
+html.bv-auto-refreshing .td-strip-bank .brm-amt,
+html.bv-auto-refreshing .bv-panel-bals b {
+  opacity: 0.88;
+}
+
+html.bv-auto-refreshing .fin-bv-acc::after,
+html.bv-auto-refreshing .td-strip-bank .fin-bv-acc::after {
+  content: " · Refreshing";
+  font-weight: 700;
+  color: var(--muted, #b7b1a4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.bv-auto-refreshing .fin-bv-logo .fin-bv-spin {
+    animation: none;
+  }
+}
