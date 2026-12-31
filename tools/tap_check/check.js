@@ -727,6 +727,190 @@ async function runInternationalLt(browser, base, opts) {
   await context.close();
 }
 
+function verifiedFin() {
+  return {
+    schema: 1,
+    as_of: '2026-12-31T09:27:22Z',
+    bank_as_of: '2026-12-30T23:41:35-06:00',
+    awaiting_bank_update: false,
+    account: {
+      bank: 'Bluevine',
+      name: 'Checking',
+      last4: '0000',
+      available: 50,
+      available_balance: 50,
+      posted_balance: 50,
+      as_of: '2026-12-30T23:41:35-06:00',
+      verified_at: '2026-12-31T05:41:35Z',
+      plaid_last_successful_update: '2026-12-31T05:41:35.659Z',
+      synced_at: '2026-12-31T09:27:22Z'
+    },
+    projection: {
+      base: [['2026-12-31', 50]],
+      if_paid: [],
+      low30: { balance: 50, date: '2026-12-31' },
+      low60: { balance: 50, date: '2026-12-31' },
+      events: []
+    },
+    bills: [],
+    transactions: [],
+    accounting: { revenue: [], expenses: [] },
+    income_pending_total: 0,
+    callouts: [],
+    bv_refresh: {
+      status: 'done',
+      synced_at: '2026-12-31T09:27:22Z',
+      verified_ct: 'Dec 30, 2026 at 11:41 PM CT'
+    }
+  };
+}
+
+async function runBluevineVerifiedDate(browser, base, opts) {
+  console.log('bluevine verified date', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua,
+    timezoneId: 'UTC'
+  });
+  var page = await context.newPage();
+  var errors = [];
+  var refreshHits = 0;
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/bluevine-refresh') >= 0) {
+      refreshHits += 1;
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              ok: true,
+              refresh: { status: 'done', synced_at: '2026-12-31T09:27:22Z', verified_ct: 'Dec 30, 2026 at 11:41 PM CT' }
+            })
+          }));
+        }, 700);
+      });
+    }
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: verifiedFin(), refresh: verifiedFin().bv_refresh })
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, needs_reconnect: false })
+    });
+  });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+    sessionStorage.setItem('blackram_fin_session_v1', JSON.stringify({
+      schema: 1,
+      as_of: '2026-12-31T09:27:22Z',
+      bank_as_of: '2026-12-29T12:00:00-06:00',
+      account: {
+        bank: 'Bluevine',
+        name: 'Checking',
+        last4: '0000',
+        available: 11.11,
+        available_balance: 11.11,
+        posted_balance: 11.11,
+        as_of: '2026-12-29T12:00:00-06:00',
+        verified_at: '2026-12-29T18:00:00Z',
+        synced_at: '2026-12-31T09:27:22Z'
+      },
+      bv_refresh: { status: 'done', synced_at: '2026-12-31T09:27:22Z' }
+    }));
+  });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRamApp && window.BlackRamApp.parseBankTime', null, { timeout: 8000 });
+  var parsed = await page.evaluate(function () {
+    var A = window.BlackRamApp;
+    function stamp(raw) { return A.formatVerifiedStamp(raw); }
+    return {
+      offset: stamp('2026-12-30T23:41:35-06:00'),
+      utc: stamp('2026-12-31T05:41:35Z'),
+      frac: stamp('2026-12-31T05:41:35.659Z'),
+      verifiedCt: stamp('Dec 30, 2026 at 11:41 PM CT'),
+      synced: stamp('2026-12-31T09:27:22Z'),
+      safariOffsetMs: A.parseBankTime('2026-12-30T23:41:35-06:00'),
+      safariFracMs: A.parseBankTime('2026-12-31T05:41:35.659Z')
+    };
+  });
+  if (parsed.offset !== 'Dec 30, 11:41 PM CT') throw new Error(opts.label + ' Safari offset parse was ' + parsed.offset);
+  if (parsed.utc !== 'Dec 30, 11:41 PM CT') throw new Error(opts.label + ' UTC verified_at parse was ' + parsed.utc);
+  if (parsed.frac !== 'Dec 30, 11:41 PM CT') throw new Error(opts.label + ' fractional-second parse was ' + parsed.frac);
+  if (parsed.verifiedCt !== 'Dec 30, 11:41 PM CT') throw new Error(opts.label + ' verified_ct parse was ' + parsed.verifiedCt);
+  if (parsed.synced !== 'Dec 31, 3:27 AM CT') throw new Error(opts.label + ' synced_at Chicago stamp was ' + parsed.synced);
+  if (parsed.safariOffsetMs !== Date.parse('2026-12-31T05:41:35.000Z')) throw new Error(opts.label + ' offset ms mismatch');
+  if (parsed.safariFracMs !== Date.parse('2026-12-31T05:41:35.659Z')) throw new Error(opts.label + ' fractional ms mismatch');
+
+  await page.waitForSelector('.td-strip-bank .fin-bv-acc', { timeout: 8000 });
+  await page.waitForFunction(function () {
+    var el = document.querySelector('.td-strip-bank .fin-bv-acc');
+    return el && /Verified Dec 30, 11:41 PM CT/.test(el.textContent || '');
+  }, null, { timeout: 8000 });
+
+  async function assertCaption(where) {
+    var state = await page.evaluate(function () {
+      var nodes = Array.prototype.slice.call(document.querySelectorAll('.fin-bv-acc'));
+      return {
+        texts: nodes.map(function (el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); }),
+        refreshing: document.documentElement.classList.contains('bv-auto-refreshing'),
+        overflow: nodes.some(function (el) {
+          var r = el.getBoundingClientRect();
+          return r.width > 2 && (el.scrollWidth > el.clientWidth + 2);
+        })
+      };
+    });
+    if (!state.texts.length) throw new Error(opts.label + ' ' + where + ' missing verified caption');
+    state.texts.forEach(function (text) {
+      if (text.indexOf('Verified Dec 30, 11:41 PM CT') < 0) {
+        throw new Error(opts.label + ' ' + where + ' caption was ' + text);
+      }
+      if (/Invalid Date|NaN|Dec 31|5:41|3:27 AM|just now|Estimate|\bEST\b|Pending|Last verified Wed/i.test(text)) {
+        throw new Error(opts.label + ' ' + where + ' glitched caption: ' + text);
+      }
+      if (!/Current|Outdated/.test(text)) throw new Error(opts.label + ' ' + where + ' missing current/outdated status');
+      var hits = text.match(/Verified Dec 30, 11:41 PM CT/g) || [];
+      if (hits.length !== 1) throw new Error(opts.label + ' ' + where + ' doubled verified stamp: ' + text);
+    });
+    if (state.overflow) throw new Error(opts.label + ' ' + where + ' verified caption overflowed');
+    return state;
+  }
+
+  await assertCaption('Today before refresh settled');
+  var waited = 0;
+  while (refreshHits < 1 && waited < 4000) {
+    await page.waitForTimeout(200);
+    waited += 200;
+  }
+  await page.waitForTimeout(1200);
+  await assertCaption('Today after auto-refresh');
+
+  await page.click('#hub-money');
+  await page.waitForTimeout(200);
+  if (await page.locator('#tab-fin').count()) await page.click('#tab-fin');
+  await page.waitForSelector('.fin-balance .fin-bv-acc', { timeout: 8000 });
+  await assertCaption('Finance card');
+
+  var logo = page.locator('.fin-balance [data-bv-check]');
+  if (await logo.count()) await logo.click();
+  await page.waitForSelector('.bv-panel-status .fin-bv-acc', { timeout: 4000 });
+  await assertCaption('Bluevine drawer');
+
+  if (errors.length) throw new Error(opts.label + ' verified date page errors: ' + errors.join(' | '));
+  console.log('  Verified Dec 30, 11:41 PM CT');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -756,6 +940,17 @@ async function main() {
       viewport: { width: 1440, height: 900 }
     });
     await runBluevineAutoRefresh(browser, base);
+    await runBluevineVerifiedDate(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runBluevineVerifiedDate(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
     await runCashFlowChart(browser, base, {
       label: '390x844 touch',
       touch: true,

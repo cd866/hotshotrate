@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v371';
+  var APP_VERSION = 'v372';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -9933,16 +9933,70 @@
     if (p.length < 3 || !p[1] || !p[2]) return '';
     return FIN_MON[Number(p[1]) - 1] + ' ' + Number(p[2]);
   }
-  function finBankAsOf(d) {
+  var FIN_CT_MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function finChicagoOffsetMs(utcMs) {
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(new Date(utcMs));
+    var map = {};
+    parts.forEach(function (p) { map[p.type] = p.value; });
+    var asUtc = Date.UTC(+map.year, +map.month - 1, +map.day, +map.hour, +map.minute, +map.second);
+    return asUtc - utcMs;
+  }
+  function finChicagoLocalMs(year, month, day, hour, minute, second) {
+    var guess = Date.UTC(year, month, day, hour, minute, second || 0);
+    var offset = finChicagoOffsetMs(guess);
+    var utc = guess - offset;
+    var offset2 = finChicagoOffsetMs(utc);
+    if (offset2 !== offset) utc = guess - offset2;
+    return utc;
+  }
+  function finParseBankMs(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?$/i);
+    if (iso) {
+      var year = +iso[1], month = +iso[2] - 1, day = +iso[3];
+      var hour = +iso[4], minute = +iso[5], second = +(iso[6] || 0);
+      var frac = String(iso[7] || '');
+      var milli = frac ? +((frac + '000').slice(0, 3)) : 0;
+      var tz = iso[8];
+      if (!tz || tz === 'Z' || tz === 'z') return Date.UTC(year, month, day, hour, minute, second, milli);
+      var sign = tz.charAt(0) === '-' ? -1 : 1;
+      var digits = tz.slice(1).replace(':', '');
+      var tzh = +digits.slice(0, 2), tzm = +digits.slice(2, 4);
+      return Date.UTC(year, month, day, hour, minute, second, milli) - sign * ((tzh * 60) + tzm) * 60000;
+    }
+    var ct = s.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),\s+(\d{4})(?:\s+at)?\s+(\d{1,2}):(\d{2})\s*(AM|PM)\s*C?T$/i);
+    if (ct) {
+      var mon = FIN_CT_MON[ct[1].slice(0, 3).toLowerCase()];
+      var h12 = +ct[4], min = +ct[5], ap = ct[6].toUpperCase();
+      if (mon == null || h12 < 1 || h12 > 12) return null;
+      var h24 = h12 % 12;
+      if (ap === 'PM') h24 += 12;
+      return finChicagoLocalMs(+ct[3], mon, +ct[2], h24, min, 0);
+    }
+    return null;
+  }
+  function finBankVerifiedRaw(d) {
     if (!d) return '';
     var acct = d.account || {};
-    // Bank verified time is when Plaid last got data from the bank.
-    // Never use top-level as_of or synced_at for this.
-    return acct.as_of || d.bank_as_of || acct.verified_at || d.bank_verified_at || '';
+    var refresh = d.bv_refresh || {};
+    // Bank-verified time first, then Plaid's last successful update, then the
+    // already-formatted Chicago stamp. Never use synced_at or top-level as_of.
+    return acct.verified_at || d.bank_verified_at || acct.as_of || d.bank_as_of ||
+      acct.plaid_last_successful_update || d.plaid_last_successful_update ||
+      refresh.verified_ct || d.verified_ct || '';
+  }
+  function finBankAsOf(d) {
+    return finBankVerifiedRaw(d);
   }
   function finBankAgeHours(iso) {
-    var t = new Date(iso).getTime();
-    if (isNaN(t)) return null;
+    var t = finParseBankMs(iso);
+    if (t == null) return null;
     return Math.max(0, (Date.now() - t) / 3600000);
   }
   function finBankAgeDays(iso) {
@@ -10070,7 +10124,7 @@
     if (!d) return false;
     var acct = d.account || {};
     if (Number(acct.pending_outgoing) > 0.004 || Number(acct.pending_incoming) > 0.004) return true;
-    var asOf = String(finBankAsOf(d)).slice(0, 10);
+    var asOf = finChicagoDayOf(finBankAsOf(d));
     var stillDebit = (d.pending_debits || []).some(function (x) {
       if (!x || x.applied === false) return false;
       var amt = Number(x.amount);
@@ -10086,22 +10140,39 @@
     return false;
   }
   function finVerifiedStamp(iso) {
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';
+    var ms = finParseBankMs(iso);
+    if (ms == null) return '';
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    }).formatToParts(new Date(ms));
+    var map = {};
+    parts.forEach(function (p) { map[p.type] = p.value; });
+    var period = String(map.dayPeriod || '').replace(/\./g, '').toUpperCase();
+    if (!map.month || !map.day || !map.hour || !map.minute || !period) return '';
+    return map.month + ' ' + map.day + ', ' + map.hour + ':' + map.minute + ' ' + period + ' CT';
+  }
+  function finChicagoDayOf(iso) {
+    var ms = finParseBankMs(iso);
+    if (ms == null) return '';
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
   }
   function finBankAccuracy(d) {
     var iso = finBankAsOf(d);
-    var day = String(iso || '').slice(0, 10);
+    var day = finChicagoDayOf(iso);
     var stamp = finVerifiedStamp(iso);
-    var label = stamp || finDayLabel(day);
+    var label = stamp ? ('Verified ' + stamp) : '';
     var hours = finBankAgeHours(iso);
     var pending = finHasPending(d);
     var outdated = finNeedsReconnect(d) || finBankStaleFlag(d) || hours == null || hours > 26;
     var tone = outdated ? 'bad' : 'ok';
     var caption = stamp
-      ? ('Last verified ' + stamp + ' · ' + (outdated ? 'Outdated' : 'Accurate'))
-      : 'Last verified · Outdated';
+      ? ('Verified ' + stamp + ' · ' + (outdated ? 'Outdated' : 'Current'))
+      : 'Verified · Outdated';
     return { iso: iso, day: day, label: label, stamp: stamp, ageHours: hours, ageDays: hours == null ? null : Math.floor(hours / 24), tone: tone, caption: caption, pending: pending, outdated: outdated };
   }
   function finBankAccuracyHtml(d) {
@@ -10109,16 +10180,16 @@
     return '<span class="fin-bv-acc fin-bv-acc-' + a.tone + '">' + esc(a.caption) + '</span>';
   }
   function finAgeText(iso) {
-    var t = new Date(iso).getTime();
-    if (isNaN(t)) return '';
+    var t = finParseBankMs(iso);
+    if (t == null) return '';
     var h = Math.max(0, Math.round((Date.now() - t) / 3600000));
     if (h < 1) return 'under 1h old';
     if (h < 48) return h + 'h old';
     return Math.round(h / 24) + 'd old';
   }
   function finIsStale(iso) {
-    var t = new Date(iso).getTime();
-    return !isNaN(t) && Date.now() - t > 24 * 3600000;
+    var t = finParseBankMs(iso);
+    return t != null && Date.now() - t > 24 * 3600000;
   }
   // v117: poll only after a tap on Refresh Bluevine.
   // v357: Plaid sync completion comes from refresh status or synced_at.
@@ -12538,6 +12609,8 @@
     checkBluevineBalance: checkBluevineBalance,
     openBluevinePanel: openBluevinePanel,
     bankAsOf: finBankAsOf,
+    parseBankTime: finParseBankMs,
+    formatVerifiedStamp: finVerifiedStamp,
     bankAccuracy: finBankAccuracy,
     bankAccuracyHtml: finBankAccuracyHtml,
     reconnectNeeded: finNeedsReconnect,
