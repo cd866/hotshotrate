@@ -285,6 +285,18 @@ async function runCashFlowChart(browser, base, opts) {
   if (state.hidden) throw new Error(opts.label + ' cash flow chart stayed hidden after unlock');
   if (!state.svg) throw new Error(opts.label + ' cash flow chart did not render bars');
   if (!state.netLine) throw new Error(opts.label + ' cash flow chart missing running net line');
+  if (state.barsIn < 1) throw new Error(opts.label + ' cash flow deposit bars did not render');
+  var cashDrop = await page.evaluate(function () {
+    var S = window.BlackRamCashFlow.series(null, 'day');
+    var buckets = S.buckets || [];
+    for (var i = 1; i < buckets.length; i++) {
+      if (buckets[i].outAmt > 0.004 && buckets[i].net < buckets[i - 1].net - 0.004) return true;
+    }
+    return false;
+  });
+  if (!cashDrop) throw new Error(opts.label + ' cash flow running net did not fall on an expense date');
+  var step = await page.locator('#fin-cashflow .cf-net[data-cf-step="1"]').count();
+  if (!step) throw new Error(opts.label + ' cash flow running net is not a step line');
   if (!state.dayBtn || !state.weekBtn || !state.monthBtn) throw new Error(opts.label + ' cash flow grouping toggle missing');
   if (state.inText !== '$25.00') throw new Error(opts.label + ' all-time in was ' + state.inText);
   if (state.outText !== '$8.00') throw new Error(opts.label + ' all-time out was ' + state.outText);
@@ -407,6 +419,11 @@ async function runFuelFlowChart(browser, base, opts) {
       weekBtn: !!card.querySelector('[data-ff-group="week"]'),
       monthBtn: !!card.querySelector('[data-ff-group="month"]'),
       hatch: !!(svg && svg.querySelector('pattern#ff-est')),
+      payBars: svg ? svg.querySelectorAll('.ff-in').length : 0,
+      payLabels: svg ? svg.querySelectorAll('.ff-pay-lbl').length : 0,
+      payDots: svg ? svg.querySelectorAll('.ff-pay-dot').length : 0,
+      step: !!(svg && svg.querySelector('.ff-owed[data-ff-step="1"]')),
+      dayDefault: !!(card.querySelector('[data-ff-group="day"][aria-pressed="true"]')),
       paidShort: /Paid short/i.test(text),
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1
     };
@@ -423,6 +440,22 @@ async function runFuelFlowChart(browser, base, opts) {
   if (state.owedBen !== '$4.00') throw new Error(opts.label + ' owed to Ben was ' + state.owedBen);
   if (!state.unpaidLabel || !state.owedBenLabel) throw new Error(opts.label + ' fuel flow header labels are missing');
   if (!state.hatch) throw new Error(opts.label + ' estimated hatch pattern missing');
+  if (state.payBars < 1) throw new Error(opts.label + ' payment bars did not render');
+  if (state.payLabels < 1) throw new Error(opts.label + ' payment bars are missing amount labels');
+  if (state.payDots < 1) throw new Error(opts.label + ' payment drop markers missing');
+  if (!state.step) throw new Error(opts.label + ' running balance is not a step line');
+  if (!state.dayDefault) throw new Error(opts.label + ' fuel flow did not open on Day view');
+  var drop = await page.evaluate(function () {
+    var S = window.BlackRamFuelFlow.series(null, 'day');
+    var buckets = S.buckets || [];
+    for (var i = 1; i < buckets.length; i++) {
+      if (buckets[i].inAmt > 0.004 && buckets[i].owed < buckets[i - 1].owed - 0.004) {
+        return { ok: true, key: buckets[i].key };
+      }
+    }
+    return { ok: false };
+  });
+  if (!drop.ok) throw new Error(opts.label + ' running line did not decrease on a payment date');
   if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
   if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
   await page.click('#fuel-flow [data-ff-group="month"]');

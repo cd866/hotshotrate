@@ -1,0 +1,6 @@
+/* Black Ram Logistics v373: payment bars and stepped running lines. */
+
+.ff-scroll,
+.cf-scroll { min-height: 280px; }
+.ff-pay-lbl,
+.cf-pay-lbl { pointer-events: none; }
