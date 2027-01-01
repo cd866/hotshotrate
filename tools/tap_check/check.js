@@ -576,6 +576,20 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!state.nowLabel) throw new Error(opts.label + ' current balance label missing');
   if (!state.area) throw new Error(opts.label + ' fuel flow area fill missing');
   if (!state.fits || state.chartScroll) throw new Error(opts.label + ' fuel flow chart needs horizontal scroll');
+  var chartBounds = await page.evaluate(function () {
+    var card = document.getElementById('fuel-flow');
+    var svg = card && card.querySelector('.ff-svg');
+    if (!card || !svg) return { ok: false };
+    var cr = card.getBoundingClientRect();
+    var bad = [];
+    svg.querySelectorAll('text, .ff-dot, .ff-owed').forEach(function (node) {
+      var r = node.getBoundingClientRect();
+      if (r.width < 1 && r.height < 1) return;
+      if (r.left < cr.left - 1 || r.right > cr.right + 1) bad.push(node.textContent || node.getAttribute('class'));
+    });
+    return { ok: bad.length === 0, bad: bad.slice(0, 4), svgRight: svg.getBoundingClientRect().right, cardRight: cr.right };
+  });
+  if (!chartBounds.ok) throw new Error(opts.label + ' fuel chart ran past the card: ' + (chartBounds.bad || []).join(', '));
   if (opts.viewport && opts.viewport.width <= 390) {
     var chartH = await page.evaluate(function () {
       var svg = document.querySelector('#fuel-flow .ff-svg');
@@ -675,6 +689,30 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!/\$2\.00/.test(detail)) throw new Error(opts.label + ' DEF tooltip amount missing');
   var pinned = await page.locator('#ff-chart #ff-tip.is-pinned').count();
   if (!pinned) throw new Error(opts.label + ' tapping a dot did not pin the tooltip');
+  var tipFit = await page.evaluate(function () {
+    var card = document.getElementById('fuel-flow');
+    var tip = document.querySelector('#ff-chart #ff-tip');
+    if (!card || !tip || tip.hidden) return false;
+    var cr = card.getBoundingClientRect();
+    var tr = tip.getBoundingClientRect();
+    return tr.left >= cr.left - 1 && tr.right <= cr.right + 1 && tr.left >= -1 && tr.right <= window.innerWidth + 1;
+  });
+  if (!tipFit) throw new Error(opts.label + ' fuel tooltip ran past the card');
+  if (opts.touch) {
+    var empty = await page.evaluate(function () {
+      var svg = document.querySelector('#fuel-flow .ff-svg');
+      var r = svg.getBoundingClientRect();
+      return { x: r.left + r.width * 0.42, y: r.top + 24 };
+    });
+    await page.touchscreen.tap(empty.x, empty.y);
+    await page.waitForTimeout(200);
+    var closed = await page.evaluate(function () {
+      var tip = document.querySelector('#ff-chart #ff-tip');
+      return !tip || tip.hidden || !tip.classList.contains('is-pinned');
+    });
+    if (!closed) throw new Error(opts.label + ' tapping empty chart space did not close the pinned tooltip');
+    await page.click('#fuel-flow .ff-fuel-dot[data-ff-key="2026-12-21"]');
+  }
   if (/Pass-through/i.test(detail)) throw new Error(opts.label + ' pass-through counted as a paydown');
   await page.locator('#fuel-flow .ff-fuel-dot[data-ff-key="2026-12-20"]').click({ force: true });
   await page.waitForSelector('#ff-chart #ff-tip .ff-tip-receipt', { timeout: 4000 });
@@ -1676,6 +1714,84 @@ async function runMoneyNow(browser, base, opts) {
   await context.close();
 }
 
+async function runWebsiteMenu(browser, base, opts) {
+  console.log('website menu', opts.label);
+  var context = await browser.newContext({
+    viewport: opts.viewport,
+    hasTouch: !!opts.touch,
+    isMobile: !!opts.touch,
+    userAgent: opts.ua
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.addInitScript(function () { localStorage.setItem('blackram_splash_seen', '1'); });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab', null, { timeout: 8000 });
+  await page.waitForSelector('.td-q[data-td-q="website"]', { timeout: 10000 });
+  var state = await page.evaluate(function () {
+    var tile = document.querySelector('.td-q[data-td-q="website"]');
+    var share = document.querySelector('.td-q[data-td-q="share-website"]');
+    var rail = document.getElementById('rail-website');
+    var railShare = document.getElementById('rail-share-website');
+    var wide = window.innerWidth >= 1024;
+    function shown(el) {
+      if (!el) return false;
+      var r = el.getBoundingClientRect();
+      var cs = getComputedStyle(el);
+      return cs.display !== 'none' && r.width > 2 && r.height > 2;
+    }
+    return {
+      tag: tile && tile.tagName,
+      href: tile && tile.getAttribute('href'),
+      target: tile && tile.getAttribute('target'),
+      rel: tile && tile.getAttribute('rel'),
+      label: tile ? tile.innerText.trim() : '',
+      share: !!(share && /Share website/i.test(share.innerText)),
+      pin: /PIN|Unlock/i.test((tile && tile.innerText) || ''),
+      railHref: rail && rail.getAttribute('href'),
+      railTarget: rail && rail.getAttribute('target'),
+      railRel: rail && rail.getAttribute('rel'),
+      railShown: shown(rail),
+      railShareShown: shown(railShare),
+      wide: wide
+    };
+  });
+  if (state.tag !== 'A') throw new Error(opts.label + ' Website tile is not a link');
+  if (state.href !== 'https://black-ram-logistics.apps.grok.bot') throw new Error(opts.label + ' Website href was ' + state.href);
+  if (state.target !== '_blank') throw new Error(opts.label + ' Website link target was ' + state.target);
+  if (!/\bnoopener\b/.test(state.rel || '')) throw new Error(opts.label + ' Website link missing rel noopener');
+  if (state.label !== 'Website') throw new Error(opts.label + ' Website tile label was ' + state.label);
+  if (!state.share) throw new Error(opts.label + ' Share website action missing');
+  if (state.pin) throw new Error(opts.label + ' Website tile asked for a PIN');
+  if (state.railHref !== 'https://black-ram-logistics.apps.grok.bot' || state.railTarget !== '_blank' || !/\bnoopener\b/.test(state.railRel || '')) {
+    throw new Error(opts.label + ' desktop Website rail link is wrong');
+  }
+  if (state.wide && (!state.railShown || !state.railShareShown)) throw new Error(opts.label + ' desktop rail missing Website or Share website');
+  if (!state.wide && (state.railShown || state.railShareShown)) throw new Error(opts.label + ' phone rail showed desktop Website links');
+  await page.evaluate(function () {
+    try {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    } catch (e) { /* keep going */ }
+    window.__copied = '';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText = function (text) { window.__copied = text; return Promise.resolve(); };
+    }
+  });
+  await page.click('.td-q[data-td-q="share-website"]');
+  await page.waitForTimeout(250);
+  var shareState = await page.evaluate(function () {
+    var tile = document.querySelector('.td-q[data-td-q="share-website"] span');
+    return { copied: window.__copied || '', label: tile ? tile.textContent : '' };
+  });
+  if (shareState.copied !== 'https://black-ram-logistics.apps.grok.bot' && shareState.label !== 'Link copied') {
+    throw new Error(opts.label + ' Share website fallback did not copy the link');
+  }
+  if (errors.length) throw new Error(opts.label + ' website menu page errors: ' + errors.join(' | '));
+  console.log('  website menu ok');
+  await context.close();
+}
+
 async function runOpsToday(browser, base, opts) {
   console.log('ops today', opts.label);
   var context = await browser.newContext({
@@ -1901,6 +2017,12 @@ async function main() {
       viewport: { width: 2560, height: 1080 }
     });
     await runFuelFlowChart(browser, base, {
+      label: '360x780 touch',
+      touch: true,
+      viewport: { width: 360, height: 780 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runFuelFlowChart(browser, base, {
       label: '390x844 touch',
       touch: true,
       viewport: { width: 390, height: 844 },
@@ -1924,6 +2046,17 @@ async function main() {
     });
     await runBluevineDrawerLayout(browser, base);
     await runMoneyNow(browser, base, {
+      label: '1440x900',
+      touch: false,
+      viewport: { width: 1440, height: 900 }
+    });
+    await runWebsiteMenu(browser, base, {
+      label: '390x844 touch',
+      touch: true,
+      viewport: { width: 390, height: 844 },
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    await runWebsiteMenu(browser, base, {
       label: '1440x900',
       touch: false,
       viewport: { width: 1440, height: 900 }

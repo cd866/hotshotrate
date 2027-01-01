@@ -1,0 +1,52 @@
+/* Black Ram Logistics v389: public company website, and a fuel chart that stays inside its card. */
+
+#fuel-flow,
+#ff-chart {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+#ff-chart .ff-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+#ff-chart .ff-tip {
+  max-width: min(220px, calc(100% - 16px));
+}
+
+nav.tabbar.bnav > a.tb-side,
+nav.tabbar.bnav > #rail-more-label {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  nav.tabbar.bnav.hubnav > #rail-more-label {
+    display: block !important;
+  }
+  nav.tabbar.bnav.hubnav > a#rail-website {
+    display: flex !important;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 3px 10px;
+    color: var(--c-text-2, #c8c2b4);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  nav.tabbar.bnav.hubnav > a#rail-website .tb-lbl { display: none; }
+  nav.tabbar.bnav.hubnav > a#rail-website .tb-lbl-full { display: block; }
+  nav.tabbar.bnav.hubnav > a#rail-website .tb-ico,
+  nav.tabbar.bnav.hubnav > a#rail-website .tb-ico svg {
+    width: 20px;
+    height: 20px;
+  }
+  nav.tabbar.bnav.hubnav > a#rail-website:hover {
+    background: rgba(141, 108, 240, 0.10);
+    color: var(--c-text-1);
+  }
+}

@@ -330,12 +330,12 @@
     var n = Math.max(buckets.length, 1);
     var phone = window.innerWidth < 768;
     var host = document.getElementById('ff-chart');
+    var card = document.getElementById('fuel-flow');
     var hostW = host ? Math.round(host.clientWidth) : 0;
-    var W = hostW > 40 ? hostW : (phone ? 358 : 720);
+    if (hostW < 40 && card) hostW = Math.max(0, Math.round(card.clientWidth) - 28);
+    var W = hostW > 40 ? hostW : (phone ? Math.max(240, window.innerWidth - 68) : 720);
     var H = phone ? 340 : (window.innerWidth >= 2400 ? 560 : (window.innerWidth >= 1800 ? 500 : 420));
-    var L = phone ? 44 : 56;
-    var R = phone ? 78 : 108;
-    var T = 16, B = 34;
+    var T = 16, B = 36;
     var hi = 1, lo = 0;
     buckets.forEach(function (b) {
       hi = Math.max(hi, b.owed);
@@ -348,6 +348,11 @@
     var top = niceCeil(hi);
     var bot = lo < -0.004 ? -niceCeil(-lo) : 0;
     var span = Math.max(top - bot, 1);
+    var yLabel = money0(top);
+    var nowLabel = buckets.length ? money(buckets[buckets.length - 1].owed) : '';
+    var L = Math.max(phone ? 46 : 58, Math.ceil(yLabel.length * (phone ? 6.4 : 7.2)) + 12);
+    var R = Math.max(phone ? 62 : 88, Math.ceil(nowLabel.length * (phone ? 8.2 : 11)) + 14);
+    if (L + R > W - 48) R = Math.max(48, W - L - 48);
     function Y(v) { return T + (top - v) / span * (H - T - B); }
     var inner = Math.max(W - L - R, 40);
     function X(i) { return n === 1 ? L + inner / 2 : L + inner * i / (n - 1); }
@@ -365,7 +370,7 @@
       var lastB = buckets[buckets.length - 1];
       points.push({ x: X(buckets.length - 1), y: Y(lastB.owed), estimated: false });
     }
-    var o = ['<svg class="ff-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Fuel balance still owed over time">'];
+    var o = ['<svg class="ff-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="xMinYMin meet" role="img" aria-label="Fuel balance still owed over time">'];
     o.push('<defs><linearGradient id="ff-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F2C94C" stop-opacity=".28"/><stop offset="100%" stop-color="#F2C94C" stop-opacity=".02"/></linearGradient></defs>');
     var ticks = 4;
     for (var t = 0; t <= ticks; t++) {
@@ -405,7 +410,7 @@
     });
     if (buckets.length) {
       var last = buckets[buckets.length - 1];
-      o.push('<text class="ff-now" x="' + (W - 6) + '" y="' + Math.max(T + 16, Math.min(H - B - 4, Y(last.owed) + 5)).toFixed(1) + '" text-anchor="end" font-size="' + (phone ? 15 : 20) + '" font-weight="700" fill="#F2C94C">' + esc(money(last.owed)) + '</text>');
+      o.push('<text class="ff-now" x="' + (W - 8) + '" y="' + Math.max(T + 16, Math.min(H - B - 4, Y(last.owed) + 5)).toFixed(1) + '" text-anchor="end" font-size="' + (phone ? 14 : 20) + '" font-weight="700" fill="#F2C94C">' + esc(money(last.owed)) + '</text>');
     }
     o.push('</svg>');
     return { html: o.join(''), width: W };
@@ -542,8 +547,19 @@
       var x = svgBox.left - hostBox.left + Number(dot.getAttribute('data-ff-x')) / Number(svg.viewBox.baseVal.width) * svgBox.width;
       var y = svgBox.top - hostBox.top + Number(dot.getAttribute('data-ff-y')) / Number(svg.viewBox.baseVal.height) * svgBox.height;
       if (live) {
-        var left = Math.max(8, Math.min(hostBox.width - live.offsetWidth - 8, x + 10));
-        var top = Math.max(8, y - live.offsetHeight - 8);
+        var cardBox = card.getBoundingClientRect();
+        var tipW = live.offsetWidth;
+        var tipH = live.offsetHeight;
+        var left = x + 10;
+        if (hostBox.left + left + tipW > cardBox.right - 8) left = x - tipW - 10;
+        var minLeft = cardBox.left - hostBox.left + 8;
+        var maxLeft = cardBox.right - hostBox.left - tipW - 8;
+        left = Math.max(minLeft, Math.min(maxLeft, left));
+        var top = y - tipH - 8;
+        if (hostBox.top + top < cardBox.top + 8) top = y + 12;
+        var minTop = cardBox.top - hostBox.top + 8;
+        var maxTop = cardBox.bottom - hostBox.top - tipH - 8;
+        top = Math.max(minTop, Math.min(Math.max(minTop, maxTop), top));
         live.style.left = left + 'px';
         live.style.top = top + 'px';
       }
@@ -566,15 +582,29 @@
     function fromTip(e) {
       return !!(e.target.closest && e.target.closest('.ff-tip'));
     }
+    function closePin() {
+      st.pin = '';
+      st.hover = '';
+      st.scrub = false;
+      var tip = card.querySelector('#ff-chart #ff-tip');
+      if (tip) { tip.hidden = true; tip.classList.remove('is-pinned'); tip.innerHTML = ''; }
+      var cross = card.querySelector('.ff-cross');
+      if (cross) cross.setAttribute('visibility', 'hidden');
+      card.querySelectorAll('.ff-dot.is-on').forEach(function (node) { node.classList.remove('is-on'); });
+    }
     if (host) {
       host.addEventListener('pointerdown', function (e) {
         if (fromTip(e)) return;
         st.scrub = true;
+        st.downX = e.clientX;
+        st.downY = e.clientY;
+        st.moved = false;
         try { host.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        scrubTo(e, false);
+        if (!st.pin) scrubTo(e, false);
       });
       host.addEventListener('pointermove', function (e) {
         if (fromTip(e)) return;
+        if (st.scrub && (Math.abs(e.clientX - st.downX) > 8 || Math.abs(e.clientY - st.downY) > 8)) st.moved = true;
         if (!st.scrub && e.pointerType !== 'mouse') return;
         if (st.pin && !st.scrub && e.pointerType === 'mouse') {
           scrubTo(e, false);
@@ -584,10 +614,20 @@
       });
       host.addEventListener('pointerup', function (e) {
         if (fromTip(e)) { st.scrub = false; return; }
+        var dragged = !!st.moved;
         st.scrub = false;
-        var hit = e.target.closest && e.target.closest('.ff-dot');
-        if (hit) showEvent(Number(hit.getAttribute('data-ff-ev')), true);
-        else scrubTo(e, true);
+        st.moved = false;
+        var under = document.elementFromPoint(e.clientX, e.clientY);
+        var hit = (under && under.closest && under.closest('.ff-dot')) || (e.target.closest && e.target.closest('.ff-dot'));
+        if (hit) {
+          st.pinAt = Date.now();
+          showEvent(Number(hit.getAttribute('data-ff-ev')), true);
+        }
+        else if (dragged) {
+          st.pinAt = Date.now();
+          scrubTo(e, true);
+        }
+        else closePin();
       });
       host.addEventListener('pointerleave', function () {
         if (st.pin) showEvent(Number(st.pin), true);
@@ -610,15 +650,13 @@
       card.setAttribute('data-ff-out', '1');
       document.addEventListener('pointerdown', function (e) {
         if (!st.pin) return;
-        if (e.target && e.target.closest && (e.target.closest('#fuel-flow') || e.target.closest('#fp-receipt-view'))) return;
-        st.pin = '';
-        st.hover = '';
-        var tip = document.querySelector('#ff-chart #ff-tip');
-        if (tip) { tip.hidden = true; tip.classList.remove('is-pinned'); }
-        var cross = document.querySelector('#fuel-flow .ff-cross');
-        if (cross) cross.setAttribute('visibility', 'hidden');
-        document.querySelectorAll('#fuel-flow .ff-dot.is-on').forEach(function (node) { node.classList.remove('is-on'); });
+        if (e.target && e.target.closest && (e.target.closest('.ff-tip') || e.target.closest('.ff-dot') || e.target.closest('#fp-receipt-view'))) return;
+        if (e.target && e.target.closest && e.target.closest('#ff-chart')) return;
+        closePin();
       });
+      window.addEventListener('scroll', function () {
+        if (st.pin && Date.now() - (st.pinAt || 0) > 400) closePin();
+      }, { passive: true });
     }
   }
 

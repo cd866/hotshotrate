@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v387';
+  var APP_VERSION = 'v389';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -11565,6 +11565,8 @@
     fleet: '<path d="M2 15V9h9v6M11 11h5l3 3v1M2 15h19"/><circle cx="6" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
     rentals: '<path d="M3 16V8h10v8M13 11h5l3 3v2H3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M16 7h5v4"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>',
+    share: '<circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
     gallery: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.2-3.4 3 2.4 3.3-3.8 6.5 5.2"/><circle cx="9" cy="9.2" r="1.3"/>',
     def: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'
   };
@@ -11861,9 +11863,56 @@
     syncAllTabRows();
   }
 
+  var WEBSITE_URL = 'https://black-ram-logistics.apps.grok.bot';
+  function copyWebsiteLink() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(WEBSITE_URL).catch(function () {
+        window.prompt('Copy the website link', WEBSITE_URL);
+      });
+      return;
+    }
+    window.prompt('Copy the website link', WEBSITE_URL);
+  }
+  function shareWebsiteLink() {
+    if (navigator.share) {
+      navigator.share({ title: 'Black Ram Logistics', text: 'Black Ram Logistics', url: WEBSITE_URL }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        copyWebsiteLink();
+      });
+      return;
+    }
+    copyWebsiteLink();
+  }
+  function ensureWebsiteRail() {
+    var nav = document.querySelector('nav.tabbar');
+    if (!nav || document.getElementById('rail-website')) return;
+    var label = document.createElement('div');
+    label.className = 'tb-sec';
+    label.id = 'rail-more-label';
+    label.textContent = 'More';
+    var link = document.createElement('a');
+    link.id = 'rail-website';
+    link.className = 'tb-side';
+    link.href = WEBSITE_URL;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.setAttribute('aria-label', 'Website');
+    link.innerHTML = '<span class="tb-ico">' + navIcon('website') + '</span><span class="tb-lbl">Website</span><span class="tb-lbl-full">Website</span>';
+    var share = document.createElement('button');
+    share.type = 'button';
+    share.id = 'rail-share-website';
+    share.className = 'tb-side';
+    share.setAttribute('aria-label', 'Share website');
+    share.innerHTML = '<span class="tb-ico">' + navIcon('share') + '</span><span class="tb-lbl">Share</span><span class="tb-lbl-full">Share website</span>';
+    share.addEventListener('click', shareWebsiteLink);
+    nav.appendChild(label);
+    nav.appendChild(link);
+    nav.appendChild(share);
+  }
   function enhanceNav() {
     var nav = document.querySelector('.tabbar');
     if (nav) nav.classList.add('bnav', 'hubnav');
+    ensureWebsiteRail();
     paintHubChrome();
     syncSideActive();
     bindPageScrollLock();
