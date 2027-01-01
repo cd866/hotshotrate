@@ -344,17 +344,19 @@ function fuelFlowFin() {
         fuel_used: 10,
         fuel_used_diesel: 8,
         fuel_used_def: 2,
-        paid_back_to_ben: 3,
+        paid_back_to_ben: 5,
         company_funded_card_payments: 3,
-        still_owed_to_ben: 4,
+        still_owed_to_ben: 5,
+        still_owed_estimated: true,
+        fuel_used_estimated: true,
         paid_by_ben_out_of_pocket: 4
       },
       owed_to_ben_all: {
-        owed_to_ben: 9,
+        owed_to_ben: 10,
         estimated: true,
-        fuel_subline: { owed_to_ben_fuel: 4 },
+        fuel_subline: { owed_to_ben_fuel: 5 },
         lines: [
-          { date: '2026-11-26', desc: 'Fuel', amount: 4 },
+          { date: '2026-11-26', desc: 'Fuel', amount: 5 },
           { date: '2026-12-01', desc: 'Truck down', amount: 3 },
           { date: '2026-12-31', desc: 'Truck note', amount: 2 }
         ],
@@ -362,8 +364,8 @@ function fuelFlowFin() {
           { date: '2026-12-18', desc: 'Repaid', amount: 2, counts_against_current_owed: false }
         ],
         paid_by_ben: 11,
-        repaid: 2,
-        owed: 9,
+        repaid: 5,
+        owed: 10,
         tie_out_date: '2026-11-26',
         open_questions: [
           { date: '2026-12-15', desc: 'Unconfirmed transfer', amount: 1 }
@@ -377,7 +379,8 @@ function fuelFlowFin() {
         { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
         { id: 'p2', type: 'company_card_payment', date: '2026-12-23', amount: 3 },
         { id: 'p3', type: 'passthrough', date: '2026-12-24', amount: 5 },
-        { id: 'p4', type: 'ben_payment', date: '2026-12-20', amount: 4 }
+        { id: 'p4', type: 'ben_payment', date: '2026-12-20', amount: 4 },
+        { id: 'card24', type: 'ben_payment', date: '2026-12-24', amount: 6, vendor: 'Company card payment' }
       ]
     },
     income_pending_total: 0,
@@ -505,7 +508,8 @@ async function runFuelFlowChart(browser, base, opts) {
       allOwedLabel: /All owed to Ben/i.test(text),
       fuelHero: (document.getElementById('fp-fuel-owed-n') || {}).textContent || '',
       allHero: (document.getElementById('fp-all-owed-n') || {}).textContent || '',
-      spentLabel: /Fuel spent/i.test(text),
+      spentLabel: /Fuel expenses/i.test(text),
+      outOfPocket: /out of pocket/i.test(document.body.innerText),
       paidLabel: /Paid down/i.test(text),
       unpaidLabel: /Still owed/i.test(text),
       owedBenLabel: /Owed to Ben/i.test(text),
@@ -537,12 +541,13 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!state.owedLine) throw new Error(opts.label + ' fuel flow chart missing still-owed line');
   if (state.bars) throw new Error(opts.label + ' fuel flow chart still rendered bars');
   if (state.spent !== '$10.00') throw new Error(opts.label + ' fuel spent was ' + state.spent);
-  if (state.paid !== '$8.00') throw new Error(opts.label + ' paid down was ' + state.paid);
-  if (state.unpaid !== '$2.00') throw new Error(opts.label + ' still owed was ' + state.unpaid);
-  if (state.owedBen !== '$4.00') throw new Error(opts.label + ' fuel owed to Ben was ' + state.owedBen);
-  if (state.owedAll !== '$9.00') throw new Error(opts.label + ' all owed to Ben was ' + state.owedAll);
-  if (state.fuelHero !== '$4.00') throw new Error(opts.label + ' fuel overview fuel owed was ' + state.fuelHero);
-  if (state.allHero !== '$9.00') throw new Error(opts.label + ' fuel overview all owed was ' + state.allHero);
+  if (state.paid !== '$5.00') throw new Error(opts.label + ' paid down was ' + state.paid);
+  if (state.unpaid !== '$5.00') throw new Error(opts.label + ' still owed was ' + state.unpaid);
+  if (state.owedBen !== '$5.00') throw new Error(opts.label + ' fuel owed to Ben was ' + state.owedBen);
+  if (state.owedAll !== '$10.00') throw new Error(opts.label + ' all owed to Ben was ' + state.owedAll);
+  if (state.fuelHero !== '$5.00') throw new Error(opts.label + ' fuel overview fuel owed was ' + state.fuelHero);
+  if (state.allHero !== '$10.00') throw new Error(opts.label + ' fuel overview all owed was ' + state.allHero);
+  if (state.outOfPocket) throw new Error(opts.label + ' Fuel tab still says out of pocket');
   if (!state.fuelOwedLabel || !state.allOwedLabel) throw new Error(opts.label + ' fuel owed labels are missing');
   await page.click('#fp-all-owed summary');
   var breakdown = await page.locator('#fp-all-owed').innerText();
@@ -550,7 +555,7 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!/Unconfirmed transfer/i.test(breakdown)) throw new Error(opts.label + ' open question missing from breakdown');
   if (!/already reflected/i.test(breakdown)) throw new Error(opts.label + ' tie-out repayment was not marked');
   var allAfter = await page.locator('#fp-all-owed-n').innerText();
-  if (allAfter !== '$9.00') throw new Error(opts.label + ' open question changed the owed total');
+  if (allAfter !== '$10.00') throw new Error(opts.label + ' open question changed the owed total');
   if (!state.spentLabel || !state.paidLabel || !state.unpaidLabel || !state.owedBenLabel) throw new Error(opts.label + ' fuel flow header labels are missing');
   if (state.kpiCount !== 3) throw new Error(opts.label + ' fuel flow header should keep 3 numbers');
   if (state.groupToggle) throw new Error(opts.label + ' fuel flow still shows a grouping toggle');
