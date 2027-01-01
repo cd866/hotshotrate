@@ -1432,9 +1432,10 @@ function moneyNowFin() {
       { id: 'ins', payee: 'Insurance installment', amount: 50, freq: 'Monthly', next: '2027-01-30', status: 'due', from: 'Checking' }
     ],
     income: [
-      { id: 'L9', payer: 'Demo Broker L9', amount: 80, delivered: '2026-12-20', expected: '2027-01-05', status: 'due' }
+      { id: 'L9', payer: 'Demo Broker L9', amount: 80, delivered: '2026-12-20', expected: '2027-01-05', status: 'due' },
+      { id: 'bulk-2320', payer: 'Bulk Environmental', amount: 12, expected: '2027-01-20', status: 'due', kind: 'settlement' }
     ],
-    income_pending_total: 80,
+    income_pending_total: 92,
     transactions: [
       { date: '2026-12-30', desc: 'Demo Broker deposit', amount: 80, balance: 1200, category: 'load pay', kind: 'deposit' }
     ],
@@ -1515,6 +1516,19 @@ async function runMoneyNow(browser, base, opts) {
       ben: /Owed to Ben/i.test(text) && /\$40\.00/.test(text) && /Fuel, truck down, truck note/i.test(text) && /Fuel \$25\.00/.test(text),
       lt: /LT deposit/i.test(text) && /\$15\.00/.test(text),
       loads: /Loads due/i.test(text),
+      loadsAmt: (function () {
+        var tile = Array.prototype.find.call(now ? now.querySelectorAll('.mn-tile') : [], function (el) {
+          return /Loads due/i.test(el.innerText || '');
+        });
+        return tile ? tile.innerText : '';
+      })(),
+      claimAr: /Accounts receivable/i.test(text) && /Bulk damage claim check \(outside insurance\)/i.test(text) && /\$12\.00/.test(text),
+      claimInLoads: (function () {
+        var tile = Array.prototype.find.call(now ? now.querySelectorAll('.mn-tile') : [], function (el) {
+          return /Loads due/i.test(el.innerText || '');
+        });
+        return !!(tile && (/\$12\.00/.test(tile.innerText) || /\$92\.00/.test(tile.innerText) || /Bulk/i.test(tile.innerText)));
+      })(),
       runway: /Cash runway/i.test(text),
       bill: /Insurance installment/i.test(text) && /Jan 30/.test(text),
       forecast: !!(forecast && /Next 30 days/i.test(forecast.innerText) && /Low point/i.test(forecast.innerText)),
@@ -1537,6 +1551,9 @@ async function runMoneyNow(browser, base, opts) {
   if (!state.ben) throw new Error(opts.label + ' Money now missing the full owed to Ben total');
   if (state.lt) throw new Error(opts.label + ' Money now still shows LT deposit as a separate amount owed');
   if (!state.loads) throw new Error(opts.label + ' Money now missing loads due');
+  if (!/\$80\.00/.test(state.loadsAmt) || !/1 open/.test(state.loadsAmt)) throw new Error(opts.label + ' Loads due included the claim or lost the load: ' + state.loadsAmt);
+  if (state.claimInLoads) throw new Error(opts.label + ' Loads due still includes the Bulk claim');
+  if (!state.claimAr) throw new Error(opts.label + ' Accounts receivable missing the Bulk damage claim check');
   if (!state.runway) throw new Error(opts.label + ' Money now missing cash runway');
   if (!state.bill) throw new Error(opts.label + ' Money now missing upcoming bill date');
   if (!state.forecast) throw new Error(opts.label + ' Next 30 days forecast missing');
@@ -1552,9 +1569,18 @@ async function runMoneyNow(browser, base, opts) {
   await page.waitForSelector('#mn-fin #mn-fin-lists', { timeout: 10000 });
   var finOk = await page.evaluate(function () {
     var root = document.getElementById('mn-fin');
-    return !!(root && /Payables/i.test(root.innerText) && /Receivables/i.test(root.innerText));
+    var incoming = document.getElementById('fin-incoming');
+    var due = incoming && incoming.querySelector('.pay-col.pay-due .td-h-row span');
+    var ar = document.getElementById('fin-ar');
+    return {
+      lists: !!(root && /Payables/i.test(root.innerText) && /Receivables/i.test(root.innerText) && /Accounts receivable/i.test(root.innerText) && /Bulk damage claim check \(outside insurance\)/i.test(root.innerText)),
+      due: due ? due.textContent : '',
+      ar: !!(ar && /Bulk damage claim check \(outside insurance\)/i.test(ar.innerText) && /Jan 20/.test(ar.innerText))
+    };
   });
-  if (!finOk) throw new Error(opts.label + ' Finance missing payables and receivables');
+  if (!finOk.lists) throw new Error(opts.label + ' Finance missing payables and receivables');
+  if (finOk.due !== '$80.00') throw new Error(opts.label + ' Finance Loads due was ' + finOk.due + ', expected $80.00 without the claim');
+  if (!finOk.ar) throw new Error(opts.label + ' Finance accounts receivable missing the Bulk claim check');
   if (errors.length) throw new Error(opts.label + ' money now page errors: ' + errors.join(' | '));
   console.log('  money now rendered');
   await context.close();

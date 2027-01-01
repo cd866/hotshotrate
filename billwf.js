@@ -246,6 +246,7 @@
     (d.income || []).forEach(function (i) {
       var dt = i.expected ? String(i.expected).slice(0, 10) : '';
       var amt = Number(i.amount);
+      if (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(i)) return;
       if (i.status === 'unpaid' && dt && isFinite(amt) && amt > 0) out.push({ date: dt, amount: amt, name: i.payer || 'Load pay' });
     });
     return out;
@@ -256,6 +257,7 @@
     var dated = [], open = [];
     (d.income || []).forEach(function (i) {
       var amt = Number(i.amount);
+      if (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(i)) return;
       if (i.status !== 'unpaid' || !isFinite(amt) || !(amt > 0)) return;
       var dt = i.expected ? String(i.expected).slice(0, 10) : '';
       var row = { id: String(i.id || ''), name: i.payer || 'Load pay', amount: rnd(amt), date: dt };
@@ -506,7 +508,10 @@
     if (view === 'duedate') items = items.slice().sort(function (a, b) { return dueSort(a, b); });
     var ev = items.filter(function (e) { return e.date; });
     var tbdOrd = items.filter(function (e) { return !e.date; });
-    var owed = (d.income || []).filter(function (i) { return i.status === 'unpaid' && i.amount; });
+    var owed = (d.income || []).filter(function (i) {
+      if (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(i)) return false;
+      return i.status === 'unpaid' && i.amount;
+    });
     var owedDated = owed.filter(function (i) { return i.expected; });
     var owedUndated = owed.filter(function (i) { return !i.expected; });
     var owedTot = owed.reduce(function (a, i) { return a + i.amount; }, 0);

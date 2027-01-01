@@ -1114,10 +1114,45 @@
     allLoads(f).forEach(function (e) {
       var l = resolved(e.load);
       if (l.status !== 'delivered' || l.pay_status !== 'unpaid') return;
+      if (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(l)) return;
       rows.push(loadRowBase(l, e.pct));
     });
     rows.sort(function (a, b) { return a.dd < b.dd ? 1 : (a.dd > b.dd ? -1 : 0); });
     return rows;
+  }
+  function pinDueRows() {
+    var d = (window.BlackRamApp && window.BlackRamApp.financePayload) ? window.BlackRamApp.financePayload() : finSession();
+    if (!d || !Array.isArray(d.income)) return null;
+    var pinOn = false;
+    try { pinOn = !!(localStorage.getItem('blackram_relay_pin_v1') || '').trim(); } catch (e) { pinOn = false; }
+    if (!pinOn) return null;
+    var rows = [];
+    var pending = (window.BlackRamApp && window.BlackRamApp.loadIncomePending) ? window.BlackRamApp.loadIncomePending(d) : d.income.filter(function (i) {
+      var s = String((i && i.status) || '').toLowerCase();
+      return i && s !== 'received' && s !== 'paid' && !(window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(i));
+    });
+    pending.forEach(function (i) {
+      var dd = String(i.delivered || '').slice(0, 10);
+      rows.push({
+        no: String(i.id || i.load || ''),
+        route: ascii(i.payer || 'Load'),
+        broker: ascii(i.payer || 'Broker'),
+        dd: dd,
+        age: dd ? Math.max(0, daysBetween(dd, todayIso())) : null,
+        expected: Number(i.amount),
+        paid: null,
+        paidOn: '',
+        deposit: '',
+        eld: null,
+        eldEst: false
+      });
+    });
+    rows.sort(function (a, b) { return a.dd < b.dd ? 1 : (a.dd > b.dd ? -1 : 0); });
+    return rows;
+  }
+  function dueRows(f) {
+    var pinRows = pinDueRows();
+    return pinRows || unpaidRows(f);
   }
   function paidRows(f) {
     var rows = [];
@@ -1160,8 +1195,25 @@
     var more = rest.length ? '<details class="td-fold" open><summary>Show ' + rest.length + ' more</summary><div class="pay-list">' + rest.map(rowFn).join('') + '</div></details>' : '';
     return '<div class="pay-list">' + shown + '</div>' + more;
   }
+  function claimRows() {
+    var d = (window.BlackRamApp && window.BlackRamApp.financePayload) ? window.BlackRamApp.financePayload() : finSession();
+    if (window.BlackRamApp && window.BlackRamApp.claimReceivables) return window.BlackRamApp.claimReceivables(d) || [];
+    return [];
+  }
+  function claimBoardHtml() {
+    var claims = claimRows();
+    if (!claims.length) return '';
+    var tot = 0;
+    claims.forEach(function (c) { if (c.amount != null) tot += c.amount; });
+    var rows = claims.map(function (c) {
+      return '<div class="pay-row pay-row-ar"><span class="pay-top"><b>' + esc(c.label) + '</b></span>' +
+        '<span class="pay-meta">Expected around ' + esc(md(c.expected || '2027-01-20')) + ', 2027</span>' +
+        '<span class="pay-amts"><span>Check <b class="brm-amt">' + money2(c.amount) + '</b></span></span></div>';
+    }).join('');
+    return '<div class="pay-col pay-ar" id="fin-ar-claim"><div class="td-h-row"><h2 class="td-h">Accounts receivable</h2><span>' + money2(tot) + '</span></div>' + rows + '</div>';
+  }
   function secIncoming(f) {
-    var due = unpaidRows(f);
+    var due = dueRows(f);
     var paid = paidRows(f);
     var owed = 0;
     due.forEach(function (r) { if (r.expected != null) owed += r.expected; });
@@ -1170,6 +1222,7 @@
     return '<section class="td-card pay-board" id="fin-incoming" aria-label="Loads due and latest payments">' +
       '<div class="pay-col pay-due">' + dueHead + payList(due, dueRow, 'No delivered loads are waiting on pay.') + '</div>' +
       '<div class="pay-col pay-paid">' + paidHead + payList(paid, paidRow, 'No paid loads on the ledger yet.') + '</div>' +
+      claimBoardHtml() +
       '</section>';
   }
   function homeLine(r, kind) {
@@ -1181,7 +1234,7 @@
       '<b class="brm-amt">' + money2(amt) + '</b></button>';
   }
   function secHome(f) {
-    var due = unpaidRows(f);
+    var due = dueRows(f);
     var paid = paidRows(f).slice(0, 3);
     var bills = upcomingBills().slice(0, 5);
     var owed = 0;
@@ -1198,10 +1251,17 @@
     function col(title, extra, body, tone) {
       return '<div class="home-col home-col-' + tone + '"><div class="td-h-row"><h2 class="td-h">' + title + '</h2>' + (extra ? '<span>' + extra + '</span>' : '') + '</div><div class="home-list">' + body + '</div></div>';
     }
+    var claims = claimRows();
+    var claimTot = 0;
+    claims.forEach(function (c) { if (c.amount != null) claimTot += c.amount; });
+    var claimBody = claims.length ? claims.map(function (c) {
+      return '<div class="home-line home-line-ar"><span class="home-line-m"><b>' + esc(c.label) + '</b><small>Expected around ' + esc(md(c.expected || '2027-01-20')) + ', 2027</small></span><b class="brm-amt">' + money2(c.amount) + '</b></div>';
+    }).join('') : '';
     return '<section class="td-card home-money" aria-label="Latest paid loads, loads due, and bills soon">' +
       col('Loads due', due.length ? money2(owed) : '', dueBody, 'due') +
       col('Latest paid', '', paidBody, 'paid') +
       col('Bills soon', '', billBody, 'bills') +
+      (claimBody ? col('Accounts receivable', money2(claimTot), claimBody, 'ar') : '') +
       '</section>';
   }
   function nextBill() {
@@ -1220,7 +1280,7 @@
     var acc = bankUnlocked ? bankAccuracy() : null;
     var bankSub = bankUnlocked ? ((acc && acc.caption) || 'Bluevine') : 'Open Finance';
     var afterNote = bankUnlocked ? bankAfterAchNote() : '';
-    var rows = unpaidRows(f), owed = 0;
+    var rows = dueRows(f), owed = 0;
     rows.forEach(function (r) { if (r.expected != null) owed += r.expected; });
     var bill = nextBill();
     var billBig, billSub, billGo;
@@ -1241,6 +1301,13 @@
     return '<section class="td-strip" aria-label="Now">' +
       bankCell +
       cell('Loads due', rows.length ? money2(owed) : '$0.00', rows.length + (rows.length === 1 ? ' load' : ' loads'), 'incoming') +
+      (function () {
+        var claims = claimRows();
+        if (!claims.length) return '';
+        var tot = 0;
+        claims.forEach(function (c) { if (c.amount != null) tot += c.amount; });
+        return cell('Accounts receivable', money2(tot), claims[0].label, 'fin');
+      })() +
       cell('Next bill', billBig, billSub, billGo) +
       '</section>' + verifiedLine;
   }
@@ -1531,12 +1598,13 @@
       '.pay-amts{display:flex;flex-wrap:wrap;gap:8px 14px;font-family:"Archivo",system-ui,sans-serif;font-size:12px;font-weight:600;color:#8d87a3}' +
       '.pay-amts b{font-size:16px;font-weight:700;color:var(--num-yellow,#F2C94C)}' +
       '.brm-pill-paid{background:rgba(52,211,153,.16);color:#6EE7B7}' +
-      '@media (min-width:800px){.pay-board{grid-template-columns:1fr 1fr;align-items:start}}' +
+      '@media (min-width:800px){.pay-board{grid-template-columns:1fr 1fr;align-items:start}.pay-board .pay-ar{grid-column:1 / -1}}' +
       '.home-money{display:grid;grid-template-columns:1fr;gap:12px}' +
       '.home-col{min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px}' +
       '.home-col-due{background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.35)}' +
       '.home-col-paid{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.28)}' +
       '.home-col-bills{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.3)}' +
+      '.home-col-ar,.pay-ar{background:rgba(242,201,76,.06);border:1px solid rgba(242,201,76,.28)}' +
       '.home-col .td-h{font-size:16px}' +
       '.home-col .td-h-row span{font-family:"Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;font-weight:700;color:var(--num-yellow,#F2C94C)}' +
       '.home-list{display:flex;flex-direction:column;gap:6px}' +

@@ -239,7 +239,10 @@
         kpis: [
           { label: 'Loads due', value: dueHead || '$0.00' },
           { label: 'Bank', value: 'PIN locked' }
-        ],
+        ].concat((function () {
+          var ar = incoming ? textOf(incoming.querySelector('.pay-col.pay-ar .td-h-row span')) : '';
+          return ar ? [{ label: 'Accounts receivable', value: ar }] : [];
+        })()),
         lines: ['Unlock Finance to include the bank balance, cash projection, and non-load receivables.'],
         csv: false,
         printSel: '#panel-fin'
@@ -254,12 +257,15 @@
     var kpis = [
       { label: 'Available', value: textOf(root.querySelector('.fin-big')) || '-' },
       { label: 'Owed to us', value: textOf(root.querySelector('.fin-owed-link b')) || '-' },
+      { label: 'Loads due', value: dueHead || '$0.00' },
       { label: 'Low in ' + range + 'd', value: low && low.balance != null ? money2(low.balance) : '-' }
     ];
     var ar = root.querySelector('#fin-ar');
     if (ar) {
       kpiFrom(ar.querySelectorAll('.ar-kpi')).forEach(function (k) { kpis.push(k); });
     }
+    var claim = root.querySelector('#fin-ar-claim .td-h-row span') || document.querySelector('#fin-ar-claim .td-h-row span');
+    if (claim) kpis.push({ label: 'Accounts receivable', value: textOf(claim) });
     var lines = ['Cash projection ' + range + ' days. No new loads counted.'];
     if (acct.bank || acct.name) lines.push('Account: ' + ascii([acct.bank, acct.name].filter(Boolean).join(' ')));
     return {
