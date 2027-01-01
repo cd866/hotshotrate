@@ -136,7 +136,9 @@
   }
   function owedAll(d) {
     var all = d && d.fuel_paydown && d.fuel_paydown.owed_to_ben_all;
-    return all && typeof all === 'object' ? all : null;
+    if (all && typeof all === 'object') return all;
+    var root = d && d.owed_to_ben;
+    return root && typeof root === 'object' ? root : null;
   }
   function owedBen(d) {
     var all = owedAll(d);
@@ -151,6 +153,9 @@
     if (sub && num(sub.owed_to_ben_fuel) != null) return num(sub.owed_to_ben_fuel);
     var t = d && d.fuel_paydown && d.fuel_paydown.totals;
     if (t && num(t.still_owed_to_ben) != null) return num(t.still_owed_to_ben);
+    if (t && num(t.fuel_used) != null && num(t.paid_back_to_ben) != null) return num(t.fuel_used) - num(t.paid_back_to_ben);
+    var root = d && d.owed_to_ben;
+    if (root && typeof root === 'object' && num(root.owed_to_ben_fuel) != null) return num(root.owed_to_ben_fuel);
     return null;
   }
   function benLines(d) {

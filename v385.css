@@ -1,0 +1,10 @@
+/* Black Ram Logistics v385: fuel owed is fuel expenses minus paydowns to Ben. */
+
+.fp-hero-grid .fp-est,
+.fp-wf .fp-est {
+  display: inline-block;
+  margin-left: 6px;
+  color: #F2C94C;
+  font-size: 11px;
+  font-style: normal;
+}

@@ -107,14 +107,24 @@
     if (k === 'diesel') return 'Diesel';
     return 'Fuel';
   }
+  function isCardPaymentLine(line) {
+    if (!line) return false;
+    if (line.type === 'company_card_payment' || line.type === 'ben_payment') return true;
+    var blob = [line.vendor, line.note, line.memo, line.desc, line.product, line.method].join(' ');
+    return /card payment|company card pay/i.test(blob);
+  }
+  function isFuelExpense(line) {
+    if (!line || line.type !== 'charge' || isCardPaymentLine(line)) return false;
+    var key = productKey(line.product);
+    if (key === 'diesel' || key === 'def') return true;
+    if (!line.product) return true;
+    return /diesel|\bdef\b|fuel/i.test([line.vendor, line.note, line.product].join(' '));
+  }
   function isPaydown(line) {
     if (!line) return false;
-    if (line.type === 'passthrough') return false;
-    if (line.type === 'ben_payment') return false;
-    /* Chart paid-down counts every repayment, including rows that do not
-       change Ben's current owed balance after the tie-out. */
-    if (line.type === 'repayment' || line.type === 'company_card_payment') return true;
-    return false;
+    /* Fuel owed is fuel expenses minus paydowns to Ben. Company card
+       payments and card payments are not extra fuel and do not reduce owed. */
+    return line.type === 'repayment';
   }
   function paydownLabel(line) {
     if (line.type === 'company_card_payment') return 'Company card paydown';
@@ -135,7 +145,7 @@
       if (!when) return;
       var amt = Math.abs(Number(line.amount));
       if (amt < 0.005) return;
-      if (line.type === 'charge') {
+      if (isFuelExpense(line)) {
         var prod = productLabel(line.product);
         items.push({
           date: when,
@@ -151,17 +161,16 @@
         });
         return;
       }
-      if (isPaydown(line) || line.type === 'ben_payment') {
-        var benOut = line.type === 'ben_payment';
+      if (isPaydown(line)) {
         items.push({
           date: when,
-          desc: (benOut ? 'Ben out of pocket' : paydownLabel(line)) + (line.counterparty ? ' | ' + line.counterparty : ''),
-          category: benOut ? 'Ben out of pocket' : paydownLabel(line),
+          desc: paydownLabel(line) + (line.counterparty ? ' | ' + line.counterparty : ''),
+          category: paydownLabel(line),
           amount: amt,
-          side: benOut ? 'ben' : 'in',
+          side: 'in',
           kind: 'Paydown',
-          who: line.counterparty || (line.type === 'company_card_payment' ? 'Company' : 'Ben'),
-          label: line.counterparty || line.note || line.memo || line.method || (benOut ? 'Ben out of pocket' : paydownLabel(line)),
+          who: line.counterparty || 'Ben',
+          label: line.counterparty || line.note || line.memo || line.method || paydownLabel(line),
           estimated: !!line.estimated
         });
       }
@@ -273,11 +282,14 @@
     var spent = isNum(t.fuel_used) ? Number(t.fuel_used) : sumCharges(items);
     var diesel = isNum(t.fuel_used_diesel) ? Number(t.fuel_used_diesel) : sumCharges(items, 'diesel');
     var def = isNum(t.fuel_used_def) ? Number(t.fuel_used_def) : sumCharges(items, 'def');
-    var paid = sumPaydowns(items);
+    var paid = isNum(t.paid_back_to_ben) ? Number(t.paid_back_to_ben) : sumPaydowns(items);
     var unpaid = spent - paid;
-    var owedBen = isNum(t.still_owed_to_ben) ? Number(t.still_owed_to_ben) : null;
     var all = fp && fp.owed_to_ben_all;
+    var sub = all && (all.fuel_subline || (fp && fp.fuel_subline));
+    var owedBen = sub && isNum(sub.owed_to_ben_fuel) ? Number(sub.owed_to_ben_fuel)
+      : (isNum(t.still_owed_to_ben) ? Number(t.still_owed_to_ben) : unpaid);
     var owedAll = all && isNum(all.owed_to_ben) ? Number(all.owed_to_ben) : null;
+    if (owedBen != null) unpaid = owedBen;
     return {
       buckets: keys.map(function (key) { return map[key]; }),
       spent: spent,
@@ -424,7 +436,7 @@
       '<p class="ff-fine">Fuel still owed from ' + esc(dayLbl(S.first)) + ' to ' + esc(dayLbl(S.today)) +
       '. The line rises with fuel purchases and drops when a payment lands. Diesel and DEF both count as Fuel.</p></div></div>' +
       '<div class="ff-kpis" id="ff-kpis">' +
-      '<div class="ff-kpi"><span>Fuel spent</span><b class="neg" id="ff-tot-spent">' + money(S.spent) + '</b>' + (S.spentEstimated ? '<em>estimated</em>' : '') + '</div>' +
+      '<div class="ff-kpi"><span>Fuel expenses</span><b class="neg" id="ff-tot-spent">' + money(S.spent) + '</b>' + (S.spentEstimated ? '<em>estimated</em>' : '') + '</div>' +
       '<div class="ff-kpi"><span>Paid down</span><b class="pos" id="ff-tot-paid">' + money(S.paid) + '</b></div>' +
       '<div class="ff-kpi"><span>Still owed</span><b class="' + (S.unpaid > 0.004 ? 'neg' : 'pos') + '" id="ff-tot-unpaid">' + money(S.unpaid) + '</b></div></div>' +
       '<p class="ff-owed-ben">Fuel owed to Ben <b id="ff-tot-owed-ben">' + (S.owedBen != null ? money(S.owedBen) : 'Unknown') + '</b>' +

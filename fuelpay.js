@@ -100,6 +100,72 @@
   }
   function present(d) { return !!trackerOf(d); }
   function totalsOf(fp) { return (fp && fp.totals) || {}; }
+  function fuelBlob(line) {
+    if (!line) return '';
+    return [line.vendor, line.note, line.memo, line.desc, line.product, line.method, line.counterparty].join(' ');
+  }
+  function isCardPaymentLine(line) {
+    if (!line) return false;
+    if (line.type === 'company_card_payment' || line.type === 'ben_payment') return true;
+    return /card payment|company card pay/i.test(fuelBlob(line));
+  }
+  function isFuelExpense(line) {
+    if (!line || line.type !== 'charge' || isCardPaymentLine(line)) return false;
+    var key = productKey(line.product);
+    if (key === 'diesel' || key === 'def') return true;
+    if (!line.product) return true;
+    return /diesel|\bdef\b|fuel/i.test(fuelBlob(line));
+  }
+  function isFuelPaydown(line) {
+    return !!(line && line.type === 'repayment' && isNum(line.amount));
+  }
+  function fuelExpensesOf(fp) {
+    var t = totalsOf(fp);
+    if (isNum(t.fuel_used)) return Number(t.fuel_used);
+    var n = 0, any = false;
+    (fp && fp.lines || []).forEach(function (line) {
+      if (!isFuelExpense(line) || !isNum(line.amount)) return;
+      n += Math.abs(Number(line.amount));
+      any = true;
+    });
+    return any ? n : null;
+  }
+  function fuelPaydownsOf(fp) {
+    var t = totalsOf(fp);
+    if (isNum(t.paid_back_to_ben)) return Number(t.paid_back_to_ben);
+    var n = 0, any = false;
+    (fp && fp.lines || []).forEach(function (line) {
+      if (!isFuelPaydown(line)) return;
+      n += Math.abs(Number(line.amount));
+      any = true;
+    });
+    return any ? n : null;
+  }
+  function fuelOwedOf(fp, src) {
+    var all = fp && fp.owed_to_ben_all;
+    var sub = all && (all.fuel_subline || (fp && fp.fuel_subline));
+    if (sub && isNum(sub.owed_to_ben_fuel)) return Number(sub.owed_to_ben_fuel);
+    var t = totalsOf(fp);
+    if (isNum(t.still_owed_to_ben)) return Number(t.still_owed_to_ben);
+    var root = src && src.owed_to_ben;
+    if (isNum(root)) return Number(root);
+    if (root && typeof root === 'object') {
+      if (isNum(root.owed_to_ben_fuel)) return Number(root.owed_to_ben_fuel);
+      if (isNum(root.fuel)) return Number(root.fuel);
+    }
+    var spent = fuelExpensesOf(fp);
+    var paid = fuelPaydownsOf(fp);
+    if (spent == null || paid == null) return null;
+    return spent - paid;
+  }
+  function allOwedOf(fp, src) {
+    var all = fp && fp.owed_to_ben_all;
+    if (all && isNum(all.owed_to_ben)) return Number(all.owed_to_ben);
+    var root = src && src.owed_to_ben;
+    if (root && typeof root === 'object' && isNum(root.owed_to_ben)) return Number(root.owed_to_ben);
+    if (isNum(root) && !(fp && fp.owed_to_ben_all)) return Number(root);
+    return null;
+  }
   function flagHtml(line) {
     var bits = [];
     if (line && line.estimated) bits.push('<i class="fp-flag fp-flag-est">estimated</i>');
@@ -134,7 +200,7 @@
   }
   function typeLabel(t) {
     if (t === 'charge') return 'Charge';
-    if (t === 'ben_payment') return "Ben paid out of pocket";
+    if (t === 'ben_payment') return 'Card payment';
     if (t === 'repayment') return 'Repaid to Ben';
     if (t === 'passthrough') return 'Pass-through to Ben';
     if (t === 'company_card_payment') return 'Company card payment';
@@ -148,9 +214,9 @@
     var fp = trackerOf(d);
     if (!fp) return '';
     var t = totalsOf(fp);
-    var owed = money(t.still_owed_to_ben);
-    var used = money(t.fuel_used);
-    var back = money(t.paid_back_to_ben);
+    var owed = money(fuelOwedOf(fp, d));
+    var used = money(fuelExpensesOf(fp));
+    var back = money(fuelPaydownsOf(fp));
     var aria = 'Fuel. Fuel owed to Ben ' + owed +
       '. Fuel used ' + used + '. Paid back ' + back + '. Open the Fuel tab';
     return '<button type="button" class="fin-card fin-fuel-kpi tl-tap" data-fp-open="1" aria-label="' + esc(aria) + '">' +
@@ -169,12 +235,7 @@
   function appliedRepayments(fp) {
     var rows = [];
     (fp.lines || []).forEach(function (line) {
-      if (!line || line.type !== 'repayment') return;
-      /* Ben's owed balance keeps the tie-out. A repayment that predates
-         the tie-out stays on the fuel flow chart, but it is not subtracted
-         again from still_owed_to_ben. */
-      if (line.counts_against_current_owed === false) return;
-      if (!isNum(line.amount)) return;
+      if (!isFuelPaydown(line)) return;
       rows.push(line);
     });
     rows.sort(function (a, b) {
@@ -219,17 +280,17 @@
   }
   function owedWaterfallHtml(fp) {
     var t = totalsOf(fp);
-    var start = t.paid_by_ben_out_of_pocket;
-    var owed = t.still_owed_to_ben;
+    var start = fuelExpensesOf(fp);
+    var owed = fuelOwedOf(fp);
     if (!isNum(start) && !isNum(owed)) {
       return '<section class="fin-card fp-card fp-wf">' +
         '<div class="fin-kicker">What Ben is still owed</div>' +
-        '<p class="fp-note">The amount Ben paid out of pocket and the amount still owed are not on file.</p></section>';
+        '<p class="fp-note">Fuel expenses and the amount still owed are not on file.</p></section>';
     }
     var bars = [];
     var run = isNum(start) ? Number(start) : 0;
     if (isNum(start)) {
-      bars.push({ k: 'start', lab: 'Ben paid', sub: 'out of pocket', from: 0, to: run });
+      bars.push({ k: 'start', lab: 'Fuel expenses', sub: 'diesel + DEF', from: 0, to: run });
     }
     var applied = appliedRepayments(fp);
     var appliedSum = 0;
@@ -264,16 +325,16 @@
         to: Number(owed)
       });
     }
-    var note = 'Each repayment that counts against the current balance steps the amount down.';
+    var note = 'Fuel owed is fuel expenses minus every fuel paydown to Ben.';
     if (isNum(start) && isNum(owed) && !near(Number(start) - appliedSum, owed)) {
-      note = 'The last bar is the recorded amount still owed. The repayment steps use the amounts on file.';
+      note = 'The last bar is the recorded fuel owed figure. The paydown steps use the amounts on file.';
     }
-    var aria = 'Waterfall from what Ben paid out of pocket, through repayments, to what is still owed';
+    var aria = 'Waterfall from fuel expenses, through paydowns to Ben, to fuel still owed';
     return '<section class="fin-card fp-card fp-wf">' +
       '<div class="fin-kicker">What Ben is still owed</div>' +
       waterfallSvg(bars, aria) +
-      '<div class="fp-wf-leg"><span><i class="fp-lg-start"></i>Ben paid</span><span><i class="fp-lg-drop"></i>Repaid</span><span><i class="fp-lg-end"></i>Still owed</span></div>' +
-      '<p class="fp-note">' + esc(note) + '</p></section>';
+      '<div class="fp-wf-leg"><span><i class="fp-lg-start"></i>Fuel expenses</span><span><i class="fp-lg-drop"></i>Paydown</span><span><i class="fp-lg-end"></i>Still owed</span></div>' +
+      '<p class="fp-note">' + esc(note) + (t.fuel_used_estimated || t.still_owed_estimated ? ' estimated' : '') + '</p></section>';
   }
   function fuelUsedFlowHtml(fp) {
     var t = totalsOf(fp);
@@ -311,8 +372,8 @@
     if (isNum(t.company_funded_card_payments)) {
       parts.push({ k: 'co', lab: 'Company card', amt: Number(t.company_funded_card_payments) });
     }
-    if (isNum(t.paid_by_ben_out_of_pocket)) {
-      parts.push({ k: 'ben', lab: 'Ben out of pocket', amt: Number(t.paid_by_ben_out_of_pocket) });
+    if (isNum(fuelExpensesOf(fp))) {
+      parts.push({ k: 'ben', lab: 'Fuel expenses', amt: Number(fuelExpensesOf(fp)) });
     }
     if (isNum(t.card_balance)) {
       parts.push({ k: 'card', lab: 'Card balance', amt: Number(t.card_balance) });
@@ -344,16 +405,18 @@
     return html;
   }
   function chartPoints(fp) {
-    var pts = [];
-    (fp.lines || []).forEach(function (line) {
-      if (!line || line.owed_after == null || !isNum(line.owed_after)) return;
-      pts.push({ date: line.date, owed: Number(line.owed_after), type: line.type, id: line.id });
-    });
-    pts.sort(function (a, b) {
+    var rows = (fp.lines || []).filter(function (line) {
+      return line && isNum(line.amount) && (isFuelExpense(line) || isFuelPaydown(line));
+    }).slice().sort(function (a, b) {
       if (a.date === b.date) return String(a.id || '').localeCompare(String(b.id || ''));
       return String(a.date || '') < String(b.date || '') ? -1 : 1;
     });
-    return pts;
+    var run = 0;
+    return rows.map(function (line) {
+      if (isFuelExpense(line)) run += Math.abs(Number(line.amount));
+      else run -= Math.abs(Number(line.amount));
+      return { date: line.date, owed: run, type: line.type, id: line.id };
+    });
   }
   function chartHtml(fp) {
     var pts = chartPoints(fp);
@@ -394,14 +457,14 @@
       '<div class="fin-kicker">Running owed balance</div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" class="fp-svg" role="img" aria-label="Running amount still owed to Ben">' +
       grid + '<path d="' + d + '" class="fp-line"/>' + dots + ticks + '</svg>' +
-      '<p class="fp-note">Last point ' + esc(money(last.owed)) + ' on ' + esc(day(last.date)) + '. Fuel charges do not move this balance.</p>' +
+      '<p class="fp-note">Last point ' + esc(money(last.owed)) + ' on ' + esc(day(last.date)) + '. Fuel expenses raise this balance and paydowns to Ben lower it.</p>' +
       '</section>';
   }
   function notesHtml(fp) {
     var t = totalsOf(fp);
     var items = [];
     if (t.fuel_used_estimated) items.push('Fuel used includes estimated charges.');
-    if (t.paid_by_ben_estimated) items.push('What Ben paid out of pocket includes a derived estimate.');
+    if (t.fuel_used_estimated || t.paid_by_ben_estimated) items.push('Fuel expenses include an estimate.');
     if (t.still_owed_estimated) items.push('Still owed to Ben includes an estimate.');
     (fp.lines || []).forEach(function (line) {
       if (line && (line.needs_confirmation || line.unconfirmed)) {
@@ -470,23 +533,15 @@
       (lineHtml ? '<ul class="fp-all-lines">' + lineHtml + '</ul>' : '') +
       (repHtml ? '<p class="fp-note">Repayments</p><ul class="fp-all-lines">' + repHtml + '</ul>' : '') +
       '<div class="fp-math-list">' +
-      mathRow('Total paid by Ben', money(paid)) +
-      mathRow('Total repaid', money(repaid)) +
+      mathRow('Fuel expenses', money(fuelExpensesOf(fp))) +
+      mathRow('Total repaid', money(repaid != null ? repaid : fuelPaydownsOf(fp))) +
       mathRow('Owed', money(owed)) +
       '</div>' +
       (qHtml ? '<p class="fp-note">Not counted, needs confirmation</p><ul class="fp-all-lines">' + qHtml + '</ul>' : '') +
       '</details></section>';
   }
   function paidDownOf(fp) {
-    var n = 0, any = false;
-    (fp.lines || []).forEach(function (line) {
-      if (!line || !isNum(line.amount)) return;
-      if (line.type === 'repayment' || line.type === 'company_card_payment') {
-        n += Math.abs(Number(line.amount));
-        any = true;
-      }
-    });
-    return any ? n : null;
+    return fuelPaydownsOf(fp);
   }
   function feedLoads() {
     var feed = window.BlackRamApp && window.BlackRamApp.getFeed && window.BlackRamApp.getFeed();
@@ -503,13 +558,17 @@
   }
   function heroHtml(fp) {
     var t = totalsOf(fp);
-    var all = fp.owed_to_ben_all;
-    var spent = isNum(t.fuel_used) ? t.fuel_used : null;
+    var src = payload();
+    var spent = fuelExpensesOf(fp);
     var paid = paidDownOf(fp);
+    var owed = fuelOwedOf(fp, src);
+    var all = allOwedOf(fp, src);
     return '<section class="fin-card fp-card fp-hero-grid" id="fp-fuel-hero">' +
-      '<div><span>Fuel owed to Ben</span><b id="fp-fuel-owed-n">' + esc(money(t.still_owed_to_ben)) + '</b></div>' +
-      '<div><span>All owed to Ben</span><b id="fp-hero-all">' + esc(all && isNum(all.owed_to_ben) ? money(all.owed_to_ben) : 'Unknown') + '</b></div>' +
-      '<div><span>Fuel spent</span><b>' + esc(money(spent)) + '</b></div>' +
+      '<div><span>Fuel owed to Ben</span><b id="fp-fuel-owed-n">' + esc(money(owed)) + '</b>' +
+      (t.still_owed_estimated ? ' <i class="fp-est">estimated</i>' : '') + '</div>' +
+      '<div><span>All owed to Ben</span><b id="fp-hero-all">' + esc(all != null ? money(all) : 'Unknown') + '</b></div>' +
+      '<div><span>Fuel expenses</span><b>' + esc(money(spent)) + '</b>' +
+      (t.fuel_used_estimated ? ' <i class="fp-est">estimated</i>' : '') + '</div>' +
       '<div><span>Paid down</span><b>' + esc(paid != null ? money(paid) : 'Unknown') + '</b></div>' +
       '</section>';
   }
@@ -686,7 +745,7 @@
       chartHtml(fp) + notesHtml(fp);
   }
   function chargeLines(fp) {
-    return (fp.lines || []).filter(function (line) { return line && line.type === 'charge'; });
+    return (fp.lines || []).filter(function (line) { return isFuelExpense(line); });
   }
   function expensesHtml(fp) {
     var t = totalsOf(fp);
@@ -788,8 +847,8 @@
       if (filter === 'all') return true;
       return line.type === filter;
     });
-    var benTot = isNum(t.paid_by_ben_out_of_pocket) ? t.paid_by_ben_out_of_pocket : sumType(fp, 'ben_payment');
-    var backTot = isNum(t.paid_back_to_ben) ? t.paid_back_to_ben : sumType(fp, 'repayment');
+    var fuelTot = fuelExpensesOf(fp);
+    var backTot = fuelPaydownsOf(fp);
     var coTot = isNum(t.company_funded_card_payments) ? t.company_funded_card_payments : sumType(fp, 'company_card_payment');
     var filters = [
       ['all', 'All'],
@@ -820,7 +879,7 @@
     return '<section class="fin-card fp-card">' +
       '<div class="fin-kicker">Paydown totals</div>' +
       '<div class="fp-math-list">' +
-      mathRow('Ben paid out of pocket', money(benTot)) +
+      mathRow('Fuel expenses', money(fuelTot)) +
       mathRow('Repaid to Ben', money(backTot)) +
       mathRow('Company card payments', money(coTot)) +
       '</div></section>' +
