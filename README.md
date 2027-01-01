@@ -113,6 +113,8 @@ Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, crea
 
 v389: The fuel balance chart stays inside its card on a phone, a pinned dot tooltip closes when you tap empty space, and the menu has Website and Share website for the public company site.
 
+v388: EIN stays masked on Team and Tax even when the app PIN is saved. Reveal asks for the PIN again, then hides the EIN after 15 seconds or when leaving the page. Copy works only while it is revealed. Save, Share, CSV, and print do not include the EIN.
+
 v387: Fuel tab maps truck-stop fuel locations near the truck and the current load route, with brand pins, EIA diesel price, and directions. Truck Stops map uses the same dark full-width treatment.
 
 v386: Bluevine drawer dates stay in their own column, the fuel balance chart is taller, tapping the dark backdrop closes sheets and the receipt viewer, About Us stays on the Team page and footer, and the Fuel tab maps fueling stops.

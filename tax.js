@@ -153,45 +153,15 @@
   /* ---------- financials (PIN) ---------- */
   function finFromSession() { try { var c = sessionStorage.getItem(FIN_KEY); if (!c) return null; var j = JSON.parse(c); return j && (j.accounting || (j.company && j.company.ein)) ? j : null; } catch (e) { return null; } }
   var EIN_MASK = '\u2022\u2022-\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
-  function unlockedEin() {
-    if (!pin() || st.finErr === 'wrongpin' || !st.fin) return '';
-    var c = st.fin.company;
-    var ein = c && String(c.ein || '').trim();
-    if (!/^\d{2}-\d{7}$/.test(ein || '')) return '';
-    return ein;
-  }
   function einRowHtml() {
-    var ein = unlockedEin();
-    var locked = !ein;
-    var shown = locked ? 'EIN: hidden, unlock with PIN' : 'From the PIN-gated company record';
-    return '<div class="tx-ein"><small>EIN</small><b>' + esc(locked ? EIN_MASK : ein) + '</b>' +
-      '<span class="tx-ein-note">' + esc(shown) + '</span>' +
-      '<button type="button" class="copy-btn" data-tx-ein-copy="1"' + (locked ? ' disabled' : '') + ' aria-label="Copy EIN">Copy</button></div>';
-  }
-  function copyEin(btn) {
-    var ein = unlockedEin();
-    if (!ein) return;
-    function done(ok) {
-      if (!btn) return;
-      btn.textContent = ok ? 'Copied' : 'Copy';
-      setTimeout(function () { if (btn && btn.isConnected) btn.textContent = 'Copy'; }, 1200);
-    }
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = ein;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      done(ok);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ein).then(function () { done(true); }, fallback);
-    } else fallback();
+    var api = window.BlackRamEin;
+    var shown = api && api.text ? api.text() : EIN_MASK;
+    var revealed = !!(api && api.revealed && api.revealed());
+    var note = revealed ? 'EIN hides again in 15 seconds.' : 'EIN: hidden. Tap Reveal and enter the PIN.';
+    var controls = api && api.controlsHtml ? api.controlsHtml() :
+      '<button type="button" class="copy-btn" data-tx-ein-copy="1" disabled aria-label="Copy EIN">Copy</button>';
+    return '<div class="tx-ein"><small>EIN</small><b>' + esc(shown) + '</b>' +
+      '<span class="tx-ein-note">' + esc(note) + '</span>' + controls + '</div>';
   }
   function fetchFin() {
     var p = pin(); if (!p || st.finLoading) return;
@@ -519,8 +489,6 @@
     el.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
       if (t.closest('[data-tx-done]')) { st.showDone = !st.showDone; render(); return; }
-      var einCopy = t.closest('[data-tx-ein-copy]');
-      if (einCopy) { copyEin(einCopy); return; }
       if (t.closest('[data-tx-sync]')) { if (!pin()) { st.syncMsg = 'Enter the PIN first.'; render(); return; } flush(); fetchSrv(); }
     });
     el.addEventListener('submit', function (e) {
@@ -539,7 +507,14 @@
   function init() {
     css(); bind();
     var t = T(); if (t) t.on('tx', onTile);
-    document.addEventListener('blackram:tab', function (e) { if (e.detail && e.detail.tab === 'tax') onShow(); else st.sheetId = ''; });
+    document.addEventListener('blackram:tab', function (e) {
+      if (window.BlackRamEin && window.BlackRamEin.hide) window.BlackRamEin.hide();
+      if (e.detail && e.detail.tab === 'tax') onShow();
+      else st.sheetId = '';
+    });
+    document.addEventListener('blackram:ein', function () {
+      if (document.getElementById('tx-root')) render();
+    });
     document.addEventListener('blackram:financials', function () { var c = finFromSession(); if (c) { st.fin = c; st.finErr = ''; if (document.documentElement.getAttribute('data-tab') === 'tax') render(); } });
     window.addEventListener('online', flush);
     if (document.documentElement.getAttribute('data-tab') === 'tax') onShow();

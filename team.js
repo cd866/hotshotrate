@@ -439,53 +439,15 @@
       '<form class="d3-pin" data-tm-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN"><button type="submit" class="btn primary">Unlock</button></form></div>';
   }
   var EIN_MASK = '\u2022\u2022-\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
-  function unlockedEin() {
-    if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin' || !st.fin) return '';
-    var c = st.fin.company;
-    var ein = c && String(c.ein || '').trim();
-    if (!/^\d{2}-\d{7}$/.test(ein || '')) return '';
-    return ein;
-  }
   function companyCard() {
-    var ein = unlockedEin();
-    var locked = !ein;
-    var row = '<div class="tm-ein"><span>EIN</span><b>' + esc(ein || EIN_MASK) + '</b>' +
-      '<button type="button" class="copy-btn" data-tm-ein-copy="1"' + (locked ? ' disabled' : '') + ' aria-label="Copy EIN">Copy</button></div>';
-    var extra = '';
-    if (!pin() || st.finErr === 'wrongpin' || st.finErr === 'nopin') {
-      extra = (st.finErr === 'wrongpin' ? '<p class="d3-err">Wrong PIN.</p>' : '') +
-        '<form class="d3-pin" data-tm-pin="1" autocomplete="off"><input type="password" inputmode="numeric" placeholder="App PIN" aria-label="App PIN"><button type="submit" class="btn primary">Unlock</button></form>';
-    } else if (!st.fin) {
-      extra = '<p class="d3-fine">' + esc(st.finErr || 'Loading...') + '</p>';
-    } else if (locked) {
-      extra = '<p class="d3-fine">Not on the server yet.</p>';
-    }
+    var api = window.BlackRamEin;
+    var shown = api && api.text ? api.text() : EIN_MASK;
+    var revealed = !!(api && api.revealed && api.revealed());
+    var controls = api && api.controlsHtml ? api.controlsHtml() :
+      '<button type="button" class="copy-btn" disabled aria-label="Copy EIN">Copy</button>';
+    var row = '<div class="tm-ein"><span>EIN</span><b>' + esc(shown) + '</b>' + controls + '</div>';
+    var extra = '<p class="d3-fine">' + (revealed ? 'EIN hides again in 15 seconds.' : 'EIN stays hidden. Tap the eye and enter the PIN to reveal it.') + '</p>';
     return card('tm-company', 'Sand Lily Pad LLC', 'Company', row + extra);
-  }
-  function copyEin(btn) {
-    var ein = unlockedEin();
-    if (!ein) return;
-    function done(ok) {
-      if (!btn) return;
-      btn.textContent = ok ? 'Copied' : 'Copy';
-      setTimeout(function () { if (btn && btn.isConnected) btn.textContent = 'Copy'; }, 1200);
-    }
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = ein;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      done(ok);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ein).then(function () { done(true); }, fallback);
-    } else fallback();
   }
 
   function partnerRec(name) {
@@ -694,8 +656,6 @@
     h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true'); h.setAttribute('aria-label', 'Team');
     document.body.appendChild(h);
     h.addEventListener('click', function (e) {
-      var copy = e.target.closest('[data-tm-ein-copy]');
-      if (copy) { e.preventDefault(); copyEin(copy); return; }
       if (e.target.closest('[data-tm-close]')) { closeTeam(); return; }
       if (e.target.closest('#tm-about')) {
         if (window.BlackRamApp && window.BlackRamApp.openAbout) window.BlackRamApp.openAbout();
@@ -820,6 +780,7 @@
     document.documentElement.classList.add('tm-noscroll');
   }
   function openTeam(opts) {
+    if (window.BlackRamEin && window.BlackRamEin.hide) window.BlackRamEin.hide();
     st.teamOpen = true;
     if (!(opts && opts.fromHash)) st.teamFocus = document.activeElement;
     loadFeed(); loadFin(false);
@@ -831,6 +792,7 @@
     }
   }
   function closeTeam(opts) {
+    if (window.BlackRamEin && window.BlackRamEin.hide) window.BlackRamEin.hide();
     if (st.who) closePerson();
     if (!st.teamOpen) return;
     st.teamOpen = false;
@@ -976,6 +938,13 @@
       t.on('tmopen', function (id) { if (id) openPerson(id); else openTeam(); });
     }
     document.addEventListener('blackram:tab', function () { closeTeam(); });
+    document.addEventListener('blackram:ein', function () {
+      if (st.teamOpen) renderTeam();
+      else {
+        var h = document.getElementById('tm-view');
+        if (h) h.innerHTML = '';
+      }
+    });
     document.addEventListener('blackram:financials', function () { var c = finCache(); if (c) { st.fin = c; st.finErr = ''; st.fetchedAt = Date.now(); } if (st.who && person(st.who) && person(st.who).contact && pin() && (!st.fin || !st.fin.team_contacts)) loadFin(true); if (st.teamOpen || st.who) { renderTeam(); renderPerson(); } });
     document.addEventListener('blackram:feed', function () { st.feed = null; loadFeed(); });
     document.addEventListener('keydown', function (e) {
