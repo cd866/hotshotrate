@@ -13,7 +13,9 @@
     ta: { label: 'TA', short: 'TA', color: '#C23333', ink: '#F5F1E6' },
     'ta-express': { label: 'TA Express', short: 'TX', color: '#7EB6FF', ink: '#0E0E10' },
     petro: { label: 'Petro', short: 'P', color: '#FF8A3D', ink: '#0E0E10' },
-    roadranger: { label: 'Road Ranger', short: 'RR', color: '#6FD6A0', ink: '#0E0E10' }
+    roadranger: { label: 'Road Ranger', short: 'RR', color: '#6FD6A0', ink: '#0E0E10' },
+    pilot: { label: 'Pilot', short: 'Pi', color: '#E23B2F', ink: '#F5F1E6' },
+    'flying-j': { label: 'Flying J', short: 'FJ', color: '#F0C14A', ink: '#0E0E10' }
   };
   var MF_KEY = 'blackram_mudflap_v1';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -414,7 +416,8 @@
       var multi = cl.n > 1;
       var icon = L.divIcon({
         className: 'pin-wrap',
-        html: '<div class="pin' + on + (multi ? ' multi' : '') + '" data-id="' + esc(stop.id) + '" style="background:' +
+        html: '<div class="pin' + on + (multi ? ' multi' : '') + '" data-id="' + esc(stop.id) + '" style="--pin:' +
+          meta.color + ';--pin-ink:' + meta.ink + ';background:' +
           meta.color + ';color:' + meta.ink + '">' + (multi ? '<b>' + cl.n + '</b>' : esc(meta.short)) +
           (!multi && mfInfo(stop).on ? '<i class="pin-mf">$</i>' : '') + '</div>',
         iconSize: [34, 34],
@@ -688,9 +691,11 @@
     var routePane = state.map.getPane('route');
     routePane.style.zIndex = 650;
     routePane.style.pointerEvents = 'none';
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16,
+      attribution: 'Tiles (c) Esri'
+    }).addTo(state.map);
     if (B) {
-      B.tiles(state.map, 16);
-      B.addStates(state.map);
       B.homeMarker(state.map, false);
       B.legendControl(state.map, '<div class="br-lg">' +
         '<span><i class="br-sw"></i>Route</span>' +
@@ -702,6 +707,7 @@
         attribution: 'Tiles (c) <a href="https://www.esri.com/">Esri</a>'
       }).addTo(state.map);
     }
+    state.map.on('click', function () { closeSheet(); });
     state.map.on('moveend', function () {
       if (listMode() === 'view' && state.data) render();
     });
@@ -1024,9 +1030,102 @@
     });
   }
 
+  var catalogReady = null;
+  function normalizeStop(stop, brandFallback) {
+    var brand = stop.brand || brandFallback || '';
+    var lat = Number(stop.lat);
+    var lng = Number(stop.lng != null ? stop.lng : stop.lon);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    return {
+      id: stop.id || (brand + '-' + lat.toFixed(4) + '-' + lng.toFixed(4)),
+      brand: brand,
+      number: stop.number || '',
+      name: stop.name || '',
+      city: stop.city || '',
+      state: stop.state || '',
+      lat: lat,
+      lng: lng,
+      highway: stop.highway || '',
+      exit: stop.exit || '',
+      parking: stop.parking,
+      tireCare: stop.tireCare,
+      truckService: stop.truckService,
+      mudflap: stop.mudflap || ''
+    };
+  }
+  function fillPilotPlace(stop, known) {
+    if (stop.city && stop.state) return stop;
+    var best = null;
+    var bestMi = 18;
+    for (var i = 0; i < known.length; i++) {
+      var other = known[i];
+      if (!other.city || !other.state) continue;
+      var mi = milesBetween(stop.lat, stop.lng, other.lat, other.lng);
+      if (mi < bestMi) { bestMi = mi; best = other; }
+    }
+    if (best) {
+      if (!stop.city) stop.city = best.city;
+      if (!stop.state) stop.state = best.state;
+      if (!stop.highway && best.highway) stop.highway = best.highway;
+    }
+    return stop;
+  }
+  function ensureCatalog() {
+    if (catalogReady) return catalogReady;
+    catalogReady = Promise.all([
+      fetch('data/stops.json', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.json() : { stops: [] }; }).catch(function () { return { stops: [] }; }),
+      fetch('data/mudflap_stops.json', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.json() : { stops: [] }; }).catch(function () { return { stops: [] }; }),
+      fetch('data/pilot_fj.json', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.json() : { stops: [] }; }).catch(function () { return { stops: [] }; }),
+      fetch('data/diesel_prices.json', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (pack) {
+      if (pack[0] && pack[0].stops && pack[0].stops.length && !state.data) state.data = pack[0];
+      if (pack[1] && pack[1].stops && !state.mf) state.mf = pack[1];
+      if (pack[3] && pack[3].eia && !state.diesel) state.diesel = pack[3];
+      var base = ((pack[0] && pack[0].stops) || []).map(function (s) { return normalizeStop(s); }).filter(Boolean);
+      var extra = ((pack[1] && pack[1].stops) || []).map(function (s) { return normalizeStop(s, 'roadranger'); }).filter(Boolean);
+      var pilots = ((pack[2] && pack[2].stops) || []).map(function (s) { return normalizeStop(s, s.brand || 'pilot'); }).filter(Boolean);
+      pilots.forEach(function (s) { fillPilotPlace(s, base); });
+      return { stops: base.concat(extra).concat(pilots), diesel: state.diesel, mudflap: state.mf };
+    });
+    return catalogReady;
+  }
+  function dieselFor(stateCode) {
+    var d = state.diesel;
+    if (!d || !d.eia || !d.eia.regions || !d.state_to_region) return null;
+    var reg = d.state_to_region[String(stateCode || '').toUpperCase()];
+    var row = reg && d.eia.regions[reg];
+    if (!row || !isFinite(Number(row.usd_gal))) return null;
+    return { region: reg, usd: Number(row.usd_gal), week: row.week || d.eia.week || '' };
+  }
+  function mudflapNote(brand) {
+    var disc = mfDisc(brand);
+    if (!(disc > 0) && brand !== 'loves' && brand !== 'pilot' && brand !== 'flying-j') {
+      return 'Mudflap discount is an estimate. The Mudflap app shows the stop price.';
+    }
+    if (brand === 'loves' || brand === 'pilot' || brand === 'flying-j') {
+      return 'Mudflap card discount is about 2 cents/gal at this brand. Check the Mudflap app for the stop price.';
+    }
+    return 'Mudflap discount estimate about ' + Math.round(disc * 100) + ' cents/gal. Check the Mudflap app for the stop price.';
+  }
+  function directions(lat, lng) {
+    var a = Number(lat).toFixed(5);
+    var b = Number(lng).toFixed(5);
+    return {
+      apple: 'https://maps.apple.com/?daddr=' + a + ',' + b + '&dirflg=d',
+      google: 'https://www.google.com/maps/dir/?api=1&destination=' + a + ',' + b + '&travelmode=driving'
+    };
+  }
+
   window.BlackRamStops = {
     show: show,
-    onFeed: fillLoads
+    onFeed: fillLoads,
+    brandMeta: brandMeta,
+    roadLine: roadLine,
+    milesBetween: milesBetween,
+    ensureCatalog: ensureCatalog,
+    dieselFor: dieselFor,
+    mudflapNote: mudflapNote,
+    directions: directions
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

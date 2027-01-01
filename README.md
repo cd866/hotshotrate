@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v387: Fuel tab maps truck-stop fuel locations near the truck and the current load route, with brand pins, EIA diesel price, and directions. Truck Stops map uses the same dark full-width treatment.
+
 v386: Bluevine drawer dates stay in their own column, the fuel balance chart is taller, tapping the dark backdrop closes sheets and the receipt viewer, About Us stays on the Team page and footer, and the Fuel tab maps fueling stops.
 
 v385: Fuel owed to Ben is fuel expenses minus fuel paydowns to Ben. The Fuel tab waterfall, balance chart, and Paydowns totals start from fuel expenses, and card payments are not counted as extra fuel.
