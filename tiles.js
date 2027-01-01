@@ -7,6 +7,24 @@
 (function () {
   'use strict';
   var reg = {}, opener = null, host = null;
+  var eatUntil = 0;
+
+  document.addEventListener('click', function (e) {
+    if (Date.now() >= eatUntil) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    if (Date.now() >= eatUntil) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }, true);
+
+  function eatClicks(ms) {
+    eatUntil = Date.now() + (ms || 450);
+  }
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function attrs(key, arg, label) {
@@ -22,9 +40,20 @@
     if (host) return host;
     host = document.createElement('div'); host.id = 'tl-sheet'; host.className = 'tl-sheet'; host.hidden = true;
     document.body.appendChild(host);
+    host.addEventListener('pointerdown', function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('tl-bd')) {
+        e.preventDefault();
+        eatClicks();
+        close();
+      }
+    });
     host.addEventListener('click', function (e) {
       var t = e.target;
-      if (t && t.closest && t.closest('[data-tl-close]')) close();
+      if (t && t.closest && t.closest('[data-tl-close]')) {
+        if (t.classList && t.classList.contains('tl-bd')) eatClicks();
+        close();
+      }
     });
     return host;
   }
@@ -78,6 +107,7 @@
     if (!host || host.hidden) return;
     host.hidden = true; host.innerHTML = '';
     document.documentElement.classList.remove('tl-noscroll');
+    try { document.dispatchEvent(new CustomEvent('blackram:sheet-close')); } catch (err) { /* ignore */ }
     if (opener && opener.focus && document.contains(opener)) { try { opener.focus({ preventScroll: true }); } catch (e) { opener.focus(); } }
     opener = null;
   }
@@ -226,9 +256,9 @@
       '.tl-sec{font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-accent-hi);margin:6px 0 -4px}' +
       '.tl-rows{display:flex;flex-direction:column;background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:var(--radius-md);overflow:hidden;padding:4px 0}' +
       '.tl-r{display:flex;align-items:flex-start;gap:16px;padding:15px 16px;border-bottom:1px solid var(--c-line);font-size:var(--fs-sm)}.tl-r:last-child{border-bottom:0}' +
-      '.tl-d{flex:none;min-width:48px;font-weight:800;color:var(--c-text-3);font-size:var(--fs-xs);padding-top:2px}' +
+      '.tl-d{flex:none;width:58px;min-width:58px;overflow:hidden;white-space:nowrap;font-weight:800;color:var(--c-text-3);font-size:var(--fs-xs);padding-top:2px;font-variant-numeric:tabular-nums}' +
       '.tl-m{flex:1;min-width:0}.tl-m b{display:block;font-weight:800;color:var(--c-text-1);overflow-wrap:anywhere}.tl-m small{display:block;font-size:12px;color:var(--c-text-3);line-height:1.4;margin-top:3px}' +
-      '.tl-v{flex:none;text-align:right;font-weight:900;color:var(--c-text-1);font-variant-numeric:tabular-nums}.tl-v small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--c-text-3)}' +
+      '.tl-v{flex:none;text-align:right;white-space:nowrap;font-weight:900;color:var(--c-text-1);font-variant-numeric:tabular-nums}.tl-v small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--c-text-3)}' +
       '.tl-v.pos{color:var(--c-take)}.tl-v.neg{color:#FCA5A5}.tl-v.warn{color:var(--c-maybe)}' +
       '.tl-r.tl-tot{background:var(--c-surface-3)}.tl-r.tl-tot .tl-m b{color:var(--c-gold)}' +
       '.tl-kv{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
@@ -251,7 +281,7 @@
     }
   }
 
-  window.BlackRamTiles = { on: on, attrs: attrs, jumpAttrs: jumpAttrs, open: open, close: close, isOpen: isOpen, jump: jump,
+  window.BlackRamTiles = { on: on, attrs: attrs, jumpAttrs: jumpAttrs, open: open, close: close, isOpen: isOpen, jump: jump, eatClicks: eatClicks,
     rows: rows, kv: kv, hero: hero, sec: sec, fine: fine, btn: btn, esc: esc };
   window.BlackRamApp = Object.assign(window.BlackRamApp || {}, { tiles: window.BlackRamTiles });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

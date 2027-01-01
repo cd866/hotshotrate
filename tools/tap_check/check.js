@@ -373,8 +373,8 @@ function fuelFlowFin() {
       },
       receipts_summary: { total_rows: 2, with_receipt: 1, missing: ['c2'] },
       lines: [
-        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel', receipt_id: 'rcpt-ok', receipt_confidence: 'medium', receipt_note: 'Sample receipt' },
-        { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
+        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Pilot Jacksonville', city: 'Jacksonville', state: 'FL', lat: 30.371, lon: -81.763, gallons: 2.1, truck: 'RAM 3500', receipt_id: 'rcpt-ok', receipt_confidence: 'medium', receipt_note: 'Sample receipt' },
+        { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Love\'s Savannah', city: 'Savannah', state: 'GA', lat: 32.081, lon: -81.091, gallons: 2.5, truck: 'International LT', estimated: true },
         { id: 'p0', type: 'repayment', date: '2026-12-18', amount: 2, counts_against_current_owed: false },
         { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
         { id: 'p2', type: 'company_card_payment', date: '2026-12-23', amount: 3 },
@@ -474,6 +474,13 @@ async function runFuelFlowChart(browser, base, opts) {
   var likely = await page.locator('#fp-receipt-likely').innerText();
   if (!/Sample receipt/.test(note)) throw new Error(opts.label + ' receipt note missing');
   if (!/likely match/.test(likely)) throw new Error(opts.label + ' likely match tag missing');
+  if (opts.viewport && opts.viewport.width <= 390) {
+    await page.mouse.click(16, 220);
+    await page.waitForTimeout(500);
+    if (await page.locator('#fp-receipt-view').count()) throw new Error(opts.label + ' receipt viewer stayed open after a backdrop tap');
+    await page.click('#fp-ledger .fp-row-receipt');
+    await page.waitForSelector('#fp-receipt-view img:not([hidden])', { timeout: 4000 });
+  }
   await page.click('#fp-receipt-view .fp-receipt-close');
   await page.click('[data-fp-receipt-filter="missing"]');
   var missingOnly = await page.locator('#fp-ledger .fp-row').count();
@@ -569,6 +576,18 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!state.nowLabel) throw new Error(opts.label + ' current balance label missing');
   if (!state.area) throw new Error(opts.label + ' fuel flow area fill missing');
   if (!state.fits || state.chartScroll) throw new Error(opts.label + ' fuel flow chart needs horizontal scroll');
+  if (opts.viewport && opts.viewport.width <= 390) {
+    var chartH = await page.evaluate(function () {
+      var svg = document.querySelector('#fuel-flow .ff-svg');
+      var card = document.getElementById('fuel-flow');
+      if (!svg || !card) return { h: 0, w: 0, card: 0 };
+      var sr = svg.getBoundingClientRect();
+      var cr = card.getBoundingClientRect();
+      return { h: sr.height, w: sr.width, card: cr.width };
+    });
+    if (chartH.h < 320) throw new Error(opts.label + ' fuel chart height was ' + Math.round(chartH.h) + ', expected at least 320');
+    if (chartH.w < chartH.card - 36) throw new Error(opts.label + ' fuel chart was not full card width: ' + Math.round(chartH.w) + ' of ' + Math.round(chartH.card));
+  }
   var drop = await page.evaluate(function () {
     var S = window.BlackRamFuelFlow.series(null, 'day');
     var buckets = S.buckets || [];
@@ -582,6 +601,51 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!drop.ok) throw new Error(opts.label + ' running line did not decrease on a payment date');
   if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
   if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
+  await page.waitForSelector('#fp-fuel-map.leaflet-container', { timeout: 10000 });
+  await page.waitForSelector('#fp-fuel-map .fp-fuel-pin', { timeout: 10000 });
+  var mapState = await page.evaluate(function () {
+    var host = document.getElementById('fp-fuel-map');
+    var card = document.getElementById('fp-fuel-map-card');
+    var navAbout = Array.prototype.some.call(document.querySelectorAll('nav.tabbar.hubnav button'), function (btn) {
+      return /about us/i.test(btn.innerText || btn.getAttribute('aria-label') || '');
+    });
+    return {
+      h: host ? host.getBoundingClientRect().height : 0,
+      w: host ? host.getBoundingClientRect().width : 0,
+      card: card ? card.getBoundingClientRect().width : 0,
+      pins: document.querySelectorAll('#fp-fuel-map .fp-fuel-pin').length,
+      legend: !!document.querySelector('.fp-map-legend'),
+      aboutTab: !!document.getElementById('tab-about'),
+      navAbout: navAbout
+    };
+  });
+  if (mapState.pins < 1) throw new Error(opts.label + ' fueling map rendered no pins');
+  if (!mapState.legend) throw new Error(opts.label + ' fueling map legend missing');
+  if (opts.viewport && opts.viewport.width <= 390 && mapState.h < 320) throw new Error(opts.label + ' fueling map height was ' + Math.round(mapState.h));
+  if (mapState.w < mapState.card - 36) throw new Error(opts.label + ' fueling map was not full card width');
+  if (mapState.aboutTab || mapState.navAbout) throw new Error(opts.label + ' About Us is still a primary tab');
+  await page.locator('#fp-fuel-map .fp-fuel-pin').first().click({ force: true });
+  await page.waitForSelector('#fp-map-card:not([hidden])', { timeout: 4000 });
+  var stopCard = await page.locator('#fp-map-card').innerText();
+  if (!/Jacksonville|Savannah|Pilot|Love/i.test(stopCard)) throw new Error(opts.label + ' fueling map card missing station or city: ' + stopCard);
+  if (!/Diesel|DEF|visit/i.test(stopCard)) throw new Error(opts.label + ' fueling map card missing spend or visits');
+  await page.evaluate(function () {
+    var mapEl = document.querySelector('#fp-fuel-map.leaflet-container');
+    if (mapEl) mapEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await page.waitForTimeout(150);
+  var cardHidden = await page.evaluate(function () {
+    var card = document.getElementById('fp-map-card');
+    return !card || card.hidden;
+  });
+  if (!cardHidden) {
+    await page.click('#fp-map-card .fp-map-card-x');
+    cardHidden = await page.evaluate(function () {
+      var card = document.getElementById('fp-map-card');
+      return !card || card.hidden;
+    });
+  }
+  if (!cardHidden) throw new Error(opts.label + ' fueling map card stayed open after a map tap');
   await page.click('#fuel-flow .ff-fuel-dot[data-ff-key="2026-12-21"]');
   var detail = await page.locator('#ff-chart #ff-tip').innerText();
   if (!/DEF/i.test(detail)) throw new Error(opts.label + ' pinned tooltip missing DEF');
@@ -1647,6 +1711,106 @@ async function runOpsToday(browser, base, opts) {
   await context.close();
 }
 
+function bluevineDrawerFin() {
+  var base = moneyNowFin();
+  base.transactions = [
+    { date: '2026-12-28', desc: 'Fuel paydown (ACH to Ben)', amount: -200, balance: 1200, category: 'fuel', kind: 'ach' },
+    { date: '2026-12-24', desc: 'Pilot diesel purchase', amount: -156.81, balance: 1400, category: 'fuel', kind: 'card' },
+    { date: '2026-12-20', desc: 'Demo Broker deposit', amount: 80, balance: 1556.81, category: 'load pay', kind: 'deposit' }
+  ];
+  return base;
+}
+
+async function runBluevineDrawerLayout(browser, base) {
+  console.log('bluevine drawer 390x844 touch');
+  var context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+  });
+  var page = await context.newPage();
+  var errors = [];
+  page.on('pageerror', function (err) { errors.push(String(err)); });
+  await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
+    var url = route.request().url();
+    if (url.indexOf('/financials') >= 0) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: bluevineDrawerFin(), refresh: { status: 'done', synced_at: '2026-12-31T08:00:00-06:00' } })
+      });
+    }
+    if (url.indexOf('/plaid/status') >= 0) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, needs_reconnect: false }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+  await page.addInitScript(function () {
+    localStorage.setItem('blackram_splash_seen', '1');
+    localStorage.setItem('blackram_relay_pin_v1', '2468');
+  });
+  await page.goto(base + '/#today', { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForFunction('window.BlackRam && window.BlackRam.showTab && window.BlackRamMoneyNow', null, { timeout: 8000 });
+  await page.waitForSelector('#mn-now .mn-bank-hit', { timeout: 10000 });
+  await page.click('#mn-now .mn-bank-hit');
+  await page.waitForSelector('.bv-panel-tx-row', { timeout: 8000 });
+  var boxes = await page.evaluate(function () {
+    return Array.prototype.map.call(document.querySelectorAll('.bv-panel-tx-row'), function (row) {
+      var date = row.querySelector('.bv-panel-tx-date');
+      var desc = row.querySelector('.bv-panel-tx-desc');
+      var amt = row.querySelector('.bv-panel-tx-amt');
+      if (!date || !desc || !amt) return { missing: true };
+      var d = date.getBoundingClientRect();
+      var s = desc.getBoundingClientRect();
+      var a = amt.getBoundingClientRect();
+      return {
+        date: date.textContent,
+        desc: desc.textContent,
+        dateRight: d.right,
+        descLeft: s.left,
+        descRight: s.right,
+        amtLeft: a.left,
+        overlapDateDesc: d.right > s.left + 0.5,
+        overlapDescAmt: s.right > a.left + 0.5
+      };
+    });
+  });
+  if (!boxes.length) throw new Error('Bluevine drawer had no transaction rows');
+  boxes.forEach(function (row, i) {
+    if (row.missing) throw new Error('Bluevine drawer row ' + i + ' missing date, description, or amount');
+    if (row.overlapDateDesc) throw new Error('Bluevine drawer date overlaps description on row ' + i + ': ' + row.date + ' / ' + row.desc);
+    if (row.overlapDescAmt) throw new Error('Bluevine drawer description overlaps amount on row ' + i);
+    if (!/Fuel paydown|Pilot diesel|Demo Broker/.test(row.desc)) throw new Error('Bluevine drawer row ' + i + ' description was ' + row.desc);
+  });
+  var sheetOpen = await page.evaluate(function () {
+    var sheet = document.getElementById('tl-sheet');
+    return !!(sheet && !sheet.hidden && document.querySelector('.bv-panel'));
+  });
+  if (!sheetOpen) throw new Error('Bluevine drawer did not open');
+  await page.mouse.click(195, 18);
+  await page.waitForTimeout(250);
+  var after = await page.evaluate(function () {
+    var sheet = document.getElementById('tl-sheet');
+    return {
+      open: !!(sheet && !sheet.hidden),
+      panel: !!document.querySelector('.bv-panel'),
+      tab: document.documentElement.getAttribute('data-tab')
+    };
+  });
+  if (after.open || after.panel) throw new Error('Bluevine drawer stayed open after a backdrop tap');
+  if (after.tab !== 'today') throw new Error('backdrop tap changed the tab to ' + after.tab);
+  await page.waitForTimeout(200);
+  var reopened = await page.evaluate(function () {
+    var sheet = document.getElementById('tl-sheet');
+    return !!(sheet && !sheet.hidden && document.querySelector('.bv-panel'));
+  });
+  if (reopened) throw new Error('backdrop tap reopened the Bluevine drawer');
+  if (errors.length) throw new Error('bluevine drawer page errors: ' + errors.join(' | '));
+  console.log('  dates clear of descriptions, backdrop closed the drawer');
+  await context.close();
+}
+
 async function main() {
   var server = await serve();
   var base = 'http://127.0.0.1:' + server.address().port;
@@ -1737,6 +1901,7 @@ async function main() {
       viewport: { width: 390, height: 844 },
       ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
     });
+    await runBluevineDrawerLayout(browser, base);
     await runMoneyNow(browser, base, {
       label: '1440x900',
       touch: false,

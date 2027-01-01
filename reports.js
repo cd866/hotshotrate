@@ -283,6 +283,9 @@
     document.body.appendChild(v);
     document.documentElement.classList.add('sheet-open');
     $('drep-close').addEventListener('click', closeViewer);
+    v.addEventListener('click', function (ev) {
+      if (ev.target === v || (ev.target && ev.target.id === 'drep-pages')) closeViewer();
+    });
     $('drep-dl').addEventListener('click', function () { download(id); });
     $('drep-pdf').addEventListener('click', function () { openPdfTab(id); });
     getPages(id).then(function (pages) {

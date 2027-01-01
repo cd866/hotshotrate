@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v385';
+  var APP_VERSION = 'v386';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -9882,6 +9882,14 @@
     if (yr && yr !== new Date().getFullYear()) out += '/' + yr;
     return out;
   }
+  function finDayShort(iso, fallback) {
+    if (!iso) return fallback == null ? 'date?' : fallback;
+    var p = String(iso).slice(0, 10).split('-');
+    var mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var m = mon[Number(p[1]) - 1];
+    if (!m || !p[2]) return fallback == null ? 'date?' : fallback;
+    return m + ' ' + Number(p[2]);
+  }
   // days is (today - date): 0 = today, positive = ago, negative = ahead.
   function finSinceText(days) {
     if (days == null || isNaN(days)) return '';
@@ -10674,7 +10682,7 @@
       var pending = finTxPending(t);
       var pos = Number(t.amount) >= 0;
       return '<li class="bv-panel-tx-row' + (pending ? ' is-pending' : '') + '">' +
-        '<span class="bv-panel-tx-date">' + esc(finDay(t.date)) + '</span>' +
+        '<span class="bv-panel-tx-date">' + esc(finDayShort(t.date)) + '</span>' +
         '<span class="bv-panel-tx-desc">' + esc(t.desc || 'Transaction') + (pending ? ' <span class="fin-chip fin-chip-posting">Pending</span>' : '') + '</span>' +
         '<b class="bv-panel-tx-amt ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '') + finMoney(t.amount, true) + '</b></li>';
     }).join('') + '</ul>';
@@ -10765,6 +10773,7 @@
       }
       var btn = e.target && e.target.closest ? e.target.closest('[data-bv-check]') : null;
       if (!btn) return;
+      if (window.BlackRamTiles && window.BlackRamTiles.isOpen && window.BlackRamTiles.isOpen()) return;
       checkBluevineBalance(e);
     }, true);
     document.addEventListener('blackram:financials', function () {
@@ -10773,6 +10782,7 @@
     document.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('[data-tl-close]')) finState.bvPanelOpen = false;
     });
+    document.addEventListener('blackram:sheet-close', function () { finState.bvPanelOpen = false; });
   }
   function finRefreshFailMessage(j, respStatus) {
     var r = finPickRefresh(j) || (j && j.refresh) || null;
@@ -11255,7 +11265,7 @@
     var tx = (d.transactions || []).map(function (t) {
       var pos = t.amount >= 0;
       var posting = finTxPending(t);
-      return '<li class="fin-tx fin-tx-' + (pos ? 'in' : 'out') + (posting ? ' fin-tx-posting' : '') + '"><span class="fin-tx-date">' + finDay(t.date) + '</span>' +
+      return '<li class="fin-tx fin-tx-' + (pos ? 'in' : 'out') + (posting ? ' fin-tx-posting' : '') + '"><span class="fin-tx-date">' + finDayShort(t.date) + '</span>' +
         '<span class="fin-tx-desc">' + esc(t.desc) + (posting ? ' <span class="fin-chip fin-chip-posting">Posting</span>' : '') + '</span>' +
         '<span class="fin-tx-amt ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '') + finMoney(t.amount, true) + '</span>' +
         '<span class="fin-tx-bal' + (posting ? ' fin-tx-bal-pending' : '') + '">' + (posting ? '--' : finMoney(t.balance, true)) + '</span></li>';
@@ -11515,8 +11525,7 @@
       id: 'team', label: 'Team', defaultTab: 'team',
       groups: [
         { id: 'roster', label: 'Roster', team: true, btn: 'hub-team-roster' },
-        { id: 'driver', label: 'Driver 360', driver: true, btn: 'tab-driver' },
-        { id: 'about', label: 'About Us', about: true, btn: 'tab-about' }
+        { id: 'driver', label: 'Driver 360', driver: true, btn: 'tab-driver' }
       ]
     }
   };
@@ -11637,7 +11646,6 @@
       var driver = document.getElementById('d3-view');
       var about = document.getElementById('au-view');
       if (driver && !driver.hidden) group = hub.groups[1];
-      else if (about && !about.hidden) group = hub.groups[2];
       else group = hub.groups[0];
     }
     sub.innerHTML = hub.groups.map(function (g) {
@@ -12077,7 +12085,7 @@
     var sheet = document.getElementById('more-sheet');
     if (sheet) {
       sheet.addEventListener('click', function (ev) {
-        if (ev.target.closest('.more-backdrop')) { closeMoreSheet(); return; }
+        if (ev.target.closest('.more-backdrop')) { eatOverlayClick(); closeMoreSheet(); return; }
         var go = ev.target.closest('[data-goto]');
         if (go) { showTab(go.getAttribute('data-goto')); return; }
         var cs = ev.target.closest('#more-callsheet');
@@ -12880,9 +12888,56 @@
     fetchFinance: fetchFinance
   });
 
+  function eatOverlayClick() {
+    if (window.BlackRamTiles && window.BlackRamTiles.eatClicks) window.BlackRamTiles.eatClicks();
+  }
+  function bindSheetBackdrop(id, isOpen, closeFn) {
+    var el = $(id);
+    if (!el || el.getAttribute('data-bd-bound') === '1') return;
+    el.setAttribute('data-bd-bound', '1');
+    function onBackdrop(ev) {
+      if (!isOpen()) return;
+      if (ev.target !== el) return;
+      ev.preventDefault();
+      eatOverlayClick();
+      closeFn();
+    }
+    el.addEventListener('pointerdown', onBackdrop);
+    el.addEventListener('click', onBackdrop);
+  }
+  function bindOverlayDismiss() {
+    bindSheetBackdrop('callsheet', function () {
+      var sheet = $('callsheet');
+      return !!(sheet && !sheet.hidden);
+    }, closeCallSheet);
+    bindSheetBackdrop('deliver-sheet', function () {
+      var sheet = $('deliver-sheet');
+      return !!(sheet && sheet.classList.contains('open'));
+    }, closeDeliverSheet);
+    bindSheetBackdrop('clock-sheet', function () {
+      var sheet = $('clock-sheet');
+      return !!(sheet && sheet.classList.contains('open'));
+    }, closeClockSheet);
+    bindSheetBackdrop('compare-sheet', function () {
+      var sheet = $('compare-sheet');
+      return !!(sheet && sheet.classList.contains('open'));
+    }, closeCompareSheet);
+    var more = document.getElementById('more-sheet');
+    if (more && more.getAttribute('data-bd-bound') !== '1') {
+      more.setAttribute('data-bd-bound', '1');
+      more.addEventListener('pointerdown', function (ev) {
+        if (!(ev.target && ev.target.closest && ev.target.closest('.more-backdrop'))) return;
+        ev.preventDefault();
+        eatOverlayClick();
+        closeMoreSheet();
+      });
+    }
+  }
+
   function init() {
     initTiles();
     bindBluevineLogo();
+    bindOverlayDismiss();
     loadSettings();
     loadView();
     loadSearchPrefs();
