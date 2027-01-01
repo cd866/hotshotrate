@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v387: Our Rig and Fleet studio frames spin each truck slowly on a glossy dark turntable, with the photoreal render as the poster until the 3D model is ready.
+
 v385: Fuel owed to Ben is fuel expenses minus fuel paydowns to Ben. The Fuel tab waterfall, balance chart, and Paydowns totals start from fuel expenses, and card payments are not counted as extra fuel.
 
 v384: The Bulk Environmental damage claim check is accounts receivable, not Loads due. Loads due counts unpaid loads only. The claim stays off income and off the operating chart, and the Ram mirror repair stays booked against it.

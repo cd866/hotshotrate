@@ -187,7 +187,7 @@
     ]).then(function (pair) {
       var spec = findModel(pair[0], id);
       if (!spec) { fail('unknown model ' + id); return; }
-      var subj = spec.kind === 'truck' ? 'truck' : (spec.kind === 'trailer' ? 'trailer' : 'rig');
+      var subj = spec.kind === 'truck' ? 'truck' : (spec.kind === 'trailer' ? 'trailer' : (spec.kind === 'lt' ? 'lt' : (spec.kind === 'lt-trailer' ? 'lt-trailer' : 'rig')));
       var cargo = null;
       if (spec.kind === 'cargo') {
         cargo = findCargo(pair[1], spec.load_no);

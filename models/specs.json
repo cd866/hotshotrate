@@ -361,6 +361,51 @@
       "sources": "Feed: 5 steel pipes, 14 in x 42 ft, 11500 lb. gallery/load13 shows rusty pipes, wood blocking, and yellow straps. A 3-over-2 stack matches the side view.",
       "confidence": "medium",
       "flag": "The rate says 42 ft, which is 2 ft longer than the deck. The model is 39.9 ft so the pipes sit fully on the 40 ft deck (within 10 percent of 42). The real load may hang about 2 ft off the rear."
+    },
+    {
+      "id": "intl_lt",
+      "kind": "lt",
+      "load_no": "",
+      "cargo_type": "truck",
+      "make_model": "2019 International LT625 day cab tractor",
+      "dimensions_ft": { "l": 21.5, "w": 8.5, "h": 10.6 },
+      "weight_lb": null,
+      "colors": ["white"],
+      "pieces": 1,
+      "placement": { "feet_from_gooseneck": null, "orientation": "day cab facing forward" },
+      "securement": { "chains": 0, "straps": 0, "tarp": false },
+      "photos": ["assets/fleet-intl-lt-2019.webp"],
+      "checklist": [
+        "White day cab tractor",
+        "Wheelbase about 177 in",
+        "6x4 tandem rear axles",
+        "Amber marker lights"
+      ],
+      "sources": "Public International LT625 specs on the Fleet card: wheelbase 177 in, 6x4 tandem.",
+      "confidence": "medium",
+      "flag": ""
+    },
+    {
+      "id": "intl_lt_van",
+      "kind": "lt-trailer",
+      "load_no": "",
+      "cargo_type": "trailer",
+      "make_model": "2019 International LT625 with a 53 ft dry van",
+      "dimensions_ft": { "l": 70, "w": 8.5, "h": 13.5 },
+      "weight_lb": null,
+      "colors": ["white"],
+      "pieces": 1,
+      "placement": { "feet_from_gooseneck": null, "orientation": "tractor ahead of the 53 ft van" },
+      "securement": { "chains": 0, "straps": 0, "tarp": false },
+      "photos": ["assets/fleet-intl-lt-2019-trailer.webp"],
+      "checklist": [
+        "White LT tractor",
+        "53 ft dry van behind the fifth wheel",
+        "Van tandems at the rear"
+      ],
+      "sources": "Fleet gallery full-trailer studio render and a standard 53 ft dry van.",
+      "confidence": "medium",
+      "flag": ""
     }
   ]
 }

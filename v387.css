@@ -1,0 +1,107 @@
+/* Black Ram Logistics v387: Gran Turismo style fleet studio turntable. */
+
+.gt-studio {
+  position: relative;
+  overflow: hidden;
+  background: #07060a;
+  min-height: 240px;
+}
+.gt-studio .rs-pic,
+.gt-studio .fl-gal-img,
+.gt-studio .rig-unit2-img {
+  transition: opacity .35s ease;
+}
+.gt-studio.gt-ready .rs-pic,
+.gt-studio.gt-ready .fl-gal-img,
+.gt-studio.gt-ready .rig-unit2-img,
+.gt-studio.gt-ready picture {
+  opacity: 0;
+  pointer-events: none;
+}
+.gt-studio.rig-stage {
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+}
+.gt-studio .r360-wrap,
+.gt-studio.rig-stage[data-view="360"][data-r360-ready] .r360-wrap,
+.gt-studio .r360-canvas {
+  position: absolute;
+  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+}
+.gt-studio .r360-ctl,
+.gt-studio .r360-parts,
+.gt-studio .r360-hots,
+.gt-studio .r360-zoom,
+.gt-studio .r360-fs,
+.gt-studio .r360-save,
+.gt-studio .r360-edge,
+.gt-studio .r360-toggle,
+.gt-studio .r360-shoulder,
+.gt-studio .r360-stick-wrap,
+.gt-studio .r360-tilt,
+.gt-studio .r360-zreset {
+  display: none !important;
+}
+.gt-studio .r360-hint { display: none; }
+.gt-studio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(4,3,8,.72) 100%);
+  z-index: 2;
+}
+.gt-studio .fl-gal-arrow,
+.gt-studio .fl-gal-pills,
+.gt-studio .fl-badge {
+  display: none !important;
+}
+.gt-spec {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  bottom: auto;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(8, 7, 12, 0.72);
+  border: 1px solid rgba(242, 201, 76, 0.35);
+  color: #F5F1E6;
+  font-family: Archivo, sans-serif;
+  pointer-events: none;
+}
+.gt-spec b {
+  display: block;
+  font-family: "Archivo Black", Archivo, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #F2C94C;
+  white-space: normal;
+}
+.gt-spec span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbbdff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#rig-studio .gt-studio,
+#rig-unit2 .gt-studio,
+#fleet-root .gt-studio {
+  aspect-ratio: 16 / 9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gt-studio .rs-pic,
+  .gt-studio .fl-gal-img { transition: none; }
+}

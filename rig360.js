@@ -282,7 +282,7 @@
   }
 
   function buildUi() {
-    stage = $('header.top .rig-stage');
+    stage = document.querySelector('header.top .rig-figure .rig-stage') || $('header.top .rig-stage');
     if (!stage || stage.getAttribute('data-r360')) return false;
     stage.setAttribute('data-r360', '1');
     Array.prototype.forEach.call(stage.querySelectorAll('img'), function (im) { im.setAttribute('draggable', 'false'); });
@@ -458,6 +458,13 @@
     scene.add(turntable);
     var rig = buildRig(THREE);
     turntable.add(rig.group);
+    var lt = buildIntlLt(THREE);
+    rig.lt = lt.tractor;
+    rig.ltVan = lt.van;
+    rig.ltGroup = lt.group;
+    rig.ltOffset = lt.offset;
+    rig.ltVanOffset = lt.vanOffset;
+    turntable.add(lt.group);
     // v137: three r163+ only applies material.envMapIntensity to material.envMap, so
     // give the tuned materials (paint, gloss trim, glass) the studio map explicitly.
     rig.group.traverse(function (o) {
@@ -476,6 +483,23 @@
     shadowLight.shadow.bias = -0.0003;
     shadowLight.shadow.normalBias = 0.04;
     turntable.add(shadowLight, shadowLight.target);
+    var studioOn = !!opts.studio && !window.__RENDER_CHECK;
+    if (studioOn) {
+      var disc = new THREE.Mesh(
+        new THREE.CircleGeometry(16, 72),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x0c0b10, metalness: 0.82, roughness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.2
+        })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.002;
+      disc.receiveShadow = true;
+      scene.add(disc);
+      key.intensity = 2.15;
+      rim.intensity = 1.25;
+      fill.intensity = 0.55;
+      renderer.toneMappingExposure = 1.08;
+    }
     var catcher = new THREE.Mesh(new THREE.PlaneGeometry(110, 36), new THREE.ShadowMaterial({
       opacity: appleShadows ? 0.64 : 0.48,
       depthWrite: false,
@@ -573,7 +597,7 @@
     var ZOOM_MIN = 0.5, ZOOM_MAX = 5;
     var zoom = 1, panX = 0, panY = 0, baseDist = 80, halfLen = 33.5;
     var cargoFit = null; // delivered-load framing; resize keeps the rig in frame
-    var ELEV0 = THREE.MathUtils.degToRad(11);
+    var ELEV0 = THREE.MathUtils.degToRad(opts.studio && !window.__RENDER_CHECK ? 8 : 11);
     var ELEV_MIN = THREE.MathUtils.degToRad(6), ELEV_MAX = THREE.MathUtils.degToRad(85);
     var ELEV = ELEV0;
     var camAz = 0; // camera azimuth around the look-at; the rig itself stays put
@@ -1078,7 +1102,7 @@
     var _fitUp = new THREE.Vector3();
     function collectFitCorners() {
       _fitCorners.length = 0;
-      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : rig.group;
+      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : subject === 'lt' ? rig.ltGroup : subject === 'lt-trailer' ? rig.ltGroup : rig.group;
       if (!root) return;
       turntable.rotation.y = angle;
       turntable.updateMatrixWorld(true);
@@ -1278,8 +1302,8 @@
       collectFitCorners();
       var ndc = fitNdcBounds();
       var hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.2, camera.aspect));
-      var fallback = (subject === 'trailer' ? 26.5 : subject === 'truck' ? 13 : 33.5) / Math.tan(hfov / 2) +
-        (subject === 'trailer' ? 11 : subject === 'truck' ? 9 : 13);
+      var fallback = (subject === 'trailer' ? 26.5 : subject === 'truck' ? 13 : subject === 'lt' ? 16 : subject === 'lt-trailer' ? 42 : 33.5) / Math.tan(hfov / 2) +
+        (subject === 'trailer' ? 11 : subject === 'truck' ? 9 : subject === 'lt' ? 10 : subject === 'lt-trailer' ? 14 : 13);
       if (_fitCorners.length < 8) return fallback;
       // Keep pan limits in line with the subject size.
       var maxAbs = 8;
@@ -1332,8 +1356,16 @@
       } catch (e) { /* ignore */ }
       return !document.hidden;
     }
+    var viewOnScreen = true;
+    if (standalone && typeof IntersectionObserver === 'function') {
+      new IntersectionObserver(function (entries) {
+        viewOnScreen = !!(entries[0] && entries[0].isIntersecting);
+        update();
+      }, { rootMargin: '80px 0px' }).observe(stg);
+    }
     function wantsLoop() {
-      if (mode !== '360' || !onScreen || !stageVisible()) return false;
+      var visible = standalone ? viewOnScreen : onScreen;
+      if (mode !== '360' || !visible || !stageVisible()) return false;
       if (anim || arrowAnim || dragging || held) return true;
       if (!reduceMotion && (Math.abs(velocity) > 0.002 || Math.abs(elevVel) > 0.002 || Math.abs(iVelY) > 0.002 || Math.abs(iVelE) > 0.002)) return true;
       // Auto-spin only in the default orbit, never while a part is in focus.
@@ -1413,6 +1445,7 @@
           if (velocity === 0 && elevVel === 0 && performance.now() - lastInput > IDLE_RESUME_MS) {
             var ramp = Math.min(1, (performance.now() - lastInput - IDLE_RESUME_MS) / 1200);
             camAz += autoSpeed * ramp * dt;
+            applyCamera();
           }
         }
       }
@@ -2358,7 +2391,7 @@
     function subjectWorldBox() {
       // Tight box in turntable space so a diagonal 3/4 doesn't get padded
       // by the world-axis AABB, then lift the 8 corners into world space.
-      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : rig.group;
+      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : (subject === 'lt' || subject === 'lt-trailer') ? rig.ltGroup : rig.group;
       var box = new THREE.Box3();
       var v = new THREE.Vector3();
       turntable.updateMatrixWorld(true);
@@ -2751,9 +2784,17 @@
       hotspots: function () { return hots.filter(function (o) { return o.on; }).map(function (o) { return { id: o.h.id, x: Math.round(o.x), y: Math.round(o.y) }; }); },
       update: update,
       setSubject: function (sub) {
-        var t = sub === 'trailer', k = sub === 'truck';
-        rig.truck.visible = !t;
-        rig.trailer.visible = !k;
+        if (sub === 'lt' || sub === 'lt-trailer' || sub === 'rig' || sub === 'truck' || sub === 'trailer') subject = sub;
+        var t = subject === 'trailer', k = subject === 'truck';
+        var ltOn = subject === 'lt' || subject === 'lt-trailer';
+        rig.group.visible = !ltOn;
+        if (rig.ltGroup) {
+          rig.ltGroup.visible = ltOn;
+          if (rig.ltVan) rig.ltVan.visible = subject === 'lt-trailer';
+          rig.ltGroup.position.x = subject === 'lt-trailer' ? rig.ltVanOffset : rig.ltOffset;
+        }
+        rig.truck.visible = !t && !ltOn;
+        rig.trailer.visible = !k && !ltOn;
         rig.group.position.x = t ? rig.trailerOffset : k ? rig.truckOffset : rig.rigOffset;
         if (rig.trailer && !cargoGroup) rig.trailer.position.x = 0;
         // Hitched (Rig): chains and breakaway to the truck. Parked (Trailer): chains
@@ -2938,7 +2979,9 @@
         var wb = (axleF && axleR) ? Math.abs(axleF.position.x - axleR.position.x) : rig.wheelbase;
         return {
           cargo: (cargoGroup && C && C.measure) ? C.measure(THREE, cargoGroup, rig.deck) : null,
-          truck: part(rig.truck, function (o) { return !(o.userData && o.userData.dimSkip); }),
+          truck: part(subject === 'lt' || subject === 'lt-trailer' ? rig.lt : rig.truck, function (o) { return !(o.userData && o.userData.dimSkip); }),
+          lt: part(rig.lt, function () { return true; }),
+          ltTrailer: part(rig.ltGroup, function () { return true; }),
           bed: part(rig.truck, function (o) { return o.userData && o.userData.dim === 'bed'; }),
           deck: part(rig.trailer, function (o) { return o.userData && o.userData.dim === 'deck'; }),
           wheelbase: wb,
@@ -5961,6 +6004,88 @@
     return res;
   }
 
+  /* 2019 International LT625 day cab, and the same tractor with a 53 ft dry van.
+     Public brochure proportions only: wheelbase 177 in, 6x4 tandem, white paint. */
+  function buildIntlLt(THREE) {
+    var g = new THREE.Group();
+    var tractor = new THREE.Group();
+    var van = new THREE.Group();
+    var white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, metalness: 0.18, roughness: 0.38 });
+    var dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, metalness: 0.35, roughness: 0.45 });
+    var glass = new THREE.MeshStandardMaterial({ color: 0x1c2836, metalness: 0.6, roughness: 0.12, transparent: true, opacity: 0.72 });
+    var chrome = new THREE.MeshStandardMaterial({ color: 0xc8cdd4, metalness: 0.85, roughness: 0.22 });
+    var amber = new THREE.MeshStandardMaterial({ color: 0xf2c94c, emissive: 0xc98412, emissiveIntensity: 0.85, roughness: 0.35 });
+    var rubber = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9 });
+    function box(w, h, d, mat, x, y, z, parent) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      (parent || tractor).add(m);
+      return m;
+    }
+    function wheel(x, z, dual) {
+      var tire = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, dual ? 1.15 : 0.85, 16), rubber);
+      tire.rotation.x = Math.PI / 2;
+      tire.position.set(x, 1.65, z);
+      tire.castShadow = true;
+      tractor.add(tire);
+      var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, dual ? 1.2 : 0.9, 12), chrome);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.set(x, 1.65, z);
+      tractor.add(hub);
+    }
+    box(16.8, 1.15, 7.7, dark, 0.4, 2.2, 0);
+    box(7.4, 6.6, 7.6, white, -2.2, 6.9, 0);
+    box(7.2, 3.6, 7.3, white, 5.4, 4.7, 0);
+    box(0.2, 3.1, 6.6, glass, 1.35, 7.7, 0);
+    box(6.4, 0.28, 7.4, dark, 5.5, 2.95, 0);
+    box(0.35, 2.4, 6.2, chrome, 9.05, 3.5, 0);
+    [-2.2, -1.1, 0, 1.1, 2.2].forEach(function (z) {
+      box(0.12, 2.1, 0.12, dark, 9.2, 3.5, z);
+    });
+    box(1.8, 0.16, 0.16, amber, 8.9, 2.7, 3.55);
+    box(1.8, 0.16, 0.16, amber, 8.9, 2.7, -3.55);
+    box(0.2, 0.2, 0.2, amber, -5.6, 10.35, 3.5);
+    box(0.2, 0.2, 0.2, amber, -5.6, 10.35, -3.5);
+    box(2.6, 0.4, 3.4, dark, -4.4, 3.65, 0);
+    box(3.4, 1.3, 1.1, chrome, -1.2, 2.5, 4.15);
+    box(3.4, 1.3, 1.1, chrome, -1.2, 2.5, -4.15);
+    wheel(7.4, 3.55, false);
+    wheel(7.4, -3.55, false);
+    wheel(-5.4, 3.75, true);
+    wheel(-5.4, -3.75, true);
+    wheel(-9.15, 3.75, true);
+    wheel(-9.15, -3.75, true);
+    tractor.userData.dim = 'lt';
+
+    var vanWhite = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, metalness: 0.12, roughness: 0.48 });
+    function vbox(w, h, d, mat, x, y, z) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      van.add(m);
+      return m;
+    }
+    vbox(53, 9.2, 8.5, vanWhite, -34.2, 8.3, 0);
+    vbox(53, 0.4, 8.5, dark, -34.2, 3.55, 0);
+    vbox(0.2, 8.6, 8.2, dark, -60.6, 8.2, 0);
+    [[-48.5, 3.7], [-52.2, 3.7], [-48.5, -3.7], [-52.2, -3.7]].forEach(function (p) {
+      var tire = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 1.05, 16), rubber);
+      tire.rotation.x = Math.PI / 2;
+      tire.position.set(p[0], 1.55, p[1]);
+      tire.castShadow = true;
+      van.add(tire);
+    });
+    van.visible = false;
+
+    g.add(tractor);
+    g.add(van);
+    g.visible = false;
+    return { group: g, tractor: tractor, van: van, offset: 2.2, vanOffset: 18 };
+  }
+
   function buildFloor(THREE) {
     var m = new THREE.Mesh(new THREE.CircleGeometry(44, 64), new THREE.MeshBasicMaterial({ map: floorTex(THREE), transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
@@ -6015,13 +6140,14 @@
       el.appendChild(h);
     }
     function start(THREE) {
-      dropRig360();
+      if (!opts.keepOthers) dropRig360();
       var api = createView(THREE, {
         stage: el,
         canvas: cvs,
         standalone: true,
         cargo: opts.cargo,
         subject: opts.subject || 'rig',
+        studio: !!opts.studio,
         fileSlug: opts.fileSlug || opts.loadId || ''
       });
       api.setSubject(opts.subject || 'rig');

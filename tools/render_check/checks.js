@@ -103,10 +103,26 @@
     return out;
   }
 
+  function ltChecks(spec, measured) {
+    var out = [];
+    var dim = spec.dimensions_ft || {};
+    var box = spec.kind === 'lt-trailer' ? (measured && measured.ltTrailer) : (measured && measured.lt);
+    if (!box || box.empty) {
+      out.push(row('meshes', false, 'no International LT box'));
+      return out;
+    }
+    out.push(row('meshes', box.meshes > 0 && box.nan === 0, 'meshes ' + box.meshes + ', bad ' + box.nan));
+    out.push(row('length', within(box.l, dim.l, 0.12), num(box.l) + ' ft vs ' + num(dim.l) + ' ft (12%)'));
+    out.push(row('width', within(box.w, dim.w, 0.12), num(box.w) + ' ft vs ' + num(dim.w) + ' ft (12%)'));
+    out.push(row('height', within(box.h, dim.h, 0.12), num(box.h) + ' ft vs ' + num(dim.h) + ' ft (12%)'));
+    return out;
+  }
+
   function evaluate(spec, measured) {
     var checks;
     if (spec.kind === 'truck') checks = truckChecks(spec, measured);
     else if (spec.kind === 'trailer') checks = trailerChecks(spec, measured);
+    else if (spec.kind === 'lt' || spec.kind === 'lt-trailer') checks = ltChecks(spec, measured);
     else checks = cargoChecks(spec, measured);
     var pass = checks.every(function (c) { return c.pass; });
     return { pass: pass, checks: checks };
