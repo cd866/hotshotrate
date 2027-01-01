@@ -100,6 +100,20 @@
 #rig-unit2 .gt-studio,
 #fleet-root .gt-studio {
   aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+#rig-unit2,
+#rig-unit2 .rig-unit2-grid,
+#rig-unit2 .rig-studio,
+#fleet-root .gt-studio {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.gt-studio .r360-canvas {
+  max-width: 100%;
 }
 @media (prefers-reduced-motion: reduce) {
   .gt-studio .rs-pic,

@@ -45,7 +45,9 @@
 
   function subjectFor(frame, unitId, idx) {
     if (unitId === 'intl-lt-2019') return idx ? 'lt-trailer' : 'lt';
-    var on = frame.querySelector('.rs-pic.is-on, [data-rs].is-on');
+    var host = frame.closest('#rig-studio, [data-gallery], .rs-card') || frame.parentNode;
+    var pressed = host && host.querySelector('button[data-rs][aria-pressed="true"]');
+    var on = pressed || frame.querySelector('.rs-pic.is-on, [data-rs].is-on');
     var key = on && on.getAttribute('data-rs');
     if (key === 'truck-studio') return 'truck';
     if (key === 'trailer-studio') return 'trailer';
@@ -111,12 +113,10 @@
       frame.classList.add('gt-ready');
       if (api.setSubject) api.setSubject(subject);
       if (api.resize) api.resize();
-      var z = (subject === 'lt' || subject === 'lt-trailer') ? 0.62 : 1;
-      if (api.resize) api.resize();
-      if (api.zoomTo) api.zoomTo(z);
+      if (api.resetZoom) api.resetZoom();
       setTimeout(function () {
         if (api.resize) api.resize();
-        if (api.zoomTo) api.zoomTo(z);
+        if (api.resetZoom) api.resetZoom();
       }, 250);
     }).catch(function () {
       frame.removeAttribute('data-gt-busy');

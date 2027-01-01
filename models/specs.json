@@ -368,7 +368,7 @@
       "load_no": "",
       "cargo_type": "truck",
       "make_model": "2019 International LT625 day cab tractor",
-      "dimensions_ft": { "l": 21.5, "w": 8.5, "h": 10.6 },
+      "dimensions_ft": { "l": 22.4, "w": 9.5, "h": 11.4 },
       "weight_lb": null,
       "colors": ["white"],
       "pieces": 1,
@@ -376,10 +376,10 @@
       "securement": { "chains": 0, "straps": 0, "tarp": false },
       "photos": ["assets/fleet-intl-lt-2019.webp"],
       "checklist": [
-        "White day cab tractor",
-        "Wheelbase about 177 in",
-        "6x4 tandem rear axles",
-        "Amber marker lights"
+        "Pearl white LT625 day cab with a sloped hood",
+        "Chrome vertical grille, charcoal bumper, polished fuel tanks",
+        "Wheelbase about 177 in, 6x4 tandem",
+        "Roof fairing, stacks, mirrors, and amber markers"
       ],
       "sources": "Public International LT625 specs on the Fleet card: wheelbase 177 in, 6x4 tandem.",
       "confidence": "medium",
@@ -391,7 +391,7 @@
       "load_no": "",
       "cargo_type": "trailer",
       "make_model": "2019 International LT625 with a 53 ft dry van",
-      "dimensions_ft": { "l": 70, "w": 8.5, "h": 13.5 },
+      "dimensions_ft": { "l": 72, "w": 9.5, "h": 13.2 },
       "weight_lb": null,
       "colors": ["white"],
       "pieces": 1,
