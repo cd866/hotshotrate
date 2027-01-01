@@ -1,0 +1,54 @@
+/* Black Ram Logistics v388: EIN stays masked until a fresh PIN reveal. */
+
+.ein-reveal {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--c-line-strong, rgba(245, 241, 230, 0.28));
+  background: transparent;
+  color: #F2C94C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ein-reveal svg { width: 20px; height: 20px; }
+.tm-ein .ein-reveal { margin-left: auto; }
+.tm-ein .copy-btn { margin-left: 0; }
+.ein-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 4200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 3, 8, 0.72);
+}
+.ein-prompt-card {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(242, 201, 76, 0.35);
+  background: #16141c;
+  color: #F5F1E6;
+}
+.ein-prompt-card p { margin: 0; color: #c8c2b4; font-size: 13px; }
+.ein-prompt-err { color: #F87171 !important; font-weight: 700; }
+.ein-prompt-card input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background: #0E0E10;
+  color: #F5F1E6;
+  font: inherit;
+}
+.ein-prompt-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media print {
+  .tm-ein b, .tx-ein b { font-size: 0 !important; }
+  .tm-ein b::after, .tx-ein b::after { content: "EIN hidden"; font-size: 14px; }
+  .ein-prompt, .ein-reveal { display: none !important; }
+}

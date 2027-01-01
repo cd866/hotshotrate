@@ -1429,6 +1429,11 @@ async function runTaxEin(browser, base, opts) {
   await page.route('https://blackram-relay.sandlilypad.workers.dev/**', function (route) {
     var url = route.request().url();
     if (url.indexOf('/financials') >= 0) {
+      var sent = '';
+      try { sent = (JSON.parse(route.request().postData() || '{}') || {}).pin || ''; } catch (ePin) { sent = ''; }
+      if (sent && sent !== '2468') {
+        return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
+      }
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -1466,9 +1471,9 @@ async function runTaxEin(browser, base, opts) {
   });
   await page.waitForSelector('#tx-root .tx-ein', { state: 'attached', timeout: 4000 });
   var locked = await page.locator('#tx-root .tx-ein').textContent();
-  if (!/EIN: hidden, unlock with PIN/.test(locked)) throw new Error(opts.label + ' locked Tax EIN text was ' + locked);
-  if (/\d{2}-\d{7}|\b\d{4}\b/.test(locked)) throw new Error(opts.label + ' locked Tax EIN showed digits: ' + locked);
-  if (await page.locator('#tx-root [data-tx-ein-copy][disabled]').count() !== 1) throw new Error(opts.label + ' locked Tax EIN copy stayed enabled');
+  if (!/EIN: hidden/.test(locked)) throw new Error(opts.label + ' locked Tax EIN text was ' + locked);
+  if (/\d{2}-\d{7}/.test(locked)) throw new Error(opts.label + ' locked Tax EIN showed digits: ' + locked);
+  if (await page.locator('#tx-root [data-ein-copy][disabled]').count() !== 1) throw new Error(opts.label + ' locked Tax EIN copy stayed enabled');
 
   await page.evaluate(function () {
     localStorage.setItem('blackram_relay_pin_v1', '2468');
@@ -1487,11 +1492,71 @@ async function runTaxEin(browser, base, opts) {
     var more = document.querySelector('#tx-root .tx-more');
     if (more) more.open = true;
   });
-  var open = await page.locator('#tx-root .tx-ein').textContent();
-  if (!/12-3456789/.test(open)) throw new Error(opts.label + ' unlocked Tax EIN missing: ' + open);
-  if (await page.locator('#tx-root [data-tx-ein-copy]:not([disabled])').count() !== 1) throw new Error(opts.label + ' unlocked Tax EIN copy stayed disabled');
+  var saved = await page.evaluate(function () {
+    return {
+      tax: (document.querySelector('#tx-root .tx-ein') || {}).textContent || '',
+      body: document.body.innerText || '',
+      html: document.body.innerHTML || ''
+    };
+  });
+  if (/12-3456789/.test(saved.tax) || /12-3456789/.test(saved.body) || /12-3456789/.test(saved.html)) {
+    throw new Error(opts.label + ' saved PIN showed the EIN before reveal');
+  }
+  if (await page.locator('#tx-root [data-ein-copy][disabled]').count() !== 1) throw new Error(opts.label + ' saved PIN left Tax EIN copy enabled');
+  await page.evaluate(function () {
+    var more = document.querySelector('#tx-root .tx-more');
+    if (more) more.open = true;
+    var card = document.querySelector('#tx-root [aria-label="Entity"]');
+    var head = card && card.querySelector('.fold-h');
+    if (card && card.classList.contains('fold-closed') && head) head.click();
+  });
+  await page.locator('#tx-root [data-ein-reveal]').scrollIntoViewIfNeeded();
+  await page.click('#tx-root [data-ein-reveal]');
+  await page.waitForSelector('#ein-prompt input', { timeout: 4000 });
+  var promptPin = await page.locator('#ein-prompt input').inputValue();
+  if (promptPin) throw new Error(opts.label + ' EIN reveal prompt reused the saved PIN');
+  await page.fill('#ein-prompt input', '2468');
+  await page.click('#ein-prompt button[type="submit"]');
+  await page.waitForFunction(function () {
+    var row = document.querySelector('#tx-root .tx-ein');
+    return row && /12-3456789/.test(row.textContent || '');
+  }, null, { timeout: 4000 });
+  if (await page.locator('#tx-root [data-ein-copy]:not([disabled])').count() !== 1) throw new Error(opts.label + ' revealed Tax EIN copy stayed disabled');
+  await page.click('#tab-today');
+  await page.waitForTimeout(200);
+  var left = await page.evaluate(function () { return document.body.innerHTML || ''; });
+  if (/12-3456789/.test(left)) throw new Error(opts.label + ' EIN stayed visible after leaving Tax');
+
+  await page.click('#tab-team');
+  await page.waitForSelector('#tm-company .tm-ein', { timeout: 8000 });
+  var teamSaved = await page.evaluate(function () {
+    return {
+      row: (document.querySelector('#tm-company .tm-ein') || {}).textContent || '',
+      html: document.body.innerHTML || ''
+    };
+  });
+  if (/12-3456789/.test(teamSaved.row) || /12-3456789/.test(teamSaved.html)) {
+    throw new Error(opts.label + ' saved PIN showed the Team EIN before reveal');
+  }
+  if (await page.locator('#tm-company [data-ein-copy][disabled]').count() !== 1) throw new Error(opts.label + ' Team EIN copy stayed enabled before reveal');
+  await page.click('#tm-company [data-ein-reveal]');
+  await page.waitForSelector('#ein-prompt input', { timeout: 4000 });
+  await page.fill('#ein-prompt input', '2468');
+  await page.click('#ein-prompt button[type="submit"]');
+  await page.waitForFunction(function () {
+    var row = document.querySelector('#tm-company .tm-ein');
+    return row && /12-3456789/.test(row.textContent || '');
+  }, null, { timeout: 4000 });
+  await page.evaluate(function () {
+    var btn = document.querySelector('#tm-view [data-tm-close]');
+    if (btn) btn.click();
+    else if (window.BlackRamTeam && window.BlackRamTeam.close) window.BlackRamTeam.close();
+  });
+  await page.waitForTimeout(200);
+  var teamLeft = await page.evaluate(function () { return document.body.innerHTML || ''; });
+  if (/12-3456789/.test(teamLeft)) throw new Error(opts.label + ' Team EIN stayed visible after leaving the page');
   if (errors.length) throw new Error(opts.label + ' tax ein page errors: ' + errors.join(' | '));
-  console.log('  Tax EIN hidden until PIN');
+  console.log('  EIN hidden until a fresh PIN reveal');
   await context.close();
 }
 

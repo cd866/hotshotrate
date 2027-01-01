@@ -322,7 +322,7 @@
     var kv = [['Entity', E.state], ['Taxed as', E.tax], ['Members', E.members], ['Tax contact', E.contact], ['First year', E.first_year], ['Truck', E.in_service]];
     return '<section class="dr-card" aria-label="Entity"><div class="dr-h"><h3>The LLC for tax</h3><span>from our records</span></div><div class="tx-kv">' +
       kv.map(function (r) { return r[1] ? '<div><small>' + esc(r[0]) + '</small><b>' + esc(r[1]) + '</b></div>' : ''; }).join('') +
-      '<div><small>EIN</small><b>\u2022\u2022-\u2022\u2022\u2022\u2022\u2022\u2022\u2022</b><span>EIN: hidden, unlock with PIN</span></div></div></section>';
+      '<div><small>EIN</small><b>\u2022\u2022-\u2022\u2022\u2022\u2022\u2022\u2022\u2022</b><span>EIN: hidden. A saved PIN does not show it.</span></div></div></section>';
   }
   function secDocs() {
     if (!pin()) return '';
