@@ -128,6 +128,8 @@ var ASSETS = [
   './cashflow.js?v=386',
   './fuelflow.js',
   './fuelflow.js?v=386',
+  './fuelmap.js',
+  './fuelmap.js?v=386',
   './app.js',
   './app.js?v=386',
   './pullbar.js',

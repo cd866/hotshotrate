@@ -101,3 +101,87 @@
   border-radius: 16px;
   padding: 12px 14px 16px;
 }
+
+.tm-about { margin: 8px 0 0; }
+.fp-fuel-map-card { grid-column: 1 / -1; }
+.fp-fuel-map {
+  width: 100%;
+  height: 340px;
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(167, 139, 250, 0.18);
+  background: #0E0E10;
+}
+.fp-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #c8c2b4;
+}
+.fp-map-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.fp-lg-diesel { background: #F2C94C; }
+.fp-lg-def { background: #A78BFA; }
+.fp-lg-mix { background: #F2C94C; box-shadow: 0 0 0 2px #A78BFA; }
+.fp-fuel-pin-wrap { background: transparent; border: 0; }
+.fp-fuel-pin {
+  border-radius: 50%;
+  border: 2px solid #F5F1E6;
+  box-shadow: 0 0 0 2px #0E0E10;
+}
+.fp-fuel-pin.diesel { background: #F2C94C; }
+.fp-fuel-pin.def { background: #A78BFA; }
+.fp-fuel-pin.mix { background: #F2C94C; box-shadow: 0 0 0 2px #A78BFA, 0 0 0 4px #0E0E10; }
+.fp-fuel-pin.cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #8d6cf0;
+  color: #F5F1E6;
+  font: 800 12px Archivo, sans-serif;
+}
+.fp-map-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 201, 76, 0.35);
+  background: #16141c;
+  color: #F5F1E6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fp-map-card[hidden] { display: none; }
+.fp-map-card b { font-size: 16px; }
+.fp-map-card span { color: #c8c2b4; font-size: 13px; }
+.fp-map-card-x,
+.fp-map-receipt {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(242, 201, 76, 0.45);
+  background: #0E0E10;
+  color: #F5F1E6;
+  font: inherit;
+}
+.fp-fuel-map .leaflet-container { background: #0E0E10; font: inherit; }
+
+@media (min-width: 768px) {
+  .fp-fuel-map { height: 440px; }
+}
+@media (min-width: 1800px) {
+  .fp-fuel-map { height: 540px; }
+}
+@media (min-width: 2400px) {
+  .fp-fuel-map { height: 620px; }
+}

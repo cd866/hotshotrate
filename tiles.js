@@ -51,7 +51,7 @@
     host.addEventListener('click', function (e) {
       var t = e.target;
       if (t && t.closest && t.closest('[data-tl-close]')) {
-        eatClicks();
+        if (t.classList && t.classList.contains('tl-bd')) eatClicks();
         close();
       }
     });

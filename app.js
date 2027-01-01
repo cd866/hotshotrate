@@ -11525,8 +11525,7 @@
       id: 'team', label: 'Team', defaultTab: 'team',
       groups: [
         { id: 'roster', label: 'Roster', team: true, btn: 'hub-team-roster' },
-        { id: 'driver', label: 'Driver 360', driver: true, btn: 'tab-driver' },
-        { id: 'about', label: 'About Us', about: true, btn: 'tab-about' }
+        { id: 'driver', label: 'Driver 360', driver: true, btn: 'tab-driver' }
       ]
     }
   };
@@ -11647,7 +11646,6 @@
       var driver = document.getElementById('d3-view');
       var about = document.getElementById('au-view');
       if (driver && !driver.hidden) group = hub.groups[1];
-      else if (about && !about.hidden) group = hub.groups[2];
       else group = hub.groups[0];
     }
     sub.innerHTML = hub.groups.map(function (g) {

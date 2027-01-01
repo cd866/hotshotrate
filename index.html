@@ -1158,7 +1158,7 @@
         <p><button type="button" class="footer-about" id="about-open">About Us</button></p>
         <p>Estimates are marked EST. Not a quote and not tax advice.</p>
         <p class="app-version" id="app-version">v386</p>
-        <p class="fine app-version-note">v386: Bluevine dates stay off the description, the fuel chart is taller, and a backdrop tap closes sheets.</p>
+        <p class="fine app-version-note">v386: Bluevine dates stay clear, the fuel chart and fueling map are larger, sheets close on a backdrop tap, and About Us left the Team tabs.</p>
       </footer>
       <div class="pad" aria-hidden="true"></div>
     </main>
@@ -1508,6 +1508,7 @@
   <script defer src="fuelpay.js?v=386"></script>
   <script defer src="cashflow.js?v=386"></script>
   <script defer src="fuelflow.js?v=386"></script>
+  <script defer src="fuelmap.js?v=386"></script>
   <script defer src="app.js?v=386"></script>
   <script defer src="fleet.js?v=386"></script>
   <script defer src="vin.js?v=386"></script>
@@ -1559,12 +1560,12 @@
       document.body.appendChild(s);
     };
     (function () {
-      var MAP_TABS = { searches: 1, stops: 1, crm: 1 };
+      var MAP_TABS = { searches: 1, stops: 1, crm: 1, fuel: 1 };
       document.addEventListener('blackram:tab', function (e) {
         if (e && e.detail && MAP_TABS[e.detail.tab]) window.BlackRamLoadLeaflet();
       });
       var boot = (document.documentElement.getAttribute('data-tab') || '') + ' ' + String(location.hash || '');
-      if (/searches|stops|crm/.test(boot)) window.BlackRamLoadLeaflet();
+      if (/searches|stops|crm|fuel/.test(boot)) window.BlackRamLoadLeaflet();
     })();
     // rig360.js (213 KB) only draws the Our rig 360 view. Load it when that tab
     // opens, otherwise after the page is idle, so Today and Rate Check paint first.

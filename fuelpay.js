@@ -925,6 +925,7 @@
     var body = st.section === 'expenses' ? expensesHtml(fp) :
       st.section === 'paydowns' ? paydownsHtml(fp) : overviewHtml(fp);
     var flow = (window.BlackRamFuelFlow && window.BlackRamFuelFlow.html) ? window.BlackRamFuelFlow.html(src) : '';
+    var fmap = (st.section === 'overview' && window.BlackRamFuelMap && window.BlackRamFuelMap.html) ? window.BlackRamFuelMap.html(fp) : '';
     var lead = st.section === 'overview' ? heroHtml(fp) + gapHtml(fp) + receiptBarHtml(fp) : receiptBarHtml(fp);
     if (st.section === 'overview') body = monthSummaryHtml(fp) + costHtml(fp) + truckSplitHtml(fp) +
       ledgerHtml(fp) + achHtml(fp) + quickHtml() +
@@ -934,7 +935,7 @@
       '<div class="fp-view-bar">' +
       '<div><div class="fin-kicker">' + esc(fp.title || 'Fuel') + '</div>' +
       '<p class="fp-note">Read-only. As of ' + esc(fp.as_of ? day(fp.as_of) : 'Unknown') + '.</p></div></div>' +
-      menuHtml() + lead + flow + body + '</div>';
+      menuHtml() + lead + flow + fmap + body + '</div>';
   }
   function setHash(section) {
     try {
@@ -946,9 +947,15 @@
     var root = document.getElementById('fuel-root');
     if (!root) return;
     if (isFuelHash()) st.section = sectionFromHash();
+    if (window.BlackRamFuelMap && window.BlackRamFuelMap.destroy) window.BlackRamFuelMap.destroy();
     root.innerHTML = viewHtml(d);
     bind(root);
     if (window.BlackRamFuelFlow && window.BlackRamFuelFlow.bind) window.BlackRamFuelFlow.bind(root);
+    if (window.BlackRamFuelMap && window.BlackRamFuelMap.bind) {
+      var srcMap = payload(d);
+      var fpMap = srcMap && trackerOf(srcMap);
+      if (fpMap) window.BlackRamFuelMap.bind(root, fpMap);
+    }
   }
   function rerender() { render(); }
   function goFuel(section) {
@@ -1111,7 +1118,7 @@
       if (t.classList && (t.classList.contains('fp-receipt-stage') || t.classList.contains('fp-receipt-spin'))) return true;
       return false;
     }
-    view.querySelector('.fp-receipt-close').addEventListener('click', function () { closeView(); });
+    view.querySelector('.fp-receipt-close').addEventListener('click', function () { view.remove(); });
     view.querySelector('.fp-receipt-prev').addEventListener('click', function (ev) { ev.stopPropagation(); step(-1); });
     view.querySelector('.fp-receipt-next').addEventListener('click', function (ev) { ev.stopPropagation(); step(1); });
     view.addEventListener('pointerdown', function (ev) {

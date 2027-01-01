@@ -373,8 +373,8 @@ function fuelFlowFin() {
       },
       receipts_summary: { total_rows: 2, with_receipt: 1, missing: ['c2'] },
       lines: [
-        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Demo diesel', receipt_id: 'rcpt-ok', receipt_confidence: 'medium', receipt_note: 'Sample receipt' },
-        { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Demo DEF', estimated: true },
+        { id: 'c1', type: 'charge', date: '2026-12-20', amount: 8, product: 'diesel', vendor: 'Pilot Jacksonville', city: 'Jacksonville', state: 'FL', lat: 30.371, lon: -81.763, gallons: 2.1, truck: 'RAM 3500', receipt_id: 'rcpt-ok', receipt_confidence: 'medium', receipt_note: 'Sample receipt' },
+        { id: 'c2', type: 'charge', date: '2026-12-21', amount: 2, product: 'DEF', vendor: 'Love\'s Savannah', city: 'Savannah', state: 'GA', lat: 32.081, lon: -81.091, gallons: 2.5, truck: 'International LT', estimated: true },
         { id: 'p0', type: 'repayment', date: '2026-12-18', amount: 2, counts_against_current_owed: false },
         { id: 'p1', type: 'repayment', date: '2026-12-22', amount: 3, counts_against_current_owed: true },
         { id: 'p2', type: 'company_card_payment', date: '2026-12-23', amount: 3 },
@@ -601,6 +601,51 @@ async function runFuelFlowChart(browser, base, opts) {
   if (!drop.ok) throw new Error(opts.label + ' running line did not decrease on a payment date');
   if (state.paidShort) throw new Error(opts.label + ' fuel flow labeled Paid short');
   if (state.overflow) throw new Error(opts.label + ' fuel flow caused page overflow');
+  await page.waitForSelector('#fp-fuel-map.leaflet-container', { timeout: 10000 });
+  await page.waitForSelector('#fp-fuel-map .fp-fuel-pin', { timeout: 10000 });
+  var mapState = await page.evaluate(function () {
+    var host = document.getElementById('fp-fuel-map');
+    var card = document.getElementById('fp-fuel-map-card');
+    var navAbout = Array.prototype.some.call(document.querySelectorAll('nav.tabbar.hubnav button'), function (btn) {
+      return /about us/i.test(btn.innerText || btn.getAttribute('aria-label') || '');
+    });
+    return {
+      h: host ? host.getBoundingClientRect().height : 0,
+      w: host ? host.getBoundingClientRect().width : 0,
+      card: card ? card.getBoundingClientRect().width : 0,
+      pins: document.querySelectorAll('#fp-fuel-map .fp-fuel-pin').length,
+      legend: !!document.querySelector('.fp-map-legend'),
+      aboutTab: !!document.getElementById('tab-about'),
+      navAbout: navAbout
+    };
+  });
+  if (mapState.pins < 1) throw new Error(opts.label + ' fueling map rendered no pins');
+  if (!mapState.legend) throw new Error(opts.label + ' fueling map legend missing');
+  if (opts.viewport && opts.viewport.width <= 390 && mapState.h < 320) throw new Error(opts.label + ' fueling map height was ' + Math.round(mapState.h));
+  if (mapState.w < mapState.card - 36) throw new Error(opts.label + ' fueling map was not full card width');
+  if (mapState.aboutTab || mapState.navAbout) throw new Error(opts.label + ' About Us is still a primary tab');
+  await page.locator('#fp-fuel-map .fp-fuel-pin').first().click({ force: true });
+  await page.waitForSelector('#fp-map-card:not([hidden])', { timeout: 4000 });
+  var stopCard = await page.locator('#fp-map-card').innerText();
+  if (!/Jacksonville|Savannah|Pilot|Love/i.test(stopCard)) throw new Error(opts.label + ' fueling map card missing station or city: ' + stopCard);
+  if (!/Diesel|DEF|visit/i.test(stopCard)) throw new Error(opts.label + ' fueling map card missing spend or visits');
+  await page.evaluate(function () {
+    var mapEl = document.querySelector('#fp-fuel-map.leaflet-container');
+    if (mapEl) mapEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await page.waitForTimeout(150);
+  var cardHidden = await page.evaluate(function () {
+    var card = document.getElementById('fp-map-card');
+    return !card || card.hidden;
+  });
+  if (!cardHidden) {
+    await page.click('#fp-map-card .fp-map-card-x');
+    cardHidden = await page.evaluate(function () {
+      var card = document.getElementById('fp-map-card');
+      return !card || card.hidden;
+    });
+  }
+  if (!cardHidden) throw new Error(opts.label + ' fueling map card stayed open after a map tap');
   await page.click('#fuel-flow .ff-fuel-dot[data-ff-key="2026-12-21"]');
   var detail = await page.locator('#ff-chart #ff-tip').innerText();
   if (!/DEF/i.test(detail)) throw new Error(opts.label + ' pinned tooltip missing DEF');
