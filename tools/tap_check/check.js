@@ -1020,7 +1020,7 @@ async function runInternationalLt(browser, base, opts) {
   await page.waitForTimeout(800);
   var ram3d = await page.evaluate(function () {
     var ram = document.querySelector('header.top .rig-card[data-rig-unit="ram-3500"]');
-    var stage = document.querySelector('header.top .rig-stage');
+    var stage = document.querySelector('header.top .rig-figure .rig-stage');
     var canvas = stage && stage.querySelector('canvas');
     var r = ram ? ram.getBoundingClientRect() : { width: 0, height: 0 };
     return {

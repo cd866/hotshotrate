@@ -111,6 +111,8 @@ Open http://127.0.0.1:4173
 
 Background `#0E0E10`, cards `#2A2A2E`, gold `#D4A62A`, highlight `#F2C94C`, cream text `#F5F1E6`, alert `#8C1C13`. Archivo Black (Google Fonts, display=swap) for page titles, card titles and big figures. Archivo for body text, labels, nav and pills. Nunito Sans stays on disk as a last fallback. Logos in `brand/`. Home-screen icons in `icons/`.
 
+v390: Our Rig and Fleet studio frames spin each truck slowly on a glossy dark turntable, with the photoreal render as the poster until the 3D model is ready.
+
 v389: The fuel balance chart stays inside its card on a phone, a pinned dot tooltip closes when you tap empty space, and the menu has Website and Share website for the public company site.
 
 v388: EIN stays masked on Team and Tax even when the app PIN is saved. Reveal asks for the PIN again, then hides the EIN after 15 seconds or when leaving the page. Copy works only while it is revealed. Save, Share, CSV, and print do not include the EIN.

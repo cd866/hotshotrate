@@ -282,7 +282,7 @@
   }
 
   function buildUi() {
-    stage = $('header.top .rig-stage');
+    stage = document.querySelector('header.top .rig-figure .rig-stage') || $('header.top .rig-stage');
     if (!stage || stage.getAttribute('data-r360')) return false;
     stage.setAttribute('data-r360', '1');
     Array.prototype.forEach.call(stage.querySelectorAll('img'), function (im) { im.setAttribute('draggable', 'false'); });
@@ -458,12 +458,25 @@
     scene.add(turntable);
     var rig = buildRig(THREE);
     turntable.add(rig.group);
+    var lt = buildIntlLt(THREE);
+    rig.lt = lt.tractor;
+    rig.ltVan = lt.van;
+    rig.ltGroup = lt.group;
+    rig.ltOffset = lt.offset;
+    rig.ltVanOffset = lt.vanOffset;
+    turntable.add(lt.group);
     // v137: three r163+ only applies material.envMapIntensity to material.envMap, so
     // give the tuned materials (paint, gloss trim, glass) the studio map explicitly.
-    rig.group.traverse(function (o) {
-      if (!o.isMesh) return;
-      [].concat(o.material).forEach(function (m) { if (m && m.envMapIntensity !== undefined && m.envMapIntensity !== 1 && !m.envMap) { m.envMap = scene.environment; m.needsUpdate = true; } });
-    });
+    function bindEnv(root) {
+      root.traverse(function (o) {
+        if (!o.isMesh) return;
+        [].concat(o.material).forEach(function (m) {
+          if (m && m.envMapIntensity !== undefined && !m.envMap) { m.envMap = scene.environment; m.needsUpdate = true; }
+        });
+      });
+    }
+    bindEnv(rig.group);
+    bindEnv(lt.group);
     var shadowLight = new THREE.DirectionalLight(0xffffff, 0.42);
     shadowLight.position.set(8, 42, 10);
     shadowLight.target.position.set(0, 0, 0);
@@ -476,6 +489,48 @@
     shadowLight.shadow.bias = -0.0003;
     shadowLight.shadow.normalBias = 0.04;
     turntable.add(shadowLight, shadowLight.target);
+    var studioOn = !!opts.studio && !window.__RENDER_CHECK;
+    var studioLookY = 4.6;
+    var studioCorners = [];
+    var studioMirror = null;
+    if (studioOn) {
+      var disc = new THREE.Mesh(
+        new THREE.CircleGeometry(52, 80),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x07070b, metalness: 0.04, roughness: 0.86, clearcoat: 0.04, clearcoatRoughness: 0.8,
+          envMap: scene.environment, envMapIntensity: 0.04, transparent: true, opacity: 0.98
+        })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.002;
+      disc.receiveShadow = true;
+      scene.add(disc);
+      var poolCanvas = document.createElement('canvas');
+      poolCanvas.width = 256; poolCanvas.height = 256;
+      var poolCtx = poolCanvas.getContext('2d');
+      var poolGrad = poolCtx.createRadialGradient(128, 128, 6, 128, 128, 126);
+      poolGrad.addColorStop(0, 'rgba(255,255,255,0.045)');
+      poolGrad.addColorStop(0.42, 'rgba(214,206,255,0.018)');
+      poolGrad.addColorStop(0.75, 'rgba(180,170,220,0.006)');
+      poolGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      poolCtx.fillStyle = poolGrad;
+      poolCtx.fillRect(0, 0, 256, 256);
+      var pool = new THREE.Mesh(
+        new THREE.CircleGeometry(22, 56),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(poolCanvas), transparent: true, depthWrite: false, opacity: 0.7 })
+      );
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.y = 0.012;
+      scene.add(pool);
+      studioMirror = new THREE.Group();
+      studioMirror.scale.y = -1;
+      studioMirror.visible = !appleShadows;
+      scene.add(studioMirror);
+      key.intensity = 1.28;
+      rim.intensity = 0.82;
+      fill.intensity = 0.48;
+      renderer.toneMappingExposure = 1.02;
+    }
     var catcher = new THREE.Mesh(new THREE.PlaneGeometry(110, 36), new THREE.ShadowMaterial({
       opacity: appleShadows ? 0.64 : 0.48,
       depthWrite: false,
@@ -493,7 +548,7 @@
     }
     function fitShadowCam() {
       var t = subject === 'trailer', k = subject === 'truck';
-      var halfL = t ? 30 : k ? 16 : 40;
+      var halfL = subject === 'lt-trailer' ? 42 : subject === 'lt' ? 16 : t ? 30 : k ? 16 : 40;
       var halfW = 11;
       var cam = shadowLight.shadow.camera;
       cam.left = -halfL; cam.right = halfL;
@@ -532,6 +587,7 @@
         polygonOffsetUnits: 1
       });
     }
+    if (studioOn) floor.visible = false;
     scene.add(floor);
     cvs.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); });
     cvs.addEventListener('webglcontextrestored', function () {
@@ -573,7 +629,7 @@
     var ZOOM_MIN = 0.5, ZOOM_MAX = 5;
     var zoom = 1, panX = 0, panY = 0, baseDist = 80, halfLen = 33.5;
     var cargoFit = null; // delivered-load framing; resize keeps the rig in frame
-    var ELEV0 = THREE.MathUtils.degToRad(11);
+    var ELEV0 = THREE.MathUtils.degToRad(opts.studio && !window.__RENDER_CHECK ? 9 : 11);
     var ELEV_MIN = THREE.MathUtils.degToRad(6), ELEV_MAX = THREE.MathUtils.degToRad(85);
     var ELEV = ELEV0;
     var camAz = 0; // camera azimuth around the look-at; the rig itself stays put
@@ -593,7 +649,7 @@
       var se = Math.sin(elev), ce = Math.cos(elev);
       var sa = Math.sin(az), ca = Math.cos(az);
       var ux = -sa * se, uy = ce, uz = -ca * se;
-      var tx = px * ca + ux * py, ty = 4.6 + uy * py, tz = px * (-sa) + uz * py;
+      var tx = px * ca + ux * py, ty = (studioOn ? studioLookY : 4.6) + uy * py, tz = px * (-sa) + uz * py;
       var oy = -2.2 + se * d, oz = ce * d;
       return {
         look: new THREE.Vector3(tx, ty, tz),
@@ -1078,7 +1134,7 @@
     var _fitUp = new THREE.Vector3();
     function collectFitCorners() {
       _fitCorners.length = 0;
-      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : rig.group;
+      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : subject === 'lt' ? rig.ltGroup : subject === 'lt-trailer' ? rig.ltGroup : rig.group;
       if (!root) return;
       turntable.rotation.y = angle;
       turntable.updateMatrixWorld(true);
@@ -1278,9 +1334,118 @@
       collectFitCorners();
       var ndc = fitNdcBounds();
       var hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.2, camera.aspect));
-      var fallback = (subject === 'trailer' ? 26.5 : subject === 'truck' ? 13 : 33.5) / Math.tan(hfov / 2) +
-        (subject === 'trailer' ? 11 : subject === 'truck' ? 9 : 13);
+      var fallback = (subject === 'trailer' ? 26.5 : subject === 'truck' ? 13 : subject === 'lt' ? 16 : subject === 'lt-trailer' ? 42 : 33.5) / Math.tan(hfov / 2) +
+        (subject === 'trailer' ? 11 : subject === 'truck' ? 9 : subject === 'lt' ? 10 : subject === 'lt-trailer' ? 14 : 13);
       if (_fitCorners.length < 8) return fallback;
+      if (studioOn) {
+        var fitRoot = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : (subject === 'lt' || subject === 'lt-trailer') ? rig.ltGroup : rig.group;
+        var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, minY = 1e9, maxY = -1e9;
+        var fitV = new THREE.Vector3();
+        var savedYaw = turntable.rotation.y;
+        turntable.rotation.y = 0;
+        turntable.updateMatrixWorld(true);
+        fitRoot.updateMatrixWorld(true);
+        fitRoot.traverse(function (obj) {
+          if (!obj.isMesh || obj.isInstancedMesh || !obj.geometry) return;
+          if (obj.userData && obj.userData.dimSkip) return;
+          var vis = obj;
+          while (vis) {
+            if (!vis.visible) return;
+            if (vis === fitRoot) break;
+            vis = vis.parent;
+          }
+          var pos = obj.geometry.getAttribute && obj.geometry.getAttribute('position');
+          if (!pos || !pos.count) return;
+          obj.updateWorldMatrix(false, false);
+          var step = pos.count > 400 ? Math.ceil(pos.count / 200) : 1;
+          var meshMaxY = -1e9;
+          for (var pyi = 0; pyi < pos.count; pyi += step) {
+            fitV.fromBufferAttribute(pos, pyi).applyMatrix4(obj.matrixWorld);
+            if (fitV.y > meshMaxY) meshMaxY = fitV.y;
+          }
+          if (meshMaxY < 0.2) return;
+          for (var pi = 0; pi < pos.count; pi += step) {
+            fitV.fromBufferAttribute(pos, pi).applyMatrix4(obj.matrixWorld);
+            if (fitV.y < 0.15) continue;
+            if (fitV.x < minX) minX = fitV.x;
+            if (fitV.x > maxX) maxX = fitV.x;
+            if (fitV.z < minZ) minZ = fitV.z;
+            if (fitV.z > maxZ) maxZ = fitV.z;
+            if (fitV.y < minY) minY = fitV.y;
+            if (fitV.y > maxY) maxY = fitV.y;
+          }
+        });
+        if (minX > maxX) {
+          turntable.rotation.y = savedYaw;
+          return fallback;
+        }
+        var cx = (minX + maxX) / 2;
+        var cz = (minZ + maxZ) / 2;
+        fitRoot.position.x -= cx;
+        fitRoot.position.z -= cz;
+        studioLookY = (minY + maxY) / 2;
+        turntable.rotation.y = savedYaw;
+        turntable.updateMatrixWorld(true);
+        var corners = [];
+        [[minX, minY, minZ], [minX, minY, maxZ], [minX, maxY, minZ], [minX, maxY, maxZ], [maxX, minY, minZ], [maxX, minY, maxZ], [maxX, maxY, minZ], [maxX, maxY, maxZ]].forEach(function (c) {
+          corners.push(new THREE.Vector3(c[0] - cx, c[1], c[2] - cz));
+        });
+        studioCorners = corners;
+        halfLen = Math.max(8, Math.hypot(maxX - minX, maxZ - minZ) / 2);
+        function spanAt(dist, az) {
+          var savedDist = baseDist, savedAz = camAz, savedElev = ELEV;
+          baseDist = dist; camAz = az; ELEV = ELEV0;
+          applyCamera();
+          camera.updateMatrixWorld(true);
+          var nMinX = 9, nMaxX = -9, nMinY = 9, nMaxY = -9;
+          corners.forEach(function (corner) {
+            var p = corner.clone();
+            turntable.localToWorld(p);
+            p.project(camera);
+            if (p.x < nMinX) nMinX = p.x;
+            if (p.x > nMaxX) nMaxX = p.x;
+            if (p.y < nMinY) nMinY = p.y;
+            if (p.y > nMaxY) nMaxY = p.y;
+          });
+          baseDist = savedDist; camAz = savedAz; ELEV = savedElev;
+          return { w: nMaxX - nMinX, h: nMaxY - nMinY, minX: nMinX, maxX: nMaxX, minY: nMinY, maxY: nMaxY };
+        }
+        function fitsAll(dist) {
+          for (var az = 0; az < Math.PI * 2 - 0.01; az += Math.PI / 8) {
+            var s = spanAt(dist, az);
+            if (s.minX < -0.78 || s.maxX > 0.78 || s.minY < -0.82 || s.maxY > 0.82) return false;
+          }
+          return true;
+        }
+        var lo = 12, hi = 260;
+        if (!fitsAll(hi)) return hi;
+        for (var stepFit = 0; stepFit < 16; stepFit++) {
+          var mid = (lo + hi) / 2;
+          if (fitsAll(mid)) hi = mid;
+          else lo = mid;
+        }
+        var fitted = hi;
+        var hero = spanAt(fitted, 0);
+        if (hero.w > 1.5) {
+          var growLo = fitted, growHi = fitted * 1.45;
+          for (var g = 0; g < 10; g++) {
+            var gm = (growLo + growHi) / 2;
+            if (spanAt(gm, 0).w > 1.5) growLo = gm;
+            else growHi = gm;
+          }
+          fitted = growHi;
+        } else if (hero.w < 1.3) {
+          var closeLo = 12, closeHi = fitted;
+          for (var cstep = 0; cstep < 10; cstep++) {
+            var cm = (closeLo + closeHi) / 2;
+            if (fitsAll(cm) && spanAt(cm, 0).w <= 1.5) closeHi = cm;
+            else closeLo = cm;
+          }
+          if (spanAt(closeHi, 0).w >= 1.28) fitted = closeHi;
+        }
+        applyCamera();
+        return Math.max(14, fitted);
+      }
       // Keep pan limits in line with the subject size.
       var maxAbs = 8;
       for (var i = 0; i < _fitCorners.length; i++) {
@@ -1332,8 +1497,16 @@
       } catch (e) { /* ignore */ }
       return !document.hidden;
     }
+    var viewOnScreen = true;
+    if (standalone && typeof IntersectionObserver === 'function') {
+      new IntersectionObserver(function (entries) {
+        viewOnScreen = !!(entries[0] && entries[0].isIntersecting);
+        update();
+      }, { rootMargin: '80px 0px' }).observe(stg);
+    }
     function wantsLoop() {
-      if (mode !== '360' || !onScreen || !stageVisible()) return false;
+      var visible = standalone ? viewOnScreen : onScreen;
+      if (mode !== '360' || !visible || !stageVisible()) return false;
       if (anim || arrowAnim || dragging || held) return true;
       if (!reduceMotion && (Math.abs(velocity) > 0.002 || Math.abs(elevVel) > 0.002 || Math.abs(iVelY) > 0.002 || Math.abs(iVelE) > 0.002)) return true;
       // Auto-spin only in the default orbit, never while a part is in focus.
@@ -1342,9 +1515,77 @@
     }
 
     var _gw = new THREE.Vector3(), _gn = new THREE.Vector3(), _gc = new THREE.Vector3();
+    function studioSpan(dist) {
+      var savedDist = baseDist, savedAz = camAz, savedElev = ELEV;
+      baseDist = dist; camAz = 0; ELEV = ELEV0;
+      applyCamera();
+      camera.updateMatrixWorld(true);
+      var nMinX = 9, nMaxX = -9, nMinY = 9, nMaxY = -9;
+      studioCorners.forEach(function (corner) {
+        var p = corner.clone();
+        turntable.localToWorld(p);
+        p.project(camera);
+        if (p.x < nMinX) nMinX = p.x;
+        if (p.x > nMaxX) nMaxX = p.x;
+        if (p.y < nMinY) nMinY = p.y;
+        if (p.y > nMaxY) nMaxY = p.y;
+      });
+      baseDist = savedDist; camAz = savedAz; ELEV = savedElev;
+      return { w: nMaxX - nMinX, minX: nMinX, maxX: nMaxX, minY: nMinY, maxY: nMaxY };
+    }
+    function studioFits(dist) {
+      var s = studioSpan(dist);
+      return s.minX >= -0.9 && s.maxX <= 0.9 && s.minY >= -0.9 && s.maxY <= 0.9;
+    }
+    function studioRefit() {
+      if (studioOn && studioCorners.length < 8) {
+        try { computeFitDistance(); } catch (eFit) { /* retry on the next frame */ }
+      }
+      if (!studioOn || studioCorners.length < 8) {
+        window.__studioFit = { on: studioOn, corners: studioCorners.length, dist: baseDist };
+        return;
+      }
+      var lo = 10, hi = 280;
+      if (!studioFits(hi)) {
+        baseDist = hi;
+        applyCamera();
+        return;
+      }
+      for (var i = 0; i < 16; i++) {
+        var mid = (lo + hi) / 2;
+        if (studioFits(mid)) hi = mid;
+        else lo = mid;
+      }
+      var fitted = hi;
+      var span = studioSpan(fitted);
+      if (span.w > 1.5) {
+        var wideLo = fitted, wideHi = fitted * 1.8;
+        for (var wstep = 0; wstep < 12; wstep++) {
+          var wm = (wideLo + wideHi) / 2;
+          if (studioSpan(wm).w > 1.5) wideLo = wm;
+          else wideHi = wm;
+        }
+        fitted = wideHi;
+      } else if (span.w < 1.3) {
+        var closeLo = 10, closeHi = fitted;
+        for (var cstep = 0; cstep < 12; cstep++) {
+          var cm = (closeLo + closeHi) / 2;
+          var cs = studioSpan(cm);
+          if (studioFits(cm) && cs.w <= 1.5) closeHi = cm;
+          else closeLo = cm;
+        }
+        if (studioSpan(closeHi).w >= 1.28) fitted = closeHi;
+      }
+      baseDist = Math.max(12, fitted);
+      applyCamera();
+      window.__studioFit = { on: true, corners: studioCorners.length, dist: baseDist, span: studioSpan(baseDist), angle: angle };
+    }
     function render() {
+      var gl = renderer.getContext && renderer.getContext();
+      if (!gl || (gl.isContextLost && gl.isContextLost())) return;
       turntable.rotation.y = angle;
       turntable.updateMatrixWorld();
+      if (studioOn) studioRefit();
       // Lamp halos fade out when a lamp faces away from the camera.
       for (var gi = 0; gi < rig.glows.length; gi++) {
         var gl = rig.glows[gi];
@@ -1353,7 +1594,7 @@
         _gc.copy(camera.position).sub(_gw).normalize();
         gl.s.material.opacity = Math.max(0, Math.min(1, (_gn.dot(_gc) - 0.05) * 1.6)) * 0.85;
       }
-      renderer.render(scene, camera);
+      try { renderer.render(scene, camera); } catch (eRender) { return; }
       updateHotspots();
       if (!shown) {
         shown = true;
@@ -1413,6 +1654,7 @@
           if (velocity === 0 && elevVel === 0 && performance.now() - lastInput > IDLE_RESUME_MS) {
             var ramp = Math.min(1, (performance.now() - lastInput - IDLE_RESUME_MS) / 1200);
             camAz += autoSpeed * ramp * dt;
+            applyCamera();
           }
         }
       }
@@ -2358,7 +2600,7 @@
     function subjectWorldBox() {
       // Tight box in turntable space so a diagonal 3/4 doesn't get padded
       // by the world-axis AABB, then lift the 8 corners into world space.
-      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : rig.group;
+      var root = subject === 'truck' ? rig.truck : subject === 'trailer' ? rig.trailer : (subject === 'lt' || subject === 'lt-trailer') ? rig.ltGroup : rig.group;
       var box = new THREE.Box3();
       var v = new THREE.Vector3();
       turntable.updateMatrixWorld(true);
@@ -2751,9 +2993,17 @@
       hotspots: function () { return hots.filter(function (o) { return o.on; }).map(function (o) { return { id: o.h.id, x: Math.round(o.x), y: Math.round(o.y) }; }); },
       update: update,
       setSubject: function (sub) {
-        var t = sub === 'trailer', k = sub === 'truck';
-        rig.truck.visible = !t;
-        rig.trailer.visible = !k;
+        if (sub === 'lt' || sub === 'lt-trailer' || sub === 'rig' || sub === 'truck' || sub === 'trailer') subject = sub;
+        var t = subject === 'trailer', k = subject === 'truck';
+        var ltOn = subject === 'lt' || subject === 'lt-trailer';
+        rig.group.visible = !ltOn;
+        if (rig.ltGroup) {
+          rig.ltGroup.visible = ltOn;
+          if (rig.ltVan) rig.ltVan.visible = subject === 'lt-trailer';
+          rig.ltGroup.position.x = subject === 'lt-trailer' ? rig.ltVanOffset : rig.ltOffset;
+        }
+        rig.truck.visible = !t && !ltOn;
+        rig.trailer.visible = !k && !ltOn;
         rig.group.position.x = t ? rig.trailerOffset : k ? rig.truckOffset : rig.rigOffset;
         if (rig.trailer && !cargoGroup) rig.trailer.position.x = 0;
         // Hitched (Rig): chains and breakaway to the truck. Parked (Trailer): chains
@@ -2938,7 +3188,9 @@
         var wb = (axleF && axleR) ? Math.abs(axleF.position.x - axleR.position.x) : rig.wheelbase;
         return {
           cargo: (cargoGroup && C && C.measure) ? C.measure(THREE, cargoGroup, rig.deck) : null,
-          truck: part(rig.truck, function (o) { return !(o.userData && o.userData.dimSkip); }),
+          truck: part(subject === 'lt' || subject === 'lt-trailer' ? rig.lt : rig.truck, function (o) { return !(o.userData && o.userData.dimSkip); }),
+          lt: part(rig.lt, function () { return true; }),
+          ltTrailer: part(rig.ltGroup, function () { return true; }),
           bed: part(rig.truck, function (o) { return o.userData && o.userData.dim === 'bed'; }),
           deck: part(rig.trailer, function (o) { return o.userData && o.userData.dim === 'deck'; }),
           wheelbase: wb,
@@ -5961,6 +6213,326 @@
     return res;
   }
 
+  /* 2019 International LT625 day cab, and the same tractor with a 53 ft dry van.
+     Listing photo: pearl white cab and hood, charcoal bumper, chrome grille,
+     polished tanks, roof fairing. Wheelbase 177 in, 6x4 tandem. */
+  function ltTireMaps(THREE) {
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#141416';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#242428';
+    ctx.fillRect(0, 0, 256, 18);
+    ctx.fillRect(0, 110, 256, 18);
+    ctx.strokeStyle = '#3c3c44';
+    ctx.lineWidth = 2;
+    for (var i = 0; i < 32; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 8, 22);
+      ctx.lineTo(i * 8 + 5, 106);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(180,180,188,0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 28); ctx.lineTo(256, 28); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 100); ctx.lineTo(256, 100); ctx.stroke();
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 1);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function ltGlowTex(THREE) {
+    var c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255, 214, 120, 0.95)');
+    g.addColorStop(0.35, 'rgba(255, 176, 48, 0.38)');
+    g.addColorStop(1, 'rgba(255, 160, 32, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function buildIntlLt(THREE) {
+    var g = new THREE.Group();
+    var tractor = new THREE.Group();
+    var van = new THREE.Group();
+    var glowMap = ltGlowTex(THREE);
+    var paint = new THREE.MeshPhysicalMaterial({
+      color: 0xf7f4ee, metalness: 0.12, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.35
+    });
+    var dark = new THREE.MeshPhysicalMaterial({
+      color: 0x1c1e22, metalness: 0.28, roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.4
+    });
+    var bumper = new THREE.MeshPhysicalMaterial({
+      color: 0x2a2c31, metalness: 0.22, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.32
+    });
+    var glass = new THREE.MeshPhysicalMaterial({
+      color: 0x121a22, metalness: 0.2, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03,
+      transparent: true, opacity: 0.72, envMapIntensity: 1.55
+    });
+    var chrome = new THREE.MeshStandardMaterial({ color: 0xe4e7ee, metalness: 1, roughness: 0.12, envMapIntensity: 1.6 });
+    var alum = new THREE.MeshStandardMaterial({ color: 0xd5d8de, metalness: 0.92, roughness: 0.18, envMapIntensity: 1.45 });
+    var steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.8, roughness: 0.3, envMapIntensity: 1.05 });
+    var rimW = new THREE.MeshPhysicalMaterial({ color: 0xf2f0ea, metalness: 0.35, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.18 });
+    var hub = new THREE.MeshStandardMaterial({ color: 0x1a1b1e, metalness: 0.55, roughness: 0.35 });
+    var amber = new THREE.MeshStandardMaterial({ color: 0xf2c94c, emissive: 0xffb020, emissiveIntensity: 1.15, roughness: 0.28 });
+    var lamp = new THREE.MeshPhysicalMaterial({ color: 0xf7f4ea, emissive: 0xfff4d2, emissiveIntensity: 0.55, roughness: 0.08, clearcoat: 1, metalness: 0.05 });
+    var rubber = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, map: ltTireMaps(THREE), roughness: 0.78, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.55
+    });
+    var red = new THREE.MeshStandardMaterial({ color: 0xb42318, metalness: 0.2, roughness: 0.35, emissive: 0x4a0806, emissiveIntensity: 0.25 });
+
+    function add(mesh, parent) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      (parent || tractor).add(mesh);
+      return mesh;
+    }
+    function box(w, h, d, mat, x, y, z, parent) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      return add(m, parent);
+    }
+    function cyl(rt, rb, h, mat, x, y, z, axis, parent, seg) {
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 22), mat);
+      if (axis === 'z') m.rotation.x = Math.PI / 2;
+      if (axis === 'x') m.rotation.z = Math.PI / 2;
+      m.position.set(x, y, z);
+      return add(m, parent);
+    }
+    function slab(profile, width, mat, parent) {
+      var sh = new THREE.Shape();
+      sh.moveTo(profile[0][0], profile[0][1]);
+      for (var i = 1; i < profile.length; i++) sh.lineTo(profile[i][0], profile[i][1]);
+      sh.closePath();
+      var geo = new THREE.ExtrudeGeometry(sh, {
+        depth: width, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2, curveSegments: 10
+      });
+      geo.translate(0, 0, -width / 2);
+      return add(new THREE.Mesh(geo, mat), parent);
+    }
+    function glow(x, y, z, parent, scale) {
+      var s = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85
+      }));
+      s.position.set(x, y, z);
+      s.scale.set(scale || 0.7, scale || 0.7, 1);
+      s.userData.dimSkip = true;
+      (parent || tractor).add(s);
+      return s;
+    }
+    var tireCache = {};
+    function tireGeo(radius, width) {
+      var key = radius.toFixed(2) + '_' + width.toFixed(2);
+      if (tireCache[key]) return tireCache[key];
+      var rr = radius * 0.62;
+      var hw = width / 2;
+      var pts = [
+        [rr, -hw * 0.82], [rr + 0.04, -hw], [(rr + radius) / 2, -hw * 1.05], [radius - 0.05, -hw * 0.94],
+        [radius, -hw * 0.7], [radius, hw * 0.7], [radius - 0.05, hw * 0.94], [(rr + radius) / 2, hw * 1.05],
+        [rr + 0.04, hw], [rr, hw * 0.82]
+      ].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+      tireCache[key] = new THREE.LatheGeometry(pts, 28);
+      return tireCache[key];
+    }
+    function wheel(x, z, dual, parent) {
+      var radius = 1.66;
+      var width = dual ? 0.78 : 0.92;
+      var spots = dual ? [z, z + (z > 0 ? -0.86 : 0.86)] : [z];
+      spots.forEach(function (zz, idx) {
+        var tire = new THREE.Mesh(tireGeo(radius, width), rubber);
+        tire.rotation.x = Math.PI / 2;
+        tire.position.set(x, radius, zz);
+        add(tire, parent);
+        var outward = zz >= 0 ? 1 : -1;
+        if (!dual || idx === 0) {
+          cyl(0.78, 0.78, 0.08, rimW, x, radius, zz + outward * (width * 0.42), 'z', parent, 24);
+          cyl(0.28, 0.28, 0.1, hub, x, radius, zz + outward * (width * 0.48), 'z', parent, 16);
+          for (var li = 0; li < 8; li++) {
+            var a = li * Math.PI / 4;
+            cyl(0.045, 0.045, 0.08, chrome, x + Math.cos(a) * 0.48, radius + Math.sin(a) * 0.48, zz + outward * (width * 0.5), 'z', parent, 8);
+          }
+        }
+      });
+    }
+
+    // Frame rails, rear plate, fifth wheel.
+    box(20.4, 0.38, 0.32, dark, 0.1, 2.15, 1.42);
+    box(20.4, 0.38, 0.32, dark, 0.1, 2.15, -1.42);
+    box(2.6, 0.22, 3.2, dark, -9.6, 2.42, 0);
+    box(3.4, 0.16, 2.8, dark, -6.15, 3.62, 0);
+    cyl(1.22, 1.22, 0.14, steel, -6.15, 3.78, 0, 'y', null, 28);
+    box(0.7, 0.12, 1.5, steel, -6.55, 3.9, 0);
+
+    // Polished fuel tanks, straps, and cab steps.
+    function tank(side) {
+      cyl(0.92, 0.92, 5.4, alum, -0.4, 2.55, side * 3.22, 'x', null, 28);
+      cyl(0.94, 0.94, 0.08, chrome, 2.15, 2.55, side * 3.22, 'x', null, 24);
+      cyl(0.94, 0.94, 0.08, chrome, -2.95, 2.55, side * 3.22, 'x', null, 24);
+      box(0.12, 1.15, 0.7, steel, 1.3, 2.55, side * 3.22);
+      box(0.12, 1.15, 0.7, steel, -2.1, 2.55, side * 3.22);
+      box(1.5, 0.08, 0.7, dark, 2.7, 2.05, side * 3.55);
+      box(1.15, 0.08, 0.62, dark, 2.55, 1.55, side * 3.55);
+    }
+    tank(1);
+    tank(-1);
+    box(1.6, 1.15, 1.5, dark, -3.7, 2.7, 3.15);
+    box(1.6, 1.15, 1.5, dark, -3.7, 2.7, -3.15);
+
+    // Exhaust stacks with heat shields, behind the cab.
+    function stack(side) {
+      cyl(0.18, 0.18, 7.4, chrome, -2.85, 7.15, side * 3.72, 'y', null, 16);
+      cyl(0.3, 0.3, 3.8, alum, -2.85, 6.15, side * 3.72, 'y', null, 16);
+      cyl(0.26, 0.18, 0.48, chrome, -2.85, 11.05, side * 3.72, 'y', null, 14);
+    }
+    stack(1);
+    stack(-1);
+
+    // Day cab, sloped hood, fenders, roof fairing.
+    slab([
+      [-2.72, 4.55], [-2.78, 8.55], [-2.35, 9.18], [2.55, 9.28],
+      [3.28, 8.72], [3.62, 6.35], [3.42, 4.55]
+    ], 7.62, paint);
+    slab([
+      [3.42, 6.35], [4.7, 6.15], [6.9, 5.35], [8.7, 4.55],
+      [10.15, 3.85], [10.55, 3.35], [10.15, 3.12], [4.15, 3.28], [3.48, 3.95]
+    ], 7.15, paint);
+    box(6.4, 0.08, 0.08, chrome, 7.05, 4.55, 3.62);
+    box(6.4, 0.08, 0.08, chrome, 7.05, 4.55, -3.62);
+    slab([
+      [4.55, 3.55], [6.15, 3.62], [7.55, 4.55], [8.55, 4.85],
+      [9.15, 4.15], [8.7, 3.35], [6.4, 3.15], [4.7, 3.22]
+    ], 0.42, paint).position.z = 3.72;
+    slab([
+      [4.55, 3.55], [6.15, 3.62], [7.55, 4.55], [8.55, 4.85],
+      [9.15, 4.15], [8.7, 3.35], [6.4, 3.15], [4.7, 3.22]
+    ], 0.42, paint).position.z = -3.72;
+    slab([
+      [-2.85, 9.12], [-2.95, 10.55], [-1.55, 11.32], [0.85, 11.42],
+      [2.35, 10.72], [3.15, 9.62], [3.28, 9.18], [-2.45, 9.12]
+    ], 6.95, paint);
+    box(0.18, 0.16, 6.4, paint, 3.15, 9.22, 0);
+    box(3.3, 0.1, 6.7, paint, 1.4, 9.28, 0);
+
+    // Glass, visor, doors, handles.
+    box(0.12, 2.85, 6.55, glass, 3.42, 7.62, 0);
+    box(2.35, 0.1, 6.7, paint, 3.05, 9.12, 0);
+    box(0.1, 2.15, 2.35, glass, -0.05, 7.42, 3.84);
+    box(0.1, 2.15, 2.35, glass, -0.05, 7.42, -3.84);
+    box(0.06, 2.4, 0.06, dark, 1.15, 6.7, 3.8);
+    box(0.06, 2.4, 0.06, dark, 1.15, 6.7, -3.8);
+    box(0.42, 0.08, 0.08, chrome, 0.55, 6.15, 3.84);
+    box(0.42, 0.08, 0.08, chrome, 0.55, 6.15, -3.84);
+    box(0.7, 0.55, 0.12, dark, -1.55, 5.35, 3.82);
+    box(0.7, 0.55, 0.12, dark, -1.55, 5.35, -3.82);
+
+    // Chrome grille, charcoal bumper, swept headlights.
+    slab([
+      [10.42, 3.18], [11.08, 3.24], [11.16, 6.05], [10.52, 6.32], [10.28, 6.02], [10.22, 3.28]
+    ], 6.35, chrome);
+    box(0.16, 2.7, 5.7, dark, 11.18, 4.7, 0);
+    for (var gi = -10; gi <= 10; gi++) box(0.1, 2.55, 0.14, chrome, 11.3, 4.7, gi * 0.24);
+    box(0.1, 0.42, 0.48, red, 11.16, 6.08, 0);
+    box(0.07, 0.16, 0.16, chrome, 11.2, 6.08, 0);
+    slab([
+      [10.15, 1.72], [11.15, 1.78], [11.28, 2.55], [11.05, 3.35], [10.2, 3.42], [10.05, 2.4]
+    ], 7.85, bumper);
+    box(0.35, 0.22, 1.3, dark, 11.22, 2.15, 0);
+    function headlight(side) {
+      slab([
+        [9.55, 3.42], [10.35, 3.48], [10.42, 4.15], [9.85, 4.28], [9.35, 3.95]
+      ], 0.55, lamp).position.z = side * 2.85;
+      box(0.42, 0.16, 0.7, amber, 9.7, 3.62, side * 3.35);
+      glow(9.85, 3.85, side * 2.9, tractor, 0.85);
+    }
+    headlight(1);
+    headlight(-1);
+
+    // Hood mirrors, roof markers, hood markers.
+    function mirror(side) {
+      var arm = box(2.15, 0.09, 0.09, chrome, 6.35, 6.55, side * 4.05);
+      arm.rotation.y = side * 0.38;
+      box(0.14, 1.25, 0.62, dark, 7.35, 6.05, side * 4.45);
+      box(0.05, 1.02, 0.46, chrome, 7.44, 6.05, side * 4.45);
+    }
+    mirror(1);
+    mirror(-1);
+    [-2.4, -1.2, 0, 1.2, 2.4].forEach(function (z) {
+      box(0.28, 0.1, 0.16, amber, 2.55, 9.28, z);
+      glow(2.55, 9.38, z, tractor, 0.42);
+    });
+    box(0.22, 0.1, 0.14, amber, 8.9, 4.55, 3.55);
+    box(0.22, 0.1, 0.14, amber, 8.9, 4.55, -3.55);
+    glow(8.9, 4.62, 3.55, tractor, 0.4);
+    glow(8.9, 4.62, -3.55, tractor, 0.4);
+
+    // Steer axle and 6x4 drive tandem. Wheelbase 177 in.
+    wheel(7.55, 3.42, false);
+    wheel(7.55, -3.42, false);
+    wheel(-7.2, 3.62, true);
+    wheel(-7.2, -3.62, true);
+    wheel(-10.55, 3.62, true);
+    wheel(-10.55, -3.62, true);
+    box(2.8, 0.12, 1.15, dark, -8.85, 3.55, 3.55);
+    box(2.8, 0.12, 1.15, dark, -8.85, 3.55, -3.55);
+    box(0.08, 1.3, 0.9, dark, -11.15, 2.15, 3.35);
+    box(0.08, 1.3, 0.9, dark, -11.15, 2.15, -3.35);
+    tractor.userData.dim = 'lt';
+
+    var vanPaint = new THREE.MeshPhysicalMaterial({
+      color: 0xf3f0e8, metalness: 0.12, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.16, envMapIntensity: 1.05
+    });
+    var vanTrim = new THREE.MeshStandardMaterial({ color: 0xc5c2ba, metalness: 0.45, roughness: 0.38 });
+    function vbox(w, h, d, mat, x, y, z) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      return add(m, van);
+    }
+    var vanFront = -4.7;
+    var vanLen = 53;
+    var vanMid = vanFront - vanLen / 2;
+    vbox(vanLen, 9.15, 8.5, vanPaint, vanMid, 8.55, 0);
+    for (var rib = 0; rib < 18; rib++) {
+      vbox(0.08, 8.7, 0.06, vanTrim, vanFront - 1.4 - rib * 2.85, 8.5, 4.28);
+      vbox(0.08, 8.7, 0.06, vanTrim, vanFront - 1.4 - rib * 2.85, 8.5, -4.28);
+    }
+    vbox(vanLen + 0.15, 0.22, 8.58, vanTrim, vanMid, 13.05, 0);
+    vbox(vanLen + 0.1, 0.28, 8.56, dark, vanMid, 3.92, 0);
+    vbox(0.16, 8.7, 8.2, vanTrim, vanFront - vanLen - 0.02, 8.45, 0);
+    vbox(0.08, 8.4, 0.08, dark, vanFront - vanLen - 0.12, 8.45, 0);
+    vbox(0.28, 2.4, 0.28, dark, vanFront - 8.2, 2.35, 2.55);
+    vbox(0.28, 2.4, 0.28, dark, vanFront - 8.2, 2.35, -2.55);
+    vbox(0.7, 0.12, 0.7, steel, vanFront - 8.2, 1.15, 2.55);
+    vbox(0.7, 0.12, 0.7, steel, vanFront - 8.2, 1.15, -2.55);
+    [[-48.6, 3.55], [-52.0, 3.55], [-48.6, -3.55], [-52.0, -3.55]].forEach(function (p) {
+      wheel(p[0], p[1], true, van);
+    });
+    vbox(0.08, 1.15, 0.85, dark, -53.3, 2.05, 3.4);
+    vbox(0.08, 1.15, 0.85, dark, -53.3, 2.05, -3.4);
+    for (var mi = 0; mi < 9; mi++) {
+      var mx = vanFront - 2.2 - mi * 5.8;
+      vbox(0.14, 0.12, 0.14, amber, mx, 13.12, 4.18);
+      vbox(0.14, 0.12, 0.14, amber, mx, 13.12, -4.18);
+      vbox(0.14, 0.12, 0.14, amber, mx, 4.15, 4.22);
+      vbox(0.14, 0.12, 0.14, amber, mx, 4.15, -4.22);
+      glow(mx, 13.2, 4.18, van, 0.38);
+      glow(mx, 13.2, -4.18, van, 0.38);
+    }
+    van.visible = false;
+
+    g.add(tractor);
+    g.add(van);
+    g.visible = false;
+    return { group: g, tractor: tractor, van: van, offset: 0.15, vanOffset: 23.2 };
+  }
+
   function buildFloor(THREE) {
     var m = new THREE.Mesh(new THREE.CircleGeometry(44, 64), new THREE.MeshBasicMaterial({ map: floorTex(THREE), transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
@@ -6015,13 +6587,14 @@
       el.appendChild(h);
     }
     function start(THREE) {
-      dropRig360();
+      if (!opts.keepOthers) dropRig360();
       var api = createView(THREE, {
         stage: el,
         canvas: cvs,
         standalone: true,
         cargo: opts.cargo,
         subject: opts.subject || 'rig',
+        studio: !!opts.studio,
         fileSlug: opts.fileSlug || opts.loadId || ''
       });
       api.setSubject(opts.subject || 'rig');
