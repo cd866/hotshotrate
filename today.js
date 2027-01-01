@@ -985,8 +985,11 @@
     ['rentals', 'Rentals', '<path d="M3 16V8h10v8M13 11h5l3 3v2H3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M16 7h5v4"/>'],
     ['callsheet', 'Call Sheet', '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a11 11 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6A2.1 2.1 0 0 1 18.3 20 15.8 15.8 0 0 1 4 5.7a2.1 2.1 0 0 1 2.6-2.2z"/>'],
     ['crm', 'JAX CRM', '<circle cx="8" cy="8.5" r="3"/><path d="M3.5 18a4.5 4.5 0 0 1 9 0"/><rect x="13.2" y="5.5" width="7.3" height="13" rx="1.5"/><path d="M15 9h3.6M15 12h3.6M15 15h2.4"/>'],
-    ['search', 'Search', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>']
+    ['search', 'Search', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'],
+    ['website', 'Website', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>'],
+    ['share-website', 'Share website', '<circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>']
   ];
+  var WEBSITE_URL = 'https://black-ram-logistics.apps.grok.bot';
   /* v180: how fresh each data source is, one row of 44 px chips. Green = fresh, amber = getting old, red = stale.
      Only ages show here, never balances. Bank age comes from the PIN session copy when this tab has one. */
   function ageTxt(h) { return h < 1 ? 'now' : (h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' d'); }
@@ -1364,7 +1367,11 @@
   }
   function secQuick() {
     return '<section class="td-card" aria-label="Quick actions"><h2 class="td-h">Quick actions</h2><div class="td-qs">' + QUICK.map(function (q) {
-      return '<button type="button" class="td-q" data-td-q="' + q[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + q[2] + '</g></svg><span>' + esc(q[1]) + '</span></button>';
+      var ico = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + q[2] + '</g></svg><span>' + esc(q[1]) + '</span>';
+      if (q[0] === 'website') {
+        return '<a class="td-q" data-td-q="website" href="' + WEBSITE_URL + '" target="_blank" rel="noopener">' + ico + '</a>';
+      }
+      return '<button type="button" class="td-q" data-td-q="' + q[0] + '">' + ico + '</button>';
     }).join('') + '</div></section>';
   }
 
@@ -1462,7 +1469,35 @@
     if (g.indexOf('gallery:') === 0) return openDelivered(g.slice(8));
     act(g);
   }
+  function copyWebsite() {
+    var url = WEBSITE_URL;
+    function done() {
+      var tile = document.querySelector('.td-q[data-td-q="share-website"] span');
+      if (!tile) return;
+      tile.textContent = 'Link copied';
+      setTimeout(function () { tile.textContent = 'Share website'; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(function () {
+        window.prompt('Copy the website link', url);
+      });
+      return;
+    }
+    window.prompt('Copy the website link', url);
+  }
+  function shareWebsite() {
+    if (navigator.share) {
+      navigator.share({ title: 'Black Ram Logistics', text: 'Black Ram Logistics', url: WEBSITE_URL }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        copyWebsite();
+      });
+      return;
+    }
+    copyWebsite();
+  }
   function quick(q) {
+    if (q === 'website') return;
+    if (q === 'share-website') return shareWebsite();
     if (q === 'pretrip') return openPretrip();
     if (q === 'callsheet') { if (A().openCallSheet) A().openCallSheet(); return; }
     if (q === 'search') { if (window.BlackRamSearch) window.BlackRamSearch.open(); return; }
@@ -1649,7 +1684,7 @@
       '.td-ring{width:40px;height:40px;flex:none}.td-ring-bg{fill:none;stroke:var(--c-surface-3);stroke-width:6}.td-ring-fg{fill:none;stroke-width:6;stroke-linecap:round}' +
       '.td-ring-fg.td-good{stroke:var(--c-take)}.td-ring-fg.td-warn{stroke:var(--c-maybe)}.td-ring-fg.td-bad{stroke:#F87171}.td-ring-fg.td-muted{stroke:var(--c-text-3)}' +
       '.td-qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}' +
-      '.td-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:8px 2px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}' +
+      '.td-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:8px 2px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-2);color:var(--c-text-1);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15;text-decoration:none;box-sizing:border-box}' +
       '.td-q svg{width:22px;height:22px;color:var(--c-gold)}' +
       '.td-wf-card{display:flex;flex-direction:column;gap:8px;margin-top:4px}' +
       '.td-wf-scope,.td-wf-months{display:flex;flex-wrap:wrap;align-items:center;gap:8px}' +
