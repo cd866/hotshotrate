@@ -1375,6 +1375,8 @@
 
     var _gw = new THREE.Vector3(), _gn = new THREE.Vector3(), _gc = new THREE.Vector3();
     function render() {
+      var gl = renderer.getContext && renderer.getContext();
+      if (!gl || (gl.isContextLost && gl.isContextLost())) return;
       turntable.rotation.y = angle;
       turntable.updateMatrixWorld();
       // Lamp halos fade out when a lamp faces away from the camera.
@@ -1385,7 +1387,7 @@
         _gc.copy(camera.position).sub(_gw).normalize();
         gl.s.material.opacity = Math.max(0, Math.min(1, (_gn.dot(_gc) - 0.05) * 1.6)) * 0.85;
       }
-      renderer.render(scene, camera);
+      try { renderer.render(scene, camera); } catch (eRender) { return; }
       updateHotspots();
       if (!shown) {
         shown = true;

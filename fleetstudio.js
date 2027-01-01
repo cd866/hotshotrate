@@ -58,12 +58,39 @@
       if (v.frame !== frame) return true;
       try { if (v.api && v.api.dispose) v.api.dispose(); } catch (e) { /* ignore */ }
       frame.classList.remove('gt-ready');
+      frame.removeAttribute('data-gt-busy');
       return false;
     });
   }
 
+  var mountQueue = [];
+  var mountRunning = false;
+  function pumpMounts() {
+    if (mountRunning) return;
+    var job = mountQueue.shift();
+    if (!job) return;
+    mountRunning = true;
+    var start = function () {
+      Promise.resolve(mountFrameNow(job.frame, job.unitId, job.idx)).then(function () {
+        mountRunning = false;
+        if (mountQueue.length) pumpMounts();
+      }, function () {
+        mountRunning = false;
+        if (mountQueue.length) pumpMounts();
+      });
+    };
+    setTimeout(start, 1200);
+  }
   function mountFrame(frame, unitId, idx) {
-    if (!frame || frame.getAttribute('data-gt-busy') === '1') return;
+    if (!frame) return;
+    mountQueue.push({ frame: frame, unitId: unitId, idx: idx || 0 });
+    pumpMounts();
+  }
+  function mountFrameNow(frame, unitId, idx) {
+    if (!frame || !frame.isConnected || frame.getAttribute('data-gt-busy') === '1') return;
+    var tab = document.documentElement.getAttribute('data-tab') || '';
+    var ourRig = document.documentElement.classList.contains('br-ourrig');
+    if (tab !== 'fleet' && tab !== 'rig' && !ourRig) return;
     var subject = subjectFor(frame, unitId, idx || 0);
     var existing = views.filter(function (v) { return v.frame === frame; })[0];
     if (existing && existing.subject === subject && existing.api) {
@@ -74,7 +101,7 @@
     frame.classList.add('gt-studio');
     frame.setAttribute('data-gt-busy', '1');
     overlay(frame, subject);
-    loadRig().then(function () {
+    return loadRig().then(function () {
       if (!window.BlackRamApp || !window.BlackRamApp.mountRig360) return;
       return window.BlackRamApp.mountRig360(frame, { subject: subject, studio: true, keepOthers: true });
     }).then(function (api) {
@@ -93,6 +120,7 @@
       }, 250);
     }).catch(function () {
       frame.removeAttribute('data-gt-busy');
+      frame.classList.remove('gt-ready');
     });
   }
 
@@ -109,12 +137,19 @@
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) mountFrame(frame, unitId, idx);
+        else disposeFrame(frame);
       });
     }, { rootMargin: '80px' });
     io.observe(frame);
   }
 
+  function dropDetached() {
+    views.slice().forEach(function (v) {
+      if (!v.frame || !v.frame.isConnected) disposeFrame(v.frame);
+    });
+  }
   function scan() {
+    dropDetached();
     var our = document.documentElement.getAttribute('data-our-rig') || 'ram-3500';
     var ram = document.querySelector('#rig-studio .rs-frame');
     if (ram && our !== 'intl-lt-2019') watch(ram, 'ram-3500', 0);
@@ -141,6 +176,12 @@
   document.addEventListener('blackram:tab', function (e) {
     var tab = e && e.detail && e.detail.tab;
     if (tab === 'rig' || tab === 'fleet') setTimeout(boot, 40);
+    else {
+      mountQueue = [];
+      setTimeout(function () {
+        views.slice().forEach(function (v) { disposeFrame(v.frame); });
+      }, 0);
+    }
   });
   document.addEventListener('click', function (e) {
     if (!e.target || !e.target.closest) return;
