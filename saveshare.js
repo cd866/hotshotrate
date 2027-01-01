@@ -61,8 +61,11 @@
   function textOf(el) {
     return el ? ascii(String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim()) : '';
   }
+  function scrubEin(text) {
+    return String(text == null ? '' : text).replace(/\b\d{2}-\d{7}\b/g, 'EIN hidden');
+  }
   function csvCell(v) {
-    var s = String(v == null ? '' : v);
+    var s = scrubEin(v);
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function csvBlob(rows) {
@@ -422,7 +425,7 @@
     });
     (snap.lines || []).forEach(function (ln) { if (ln) lines.push(ln); });
     lines.push('Estimates marked EST. Not a quote and not tax advice.');
-    return scrubVin(lines.filter(Boolean).join('\n'));
+    return scrubEin(scrubVin(lines.filter(Boolean).join('\n')));
   }
 
   function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
@@ -679,11 +682,11 @@
 
   function printRows(snap) {
     var html = '<div class="ss-pk">' + (snap.kpis || []).map(function (k) {
-      return '<div><span>' + esc(k.label) + '</span><b>' + esc(scrubVin(k.value)) + '</b></div>';
+      return '<div><span>' + esc(k.label) + '</span><b>' + esc(scrubEin(scrubVin(k.value))) + '</b></div>';
     }).join('') + '</div>';
     if (snap.lines && snap.lines.length) {
       html += '<table><tbody>' + snap.lines.map(function (ln) {
-        return '<tr><td>' + esc(scrubVin(ln)) + '</td></tr>';
+        return '<tr><td>' + esc(scrubEin(scrubVin(ln))) + '</td></tr>';
       }).join('') + '</tbody></table>';
     }
     return html;
