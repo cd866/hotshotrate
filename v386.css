@@ -1,0 +1,103 @@
+/* Black Ram Logistics v386: keep transaction dates off the description,
+   enlarge the fuel balance chart, and let a backdrop tap close sheets. */
+
+.bv-panel-tx-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.bv-panel-tx-date {
+  width: 58px;
+  max-width: 58px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bv-panel-tx-desc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bv-panel-tx-amt {
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-tx {
+  grid-template-columns: 52px minmax(0, 1fr) auto auto;
+}
+.fin-tx-date {
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.fin-tx-desc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fin-tx-amt,
+.fin-tx-bal {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-row {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+.fp-row-date {
+  width: 64px;
+  max-width: 64px;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.fp-row-main { min-width: 0; }
+.fp-row-amt {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-scroll {
+  width: 100%;
+  min-height: 340px;
+}
+.ff-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+
+@media (max-width: 429px) {
+  .fp-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .fp-row-date { width: auto; max-width: none; grid-column: 1 / -1; }
+}
+
+@media (min-width: 768px) {
+  .ff-scroll { min-height: 420px; }
+}
+@media (min-width: 1800px) {
+  .ff-scroll { min-height: 500px; }
+}
+@media (min-width: 2400px) {
+  .ff-scroll { min-height: 560px; }
+}
+
+#callsheet.sheet,
+#deliver-sheet.sheet,
+#clock-sheet.sheet,
+#compare-sheet.sheet,
+#tripplan.sheet {
+  background: rgba(4, 3, 8, 0.72);
+}
+#callsheet .sheet-inner,
+#deliver-sheet .sheet-inner,
+#clock-sheet .sheet-inner,
+#compare-sheet .sheet-inner,
+#tripplan .sheet-inner {
+  background: var(--bg, #0E0E10);
+  border-radius: 16px;
+  padding: 12px 14px 16px;
+}

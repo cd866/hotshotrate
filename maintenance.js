@@ -379,7 +379,11 @@
       document.body.appendChild(h);
       h.addEventListener('click', function (e) {
         var t = e.target;
-        if (t && t.hasAttribute && t.hasAttribute('data-mt-close')) { closeSheet(); return; }
+        if (t && t.hasAttribute && t.hasAttribute('data-mt-close')) {
+          if (window.BlackRamTiles && window.BlackRamTiles.eatClicks) window.BlackRamTiles.eatClicks();
+          closeSheet();
+          return;
+        }
         var b = t && t.closest ? t.closest('[data-mt-tab],[data-mt-undo],[data-mt-redo]') : null;
         if (!b || !st.sheet) return;
         if (b.hasAttribute('data-mt-tab')) { st.sheet.tab = b.getAttribute('data-mt-tab'); st.sheet.err = ''; renderSheet(); var sc = h.querySelector('.mt-sh-body'); if (sc) sc.scrollTop = 0; }

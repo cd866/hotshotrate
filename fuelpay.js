@@ -51,6 +51,12 @@
     if (p.length < 3 || !p[0]) return 'Unknown';
     return (MON[Number(p[1]) - 1] || '?') + ' ' + Number(p[2]) + ', ' + p[0];
   }
+  function dayShort(iso) {
+    if (!iso) return 'Unknown';
+    var p = String(iso).slice(0, 10).split('-');
+    if (p.length < 3 || !p[0]) return 'Unknown';
+    return (MON[Number(p[1]) - 1] || '?') + ' ' + Number(p[2]);
+  }
   function monthLabel(ym) {
     var p = String(ym || '').split('-');
     if (p.length < 2) return ym || 'Unknown';
@@ -695,7 +701,7 @@
       var who = line.vendor || line.counterparty || line.method || typeLabel(line.type);
       var kind = line.type === 'charge' ? productLabel(line.product) : typeLabel(line.type);
       var receiptAttr = line.type === 'charge' && line.receipt_id ? ' data-fp-row-receipt="' + esc(line.receipt_id) + '"' : '';
-      return '<li class="fp-row' + (receiptAttr ? ' fp-row-receipt' : '') + '"' + receiptAttr + '><div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+      return '<li class="fp-row' + (receiptAttr ? ' fp-row-receipt' : '') + '"' + receiptAttr + '><div class="fp-row-date">' + esc(dayShort(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(who) + '</b><span>' + esc(kind) + '</span>' + flagHtml(line) + receiptChip(line) + '</div>' +
         '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
     }).join('');
@@ -707,7 +713,7 @@
     var rows = (fp.lines || []).filter(function (line) {
       return line && line.type === 'repayment';
     }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (line) {
-      return '<li class="fp-row"><div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+      return '<li class="fp-row"><div class="fp-row-date">' + esc(dayShort(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(line.method || 'ACH') + '</b><span>' + esc(line.counterparty || 'Ben') + '</span>' + flagHtml(line) + '</div>' +
         '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
     }).join('');
@@ -794,7 +800,7 @@
       else if (line.load_note) sub.push(line.load_note);
       var receiptAttr = line.receipt_id ? ' data-fp-row-receipt="' + esc(line.receipt_id) + '"' : '';
       return '<li class="fp-row' + (receiptAttr ? ' fp-row-receipt' : '') + '"' + receiptAttr + '>' +
-        '<div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+        '<div class="fp-row-date">' + esc(dayShort(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(productLabel(line.product) + (line.vendor ? ' | ' + line.vendor : '')) + '</b>' +
         '<span>' + esc(sub.join(' | ')) + '</span>' + flagHtml(line) + receiptChip(line) + '</div>' +
         '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
@@ -871,7 +877,7 @@
       if (line.owed_after != null && isNum(line.owed_after)) sub.push('Still owed after ' + money(line.owed_after));
       if (line.note) sub.push(line.note);
       return '<li class="fp-row">' +
-        '<div class="fp-row-date">' + esc(day(line.date)) + '</div>' +
+        '<div class="fp-row-date">' + esc(dayShort(line.date)) + '</div>' +
         '<div class="fp-row-main"><b>' + esc(typeLabel(line.type)) + '</b>' +
         '<span>' + esc(sub.join(' | ')) + '</span>' + flagHtml(line) + '</div>' +
         '<div class="fp-row-amt">' + esc(money(line.amount)) + '</div></li>';
@@ -1037,6 +1043,7 @@
     var scale = 1;
     var startDist = 0;
     var swipeX = 0;
+    var swipeY = 0;
     function apply() { img.style.transform = 'scale(' + scale + ')'; }
     function paintMeta() {
       var line = receiptLine(id) || {};
@@ -1090,10 +1097,29 @@
       id = ids[(i + dir + ids.length) % ids.length];
       load();
     }
-    view.querySelector('.fp-receipt-close').addEventListener('click', function () { view.remove(); });
+    function eatClicks() {
+      if (window.BlackRamTiles && window.BlackRamTiles.eatClicks) window.BlackRamTiles.eatClicks();
+    }
+    function closeView() {
+      eatClicks();
+      view.remove();
+    }
+    function backdropTap(ev) {
+      var t = ev.target;
+      if (!t) return false;
+      if (t === view) return true;
+      if (t.classList && (t.classList.contains('fp-receipt-stage') || t.classList.contains('fp-receipt-spin'))) return true;
+      return false;
+    }
+    view.querySelector('.fp-receipt-close').addEventListener('click', function () { closeView(); });
     view.querySelector('.fp-receipt-prev').addEventListener('click', function (ev) { ev.stopPropagation(); step(-1); });
     view.querySelector('.fp-receipt-next').addEventListener('click', function (ev) { ev.stopPropagation(); step(1); });
-    view.addEventListener('click', function (ev) { if (ev.target === view) view.remove(); });
+    view.addEventListener('pointerdown', function (ev) {
+      if (!backdropTap(ev)) return;
+      ev.preventDefault();
+      closeView();
+    });
+    view.addEventListener('click', function (ev) { if (backdropTap(ev)) closeView(); });
     view.querySelector('#fp-receipt-pin').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var v = (document.getElementById('fp-receipt-pin-input') || {}).value || '';
@@ -1109,6 +1135,7 @@
         startDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
       } else if (ev.touches.length === 1) {
         swipeX = ev.touches[0].clientX;
+        swipeY = ev.touches[0].clientY;
       }
     }, { passive: true });
     view.addEventListener('touchmove', function (ev) {
@@ -1122,6 +1149,8 @@
     view.addEventListener('touchend', function (ev) {
       if (scale > 1.05 || !ev.changedTouches || !ev.changedTouches[0]) return;
       var dx = ev.changedTouches[0].clientX - swipeX;
+      var dy = ev.changedTouches[0].clientY - swipeY;
+      if (dy > 80 && Math.abs(dy) > Math.abs(dx)) { closeView(); return; }
       if (dx > 50) step(-1);
       else if (dx < -50) step(1);
     });
