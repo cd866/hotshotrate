@@ -124,6 +124,8 @@ var ASSETS = [
   './v387.css?v=390',
   './v388.css',
   './v388.css?v=390',
+  './v389.css',
+  './v389.css?v=390',
   './receivables.js',
   './receivables.js?v=390',
   './fuelpay.js',
