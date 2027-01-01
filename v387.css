@@ -1,0 +1,109 @@
+/* Black Ram Logistics v387: Fuel locations map and truck-stop map polish. */
+
+.fp-fuel-map-card { grid-column: 1 / -1; }
+.fp-fuel-map {
+  width: 100%;
+  height: 340px;
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  background: #0E0E10;
+}
+.fp-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #c8c2b4;
+}
+.fp-map-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.fp-lg-loves { background: #F2C94C; }
+.fp-lg-ta { background: #C23333; }
+.fp-lg-tx { background: #7EB6FF; }
+.fp-lg-petro { background: #FF8A3D; }
+.fp-lg-rr { background: #6FD6A0; }
+.fp-lg-pilot { background: #E23B2F; }
+.fp-lg-fj { background: #F0C14A; }
+.fp-fuel-pin-wrap { background: transparent; border: 0; }
+.fp-fuel-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #0E0E10;
+  box-shadow: 0 0 0 2px #F5F1E6, 0 1px 4px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 10px Archivo, sans-serif;
+}
+.fp-fuel-pin.used { box-shadow: 0 0 0 2px #F5F1E6, 0 0 0 5px rgba(242, 201, 76, 0.55); }
+.fp-fuel-pin.cluster {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.fp-map-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(242, 201, 76, 0.35);
+  background: #16141c;
+  color: #F5F1E6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fp-map-card[hidden] { display: none; }
+.fp-map-card b { font-size: 16px; }
+.fp-map-card span { color: #c8c2b4; font-size: 13px; }
+.fp-map-card-x {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(242, 201, 76, 0.45);
+  background: #0E0E10;
+  color: #F5F1E6;
+  font: inherit;
+}
+.fp-map-dirs { display: flex; gap: 12px; margin-top: 4px; }
+.fp-map-dirs a { color: #F2C94C; font-weight: 700; }
+.fp-fuel-map .leaflet-container,
+.stops-map .leaflet-container { background: #0E0E10; font: inherit; }
+.stops-map {
+  height: 340px;
+  min-height: 340px;
+  background: #0E0E10;
+  border-color: rgba(167, 139, 250, 0.28);
+}
+.stops-map .pin {
+  box-shadow: 0 0 0 2px #F5F1E6, 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.stops-map .pin.multi {
+  background: var(--pin, #2A2A2E) !important;
+  color: var(--pin-ink, #F5F1E6) !important;
+  border-color: #0E0E10;
+  box-shadow: 0 0 0 2px #F5F1E6, 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+@media (min-width: 768px) {
+  .fp-fuel-map { height: 440px; }
+  .stops-map { height: 440px; min-height: 440px; }
+}
+@media (min-width: 1800px) {
+  .fp-fuel-map { height: 540px; }
+  .stops-map { height: 520px; min-height: 520px; }
+}
+@media (min-width: 2400px) {
+  .fp-fuel-map { height: 620px; }
+  .stops-map { height: 600px; min-height: 600px; }
+}

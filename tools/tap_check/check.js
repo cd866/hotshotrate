@@ -619,16 +619,37 @@ async function runFuelFlowChart(browser, base, opts) {
       navAbout: navAbout
     };
   });
-  if (mapState.pins < 1) throw new Error(opts.label + ' fueling map rendered no pins');
-  if (!mapState.legend) throw new Error(opts.label + ' fueling map legend missing');
-  if (opts.viewport && opts.viewport.width <= 390 && mapState.h < 320) throw new Error(opts.label + ' fueling map height was ' + Math.round(mapState.h));
-  if (mapState.w < mapState.card - 36) throw new Error(opts.label + ' fueling map was not full card width');
+  if (mapState.pins < 1) throw new Error(opts.label + ' fuel locations map rendered no pins');
+  if (!mapState.legend) throw new Error(opts.label + ' fuel locations map legend missing');
+  if (opts.viewport && opts.viewport.width <= 390 && mapState.h < 330) throw new Error(opts.label + ' fuel locations map height was ' + Math.round(mapState.h));
+  if (mapState.w < mapState.card - 36) throw new Error(opts.label + ' fuel locations map was not full card width');
   if (mapState.aboutTab || mapState.navAbout) throw new Error(opts.label + ' About Us is still a primary tab');
-  await page.locator('#fp-fuel-map .fp-fuel-pin').first().click({ force: true });
+  var fuelChrome = await page.evaluate(function () {
+    var card = document.getElementById('fp-fuel-map-card');
+    var text = card ? card.innerText : '';
+    return {
+      title: /Fuel locations/i.test(text),
+      oldTitle: /Fueling locations/i.test(text),
+      nearTruck: !!document.querySelector('[data-fm-where="truck"]'),
+      nearMe: !!document.querySelector('[data-fm-where="me"]'),
+      loves: !!document.querySelector('[data-fm-brand="loves"]'),
+      visits: /visit/i.test(text)
+    };
+  });
+  if (!fuelChrome.title || fuelChrome.oldTitle) throw new Error(opts.label + ' fuel map is still labeled as past fill-ups');
+  if (!fuelChrome.nearTruck || !fuelChrome.nearMe || !fuelChrome.loves) throw new Error(opts.label + ' fuel map filters missing');
+  if (fuelChrome.visits) throw new Error(opts.label + ' fuel map still shows past fill-up visits');
+  if (!(await page.locator('#fp-fuel-map .fp-fuel-pin:not(.cluster)').count())) {
+    await page.locator('#fp-fuel-map .fp-fuel-pin.cluster').first().click({ force: true });
+    await page.waitForSelector('#fp-fuel-map .fp-fuel-pin:not(.cluster)', { timeout: 4000 });
+  }
+  await page.locator('#fp-fuel-map .fp-fuel-pin:not(.cluster)').first().click({ force: true });
   await page.waitForSelector('#fp-map-card:not([hidden])', { timeout: 4000 });
   var stopCard = await page.locator('#fp-map-card').innerText();
-  if (!/Jacksonville|Savannah|Pilot|Love/i.test(stopCard)) throw new Error(opts.label + ' fueling map card missing station or city: ' + stopCard);
-  if (!/Diesel|DEF|visit/i.test(stopCard)) throw new Error(opts.label + ' fueling map card missing spend or visits');
+  if (!/Love|TA|Petro|Pilot|Flying J|Road Ranger/i.test(stopCard)) throw new Error(opts.label + ' fuel map card missing brand: ' + stopCard);
+  if (!/EIA|Mudflap/i.test(stopCard)) throw new Error(opts.label + ' fuel map card missing diesel price or Mudflap note: ' + stopCard);
+  if (!/Apple Maps|Google Maps/i.test(stopCard)) throw new Error(opts.label + ' fuel map card missing directions');
+  if (/\d+\s+\w+\s+(St|Rd|Hwy|Ave|Dr|Blvd)\b/i.test(stopCard)) throw new Error(opts.label + ' fuel map card showed a street address');
   await page.evaluate(function () {
     var mapEl = document.querySelector('#fp-fuel-map.leaflet-container');
     if (mapEl) mapEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));

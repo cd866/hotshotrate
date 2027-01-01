@@ -1,246 +1,183 @@
-/* Black Ram Logistics - Fuel tab fueling locations map.
-   PIN-gated: stop totals come from fuel_paydown charge rows already unlocked
-   on the Fuel tab. Coordinates come from those rows or from the public
-   Love's / TA / Pilot city lists. Cards show station and city only.
-   No street addresses. Leaflet loads with the Fuel tab. No auto refresh.
-   Plain ASCII. */
+/* Black Ram Logistics - Fuel tab map of places to fuel.
+   Plots truck-stop fuel locations around the truck and the current load
+   route. Past fill-ups stay off the map unless Used stations is on, and
+   then only as a thin ring. Stop data and price helpers come from stops.js.
+   Cards show brand, city, and exit only. No street addresses.
+   Leaflet loads with the Fuel tab. No auto refresh. Plain ASCII. */
 (function () {
   'use strict';
 
-  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var st = { month: 'all', truck: 'all', openKey: '' };
+  var BRANDS = [
+    ['all', 'All'],
+    ['loves', "Love's"],
+    ['ta', 'TA'],
+    ['ta-express', 'TA Express'],
+    ['petro', 'Petro'],
+    ['roadranger', 'Road Ranger'],
+    ['pilot', 'Pilot'],
+    ['flying-j', 'Flying J']
+  ];
+  var NEAR_MI = 90;
+  var ROUTE_MI = 12;
+  var st = { brand: 'all', where: 'truck', used: false, openId: '', me: null };
   var map = null;
   var layer = null;
   var lineLayer = null;
-  var fitted = false;
+  var fittedFor = '';
   var drawing = false;
-  var stopsReady = null;
-  var stopIndex = [];
+  var catalog = [];
+  var dieselReady = false;
+  var fpRef = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function isNum(n) { return n != null && n !== '' && isFinite(Number(n)); }
-  function money(n) {
-    if (!isNum(n)) return 'Unknown';
-    return '$' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function stopsApi() { return window.BlackRamStops || null; }
+  function brandMeta(brand) {
+    var api = stopsApi();
+    if (api && api.brandMeta) return api.brandMeta(brand);
+    return { label: brand || 'Stop', short: '*', color: '#D4A62A', ink: '#0E0E10' };
   }
-  function dayShort(iso) {
-    var p = String(iso || '').slice(0, 10).split('-');
-    if (p.length < 3) return '';
-    return (MON[Number(p[1]) - 1] || '') + ' ' + Number(p[2]);
+  function milesBetween(aLat, aLon, bLat, bLon) {
+    var api = stopsApi();
+    if (api && api.milesBetween) return api.milesBetween(aLat, aLon, bLat, bLon);
+    var r = 3958.7613;
+    var p1 = aLat * Math.PI / 180, p2 = bLat * Math.PI / 180;
+    var dLat = (bLat - aLat) * Math.PI / 180, dLon = (bLon - aLon) * Math.PI / 180;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
   }
-  function monthLabel(ym) {
-    var p = String(ym || '').split('-');
-    if (p.length < 2) return ym || '';
-    return (MON[Number(p[1]) - 1] || '') + ' ' + p[0];
+  function truckPoint() {
+    var t = window.BlackRamTruck && window.BlackRamTruck.get ? window.BlackRamTruck.get() : null;
+    if (t && t.lat != null && t.lon != null) return { lat: Number(t.lat), lon: Number(t.lon), label: t.city || t.label || 'Truck' };
+    return { lat: 30.33, lon: -81.66, label: 'Jacksonville, FL' };
   }
-  function truckKey(raw) {
-    var s = String(raw || '');
-    if (/ram\s*3500/i.test(s)) return 'ram';
-    if (/international\s*lt/i.test(s) || /^lt$/i.test(s)) return 'lt';
-    return s ? 'other' : '';
+  function anchor() {
+    if (st.where === 'me' && st.me) return st.me;
+    return truckPoint();
   }
-  function productKey(p) {
-    var s = String(p || '');
-    if (/^def$/i.test(s)) return 'def';
-    if (/diesel/i.test(s)) return 'diesel';
-    return 'other';
+  function currentRoute() {
+    var app = window.BlackRamApp;
+    var load = app && app.currentRollingLoad ? app.currentRollingLoad() : null;
+    if (!load) return null;
+    var a = load.pickup_coord;
+    var b = load.drop_coord;
+    if (!a || !b || a.lat == null || b.lat == null) return null;
+    return {
+      from: { lat: Number(a.lat), lon: Number(a.lon != null ? a.lon : a.lng) },
+      to: { lat: Number(b.lat), lon: Number(b.lon != null ? b.lon : b.lng) },
+      label: (load.pickup_place || 'Pickup') + ' to ' + (load.drop_place || 'Drop')
+    };
   }
-  function brandOf(name) {
-    var s = String(name || '').toLowerCase();
-    if (/love/.test(s)) return 'loves';
-    if (/pilot|flying\s*j/.test(s)) return 'pilot';
-    if (/petro/.test(s)) return 'petro';
-    if (/\bta\b|travelcenters/.test(s)) return 'ta';
-    return 'other';
+  function offRoute(route, lat, lon) {
+    var ax = route.from.lon, ay = route.from.lat, bx = route.to.lon, by = route.to.lat;
+    var dx = bx - ax, dy = by - ay;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 > 0 ? ((lon - ax) * dx + (lat - ay) * dy) / len2 : 0;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    return milesBetween(lat, lon, ay + t * dy, ax + t * dx);
   }
-  function cityOnly(v) {
-    return String(v || '').replace(/\s+/g, ' ').trim();
-  }
-  function parsePlace(line) {
-    var city = cityOnly(line.city || line.station_city || '');
-    var state = cityOnly(line.state || line.station_state || '').toUpperCase();
-    var vendor = String(line.vendor || line.station || '');
-    if (!city) {
-      var m = vendor.match(/,\s*([A-Za-z .'-]+),\s*([A-Z]{2})\b/) || vendor.match(/\b([A-Za-z][A-Za-z .'-]{2,}),\s*([A-Z]{2})\b/);
-      if (m) { city = cityOnly(m[1]); state = m[2]; }
-    }
-    return { city: city, state: state };
-  }
-  function lineLatLon(line) {
-    var lat = line.lat != null ? line.lat : line.latitude;
-    var lon = line.lon != null ? line.lon : (line.lng != null ? line.lng : line.longitude);
-    if (isNum(lat) && isNum(lon)) return { lat: Number(lat), lon: Number(lon) };
-    return null;
-  }
-  function loadStops() {
-    if (stopsReady) return stopsReady;
-    stopsReady = Promise.all([
-      fetch('data/stops.json', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.json() : { stops: [] }; }).catch(function () { return { stops: [] }; }),
-      fetch('data/pilot_fj.json', { cache: 'force-cache' }).then(function (r) { return r.ok ? r.json() : { stops: [] }; }).catch(function () { return { stops: [] }; })
-    ]).then(function (pair) {
-      var loves = (pair[0] && pair[0].stops) || [];
-      var pilots = (pair[1] && pair[1].stops) || [];
-      stopIndex = loves.map(function (s) {
-        return { brand: s.brand || '', name: s.name || '', city: s.city || '', state: s.state || '', lat: Number(s.lat), lon: Number(s.lng != null ? s.lng : s.lon) };
-      }).concat(pilots.map(function (s) {
-        return { brand: s.brand || 'pilot', name: (s.brand === 'flying-j' ? 'Flying J' : 'Pilot') + (s.city ? ' ' + s.city : ''), city: s.city || '', state: s.state || '', lat: Number(s.lat), lon: Number(s.lng != null ? s.lng : s.lon) };
-      })).filter(function (s) { return isNum(s.lat) && isNum(s.lon); });
-      return stopIndex;
-    });
-    return stopsReady;
-  }
-  function matchStop(line) {
-    var place = parsePlace(line);
-    var vendor = String(line.vendor || line.station || '').toLowerCase();
-    var brand = brandOf(vendor);
-    var i, s, best = null;
-    for (i = 0; i < stopIndex.length; i++) {
-      s = stopIndex[i];
-      if (place.city && s.city && s.city.toLowerCase() === place.city.toLowerCase()) {
-        if (place.state && s.state && s.state.toUpperCase() !== place.state) continue;
-        if (brand !== 'other' && s.brand && s.brand.indexOf(brand === 'pilot' ? 'pilot' : brand) < 0 && !(brand === 'pilot' && /flying/.test(s.brand))) continue;
-        best = s;
-        if (vendor && s.name && vendor.indexOf(String(s.city).toLowerCase()) >= 0) return s;
+  function usedKeys(fp) {
+    var keys = {};
+    ((fp && fp.lines) || []).forEach(function (line) {
+      if (!line || (line.type && line.type !== 'charge' && !line.product)) return;
+      var city = String(line.city || line.station_city || '').toLowerCase();
+      var vendor = String(line.vendor || line.station || '').toLowerCase();
+      if (!city) {
+        var m = vendor.match(/\b([a-z][a-z .'-]{2,}),\s*([a-z]{2})\b/);
+        if (m) city = m[1];
       }
-    }
-    if (best) return best;
-    if (!vendor) return null;
-    for (i = 0; i < stopIndex.length; i++) {
-      s = stopIndex[i];
-      if (s.name && vendor.indexOf(String(s.name).toLowerCase()) >= 0) return s;
-    }
-    return null;
-  }
-  function locate(line) {
-    var direct = lineLatLon(line);
-    var place = parsePlace(line);
-    if (direct) return { lat: direct.lat, lon: direct.lon, city: place.city, state: place.state };
-    var hit = matchStop(line);
-    if (hit) return { lat: hit.lat, lon: hit.lon, city: place.city || hit.city, state: place.state || hit.state };
-    return null;
-  }
-  function chargeLines(fp) {
-    return ((fp && fp.lines) || []).filter(function (line) {
-      return line && (line.type === 'charge' || line.product);
+      if (city) keys[city] = 1;
     });
+    return keys;
   }
-  function filtered(fp) {
-    return chargeLines(fp).filter(function (line) {
-      if (st.month !== 'all' && String(line.date || '').slice(0, 7) !== st.month) return false;
-      if (st.truck !== 'all' && truckKey(line.truck) !== st.truck) return false;
+  function visibleStops(fp) {
+    var here = anchor();
+    var route = currentRoute();
+    var used = st.used ? usedKeys(fp) : null;
+    return catalog.filter(function (s) {
+      if (st.brand !== 'all' && s.brand !== st.brand) return false;
+      var near = milesBetween(here.lat, here.lon, s.lat, s.lng) <= NEAR_MI;
+      var along = route ? offRoute(route, s.lat, s.lng) <= ROUTE_MI : false;
+      if (!near && !along) return false;
+      s.used = !!(used && s.city && used[String(s.city).toLowerCase()]);
+      s.miles = milesBetween(here.lat, here.lon, s.lat, s.lng);
       return true;
-    });
+    }).sort(function (a, b) { return a.miles - b.miles; });
   }
-  function groupStops(fp) {
-    var groups = {};
-    filtered(fp).forEach(function (line) {
-      var loc = locate(line);
-      if (!loc) return;
-      var name = cityOnly(line.station || line.vendor || 'Fuel stop');
-      var key = (loc.city || name).toLowerCase() + '|' + loc.lat.toFixed(3) + '|' + loc.lon.toFixed(3);
-      if (!groups[key]) {
-        groups[key] = {
-          key: key,
-          name: name,
-          city: loc.city || '',
-          state: loc.state || '',
-          lat: loc.lat,
-          lon: loc.lon,
-          brand: brandOf(name),
-          diesel: 0,
-          def: 0,
-          gallons: 0,
-          visits: 0,
-          dates: [],
-          receiptId: '',
-          lastDate: ''
-        };
-      }
-      var g = groups[key];
-      var amt = isNum(line.amount) ? Number(line.amount) : 0;
-      if (productKey(line.product) === 'def') g.def += amt;
-      else g.diesel += amt;
-      if (isNum(line.gallons)) g.gallons += Number(line.gallons);
-      g.visits += 1;
-      if (line.date) g.dates.push(line.date);
-      if (line.date && line.date >= g.lastDate) {
-        g.lastDate = line.date;
-        if (line.receipt_id) g.receiptId = line.receipt_id;
-      } else if (!g.receiptId && line.receipt_id) g.receiptId = line.receipt_id;
-    });
-    return Object.keys(groups).map(function (k) {
-      var g = groups[k];
-      g.dates.sort();
-      g.spend = g.diesel + g.def;
-      return g;
-    }).sort(function (a, b) { return a.lastDate < b.lastDate ? -1 : 1; });
+  function placeLine(stop) {
+    var city = [stop.city, stop.state].filter(Boolean).join(', ');
+    var road = '';
+    var api = stopsApi();
+    if (api && api.roadLine) road = api.roadLine(stop);
+    else if (stop.highway) road = stop.highway;
+    return [city || 'City not listed', road].filter(Boolean).join(' | ');
   }
-  function monthsOf(fp) {
-    var seen = {};
-    chargeLines(fp).forEach(function (line) {
-      var ym = String(line.date || '').slice(0, 7);
-      if (ym) seen[ym] = 1;
-    });
-    return Object.keys(seen).sort().reverse();
+  function amenityLine(stop) {
+    var bits = [];
+    if (stop.parking) bits.push(stop.parking + ' truck spaces');
+    if (stop.tireCare) bits.push('Tire care');
+    if (stop.truckService) bits.push('Truck service');
+    return bits.join(' | ');
   }
-  function html(fp) {
-    var months = monthsOf(fp);
-    var monthChips = '<button type="button" class="fp-filter" data-fm-month="all" aria-pressed="' + (st.month === 'all' ? 'true' : 'false') + '">All months</button>' +
-      months.map(function (ym) {
-        return '<button type="button" class="fp-filter" data-fm-month="' + esc(ym) + '" aria-pressed="' + (st.month === ym ? 'true' : 'false') + '">' + esc(monthLabel(ym)) + '</button>';
-      }).join('');
-    var trucks = [['all', 'All trucks'], ['ram', 'RAM 3500'], ['lt', 'International LT']];
-    var truckChips = trucks.map(function (t) {
-      return '<button type="button" class="fp-filter" data-fm-truck="' + t[0] + '" aria-pressed="' + (st.truck === t[0] ? 'true' : 'false') + '">' + t[1] + '</button>';
+  function priceLine(stop) {
+    var api = stopsApi();
+    var row = api && api.dieselFor ? api.dieselFor(stop.state) : null;
+    if (!row) return 'EIA regional diesel price is not listed for this state.';
+    return 'EIA ' + row.region + ' diesel $' + row.usd.toFixed(2) + '/gal';
+  }
+  function html() {
+    var brandChips = BRANDS.map(function (b) {
+      return '<button type="button" class="fp-filter" data-fm-brand="' + b[0] + '" aria-pressed="' + (st.brand === b[0] ? 'true' : 'false') + '">' + b[1] + '</button>';
     }).join('');
     return '<section class="fin-card fp-card fp-fuel-map-card" id="fp-fuel-map-card">' +
-      '<div class="fin-kicker">Fueling locations</div>' +
-      '<p class="fp-note">Station and city only. Pin size follows total spend at that stop.</p>' +
-      '<div class="fp-filters" role="group" aria-label="Filter fueling map by month">' + monthChips + '</div>' +
-      '<div class="fp-filters" role="group" aria-label="Filter fueling map by truck">' + truckChips + '</div>' +
-      '<div class="fp-map-legend" aria-hidden="true"><span><i class="fp-lg-diesel"></i>Diesel</span><span><i class="fp-lg-def"></i>DEF</span><span><i class="fp-lg-mix"></i>Diesel and DEF</span></div>' +
-      '<div class="fp-fuel-map" id="fp-fuel-map" role="img" aria-label="Map of fueling stops"></div>' +
+      '<div class="fin-kicker">Fuel locations</div>' +
+      '<p class="fp-note">Truck stops near the truck and the current load route. City and exit only.</p>' +
+      '<div class="fp-filters" role="group" aria-label="Map center">' +
+      '<button type="button" class="fp-filter" data-fm-where="truck" aria-pressed="' + (st.where === 'truck' ? 'true' : 'false') + '">Near truck</button>' +
+      '<button type="button" class="fp-filter" data-fm-where="me" aria-pressed="' + (st.where === 'me' ? 'true' : 'false') + '">Near me</button>' +
+      '<button type="button" class="fp-filter" data-fm-used="1" aria-pressed="' + (st.used ? 'true' : 'false') + '">Used stations</button>' +
+      '</div>' +
+      '<div class="fp-filters" role="group" aria-label="Filter fuel locations by brand">' + brandChips + '</div>' +
+      '<div class="fp-map-legend" aria-hidden="true"><span><i class="fp-lg-loves"></i>Love\'s</span><span><i class="fp-lg-ta"></i>TA</span><span><i class="fp-lg-tx"></i>TA Express</span><span><i class="fp-lg-petro"></i>Petro</span><span><i class="fp-lg-rr"></i>Road Ranger</span><span><i class="fp-lg-pilot"></i>Pilot</span><span><i class="fp-lg-fj"></i>Flying J</span></div>' +
+      '<div class="fp-fuel-map" id="fp-fuel-map" role="img" aria-label="Map of fuel locations"></div>' +
       '<div class="fp-map-card" id="fp-map-card" hidden></div>' +
-      '<p class="fp-note" id="fp-map-empty" hidden>No mapped fuel stops in this filter.</p>' +
+      '<p class="fp-note" id="fp-map-empty" hidden>No fuel locations in this view.</p>' +
+      '<p class="fp-note" id="fp-map-status" role="status"></p>' +
       '</section>';
   }
-  function pinSize(spend, maxSpend) {
-    var t = maxSpend > 0 ? spend / maxSpend : 0;
-    return Math.round(18 + t * 18);
-  }
-  function pinClass(g) {
-    if (g.diesel > 0.004 && g.def > 0.004) return 'mix';
-    if (g.def > 0.004) return 'def';
-    return 'diesel';
-  }
-  function cardHtml(g) {
-    var dates = g.dates.map(dayShort).filter(Boolean);
-    var dateText = dates.length ? dates[0] + (dates.length > 1 ? ' to ' + dates[dates.length - 1] : '') : 'Unknown';
-    var city = [g.city, g.state].filter(Boolean).join(', ') || 'City unknown';
+  function cardHtml(stop) {
+    var meta = brandMeta(stop.brand);
+    var api = stopsApi();
+    var dir = api && api.directions ? api.directions(stop.lat, stop.lng) : {
+      apple: 'https://maps.apple.com/?daddr=' + stop.lat + ',' + stop.lng + '&dirflg=d',
+      google: 'https://www.google.com/maps/dir/?api=1&destination=' + stop.lat + ',' + stop.lng + '&travelmode=driving'
+    };
+    var note = api && api.mudflapNote ? api.mudflapNote(stop.brand) : 'Mudflap discount is an estimate. Check the Mudflap app for the stop price.';
+    var amen = amenityLine(stop);
     return '<button type="button" class="fp-map-card-x" data-fm-close="1" aria-label="Close stop card">Close</button>' +
-      '<b>' + esc(g.name) + '</b>' +
-      '<span>' + esc(city) + '</span>' +
-      '<span>' + esc(dateText) + ' | ' + g.visits + (g.visits === 1 ? ' visit' : ' visits') + '</span>' +
-      (g.gallons > 0 ? '<span>' + g.gallons.toFixed(1) + ' gal</span>' : '') +
-      (g.diesel > 0.004 ? '<span>Diesel ' + esc(money(g.diesel)) + '</span>' : '') +
-      (g.def > 0.004 ? '<span>DEF ' + esc(money(g.def)) + '</span>' : '') +
-      (g.receiptId ? '<button type="button" class="fp-map-receipt" data-fm-receipt="' + esc(g.receiptId) + '">View receipt</button>' : '');
+      '<b>' + esc(meta.label) + '</b>' +
+      '<span>' + esc(placeLine(stop)) + '</span>' +
+      (amen ? '<span>' + esc(amen) + '</span>' : '') +
+      '<span>' + esc(priceLine(stop)) + '</span>' +
+      '<span>' + esc(note) + '</span>' +
+      '<span class="fp-map-dirs"><a href="' + dir.apple + '" target="_blank" rel="noopener">Apple Maps</a>' +
+      '<a href="' + dir.google + '" target="_blank" rel="noopener">Google Maps</a></span>';
   }
   function closeCard() {
-    st.openKey = '';
+    st.openId = '';
     var card = document.getElementById('fp-map-card');
     if (card) { card.hidden = true; card.innerHTML = ''; }
   }
-  function openCard(g) {
+  function openCard(stop) {
     var card = document.getElementById('fp-map-card');
-    if (!card || !g) return;
-    st.openKey = g.key;
+    if (!card || !stop) return;
+    st.openId = stop.id;
     card.hidden = false;
-    card.innerHTML = cardHtml(g);
+    card.innerHTML = cardHtml(stop);
   }
   function destroy() {
     closeCard();
@@ -250,91 +187,105 @@
     map = null;
     layer = null;
     lineLayer = null;
-    fitted = false;
+    fittedFor = '';
     drawing = false;
   }
-  function clusterStops(stops, zoom) {
-    if (zoom >= 8 || stops.length < 3) return stops.map(function (g) { return { cluster: false, stop: g, lat: g.lat, lon: g.lon }; });
-    var cell = zoom >= 6 ? 0.7 : 1.6;
+  function cluster(stops, zoom) {
+    if (zoom >= 8 || stops.length < 4) return stops.map(function (s) { return { cluster: false, stop: s, lat: s.lat, lon: s.lng }; });
+    var cell = zoom >= 7 ? 0.28 : zoom >= 6 ? 0.55 : 1.1;
     var buckets = {};
-    stops.forEach(function (g) {
-      var key = Math.round(g.lat / cell) + ':' + Math.round(g.lon / cell);
+    stops.forEach(function (s) {
+      var key = Math.round(s.lat / cell) + ':' + Math.round(s.lng / cell);
       if (!buckets[key]) buckets[key] = [];
-      buckets[key].push(g);
+      buckets[key].push(s);
     });
     return Object.keys(buckets).map(function (k) {
       var list = buckets[k];
-      if (list.length === 1) return { cluster: false, stop: list[0], lat: list[0].lat, lon: list[0].lon };
-      var lat = 0, lon = 0, spend = 0;
-      list.forEach(function (g) { lat += g.lat; lon += g.lon; spend += g.spend; });
-      return { cluster: true, stops: list, lat: lat / list.length, lon: lon / list.length, spend: spend, count: list.length };
+      if (list.length === 1) return { cluster: false, stop: list[0], lat: list[0].lat, lon: list[0].lng };
+      var lat = 0, lon = 0;
+      var brands = {};
+      list.forEach(function (s) {
+        lat += s.lat;
+        lon += s.lng;
+        brands[s.brand] = (brands[s.brand] || 0) + 1;
+      });
+      var brandKeys = Object.keys(brands);
+      return {
+        cluster: true,
+        stops: list,
+        lat: lat / list.length,
+        lon: lon / list.length,
+        count: list.length,
+        brand: brandKeys.length === 1 ? brandKeys[0] : ''
+      };
     });
   }
   function draw(fp) {
     if (!window.L || !map || drawing) return;
     drawing = true;
-    try {
-      drawNow(fp);
-    } catch (err) {
-      drawing = false;
-      throw err;
-    }
+    try { drawNow(fp); }
+    catch (err) { drawing = false; throw err; }
   }
   function drawNow(fp) {
     if (layer) map.removeLayer(layer);
     if (lineLayer) map.removeLayer(lineLayer);
     layer = L.layerGroup().addTo(map);
     lineLayer = L.layerGroup().addTo(map);
-    var stops = groupStops(fp);
+    var stops = visibleStops(fp);
     var empty = document.getElementById('fp-map-empty');
     if (empty) empty.hidden = stops.length > 0;
-    if (!stops.length) {
-      map.setView([30.33, -81.58], 6);
-      drawing = false;
-      return;
+    var here = anchor();
+    var route = currentRoute();
+    L.circleMarker([here.lat, here.lon], {
+      radius: 7, color: '#FFFFFF', weight: 2, fillColor: '#38BDF8', fillOpacity: 1
+    }).addTo(lineLayer);
+    if (route) {
+      L.polyline([[route.from.lat, route.from.lon], [route.to.lat, route.to.lon]], {
+        color: '#F2C94C', weight: 3, opacity: 0.7, interactive: false
+      }).addTo(lineLayer);
     }
-    var maxSpend = stops.reduce(function (m, g) { return Math.max(m, g.spend); }, 0);
-    var items = clusterStops(stops, map.getZoom());
-    items.forEach(function (item) {
+    cluster(stops, map.getZoom()).forEach(function (item) {
       if (item.cluster) {
-        var size = pinSize(item.spend, maxSpend) + 6;
+        var meta = item.brand ? brandMeta(item.brand) : { color: '#2A2A2E', ink: '#F5F1E6' };
         var icon = L.divIcon({
           className: 'fp-fuel-pin-wrap',
-          html: '<div class="fp-fuel-pin cluster" style="width:' + size + 'px;height:' + size + 'px">' + item.count + '</div>',
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2]
+          html: '<div class="fp-fuel-pin cluster" style="background:' + meta.color + ';color:' + meta.ink + '">' + item.count + '</div>',
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
         });
         L.marker([item.lat, item.lon], { icon: icon, keyboard: true, title: item.count + ' stops' }).addTo(layer).on('click', function (ev) {
           if (ev && ev.originalEvent) L.DomEvent.stop(ev.originalEvent);
-          map.setView([item.lat, item.lon], Math.min(10, map.getZoom() + 2));
+          map.setView([item.lat, item.lon], Math.min(11, map.getZoom() + 2));
         });
         return;
       }
-      var g = item.stop;
-      var size = pinSize(g.spend, maxSpend);
+      var stop = item.stop;
+      var meta = brandMeta(stop.brand);
+      var ring = stop.used ? ' used' : '';
       var icon = L.divIcon({
         className: 'fp-fuel-pin-wrap',
-        html: '<div class="fp-fuel-pin ' + pinClass(g) + '" data-fm-key="' + esc(g.key) + '" style="width:' + size + 'px;height:' + size + 'px"></div>',
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2]
+        html: '<div class="fp-fuel-pin' + ring + '" data-fm-id="' + esc(stop.id) + '" style="background:' + meta.color + ';color:' + meta.ink + '">' + esc(meta.short) + '</div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
       });
-      L.marker([g.lat, g.lon], { icon: icon, keyboard: true, title: g.name }).addTo(layer).on('click', function (ev) {
+      L.marker([stop.lat, stop.lng], { icon: icon, keyboard: true, title: brandMeta(stop.brand).label }).addTo(layer).on('click', function (ev) {
         if (ev && ev.originalEvent) L.DomEvent.stop(ev.originalEvent);
-        openCard(g);
+        openCard(stop);
       });
     });
-    if (stops.length > 1) {
-      L.polyline(stops.map(function (g) { return [g.lat, g.lon]; }), {
-        color: '#F2C94C', weight: 2, opacity: 0.28, interactive: false
-      }).addTo(lineLayer);
+    var fitKey = st.where + ':' + st.brand + ':' + (route ? route.label : '') + ':' + here.lat.toFixed(2);
+    if (fittedFor !== fitKey) {
+      var bounds = L.latLngBounds([[here.lat, here.lon]]);
+      stops.slice(0, 12).forEach(function (s) { bounds.extend([s.lat, s.lng]); });
+      if (route) {
+        bounds.extend([route.from.lat, route.from.lon]);
+        bounds.extend([route.to.lat, route.to.lon]);
+      }
+      map.fitBounds(bounds.pad(0.2), { maxZoom: 7, animate: false });
+      fittedFor = fitKey;
     }
-    if (!fitted) {
-      var bounds = L.latLngBounds(stops.map(function (g) { return [g.lat, g.lon]; }));
-      map.fitBounds(bounds.pad(0.18), { maxZoom: 9, animate: false });
-      fitted = true;
-    }
-    if (st.openKey) {
-      var keep = stops.filter(function (g) { return g.key === st.openKey; })[0];
+    if (st.openId) {
+      var keep = stops.filter(function (s) { return s.id === st.openId; })[0];
       if (keep) openCard(keep);
       else closeCard();
     }
@@ -346,47 +297,92 @@
     if (map && map.getContainer() !== host) destroy();
     if (!map) {
       map = L.map(host, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 16,
-        attribution: 'Tiles (c) Esri'
-      }).addTo(map);
+      if (window.BRMap && window.BRMap.tiles) window.BRMap.tiles(map, 16);
+      else {
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 16,
+          attribution: 'Tiles (c) Esri'
+        }).addTo(map);
+      }
       map.on('click', function () { closeCard(); });
-      map.on('zoomend', function () { if (fitted) draw(fp); });
+      map.on('zoomend', function () { if (fittedFor) draw(fp); });
     }
     setTimeout(function () { if (map) map.invalidateSize(); draw(fp); }, 40);
   }
+  function setStatus(text) {
+    var el = document.getElementById('fp-map-status');
+    if (el) el.textContent = text || '';
+  }
+  function rerender() {
+    if (window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
+  }
   function bind(root, fp) {
     root = root || document;
+    fpRef = fp;
     if (!document.getElementById('fp-fuel-map')) return;
-    root.querySelectorAll('[data-fm-month]').forEach(function (btn) {
+    root.querySelectorAll('[data-fm-brand]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        st.month = btn.getAttribute('data-fm-month') || 'all';
-        if (window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
+        st.brand = btn.getAttribute('data-fm-brand') || 'all';
+        fittedFor = '';
+        rerender();
       });
     });
-    root.querySelectorAll('[data-fm-truck]').forEach(function (btn) {
+    root.querySelectorAll('[data-fm-where]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        st.truck = btn.getAttribute('data-fm-truck') || 'all';
-        if (window.BlackRamFuelPay && window.BlackRamFuelPay.render) window.BlackRamFuelPay.render();
+        var where = btn.getAttribute('data-fm-where') || 'truck';
+        if (where === 'me') {
+          if (!navigator.geolocation) { setStatus('This phone does not share location.'); return; }
+          setStatus('Finding you...');
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            st.me = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'You' };
+            st.where = 'me';
+            fittedFor = '';
+            rerender();
+          }, function () {
+            setStatus('Location is blocked. Near truck still works.');
+          }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+          return;
+        }
+        st.where = 'truck';
+        fittedFor = '';
+        rerender();
       });
     });
+    var usedBtn = root.querySelector('[data-fm-used]');
+    if (usedBtn) {
+      usedBtn.addEventListener('click', function () {
+        st.used = !st.used;
+        rerender();
+      });
+    }
     var card = document.getElementById('fp-map-card');
     if (card) {
       card.addEventListener('click', function (ev) {
-        if (ev.target.closest('[data-fm-close]')) { closeCard(); return; }
-        var rec = ev.target.closest('[data-fm-receipt]');
-        if (rec && window.BlackRamFuelPay && window.BlackRamFuelPay.openReceipt) {
-          window.BlackRamFuelPay.openReceipt(rec.getAttribute('data-fm-receipt'));
-        }
+        if (ev.target.closest('[data-fm-close]')) closeCard();
       });
     }
     function start() {
-      loadStops().then(function () { ensureMap(fp); });
+      var ready = stopsApi() && stopsApi().ensureCatalog ? stopsApi().ensureCatalog() : Promise.resolve({ stops: [] });
+      ready.then(function (pack) {
+        catalog = (pack && pack.stops) || [];
+        dieselReady = !!(pack && pack.diesel);
+        ensureMap(fp);
+      });
     }
-    if (window.L) start();
-    else if (window.BlackRamLoadLeaflet) window.BlackRamLoadLeaflet(start);
-    document.addEventListener('blackram:leaflet', start, { once: true });
+    function withStops() {
+      if (stopsApi() && stopsApi().ensureCatalog) { start(); return; }
+      if (window.BlackRamLoadScript) window.BlackRamLoadScript('stops.js?v=387', start);
+      else start();
+    }
+    function withMaps() {
+      if (window.BRMap) { withStops(); return; }
+      if (window.BlackRamLoadScript) window.BlackRamLoadScript('maps.js?v=387', withStops);
+      else withStops();
+    }
+    if (window.L) withMaps();
+    else if (window.BlackRamLoadLeaflet) window.BlackRamLoadLeaflet(withMaps);
+    document.addEventListener('blackram:leaflet', withMaps, { once: true });
   }
 
-  window.BlackRamFuelMap = { html: html, bind: bind, destroy: destroy, stops: groupStops };
+  window.BlackRamFuelMap = { html: html, bind: bind, destroy: destroy };
 })();
