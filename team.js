@@ -681,7 +681,8 @@
     var body = '<div class="tm-intro"><span class="d3-kick">Sand Lily Pad LLC</span><b>Black Ram Logistics</b><span class="d3-role">Hotshot | not currently leased onto Totni</span></div>' +
       companyCard() +
       '<h3 class="tm-h">Partners</h3><div class="tm-list">' + partners + '</div>' +
-      '<h3 class="tm-h">Outside partners</h3><div class="tm-list">' + outside + '</div>';
+      '<h3 class="tm-h">Outside partners</h3><div class="tm-list">' + outside + '</div>' +
+      '<p class="tm-about"><button type="button" class="about-btn" id="tm-about">About Us</button></p>';
     h.innerHTML = '<div class="d3-bar"><button type="button" class="d3-back" data-tm-close="1" aria-label="Close Team">Back</button><b>Team</b><span>Sand Lily Pad</span></div><div class="d3-scroll">' + body + '</div>';
     var ns = h.querySelector('.d3-scroll'); if (ns) ns.scrollTop = top;
     bindFaceFallbacks(h);
@@ -696,6 +697,10 @@
       var copy = e.target.closest('[data-tm-ein-copy]');
       if (copy) { e.preventDefault(); copyEin(copy); return; }
       if (e.target.closest('[data-tm-close]')) { closeTeam(); return; }
+      if (e.target.closest('#tm-about')) {
+        if (window.BlackRamApp && window.BlackRamApp.openAbout) window.BlackRamApp.openAbout();
+        return;
+      }
       if (e.target.closest('.tm-flip, .d3-flip')) return;
       var open = e.target.closest('[data-tm-open]');
       if (open) openPerson(open.getAttribute('data-tm-open'));

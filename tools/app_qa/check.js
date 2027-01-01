@@ -47,7 +47,7 @@ var VIEWS = [
   { hub: '#hub-rig', sub: '#tab-fleet', tab: 'fleet', panel: 'panel-fleet' },
   { hub: '#hub-rig', sub: '#tab-rentals', tab: 'rentals', panel: 'panel-rentals' },
   { hub: '#tab-team', tab: 'team', panel: null },
-  { hub: '#tab-team', sub: '#tab-about', tab: 'about', panel: null }
+  { hub: '#tab-team', sub: '#tm-about', tab: 'about', panel: null }
 ];
 
 function serve() {

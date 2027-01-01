@@ -367,6 +367,11 @@
     h.addEventListener('click', function (e) {
       var id = st.sheet;
       var d = id && find(id);
+      if (e.target === h) {
+        if (window.BlackRamTiles && window.BlackRamTiles.eatClicks) window.BlackRamTiles.eatClicks();
+        closeSheet();
+        return;
+      }
       if (e.target.closest('[data-dk-skip]')) {
         if (d && !d.outcome) touch(d, { outcome: 'none' });
         closeSheet();

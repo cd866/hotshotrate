@@ -332,7 +332,7 @@
     var host = document.getElementById('ff-chart');
     var hostW = host ? Math.round(host.clientWidth) : 0;
     var W = hostW > 40 ? hostW : (phone ? 358 : 720);
-    var H = phone ? 248 : (window.innerWidth >= 1800 ? 380 : 320);
+    var H = phone ? 340 : (window.innerWidth >= 2400 ? 560 : (window.innerWidth >= 1800 ? 500 : 420));
     var L = phone ? 44 : 56;
     var R = phone ? 78 : 108;
     var T = 16, B = 34;
@@ -606,6 +606,20 @@
       }
     });
     if (st.pin) showEvent(Number(st.pin), true);
+    if (!card.getAttribute('data-ff-out')) {
+      card.setAttribute('data-ff-out', '1');
+      document.addEventListener('pointerdown', function (e) {
+        if (!st.pin) return;
+        if (e.target && e.target.closest && (e.target.closest('#fuel-flow') || e.target.closest('#fp-receipt-view'))) return;
+        st.pin = '';
+        st.hover = '';
+        var tip = document.querySelector('#ff-chart #ff-tip');
+        if (tip) { tip.hidden = true; tip.classList.remove('is-pinned'); }
+        var cross = document.querySelector('#fuel-flow .ff-cross');
+        if (cross) cross.setAttribute('visibility', 'hidden');
+        document.querySelectorAll('#fuel-flow .ff-dot.is-on').forEach(function (node) { node.classList.remove('is-on'); });
+      });
+    }
   }
 
   function mount() {

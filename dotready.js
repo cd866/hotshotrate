@@ -354,7 +354,11 @@
       document.body.appendChild(h);
       h.addEventListener('click', function (e) {
         var t = e.target, b;
-        if (t && t.hasAttribute && t.hasAttribute('data-dr-close')) { closeSheet(); return; }
+        if (t && t.hasAttribute && t.hasAttribute('data-dr-close')) {
+          if (window.BlackRamTiles && window.BlackRamTiles.eatClicks) window.BlackRamTiles.eatClicks();
+          closeSheet();
+          return;
+        }
         if (!t || !t.closest) return;
         if ((b = t.closest('[data-dr-chk]'))) { quickCheck(b.getAttribute('data-dr-chk')); return; }
         if ((b = t.closest('[data-dr-open]'))) { openSheet(b.getAttribute('data-dr-open')); return; }

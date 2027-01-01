@@ -974,6 +974,9 @@
       '<div id="tripplan-body"></div></div>';
     document.body.appendChild(el);
     document.getElementById('tripplan-close').addEventListener('click', closeSheet);
+    el.addEventListener('click', function (e) {
+      if (e.target === el) closeSheet();
+    });
     document.getElementById('tripplan-copy').addEventListener('click', function () {
       if (!current) return;
       copyText(plainText(current)).then(function (ok) {
