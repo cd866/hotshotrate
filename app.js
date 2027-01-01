@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v383';
+  var APP_VERSION = 'v384';
   var RELAY_URL = 'https://blackram-relay.sandlilypad.workers.dev';
 
   /* Legacy KV copy still says Paid short / ELD short / shortfall. Never show those labels. */
@@ -9896,7 +9896,72 @@
     if (/^totni/i.test(v)) return 'Totni';
     return v;
   }
-  function incIsSettlement(i) { return !!(i && (i.kind === 'settlement' || /^bulk/i.test(String(i.id || '')))); }
+  function claimBlob(x) {
+    if (!x) return '';
+    return [x.payer, x.title, x.desc, x.broker, x.label, x.note, x.detail, x.via, x.category, x.load_no, x.id, x.kind].join(' ');
+  }
+  function isClaimItem(x) {
+    if (!x) return false;
+    var kind = String(x.kind || '').toLowerCase();
+    if (kind === 'settlement' || kind === 'claim' || kind === 'damage') return true;
+    if (/^bulk/i.test(String(x.id || ''))) return true;
+    var blob = claimBlob(x);
+    if (/bulk environmental/i.test(blob)) return true;
+    if (/claim\s*#?\s*2320/i.test(blob)) return true;
+    if (/\b2320\b/.test(blob) && /claim|bulk|settlement|mirror|damage/i.test(blob)) return true;
+    if (/mirror/i.test(blob) && /claim|settlement|damage/i.test(blob)) return true;
+    if (/damage claim|claim check|outside insurance/i.test(blob)) return true;
+    return false;
+  }
+  function incIsSettlement(i) { return isClaimItem(i); }
+  function claimLabel() { return 'Bulk damage claim check (outside insurance)'; }
+  function claimExpected(x) {
+    var d = String((x && (x.expected || x.expected_date)) || '').slice(0, 10);
+    return d || '2027-01-20';
+  }
+  function claimOpen(x) {
+    var s = String((x && x.status) || '').toLowerCase();
+    return s !== 'received' && s !== 'paid';
+  }
+  function claimReceivables(d) {
+    var rows = [], seen = {};
+    function push(x, src) {
+      if (!x || !isClaimItem(x) || !claimOpen(x)) return;
+      var amt = Number(x.amount);
+      if (!isFinite(amt)) return;
+      var key = amt.toFixed(2);
+      if (seen[key]) return;
+      seen[key] = 1;
+      rows.push({
+        id: x.id || '',
+        label: claimLabel(),
+        amount: amt,
+        expected: claimExpected(x),
+        payer: x.payer || x.title || 'Bulk Environmental',
+        src: src
+      });
+    }
+    ((d && d.income) || []).forEach(function (i) { push(i, 'income'); });
+    (((d && d.receivables && d.receivables.items) || [])).forEach(function (it) { push(it, 'receivables'); });
+    return rows;
+  }
+  function loadIncomePending(d) {
+    return ((d && d.income) || []).filter(function (i) {
+      var s = String((i && i.status) || '').toLowerCase();
+      return i && s !== 'received' && s !== 'paid' && !isClaimItem(i) && isFinite(Number(i.amount));
+    });
+  }
+  function loadIncomePendingTotal(d) {
+    var rows = loadIncomePending(d);
+    if (rows.length) {
+      return rows.reduce(function (s, i) { return s + Number(i.amount); }, 0);
+    }
+    var claims = claimReceivables(d);
+    var pending = Number(d && d.income_pending_total);
+    if (!isFinite(pending)) return 0;
+    claims.forEach(function (c) { pending -= c.amount; });
+    return pending > 0.004 ? pending : 0;
+  }
   function incRowSub(i, today) {
     if (incIsSettlement(i)) {
       var bits = [i.via || 'direct check'];
@@ -11143,7 +11208,7 @@
       finAsOfLine(d) +
       finReconnectHtml(d) +
       '<div class="fin-mini-row">' +
-      '<span class="fin-owed-link" data-tl="fin" data-tl-arg="owed" role="button" tabindex="0" aria-label="Owed to us. Show money coming in"><span>Owed to us</span><b class="pos">' + finMoney(d.income_pending_total, true) + '</b></span>' +
+      '<span class="fin-owed-link" data-tl="fin" data-tl-arg="owed" role="button" tabindex="0" aria-label="Owed to us. Show money coming in"><span>Owed to us</span><b class="pos">' + finMoney(loadIncomePendingTotal(d), true) + '</b></span>' +
       ((d.off_bank || []).map(function (o) { return '<span>' + esc(o.label) + ' <b>' + finMoney(o.amount) + '</b></span>'; }).join('')) +
       '</div></section>' + finRefreshBlock(d);
 
@@ -12684,22 +12749,23 @@
     if (k === 'bal') {
       openBluevinePanel();
     } else if (k === 'owed') {
-      var unpaid = (d.income || []).filter(function (x) { return x.status === 'unpaid'; });
+      var unpaid = loadIncomePending(d);
+      var owedTot = loadIncomePendingTotal(d);
       var rows = unpaid.map(function (i) {
         return '<div class="tl-r tl-tap tl-chev"' + tlAttrs('fin', 'inc:' + i.id, i.payer + '. Show details') + '>' +
           '<span class="tl-m"><b>' + esc(i.payer) + '</b><small>' + esc(incRowSub(i, today)) + '</small></span>' +
           '<span class="tl-v pos">+' + finMoney(i.amount, true) + '<small>' + esc(incWhen(i) || (i.status || '')) + '</small></span></div>';
       }).join('');
-      T.open({ title: 'Owed to us', sub: finMoney(d.income_pending_total, true) + ' not counted until it lands',
-        body: T.hero(finMoney(d.income_pending_total, true), unpaid.length + ' unpaid item' + (unpaid.length === 1 ? '' : 's'), 'good') +
+      T.open({ title: 'Owed to us', sub: finMoney(owedTot, true) + ' not counted until it lands',
+        body: T.hero(finMoney(owedTot, true), unpaid.length + ' unpaid load' + (unpaid.length === 1 ? '' : 's'), 'good') +
           (rows ? '<div class="tl-rows">' + rows + '</div>' : T.fine('Nothing owed right now.')) +
-          T.fine('Past load nets were after the Totni 13% fee and landed via Totni. Sand Lily Pad is no longer leased onto Totni. The Bulk settlement is a direct check to Sand Lily Pad LLC, not through Totni.') });
+          T.fine('Past load nets were after the Totni 13% fee and landed via Totni. Sand Lily Pad is no longer leased onto Totni. The Bulk damage claim check is accounts receivable, not a load, and stays off this total.') });
     } else if (k === 'bills') {
       T.jump('fin-bills');
     } else if (k === 'proj') {
       var c = (d.callouts || [])[Number(id)] || {};
       T.open({ title: c.text || 'Cash projection', sub: 'Bills only, no new loads', body: T.hero(finMoney(d.projection.start, true), 'starting balance', 'good') + finEventsRows(d, null) +
-        T.fine(esc(d.projection.if_paid_note || '') + ' Money coming in: ' + finMoney(d.income_pending_total, true) + ', not counted until it lands.') });
+        T.fine(esc(d.projection.if_paid_note || '') + ' Money coming in: ' + finMoney(loadIncomePendingTotal(d), true) + ', not counted until it lands.') });
     } else if (k === 'bill') {
       var b = (d.bills || []).filter(function (x) { return x.id === id; })[0]; if (!b) return;
       var dd = b.next ? finDaysFrom(b.next, today) : null;
@@ -12803,6 +12869,12 @@
     cleanPayCopy: cleanPayCopy,
     sanitizeFinancials: sanitizeFinancials,
     financePayload: financePayload,
+    isClaimItem: isClaimItem,
+    claimReceivables: claimReceivables,
+    claimLabel: claimLabel,
+    claimExpected: claimExpected,
+    loadIncomePending: loadIncomePending,
+    loadIncomePendingTotal: loadIncomePendingTotal,
     renderFinance: renderFinance,
     setRelayPin: setRelayPin,
     fetchFinance: fetchFinance

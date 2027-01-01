@@ -97,8 +97,13 @@
     return '';
   }
   function isSettlement(t) {
-    var blob = String((t && (t.desc || t.bank_text || t.category)) || '');
-    return /bulk environmental|claim settlement|mirror claim/i.test(blob);
+    if (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(t)) return true;
+    var blob = String((t && (t.desc || t.bank_text || t.category || t.payer || t.title)) || '');
+    return /bulk environmental|claim settlement|mirror claim|damage claim/i.test(blob);
+  }
+  function claimRows(d) {
+    if (window.BlackRamApp && window.BlackRamApp.claimReceivables) return window.BlackRamApp.claimReceivables(d) || [];
+    return [];
   }
   function isTransfer(t) {
     var blob = String((t && (t.desc || t.category || t.kind)) || '');
@@ -107,7 +112,7 @@
   function unpaidIncome(d) {
     return ((d && d.income) || []).filter(function (i) {
       var s = String((i && i.status) || '').toLowerCase();
-      return i && s !== 'received' && s !== 'paid' && num(i.amount) != null;
+      return i && s !== 'received' && s !== 'paid' && num(i.amount) != null && !isSettlement(i);
     });
   }
   function feedUnpaid(f) {
@@ -227,6 +232,7 @@
     (rec || []).forEach(function (it) {
       var s = String((it && it.status) || '').toLowerCase();
       if (s === 'received' || s === 'paid') return;
+      if (isSettlement(it)) return;
       rows.push({
         broker: it.payer || it.title || 'Receivable',
         amount: num(it.amount),
@@ -415,9 +421,12 @@
     var fuelBen = fuelOwedBen(d);
     var all = owedAll(d);
     var lt = all ? null : ltDeposit(d);
-    var rec = receivablesOf(d, f);
+    var rec = receivablesOf(d, f).filter(function (r) { return r.kind === 'load'; });
     var recTot = 0;
     rec.forEach(function (r) { if (r.amount != null) recTot += r.amount; });
+    var claims = claimRows(d);
+    var claimTot = 0;
+    claims.forEach(function (c) { if (c.amount != null) claimTot += c.amount; });
     var bills = billsOf(d).filter(function (b) { return b.in30 || b.overdue; }).slice(0, 4);
     var rw = runwayInfo(d);
     var fc = forecast30(d);
@@ -431,6 +440,7 @@
       tile('Owed to Ben', ben != null ? money(ben) : 'Not on file', all ? ('Fuel, truck down, truck note' + (fuelBen != null ? '<br>Fuel ' + money(fuelBen) : '')) : 'Fuel paydown', 'fuel', ben > 0 ? 'warn' : '') +
       (all ? '' : tile('LT deposit', lt ? money(lt.amount) : 'Not on file', lt && lt.due ? 'Due ' + md(lt.due) : 'Separate from fuel', 'fin', lt ? 'warn' : '')) +
       tile('Loads due', rec.length ? money(recTot) : '$0.00', rec.length + (rec.length === 1 ? ' open' : ' open'), 'incoming', rec.length ? 'warn' : 'good') +
+      (claims.length ? tile('Accounts receivable', money(claimTot), claims[0].label + (claims[0].expected ? ' | expected ' + md(claims[0].expected) : ''), 'fin', 'warn') : '') +
       tile('Cash runway', rw.days != null ? ((rw.plus ? '90+' : rw.days) + ' days') : 'Not on file', rw.days != null ? (Math.max(1, Math.round(rw.days / 7)) + ' weeks against dated bills') : 'Needs bank and bills', 'bills', rw.days != null && rw.days < 21 ? 'bad' : '') +
       '</div>';
     var billRows = bills.length ? bills.map(function (b) {
@@ -503,7 +513,8 @@
   }
   function listsHtml(d, f) {
     var pay = payablesOf(d);
-    var rec = receivablesOf(d, f);
+    var rec = receivablesOf(d, f).filter(function (r) { return r.kind === 'load'; });
+    var claims = claimRows(d);
     var payRows = pay.length ? pay.map(function (p) {
       var subs = (p.lines || []).map(function (line) {
         var desc = line.desc || line.description || line.label || 'Line';
@@ -518,11 +529,16 @@
       var age = r.age != null ? r.age + ' d' : (r.expected ? 'due ' + md(r.expected) : 'age not on file');
       return '<li><span>' + esc(r.broker) + '</span><b>' + money(r.amount) + '</b><small>' + esc(age) + '</small></li>';
     }).join('') : '<li class="mn-empty">No delivered loads are waiting on pay.</li>';
+    var claimList = claims.length ? claims.map(function (c) {
+      return '<li><span>' + esc(c.label) + '</span><b>' + money(c.amount) + '</b><small>' + esc('Expected around ' + md(c.expected || '2027-01-20') + ', 2027. Not a load and not income.') + '</small></li>';
+    }).join('') : '';
     return '<section class="td-card mn-card mn-lists" id="mn-lists" aria-label="Payables and receivables">' +
       '<div class="mn-cols">' +
       '<div><h3>Payables</h3><ul>' + payRows + '</ul></div>' +
       '<div><h3>Receivables</h3><ul>' + recRows + '</ul></div>' +
-      '</div></section>';
+      '</div>' +
+      (claimList ? '<div class="mn-ar" id="mn-ar"><h3>Accounts receivable</h3><ul>' + claimList + '</ul></div>' : '') +
+      '</section>';
   }
   function expenseHtml(d, f, compact) {
     var by = expenseMonths(d, f);

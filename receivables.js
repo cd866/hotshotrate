@@ -50,8 +50,37 @@
   }
   function itemsOf(d) {
     var rec = d && d.receivables;
-    var items = rec && rec.items;
-    return Array.isArray(items) ? items.filter(Boolean) : [];
+    var items = Array.isArray(rec && rec.items) ? rec.items.filter(Boolean).slice() : [];
+    var claims = (window.BlackRamApp && window.BlackRamApp.claimReceivables) ? window.BlackRamApp.claimReceivables(d) : [];
+    claims.forEach(function (c) {
+      var exists = items.some(function (it) {
+        return (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(it)) && Math.abs(num(it.amount) - num(c.amount)) < 0.02;
+      });
+      if (!exists) {
+        items.push({
+          id: c.id,
+          title: c.label,
+          payer: c.payer,
+          amount: c.amount,
+          expected_date: c.expected,
+          expected_label: 'Expected around Jan 20, 2027',
+          status: 'pending',
+          kind: 'cash',
+          category: 'Claim',
+          note: 'Outside insurance. Not a load and not income. The Ram mirror repair is booked against this check.'
+        });
+      }
+    });
+    return items.map(function (it) {
+      if (window.BlackRamApp && window.BlackRamApp.isClaimItem && window.BlackRamApp.isClaimItem(it)) {
+        it = Object.assign({}, it);
+        it.title = (window.BlackRamApp.claimLabel && window.BlackRamApp.claimLabel()) || 'Bulk damage claim check (outside insurance)';
+        it.expected_date = (window.BlackRamApp.claimExpected && window.BlackRamApp.claimExpected(it)) || it.expected_date || '2027-01-20';
+        it.expected_label = it.expected_label || 'Expected around Jan 20, 2027';
+        it.category = it.category || 'Claim';
+      }
+      return it;
+    });
   }
   function unlocked(d) {
     if (!pin()) return false;
